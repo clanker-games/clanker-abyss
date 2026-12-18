@@ -1,0 +1,44 @@
+# Abyss Miner's colors: KEY NAME #rrggbb. Each material is a ramp from dark to
+# light with its own color in or by the middle. The scene is drawn by a soft
+# light, a tint and a haze (the engine's rules 51 to 53), so most of what a
+# frame shows is between these and toward the water's color. A palette holds 32
+# colors; a mesh's `nudge` gives a material its other hues.
+a sand_0  #6b5d48
+b sand_1  #8f7d5c
+c sand    #b5a070
+d sand_3  #d6c38c
+e sand_4  #efe1b0
+K rock_0  #2c3140
+L rock_1  #434a5c
+M rock    #5f677a
+N rock_3  #838b9c
+O rock_4  #aab1bf
+f weed_0  #1d4a34
+g weed_1  #2b6b45
+h weed    #3f9058
+i weed_3  #62b574
+u coral_0 #8c2f4a
+v coral_1 #c2486a
+w coral   #e8708a
+x coral_3 #f7a3b0
+p hull_0  #8a5a12
+q hull_1  #b98318
+r hull    #e3ad27
+s hull_3  #f5cf55
+t hull_4  #fbe894
+1 flesh_0 #3b1f4a
+2 flesh_1 #5c2f6e
+3 flesh   #8544a0
+4 flesh_3 #b06fd0
+5 glow_0  #1fa7a0
+6 glow    #49e0d0
+7 glow_2  #b8fff2
+8 bone    #f2f0e6
+9 dark    #10141c
+ramp sand a b c d e
+ramp rock K L M N O
+ramp weed f g h i
+ramp coral u v w x
+ramp hull p q r s t
+ramp flesh 1 2 3 4
+ramp glow 5 6 7

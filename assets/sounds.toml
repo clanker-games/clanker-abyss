@@ -1,0 +1,12 @@
+# Abyss Miner's sounds, a first pass from the engine's presets named for a
+# thing, each heard through water: lower and longer than in air. None has been
+# heard by a person yet.
+fire = { preset = "whoosh", pitch = 0.7, energy = -27, vary = 1.0 }         # a torpedo leaves its tube
+blast = { preset = "thunder_close", pitch = 0.8, energy = -19, vary = 1.0 } # it bursts
+dry = { preset = "knock", pitch = 0.8, energy = -30 }                       # the tube is empty
+mined = { preset = "glass_ring", pitch = 0.8, energy = -25, vary = 1.0 }    # a shard comes loose
+alerted = { preset = "pipe", pitch = 0.6, stretch = 1.6, energy = -27 }     # something heard that
+bitten = { preset = "body_hit", energy = -25.5, vary = 1.0 }     # the hull is bitten
+killed = { preset = "splat", pitch = 0.7, energy = -27, vary = 1.0 }        # a creature is done for
+lost = { preset = "thunder", pitch = 0.6, energy = -17 }                    # the hull gives way
+banked = { preset = "bar", energy = -24 }                                   # the hold is banked
