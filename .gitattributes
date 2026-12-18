@@ -1,0 +1,3 @@
+# Text files are LF in the working tree whatever core.autocrlf says.
+# include_str! embeds the bytes as they are on disk.
+* text=auto eol=lf

@@ -27,7 +27,7 @@ fn the_assets_folder_is_the_asset_list_and_it_loads() {
 
 #[test]
 fn the_seabed_s_mesh_file_is_what_the_heights_give() {
-    let file = include_str!("../assets/seabed.mesh");
+    let file = include_str!("../assets/seabed.mesh").replace("\r\n", "\n");
     assert!(
         file == seabed_mesh(),
         "assets/seabed.mesh is not what abyss::seabed::seabed_mesh gives: \
