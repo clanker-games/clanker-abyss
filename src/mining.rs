@@ -1,8 +1,9 @@
 //! Mining: the ore that stands on the floor, the laser that cuts it, and the
 //! noise the cutting makes.
 //!
-//! A node of ore is a stone with four shards. The sub's laser cuts one shard
-//! at a time from the node its nose points at, within the laser's reach.
+//! A node of ore is a stone with four shards. Whoever cuts, a sub's laser or a
+//! diver's hand cutter, is a [`Cutter`]: it cuts one shard at a time from the
+//! node it points at, within its reach. Two at one node cut it together.
 //! Cutting is loud: while the laser cuts, the noise grows, and every creature
 //! within the noise's reach starts to hunt. The noise falls when the laser
 //! stops.
@@ -12,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Event;
 use crate::seabed::{Ore, Stands, all_spots};
-use crate::sub::{Sub, pointing, unit};
+use crate::ways::{heading_tilt, pointing, unit};
 
 /// The shards a node starts with.
 pub const SHARDS: u32 = 4;
@@ -47,7 +48,8 @@ pub struct Node {
     /// Which of the seabed's spots it stands at.
     pub spot: u32,
     pub ore: Ore,
-    /// Its shards left, and the steps the next has been cut for.
+    /// Its shards left, and how far the next is cut, in tenths of a step of a
+    /// sub's laser.
     pub left: u32,
     pub cut: u32,
 }
@@ -70,15 +72,39 @@ pub struct Mining {
     pub nodes: Vec<Node>,
     /// How loud the cutting is, from 0 to 1.
     pub noise: f32,
-    /// The node the laser is cutting this step, by its id.
-    pub cutting: Option<u32>,
+    /// Every beam that cuts this step.
+    pub beams: Vec<Beam>,
 }
 
-/// What a step of mining did.
+/// Whoever may cut at a step, and what with.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cutter {
+    /// The member whose hand it is.
+    pub by: u8,
+    /// Where the beam starts, the place it is aimed from, and the way it
+    /// faces, of length 1.
+    pub nose: Vec3,
+    pub from: Vec3,
+    pub facing: Vec3,
+    /// How far it reaches, and how fast it cuts, in tenths of a sub's laser.
+    pub range: f32,
+    pub power: u32,
+}
+
+/// A beam on a node.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Beam {
+    pub by: u8,
+    pub node: u32,
+    pub from: Vec3,
+}
+
+/// What one cutter's step of cutting did.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cut {
-    /// Where the laser cut this step, if it did.
-    pub at: Option<Vec3>,
+    pub by: u8,
+    /// Where it cut.
+    pub at: Vec3,
     /// The ore of a shard that came loose this step.
     pub loose: Option<Ore>,
 }
@@ -101,22 +127,21 @@ impl Mining {
         Mining {
             nodes,
             noise: 0.0,
-            cutting: None,
+            beams: Vec::new(),
         }
     }
 
-    /// The node the laser would cut: the nearest with a shard left that is
-    /// within reach of the sub's nose and that the sub faces.
-    pub fn target(&self, sub: &Sub, laser: &LaserTuning) -> Option<&Node> {
-        let (nose, facing) = (sub.nose(), sub.facing());
+    /// The node a cutter would cut: the nearest with a shard left that is
+    /// within its reach and that it faces.
+    pub fn target(&self, cutter: &Cutter, laser: &LaserTuning) -> Option<&Node> {
         let mut best: Option<(&Node, f32)> = None;
         for node in &self.nodes {
             if node.left == 0 {
                 continue;
             }
-            let to = node.heart() - nose;
-            let far = to.length();
-            if far > laser.range || unit(node.heart() - sub.pos).dot(facing) < laser.aim {
+            let heart = node.heart();
+            let far = (heart - cutter.nose).length();
+            if far > cutter.range || unit(heart - cutter.from).dot(cutter.facing) < laser.aim {
                 continue;
             }
             if best.is_none_or(|(_, least)| far < least) {
@@ -131,45 +156,53 @@ impl Mining {
         laser.hear_near + (laser.hear_far - laser.hear_near) * self.noise
     }
 
-    /// One step of the laser: held on a node with room in the hold, it cuts.
-    pub fn step(
-        &mut self,
-        sub: &Sub,
-        held: bool,
-        room: bool,
-        laser: &LaserTuning,
-        events: &mut Vec<Event>,
-    ) -> Cut {
-        let target = if held && room && sub.alive() {
-            self.target(sub, laser).map(|node| node.id)
-        } else {
-            None
-        };
-        self.cutting = target;
-        let Some(node) = (self.nodes.iter_mut()).find(|node| Some(node.id) == target) else {
-            self.noise = (self.noise - laser.noise_fall).max(0.0);
-            return Cut {
-                at: None,
-                loose: None,
+    /// One step of every cutter at work, each with room for what it cuts.
+    pub fn step(&mut self, cutters: &[Cutter], laser: &LaserTuning, events: &mut Vec<Event>) -> Vec<Cut> {
+        self.beams.clear();
+        let mut cuts = Vec::new();
+        for cutter in cutters {
+            let Some(target) = self.target(cutter, laser).map(|node| node.id) else {
+                continue;
             };
-        };
-        self.noise = (self.noise + laser.noise_rise).min(1.0);
-        node.cut += 1;
-        let mut loose = None;
-        if node.cut >= laser.shard_steps {
-            node.cut = 0;
-            node.left -= 1;
-            loose = Some(node.ore);
-            events.push(Event::Mined {
-                node: node.id,
-                ore: node.ore,
-                left: node.left,
+            self.beams.push(Beam {
+                by: cutter.by,
+                node: target,
+                from: cutter.nose,
+            });
+            let Some(node) = self.nodes.iter_mut().find(|node| node.id == target) else {
+                continue;
+            };
+            node.cut += cutter.power;
+            let mut loose = None;
+            if node.cut >= laser.shard_steps.max(1) * 10 {
+                node.cut = 0;
+                node.left -= 1;
+                loose = Some(node.ore);
+                let at = node.heart();
+                events.push(Event::Mined {
+                    member: cutter.by,
+                    node: node.id,
+                    ore: node.ore,
+                    left: node.left,
+                    at: at.into(),
+                });
+            }
+            cuts.push(Cut {
+                by: cutter.by,
+                at: node.heart(),
+                loose,
             });
         }
-        Cut {
-            at: Some(node.heart()),
-            loose,
-        }
+        // As loud as the hardest cutter at work.
+        let loud = (cutters.iter())
+            .filter(|cutter| self.beams.iter().any(|beam| beam.by == cutter.by))
+            .map(|cutter| cutter.power)
+            .max();
+        self.noise = match loud {
+            Some(power) => (self.noise + laser.noise_rise * power as f32 / 10.0).min(1.0),
+            None => (self.noise - laser.noise_fall).max(0.0),
+        };
+        cuts
     }
 
     /// The nodes' part of the scene: each stone and the shards it has left,
@@ -207,24 +240,25 @@ impl Mining {
         }
     }
 
-    /// The laser's beam, a thin block from the sub's nose to the node it
-    /// cuts, which flickers by the step.
-    pub fn draw_beam(&self, d: &mut DrawList, sub: &Sub, tick: u32) {
-        let Some(node) = (self.nodes.iter()).find(|node| Some(node.id) == self.cutting) else {
-            return;
-        };
-        let (from, to) = (sub.nose(), node.heart());
-        let along = to - from;
-        let (heading, tilt) = crate::sub::heading_tilt(along);
-        let wide = if tick % 4 < 2 { 1.6 } else { 1.0 };
-        d.block(
-            from + along * 0.5,
-            vec3(along.length().max(1.0), wide, wide),
-            BEAM,
-        )
-        .orient(pointing(heading, tilt))
-        .no_shadow()
-        .tag("beam", 0);
+    /// The beams, each a thin block from its nose to the node it cuts, which
+    /// flickers by the step.
+    pub fn draw_beams(&self, d: &mut DrawList, tick: u32) {
+        for beam in &self.beams {
+            let Some(node) = self.nodes.iter().find(|node| node.id == beam.node) else {
+                continue;
+            };
+            let along = node.heart() - beam.from;
+            let (heading, tilt) = heading_tilt(along);
+            let wide = if tick % 4 < 2 { 1.6 } else { 1.0 };
+            d.block(
+                beam.from + along * 0.5,
+                vec3(along.length().max(1.0), wide, wide),
+                BEAM,
+            )
+            .orient(pointing(heading, tilt))
+            .no_shadow()
+            .tag("beam", u32::from(beam.by));
+        }
     }
 }
 

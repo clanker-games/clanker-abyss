@@ -18,7 +18,7 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 - A diver: `figure::draw(d, at, turn, &gear, &stance, tag)`. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
 - A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
 - The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted.
-- The TENDER, all at one place unless said: `boat_hull`, `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, 20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
+- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, 20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
 - The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
 
 ## models.mesh
@@ -79,7 +79,8 @@ Abyss Miner's boat, the TENDER.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `boat_hull` | 162 x 54 x 38 | -14 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
+| `boat_hull` | 162 x 54 x 27 | -3 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
+| `boat_keel` | 150 x 48 x 18 | -14 | The TENDER's hull under the water. |
 | `boat_paint_0` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In amber. |
 | `boat_paint_1` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In coral. |
 | `boat_paint_2` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In rose. |

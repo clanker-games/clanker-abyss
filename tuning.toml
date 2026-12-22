@@ -1,4 +1,37 @@
-start = "dock"            # where the game starts: dock, or a scenario: ore, slope, trench, hunt
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, ore, slope, trench, hunt
+
+[diver]                   # a diver with no gear
+swim = 46.0               # units per second swimming ahead; 8 units are a metre
+lift = 34.0               # units per second up or down
+response = 0.08           # the share of the speed asked for that a swimmer gains a step
+walk = 42.0               # units per second on a deck
+jump = 48.0               # the speed a jump starts at
+gravity = 130.0           # what a second of falling adds
+sensitivity = 0.003       # radians the view turns for one count of the mouse
+tilt_most = 1.35          # radians the view tilts up or down, at most
+health = 100
+air = 2700                # steps a full tank lasts
+breathe = 24              # steps of air a step at the surface gives back
+drown_every = 12          # steps between two hurts with no air
+drown = 4                 # what one takes
+mend_every = 12           # steps aboard that mend a point of health
+carry = 6                 # pieces of ore a diver carries
+cut_range = 42.0          # how far the hand cutter reaches
+cut_power = 5             # how fast it cuts, in tenths of the sub's laser
+out = 900                 # steps a diver out cold drifts before waking aboard
+back = 34.0               # units the camera stands behind the diver
+up = 8.0                  # units the camera stands over them
+side = 11.0               # and to their right
+
+[boat]
+speed = 130.0             # units per second ahead at full throttle
+response = 0.012          # the share of the speed asked for that it gains a step
+turn = 0.75               # radians a second it turns at full speed
+hull = 400
+safe = 170.0              # how near the boat nothing hunts
+reach = 130.0             # how near a sub comes to be mended, loaded and emptied
+mend_every = 4            # steps a point of a sub's hull takes to mend
+load_every = 20           # steps a torpedo takes to load
 
 [sub]
 speed = 85.0              # units per second ahead at full thrust
@@ -10,7 +43,7 @@ radius = 8.0              # the ball it is to the floor and the rocks
 hull = 100                # its hull whole
 torpedoes = 12            # the torpedoes it holds
 hold = 10                 # the pieces of ore its hold takes
-relaunch = 180            # steps from the hull's loss to a new launch
+sinks = 600               # steps it sinks for once its hull is lost
 
 [camera]
 back = 66.0               # units the camera stands behind the sub
@@ -43,11 +76,11 @@ splash_damage = 1         # hits it takes from each of those
 wait = 26                 # steps between two shots
 heard = 220.0             # how far a blast is heard
 
-[dock]
-reach = 90.0              # how near the sub comes to bank its ore and be mended
-safe = 150.0              # how near the dock nothing hunts
-mend_every = 4            # steps a point of hull takes to mend
-load_every = 20           # steps a torpedo takes to load
+[dart]                    # a diver's gun
+speed = 210.0             # units per second
+life = 60                 # steps it runs
+damage = 1                # hits it takes
+wait = 32                 # steps between two shots
 
 [life]
 agility = 0.07            # the share of the speed asked for that a creature gains a step

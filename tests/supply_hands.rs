@@ -5,12 +5,12 @@ use abyss::supply::goods::Good;
 use abyss::supply::hands::{Fight, Hands, Stroke};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Kit, SupplyEvent};
-use abyss::{Tuning, World};
+use abyss::Tuning;
 use engine::prelude::*;
 
 /// Open water, off the floor.
 fn open_water() -> Vec3 {
-    World::dock_point() + vec3(0.0, -140.0, 25.0)
+    abyss::seabed::DOCK + vec3(0.0, -140.0, 55.0)
 }
 
 struct Sea {

@@ -1,14 +1,14 @@
 # Abyss Miner
 
-An underwater game in 3D with low-poly art, on Clanker Engine, a 2D engine in Rust made for AI agents: everything is code or plain data, and every frame can be run, read, drawn and checked headless. The player pilots a sub through a small sea, mines ore with a laser, and fights what the noise of mining calls. The deeper the water, the richer the ore and the harder the creatures. It is the owner's game, begun on 2026-12-18 from this brief: exploration, vehicles and gadgets in the way of a deep-sea survival game, but leaning fully into combat.
+An underwater game in 3D with low-poly art, on Clanker Engine, a 2D engine in Rust made for AI agents: everything is code or plain data, and every frame can be run, read, drawn and checked headless. A crew of up to four starts on a boat over a reef, dives for ore and salvage, fights what the noise of cutting calls, and buys more: gear, supplies that fall from orbit, subs, bases. The deeper the water, the richer the ore and the harder the creatures. It is the owner's game, begun on 2026-12-18 from this brief: exploration, vehicles and gadgets in the way of a deep-sea survival game, but leaning fully into combat. On 2026-12-21 the owner asked for the boat as the start, subs bought later, supplies dropped from space with tiers of upgrades, co-op over iroh with shared worlds, large subs to customize, dive suits and bases.
 
 ## Status
 
-The first pass is built: one sea, one sub, one weapon.
+The night of 2026-12-21 builds the second pass, several sessions at once.
 
-- Built: a basin 1,280 units a side that falls from a shelf to a trench, with walls round it; kelp, coral, rocks and ore by depth; the sub, steered by mouse look; the mining laser and its noise; three kinds of creature, one a zone; torpedoes; hull, hold and a dock that banks, mends and loads; the water's color and murk by depth; a HUD; nine sounds from presets.
-- Not built, the owner's to choose among: anything to spend banked ore on (upgrades to hull, hold, laser and tubes, new weapons and gadgets, other subs); a crush depth that an upgrade lifts; more of the sea, with caves and wrecks; creatures with other ways of attacking; a lasting sound for the laser and the sub; saving; a title screen.
-- Known: a creature swims through rocks and the dock, which stop only the sub and a torpedo. The basin's margin stops the sub some 20 units before its north wall shows. No person has played it or heard its sounds.
+- Built: the crew of four with members kept by a shared world; the TENDER to walk on, drive and dive from; divers who swim, breathe, cut ore, shoot darts, go out cold and are revived; the PIKE to board; saving in three slots, on the title screen and in the menu; mining, noise, three kinds of creature, torpedoes.
+- Built as modules and not wired into `World` yet: `src/supply/`, `src/base/`, and the GRAMPUS in `src/craft/`.
+- Known: a creature swims through rocks. No person has played it or heard its sounds, and no match has been played between two machines.
 
 ## Tools
 
@@ -21,25 +21,45 @@ The first pass is built: one sea, one sub, one weapon.
 
 - The canvas is 640x360, `CANVAS_SIZE`, and the frame is a scene in 3D ("Scenes" in the engine's guide) with a HUD in 2D over it. In the scene x is right and y is down seen from above, as in 2D, and z is up; the surface is at z = 0, so a depth is -z. Units are the scene's, and seconds.
 - The game steps at a fixed 60 Hz. Frame 0 is the state after `new`, frame N the state after N steps.
-- `src/lib.rs` is `World`, `Tuning`, `Event` and the `impl Game`, whose `NAME` is `abyss` and `TITLE` `Abyss Miner`: the state, the order of a step and of a frame, the dock's rule, the scenarios and the invariants. Each system is a module:
-  - `src/seabed.rs`: the floor's heights as whole numbers, `corner_height`, the mesh file written from them, the zones, what stands on the floor, `all_spots`, the dock's place and drawing, and `blocked`, what stops a ball.
-  - `src/sub.rs`: the sub, how it is steered and stopped, and the camera behind it.
-  - `src/life.rs`: the creatures: kinds, numbers, roaming, hunting, biting, stocking.
-  - `src/mining.rs`: the nodes of ore, the laser, and the noise.
-  - `src/arms.rs`: torpedoes and blasts.
-  - `src/water.rs`: the water's color and murk by depth, the light, and what drifts for show: specks, schools, bubbles.
+- `src/lib.rs` is `World`, `Tuning`, `Event` and the `impl Game`, whose `NAME` is `abyss` and `TITLE` `Abyss Miner`: the state, the order of a step and of a frame, the scenarios and the invariants. `NAME` never changes: saves, matches and shared worlds are found by it. Each system is a module:
+  - `src/crew.rs`: the divers. Who is in which seat, swimming, walking, breath, going out cold, what `use` would do (`World::prompt`), and each seat's camera (`World::view`).
+  - `src/craft/mod.rs`: `Craft` and `CraftKind`, whatever a diver boards, drives or walks in: its boxes to walk on, its stations, its pose on the swell, and `Crafts::step`. `src/boat.rs` is the TENDER and `src/sub.rs` the PIKE.
+  - The rest of `src/craft/` is the GRAMPUS, the large sub, and what subs are fitted with: `docs/vessels.md`. `src/base/` is bases, the same doc.
+  - `src/save.rs`: what a save keeps, `Kept`, and the world made from it.
+  - `src/store.rs`: what the crew owns together. `src/screens.rs`: the panel a station opens. Both are stand-ins for `src/supply/`.
+  - `src/seabed.rs`: the floor's heights as whole numbers, `corner_height`, the mesh file written from them, the zones, what stands on the floor, `all_spots`, where the boat starts, `solid`, what stops a ball, and `blocked`, that or the surface.
+  - `src/life.rs`: the creatures: kinds, numbers, roaming, hunting the nearest of a list of `Prey`, biting, stocking.
+  - `src/mining.rs`: the nodes of ore, the `Cutter`s that cut them, and the noise.
+  - `src/arms.rs`: darts, torpedoes and blasts.
+  - `src/water.rs`: the water's color and murk by depth, the light, the surface seen from over it and under it, and what drifts for show.
+  - `src/ways.rs`: headings, tilts and turns.
   - `src/supply/`: what is gathered, made, sold, ordered and worn. `Supply` is the crew's, `Kit` one diver's, and every act is a `Command` to `Supply::act`. `goods.rs` the list of goods, `contracts.rs` the tiers, `craft.rs` the recipes, `drops.rs` the pods, `gear.rs` what a diver wears, `screens.rs` the pages' widgets and `pages.rs` their drawing. The design is `docs/supply.md`. It is not wired into `World` yet.
   - `src/hud.rs`: everything drawn over the scene, and the hint bar.
-- `tuning.toml` holds the tuning, a table a system: `[sub]`, `[camera]`, `[water]`, `[laser]`, `[torpedo]`, `[dock]`, `[life]` with a table a kind. `start` names where the game starts: `dock`, or a scenario of `World::stage`, `ore`, `slope`, `trench` or `hunt`, the sub at a node of that zone's ore, `hunt` with a snapper coming. `cargo sim run --set start=trench` starts there, and so does a test.
+- `tuning.toml` holds the tuning, a table a system: `[diver]`, `[boat]`, `[sub]`, `[camera]`, `[water]`, `[laser]`, `[torpedo]`, `[dart]`, `[life]` with a table a kind, and those of the modules. `start` names where the game starts: `boat`, or a scenario of `World::stage` with member 1 in seat 0: `deck`, on the boat; `dive`, a diver at copper; `sub`, on the boat with a PIKE beside it; `ore`, `slope` or `trench`, in a PIKE at a node of that zone's ore; `hunt`, `ore` with a snapper coming. `cargo sim run --set start=trench` starts there, and so does a test.
 - `assets/palette.txt` is 32 colors in seven ramps, full. `python scripts/models.py` writes every solid but the floor's and those of `python scripts/vessels.py`, which are `vessels.mesh` and `base.mesh`: `models.mesh`, `boat.mesh`, `diver.mesh`, `life.mesh`, `rooms.mesh` and `reef.mesh`, and `docs/art.md`, the list of them with their sizes and how they go together: change the scripts, not the files. `assets/seabed.mesh` is the floor, written by `cargo run -q --example seabed` from `seabed::seabed_mesh`: a test fails when the file is not what the function gives, so run it after any change to the heights. `assets/sounds.toml` is the sounds.
 - `src/figure.rs` draws a diver from what they wear and what they do, and `src/beasts.rs` a creature, each put together from the parts of a mesh file. They hold no state.
-- The mouse turns the view and the sub, `Game::LOOK`: scripts write a move as `~dx,dy`. Up and down drive the sub the way it faces, left and right slide it, `a` rises and `b` sinks. The game's own actions are `fire`, a torpedo, and `mine`, the laser, held: `cargo sim run --input "mine:120 fire"`. A test parses a script with `Script::parse_for::<World>(text)`, since `parse_inline` knows no actions.
+- The mouse turns the view, `Game::LOOK`: scripts write a move as `~dx,dy`. Up and down go ahead and back, left and right slide, `a` jumps or rises and `b` sinks. The game's own actions are `fire`, `mine`, held to cut, `use`, `tablet`, `build` and `lamp`: `cargo sim run --set start=dive --input "mine:120 fire"`. A test parses a script with `Script::parse_for::<World>(text)`, since `parse_inline` knows no actions. A new action goes at the end of `World::ACTIONS`.
 - Name a button in the game's text as `{a}`, `{b}`, `{fire}` or `{mine}`, never as a key; the line of what the buttons do is the engine's `HintBar`, `hud::BAR`.
-- `tests/world.rs` checks the assets, the mesh file, every start, that the sub shows, and a run twice and from any frame; `tests/seabed.rs` the floor, the walls and the spots; `tests/play.rs` each rule of play. `tests/art.rs` the figures put together by code; `tests/dependencies.rs` checks the dependencies.
+- `tests/world.rs` checks the assets, the mesh file, every start, that the player's figure shows, and a busy run of four twice and from any frame; `tests/seabed.rs` the floor, the walls and the spots; `tests/crew.rs` the divers, the boat, friends and saves; `tests/play.rs` the sub, mining, creatures and torpedoes. `tests/art.rs` the figures put together by code; `tests/dependencies.rs` checks the dependencies.
 - `assets/icons.png` and `icons.sprites` are the goods' icons, written by `python scripts/icons.py`, which needs Pillow: change the script. `cargo run -q --example pages` draws every supply page to `out/pages/`. `cargo run -q --example drops` draws the falls to `out/drops/`. `cargo test --test supply_balance -- --nocapture` prints how long a made-up crew takes from nothing to the last contract.
 - `examples/gallery.rs` draws any solids side by side to `out/gallery`, read from the files as they are, or one in the game's water, and `examples/time.rs` times a step and a frame.
 - `Cargo.toml` pins the engine's commit in `[workspace.metadata.engine] rev`, and `.github/workflows/ship.yml` builds the game on GitHub for Windows, Linux and the browser from it.
 - `NOTES.md` is what changed for the players, which each release carries and the launcher and the games page show: a draft under `# Next`, then each release's notes, newest first. The guide's "Release notes" has its shape.
+
+## Several players
+
+Four seats play one `World` by rollback, `Netcode::Rollback` over iroh, and a shared world keeps up to eight members. Every rule of the engine's "Rollback matches" and "A world kept between sessions" holds, and these are the game's own:
+
+- A player is a member, 1 to 8, whose things stay theirs from session to session; a seat, 0 to 3, is only where they sit today. State of a player's goes in `Diver`, by member, never by seat. State of the crew's goes in `World`.
+- `World::step_players` is the only place that reads the inputs. It puts each in its diver, `Diver::input`, and every system then asks the diver: `diver.holds(MINE)`, `diver.presses(USE)`, `diver.moves()`. These say no while the diver has a panel open or is out cold.
+- Go through the crew in the order of `crew.here()`, all of them moved before any acts.
+- A new thing to do is one of three: an act of the hands, a branch in `World::act`; a thing `use` does, a variant of `Prompt` offered in `World::prompt` and done in `World::use_prompt`, which the hint bar and the line under the cross then show by themselves; or a panel, a variant of `Screen`.
+- Aboard a craft a diver's `pos` is the feet in the craft's own frame. `World::body(member)` is their middle in the world wherever they are, and `World::view_of(member)` the way they look.
+- What a diver can do with what they wear is `Diver::gear`, the one place gear changes a number.
+- An event that concerns a player names the member, and one that is heard has its place in `at`, listed in `sound_place`.
+- To keep a thing between sessions, give it a field of `save::Kept` with `#[serde(default)]`. A save may be made at any step, and the per-step check loads and saves each again.
+- Keep a step under a millisecond and the state small: a late input makes up to twelve steps again in one frame. What only decorates goes in a `Decor` or is worked out from `tick` as it is drawn.
+- A script gives each player a track, `--input "#1 up:30 | #2 left:60"`, a member named by `#`; `--seat 1` draws what the second sees. With no `#`, a seat but the first comes in at the first thing its track does.
 
 ## Working rules
 
@@ -64,8 +84,7 @@ The first pass is built: one sea, one sub, one weapon.
 - `cargo sim run --input "~0,120 up:120 mine:60"`: run a script headless. It prints the frames and the hash, and writes the state, the events and the replay in `out/sim`. `--get PATH` prints one field of the end state, `--events all` the events.
 - `cargo sim run --set start=trench --input "mine:60" --shot end`: the same with a PNG of the end frame in `out/sim`, and a `seen` line of what the scene hides. `--sheet every:10` puts up to 16 frames on one sheet, and `--pick X,Y` names every draw command that wrote that pixel.
 - `cargo run -q --example seabed`: writes `assets/seabed.mesh` from the heights. `python scripts/models.py`: writes the other mesh files and `docs/art.md`. `cargo run -q --example gallery`: the solids side by side. `cargo run -q --release --example time`: a step's and a frame's time; a frame is 8 to 12 ms.
-- `cargo play`: the window, to play. The mouse steers, the left button fires and the right cuts. R resets, F12 bookmarks the frame on screen, Esc quits. It applies edits to `tuning.toml` and the asset files as they are saved. An agent that opens it gives it `--out out/test/NAME`.
-- Saving: when the game first saves, set `const SLOTS: u32 = 3;` and give `fn summary`, so the shipped player opens on a title screen with `Continue`, `New game`, `Load` and `Delete` (the engine's A147, "Save slots and the title screen" in its guide); a signed-in player's slots 1 to 3 are then kept in the cloud too, with no code of the game's (A188, "Saves in the cloud").
+- `cargo play`: the window, to play. The mouse looks, the left button fires, the right cuts and E uses. R resets, F12 bookmarks the frame on screen, Esc quits. It applies edits to `tuning.toml` and the asset files as they are saved. An agent that opens it gives it `--out out/test/NAME`.
 - `cargo sim assets --scale 1` draws every solid on one sheet, which is too tall at the default scale, `cargo sim sound NAME` writes a sound as a WAV and a picture, `cargo sim check` and `cargo sim fuzz` check runs, and `cargo sim search` finds input that reaches a goal. `cargo sim run --help` lists every flag, and the guide has the rest.
 - `cargo ship`: the game for people without Rust, in `out/ship`: a zip for this machine and a zip of the web page for itch.io. `cargo ship serve` plays the web page on localhost, and `cargo ship pin` pins the engine's commit for CI. The guide's "Shipping" has the rest.
 - `python ../clanker-engine/scripts/sound_pick.py "a big dog barking once" --animal dog`: an animal's sound, cut from the engine's library of recordings that are free to use and ordered by the ear; `open` gives the owner a page to click each clip and pick one; `take CLIP ASSET` puts one in the game with its credit in `CREDITS.txt`, which `cargo ship` ships. An animal is a recording, never layers or sfxr. The guide's "Sound" has the rest.

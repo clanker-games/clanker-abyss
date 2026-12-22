@@ -1,0 +1,256 @@
+//! The TENDER: the boat the crew starts on, lives on and dives from.
+//!
+//! It rides on the surface with a swell under it. At its helm, up and down
+//! are the throttle and left and right the rudder, which bites only under
+//! way, while the mouse looks round. Its deck, wheelhouse and stern platform
+//! are [`BLOCKS`]; its helm, ladder, store and order console are
+//! [`STATIONS`]. Its solids are the `boat_*` of `assets/boat.mesh`, from
+//! `scripts/art_boat.py`, to the same measures: change both together.
+
+use std::f32::consts::TAU;
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::craft::{Block, Craft, Does, Part, Pose, Station, block};
+use crate::seabed;
+use crate::ways::{aside, facing, wrapped};
+
+/// The boat's numbers.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BoatTuning {
+    /// Units per second ahead at full throttle; astern it makes a third.
+    pub speed: f32,
+    /// The share of the speed asked for that it gains a step.
+    pub response: f32,
+    /// Radians a second it turns at full speed.
+    pub turn: f32,
+    pub hull: i32,
+    /// How near the boat nothing hunts, and how near a craft is mended,
+    /// loaded and emptied.
+    pub safe: f32,
+    pub reach: f32,
+    /// The steps a point of a craft's hull takes to mend beside the boat, and
+    /// a torpedo to load.
+    pub mend_every: u32,
+    pub load_every: u32,
+}
+
+/// The height of its aft deck and of its stern platform over the water.
+pub const DECK: f32 = 9.0;
+pub const PLATFORM: f32 = 2.2;
+/// The foredeck's height.
+const FORE: f32 = 15.0;
+
+pub const BLOCKS: &[Block] = &[
+    // The hull, narrower toward the bow.
+    block((-72.0, 42.0), (-24.2, 24.2), (-13.0, DECK)),
+    block((42.0, 58.0), (-20.0, 20.0), (-13.0, FORE)),
+    block((58.0, 70.0), (-12.5, 12.5), (-10.0, FORE)),
+    block((70.0, 78.0), (-5.0, 5.0), (-2.0, FORE)),
+    // The stern platform and the two steps up from it.
+    block((-84.3, -72.0), (-16.5, 16.5), (-2.0, PLATFORM)),
+    block((-75.7, -71.5), (-6.0, 6.0), (-2.0, 5.6)),
+    block((-73.9, -71.5), (-6.0, 6.0), (-2.0, 8.4)),
+    // The bulwarks, open at the stern for the steps.
+    block((-72.0, 42.0), (-26.0, -24.2), (DECK, 14.5)),
+    block((-72.0, 42.0), (24.2, 26.0), (DECK, 14.5)),
+    block((-72.0, -70.2), (-24.2, -6.6), (DECK, 14.0)),
+    block((-72.0, -70.2), (6.6, 24.2), (DECK, 14.0)),
+    block((42.0, 50.0), (-24.0, -20.0), (FORE, 20.0)),
+    block((42.0, 50.0), (20.0, 24.0), (FORE, 20.0)),
+    block((50.0, 58.0), (-20.5, -17.0), (FORE, 20.0)),
+    block((50.0, 58.0), (17.0, 20.5), (FORE, 20.0)),
+    block((58.0, 64.0), (-16.5, -12.5), (FORE, 21.0)),
+    block((58.0, 64.0), (12.5, 16.5), (FORE, 21.0)),
+    block((64.0, 70.0), (-12.5, -8.5), (FORE, 22.0)),
+    block((64.0, 70.0), (8.5, 12.5), (FORE, 22.0)),
+    block((70.0, 78.0), (-8.5, -4.0), (FORE, 24.0)),
+    block((70.0, 78.0), (4.0, 8.5), (FORE, 24.0)),
+    block((76.0, 78.0), (-4.0, 4.0), (FORE, 24.0)),
+    // The step up to the foredeck, each side.
+    block((37.0, 42.0), (-24.2, -16.0), (DECK, 12.0)),
+    block((37.0, 42.0), (16.0, 24.2), (DECK, 12.0)),
+    // The wheelhouse: a door aft, windows all round, and a roof.
+    block((40.8, 42.0), (-16.0, 16.0), (DECK, 31.0)),
+    block((4.0, 42.0), (-16.0, -14.8), (DECK, 31.0)),
+    block((4.0, 42.0), (14.8, 16.0), (DECK, 31.0)),
+    block((4.0, 5.2), (-16.0, -5.0), (DECK, 31.0)),
+    block((4.0, 5.2), (5.0, 16.0), (DECK, 31.0)),
+    block((0.5, 45.5), (-19.0, 19.0), (31.0, 33.0)),
+    // In it: the helm's desk, the chart table and a seat.
+    block((36.0, 41.0), (-11.0, 11.0), (DECK, 19.0)),
+    block((5.5, 13.5), (-14.8, -9.5), (DECK, 16.0)),
+    block((5.0, 14.0), (10.6, 14.8), (DECK, 13.0)),
+    // On the aft deck: the order terminal, the bench, the locker, the crane,
+    // the air bottles and the crates.
+    block((-6.0, 2.0), (-24.2, -16.5), (DECK, 24.0)),
+    block((-22.0, -6.0), (15.5, 23.5), (DECK, 17.0)),
+    block((-40.0, -28.0), (16.5, 24.0), (DECK, 20.0)),
+    block((-55.0, -49.0), (17.0, 23.0), (DECK, 36.0)),
+    block((-42.0, -23.0), (-23.5, -18.5), (DECK, 20.0)),
+    block((-63.0, -45.5), (-23.0, -14.0), (DECK, 16.0)),
+];
+
+pub const STATIONS: &[Station] = &[
+    Station {
+        does: Does::Helm,
+        at: vec3(31.0, 0.0, DECK),
+        reach: 11.0,
+        to: vec3(31.0, 0.0, DECK),
+    },
+    Station {
+        does: Does::Orders,
+        at: vec3(-5.0, -13.0, DECK),
+        reach: 11.0,
+        to: vec3(-5.0, -12.0, DECK),
+    },
+    Station {
+        does: Does::Bench,
+        at: vec3(-14.0, 11.0, DECK),
+        reach: 10.0,
+        to: vec3(-14.0, 11.0, DECK),
+    },
+    Station {
+        does: Does::Store,
+        at: vec3(-34.0, 12.0, DECK),
+        reach: 10.0,
+        to: vec3(-34.0, 12.0, DECK),
+    },
+    Station {
+        does: Does::Ladder,
+        at: vec3(-85.0, 0.0, -4.0),
+        reach: 36.0,
+        to: vec3(-79.0, 0.0, PLATFORM),
+    },
+    // Amidships one may haul oneself over the side too, so nobody swims round
+    // the boat.
+    Station {
+        does: Does::Ladder,
+        at: vec3(-20.0, -29.0, -4.0),
+        reach: 46.0,
+        to: vec3(-20.0, -14.0, DECK),
+    },
+    Station {
+        does: Does::Ladder,
+        at: vec3(-20.0, 29.0, -4.0),
+        reach: 46.0,
+        to: vec3(-24.0, 14.0, DECK),
+    },
+];
+
+/// Where each seat's diver stands who comes aboard, facing the bow.
+pub const BERTHS: [Vec3; 4] = [
+    vec3(-32.0, 0.0, DECK),
+    vec3(-28.0, -10.0, DECK),
+    vec3(-44.0, 10.0, DECK),
+    vec3(-46.0, -6.0, DECK),
+];
+
+/// The places of the hull that the floor and the rocks stop.
+const KEEL: [Vec3; 7] = [
+    vec3(76.0, 0.0, -4.0),
+    vec3(50.0, -16.0, -9.0),
+    vec3(50.0, 16.0, -9.0),
+    vec3(0.0, -22.0, -12.0),
+    vec3(0.0, 22.0, -12.0),
+    vec3(-80.0, -16.0, -9.0),
+    vec3(-80.0, 16.0, -9.0),
+];
+
+/// A slow wave, from -1 to 1, that comes round every `every` steps.
+fn wave(tick: u32, every: u32, late: u32) -> f32 {
+    let phase = (tick.wrapping_add(late) % every) as f32 / every as f32;
+    trig::sin_cos(phase * TAU).0
+}
+
+/// Where the boat is on the swell. A hull lifted by its speed noses up.
+pub fn pose(craft: &Craft, tick: u32) -> Pose {
+    let (rise, pitch, roll) = (wave(tick, 260, 0), wave(tick, 340, 70), wave(tick, 420, 200));
+    let way = craft.vel.dot(facing(craft.heading, 0.0)) / 130.0;
+    let turn = Turn3::about_z(craft.heading)
+        * Turn3::about(vec3(0.0, 1.0, 0.0), pitch * 0.012 - way * 0.035)
+        * Turn3::about(vec3(1.0, 0.0, 0.0), roll * 0.02 + craft.lean.x);
+    Pose {
+        pos: craft.pos + vec3(0.0, 0.0, rise * 0.9),
+        turn,
+    }
+}
+
+fn aground(pos: Vec3, heading: f32) -> bool {
+    let turn = Turn3::about_z(heading);
+    KEEL.iter().any(|at| seabed::solid(pos + turn.apply(*at), 1.0))
+}
+
+/// One step of the boat, under a hand at its helm or none.
+pub fn steer(craft: &mut Craft, input: &Input, tuning: &BoatTuning) {
+    let ahead = facing(craft.heading, 0.0);
+    let way = craft.vel.dot(ahead);
+    let throttle = -input.axis_y();
+    let wanted = tuning.speed * if throttle < 0.0 { throttle / 3.0 } else { throttle };
+    let way = way + (wanted - way) * tuning.response;
+    // The rudder bites with the water past it, and the screw gives a little.
+    let bite = (way / tuning.speed).clamp(-0.4, 1.0);
+    let bite = if input.axis_y() != 0.0 && bite.abs() < 0.25 {
+        0.25 * throttle.signum()
+    } else {
+        bite
+    };
+    let turn = input.axis_x() * bite * tuning.turn * DT;
+    craft.lean.x += (-input.axis_x() * bite * 0.05 - craft.lean.x) * 0.05;
+    let heading = wrapped(craft.heading + turn);
+    if !aground(craft.pos, heading) || aground(craft.pos, craft.heading) {
+        craft.heading = heading;
+    }
+    // Drift to the side dies out fast.
+    let side = aside(craft.heading);
+    let slip = craft.vel.dot(side) * 0.94;
+    craft.vel = facing(craft.heading, 0.0) * way + side * slip;
+    craft.vel.z = 0.0;
+    if craft.vel.length() < 0.05 {
+        craft.vel = Vec3::ZERO;
+    }
+    let next = craft.pos + craft.vel * DT;
+    if aground(next, craft.heading) && !aground(craft.pos, craft.heading) {
+        craft.vel = craft.vel * -0.2;
+    } else {
+        craft.pos = next;
+    }
+    craft.prop = (craft.prop + (way.abs() * 0.4) as u32) % 256;
+}
+
+/// The boat's part of a scene. `inside` is whether the eye is in the
+/// wheelhouse, whose panes would hide the view.
+pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool) {
+    let pose = pose(craft, tick);
+    let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
+        d.solid(name, pose.to_world(at)).orient(pose.turn * own).tag("boat", craft.id);
+    };
+    let whole = Turn3::NONE;
+    let turned = |axis: Vec3, share: f32| Turn3::about(axis, share * TAU);
+    if part != Part::Over {
+        solid("boat_keel", Vec3::ZERO, whole);
+        let spin = turned(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0);
+        solid("boat_screw", vec3(-66.0, 0.0, -8.0), spin);
+    }
+    if part != Part::Under {
+        for name in ["boat_hull", "boat_paint_0", "boat_house", "boat_rails", "boat_gear", "boat_stores"] {
+            solid(name, Vec3::ZERO, whole);
+        }
+        if !inside {
+            solid("boat_glass", Vec3::ZERO, whole);
+        }
+        solid("terminal", vec3(-2.0, -20.0, DECK), whole);
+        solid("bench", vec3(-14.0, 19.0, DECK), whole);
+        solid("locker", vec3(-34.0, 20.0, DECK), whole);
+        for side in [-16.8, 16.8] {
+            solid("life_ring", vec3(7.5, side, 22.5), whole);
+        }
+        let wheel = turned(vec3(1.0, 0.0, 0.0), craft.lean.x * 6.0);
+        solid("boat_wheel", vec3(35.0, 0.0, 19.0), wheel);
+        let radar = Turn3::about_z((tick % 180) as f32 / 180.0 * TAU);
+        solid("boat_radar", vec3(13.4, 0.0, 53.5), radar);
+        solid("boat_crane", vec3(-52.0, 20.0, DECK), Turn3::about_z(3.5));
+    }
+}

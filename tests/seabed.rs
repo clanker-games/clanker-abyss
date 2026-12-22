@@ -1,10 +1,9 @@
 //! The seabed: its zones, its walls, what stands on it, and what it stops.
 
 use abyss::seabed::{
-    CEILING, CELL, CELLS, DOCK, LAND, MARGIN, Ore, Stands, Zone,
+    CEILING, CELL, CELLS, DOCK, LAND, MARGIN, Ore, START_BOAT, Stands, Zone,
     all_spots, blocked, corner_height, floor_height, in_dock,
 };
-use abyss::sub::START;
 use engine::prelude::*;
 
 #[test]
@@ -54,8 +53,11 @@ fn walls_rise_past_the_surface_all_round_so_nothing_swims_out() {
 }
 
 #[test]
-fn the_sub_s_launch_is_open_water_beside_the_dock() {
-    assert!(!blocked(START, 8.0));
+fn the_boat_lies_in_open_water_and_the_dock_stops_a_ball() {
+    for (x, y) in [(0.0, 0.0), (90.0, 0.0), (-90.0, 0.0), (0.0, 90.0), (0.0, -90.0)] {
+        let at = (START_BOAT + vec2(x, y)).at_height(-12.0);
+        assert!(!blocked(at, 8.0), "the water at ({}, {}) is not open", at.x, at.y);
+    }
     assert!(in_dock(DOCK + vec3(0.0, 0.0, 10.0), 8.0));
     assert!(blocked(DOCK + vec3(0.0, 0.0, 10.0), 8.0));
     assert_eq!(floor_height(DOCK.x, DOCK.y), DOCK.z);

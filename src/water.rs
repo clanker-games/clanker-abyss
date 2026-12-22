@@ -73,6 +73,93 @@ pub fn look(depth: f32, tuning: &WaterTuning) -> Look {
     }
 }
 
+/// The air over the water: the sky overhead and at the horizon, and the
+/// sun's color and the shade's on what stands in it.
+pub const SKY_TOP: Color = Color::rgb(74, 146, 216);
+pub const HORIZON: Color = Color::rgb(206, 232, 240);
+pub const SUN: Color = Color::rgba(255, 238, 196, 40);
+pub const COOL: Color = Color::rgba(60, 92, 160, 60);
+
+/// The deep as it looks from over it, which hides what lies far down.
+pub const FROM_ABOVE: Color = Color::rgb(16, 104, 138);
+/// How far through the water a camera over it sees.
+pub const ABOVE_REACH: f32 = 460.0;
+
+/// The canvas's row of the horizon for a camera that stands at `eye`.
+fn horizon_row(eye: Vec3, at: Vec3, angle: f32, high: f32) -> f32 {
+    let way = at - eye;
+    let up = way.z / way.ground().length().max(0.01);
+    high / 2.0 + high / 2.0 / trig::tan(angle / 2.0) * up
+}
+
+/// The skin of the water seen from over it, laid on a picture of what is
+/// under it: clear looking down and a mirror of the sky toward the horizon,
+/// with the sky itself above.
+pub fn draw_skin(d: &mut DrawList, eye: Vec3, at: Vec3, angle: f32, canvas: (u32, u32)) {
+    let (wide, high) = (canvas.0 as f32, canvas.1 as f32);
+    let row = horizon_row(eye, at, angle, high).clamp(0.0, high).round();
+    const BAND: f32 = 5.0;
+    let mut y = row;
+    while y > 0.0 {
+        let share = ((row - y) / (high * 0.9)).clamp(0.0, 1.0);
+        let top = (y - BAND).max(0.0);
+        d.rect(Rect::new(0.0, top, wide, y - top), mix(HORIZON, SKY_TOP, share)).tag("sky", 0);
+        y = top;
+    }
+    let mut y = row;
+    while y < high {
+        let share = ((y - row) / (high * 0.55)).clamp(0.0, 1.0);
+        // The mirror falls off fast at first, as it does on real water.
+        let mirror = (1.0 - share) * (1.0 - share);
+        let color = mix(Color::rgb(34, 150, 176), HORIZON, mirror * 0.75);
+        let alpha = (70.0 + 185.0 * mirror) as u8;
+        let next = (y + BAND).min(high);
+        d.rect(Rect::new(0.0, y, wide, next - y), Color::rgba(color.r, color.g, color.b, alpha))
+            .tag("skin", 0);
+        y = next;
+    }
+}
+
+/// Crests on the water round a camera over it: slivers that come and go, so
+/// the sea is seen to move.
+pub fn draw_crests(d: &mut DrawList, eye: Vec3, tick: u32) {
+    const SQUARE: f32 = 34.0;
+    let (ci, cj) = ((eye.x / SQUARE).floor() as i32, (eye.y / SQUARE).floor() as i32);
+    for j in cj - 11..=cj + 11 {
+        for i in ci - 11..=ci + 11 {
+            let salt = mixed(i, j, 71);
+            let phase = (tick / 2 + salt % 180) % 180;
+            if phase >= 60 {
+                continue;
+            }
+            let swell = 1.0 - (phase as f32 / 30.0 - 1.0).abs();
+            let at = vec3(
+                (i as f32 + (salt / 180 % 100) as f32 / 100.0) * SQUARE + phase as f32 * 0.12,
+                (j as f32 + (salt / 18_000 % 100) as f32 / 100.0) * SQUARE,
+                0.0,
+            );
+            if floor_height(at.x, at.y) > -2.0 {
+                continue;
+            }
+            d.block(at, vec3(1.0 + 1.2 * swell, 3.0 + 13.0 * swell, 0.3), CREST)
+                .turn(0.35)
+                .no_shadow()
+                .tag("crest", 0);
+        }
+    }
+}
+
+const CREST: Color = Color::rgb(222, 246, 246);
+
+/// The underside of the surface, bright, over a camera in the water.
+pub fn draw_ceiling(d: &mut DrawList, eye: Vec3, reach: f32) {
+    d.block(vec3(eye.x, eye.y, 1.0), vec3(reach * 2.4, reach * 2.4, 2.0), UNDERSIDE)
+        .no_shadow()
+        .tag("surface", 0);
+}
+
+const UNDERSIDE: Color = Color::rgb(190, 244, 244);
+
 /// A speck's color, and the side of the cube of water that holds one.
 const SPECK: Color = Color::hex(0xaa_b1_bf);
 const SPECK_CELL: i32 = 44;

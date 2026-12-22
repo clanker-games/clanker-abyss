@@ -3,9 +3,11 @@
 //!
 //! Each zone has its kind: snappers in the shallows, lancers on the slope and
 //! maws in the trench, each harder than the last. A creature roams about its
-//! home until it sees the sub or hears it mine, then hunts it: it swims at
-//! the sub, bites when it touches, falls back, and comes again. It gives up
-//! when the sub is far off, lost, or by the dock.
+//! home until it sees prey or hears it mine, then hunts it: it swims at the
+//! nearest, bites when it touches, falls back, and comes again. It gives up
+//! when all of them are far off, lost, or by the boat. What may be hunted is
+//! a list of [`Prey`], the divers in the water and the subs, worked by
+//! `World::step_players` each step.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -13,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::Event;
 use crate::beasts::{self, Beast, Motion};
 use crate::seabed::{CEILING, CELL, LAND, Zone, floor_height};
-use crate::sub::{heading_tilt, pointing, unit};
+use crate::ways::{heading_tilt, pointing, unit};
 
 /// A kind of creature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,15 +113,34 @@ impl LifeTuning {
     }
 }
 
+/// What a creature may bite.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Quarry {
+    /// A diver, by member.
+    Diver(u8),
+    /// A craft, by its id.
+    Craft(u32),
+}
+
+/// Something in the water that is hunted: what it is, where, and the ball it
+/// is to a bite.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Prey {
+    pub who: Quarry,
+    pub pos: Vec3,
+    pub radius: f32,
+}
+
 /// What a creature is doing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum Mood {
     /// About its home, slowly.
     Roam,
-    /// At the sub.
+    /// At the nearest prey.
     Hunt,
-    /// Back from the sub after a bite or a hit, for this many steps more.
+    /// Back from its prey after a bite or a hit, for this many steps more.
     Recoil { steps: u32 },
 }
 
@@ -277,17 +298,16 @@ impl Life {
         }
     }
 
-    /// One step of every creature. `prey` is the sub's place and radius while
-    /// it swims away from the dock, and None while there is nothing to hunt.
-    /// The hull the bites of this step took.
+    /// One step of every creature. `prey` is all that may be hunted now. Each
+    /// bite of this step: what it took from, and how much.
     pub fn step(
         &mut self,
-        prey: Option<(Vec3, f32)>,
+        prey: &[Prey],
         tuning: &LifeTuning,
         rng: &mut Rng,
         events: &mut Vec<Event>,
-    ) -> i32 {
-        let mut bitten = 0;
+    ) -> Vec<(Quarry, i32)> {
+        let mut bites = Vec::new();
         // Where they all were, so that the order of the list does not matter
         // to how they keep apart.
         let were: Vec<(u32, Vec3, f32)> = (self.creatures.iter())
@@ -296,7 +316,9 @@ impl Life {
         for creature in &mut self.creatures {
             let breed = tuning.breed(creature.kind);
             creature.bite_wait = creature.bite_wait.saturating_sub(1);
-            let Some((sub, sub_radius)) = prey else {
+            let far = |prey: &Prey| (prey.pos - creature.pos).length() - prey.radius;
+            let nearest = prey.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+            let Some(&Prey { who, pos: sub, radius: sub_radius }) = nearest else {
                 creature.mood = Mood::Roam;
                 roam(creature, breed, rng);
                 advance(creature, breed, &were, tuning.agility);
@@ -312,6 +334,7 @@ impl Life {
                         events.push(Event::Spotted {
                             creature: creature.id,
                             kind: creature.kind,
+                            at: creature.pos.into(),
                         });
                     }
                     roam(creature, breed, rng);
@@ -321,7 +344,7 @@ impl Life {
                         creature.mood = Mood::Roam;
                         creature.goal = creature.home;
                     } else if far <= breed.radius + sub_radius + 2.0 && creature.bite_wait == 0 {
-                        bitten += breed.damage;
+                        bites.push((who, breed.damage));
                         creature.bite_wait = tuning.bite_wait;
                         creature.mood = Mood::Recoil {
                             steps: tuning.recoil,
@@ -331,6 +354,8 @@ impl Life {
                             creature: creature.id,
                             kind: creature.kind,
                             damage: breed.damage,
+                            who,
+                            at: creature.pos.into(),
                         });
                     } else {
                         steer(creature, toward * breed.speed, tuning.agility);
@@ -351,7 +376,7 @@ impl Life {
             }
             advance(creature, breed, &were, tuning.agility);
         }
-        bitten
+        bites
     }
 
     /// The creatures' part of the scene: each body the way it swims, and its
