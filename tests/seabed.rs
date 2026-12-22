@@ -212,7 +212,7 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
         let floor = floor_height(pos.x, pos.y);
         let top = roof(pos.x, pos.y).map(|(_, top)| top);
         assert!(pos.z == floor || Some(pos.z) == top, "a {:?} hangs", spot.stands);
-        if let Stands::Ore(ore) = spot.stands {
+        if let Some(ore) = spot.stands.gives() {
             nodes[ore.index()] += 1;
         }
     }

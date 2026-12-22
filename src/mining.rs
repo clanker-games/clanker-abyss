@@ -88,7 +88,7 @@ impl Mining {
     pub fn new(ids: &mut Ids) -> Mining {
         let nodes = (all_spots().iter().enumerate())
             .filter_map(|(spot, at)| match at.stands {
-                Stands::Ore(ore) => Some(Node {
+                Stands::Node(ore) => Some(Node {
                     id: ids.next_id(),
                     spot: spot as u32,
                     ore,

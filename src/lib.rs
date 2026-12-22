@@ -22,6 +22,7 @@ pub mod seabed;
 pub mod sub;
 pub mod surface;
 pub mod water;
+pub mod wreck;
 
 use std::f32::consts::PI;
 
@@ -128,8 +129,8 @@ pub struct World {
     pub arms: Arms,
     pub bubbles: Vec<Bubble>,
     /// The pieces of ore in the hold, and those banked, each by [`Ore::index`].
-    pub hold: [u32; 3],
-    pub banked: [u32; 3],
+    pub hold: [u32; Ore::COUNT],
+    pub banked: [u32; Ore::COUNT],
     /// What the banked ore was worth.
     pub credits: u32,
     /// Whether the sub is at the dock.
@@ -225,12 +226,12 @@ impl World {
             }
             self.credits += credits;
             events.push(Event::Banked {
-                copper: self.hold[0],
-                cobalt: self.hold[1],
-                lumen: self.hold[2],
+                copper: self.hold[Ore::Copper.index()],
+                cobalt: self.hold[Ore::Cobalt.index()],
+                lumen: self.hold[Ore::Lumen.index()],
                 credits,
             });
-            self.hold = [0; 3];
+            self.hold = [0; Ore::COUNT];
         }
         let (dock, sub) = (&self.tuning.dock, &self.tuning.sub);
         if self.tick.is_multiple_of(dock.mend_every.max(1)) && self.sub.hull < sub.hull {
@@ -284,6 +285,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/surface.mesh"),
         },
         AssetFile {
+            name: "ship.mesh",
+            bytes: include_bytes!("../assets/ship.mesh"),
+        },
+        AssetFile {
             name: "models.mesh",
             bytes: include_bytes!("../assets/models.mesh"),
         },
@@ -318,8 +323,8 @@ impl Game for World {
             mining,
             arms: Arms::new(),
             bubbles: Vec::new(),
-            hold: [0; 3],
-            banked: [0; 3],
+            hold: [0; Ore::COUNT],
+            banked: [0; Ore::COUNT],
             credits: 0,
             docked: true,
             hold_full: false,
@@ -403,7 +408,7 @@ impl Game for World {
             self.sub.hull = (self.sub.hull - bitten).max(0);
             if self.sub.hull == 0 {
                 events.push(Event::SubLost { ore: self.held() });
-                self.hold = [0; 3];
+                self.hold = [0; Ore::COUNT];
                 self.losses += 1;
                 self.sub.lost_wait = self.tuning.sub.relaunch.max(1);
                 self.docked = false;
