@@ -12,6 +12,7 @@
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
 //! - [`gear`]: what a diver wears and what it comes to. [`hands`]: their
 //!   weapons, and what floats loose.
+//! - [`needs`]: what a contract is short of, and what to do next about it.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
 //! - [`turn`]: one diver's turn at all of it in a step. `world` is where the
 //!   game's `World` calls it.
@@ -24,6 +25,7 @@ pub mod gauges;
 pub mod gear;
 pub mod goods;
 pub mod hands;
+pub mod needs;
 pub mod pages;
 pub mod screens;
 pub mod show;
@@ -157,6 +159,8 @@ pub enum Command {
     Sell(Good, u32),
     /// Make one making of a good, its short parts with it.
     Make(Good),
+    /// Make whatever a contract is short of that there are the goods for.
+    MakeFor(ContractId),
     /// Put gear on, from the pack or the stores.
     Wear(Good),
     TakeOff(Slot),
@@ -417,6 +421,20 @@ impl Supply {
                 Ok(())
             }
             Command::Make(good) => self.make(by, *good, kit, place, asked),
+            Command::MakeFor(id) => {
+                let mut made = Err(Refusal::Goods);
+                for (good, count) in self.needs(*id, &Stock::new()).make {
+                    let each = craft::recipe_of(good).map_or(1, |recipe| recipe.count);
+                    for _ in 0..count.div_ceil(each) {
+                        match self.make(by, good, kit, place, asked) {
+                            Ok(()) => made = Ok(()),
+                            Err(Refusal::Goods) => break,
+                            Err(refusal) => return made.or(Err(refusal)),
+                        }
+                    }
+                }
+                made
+            }
             Command::Wear(good) => {
                 if kit.worn.at(Slot::of(*good).ok_or(Refusal::Nothing)?) == Some(*good) {
                     return Err(Refusal::Nothing);
@@ -634,13 +652,22 @@ impl Supply {
     }
 
     /// Put what a diver gathered in the stores as they come to them: raw
-    /// goods and parts, and never what they carry to use.
+    /// goods and parts, and gear that is no better than what they wear or of
+    /// which they carry one already, which is for a mate. Never what they
+    /// carry to use.
     pub fn stow(&mut self, by: u32, kit: &mut Kit, events: &mut Vec<SupplyEvent>) {
         let mut pieces = 0;
         for (good, count) in kit.pack.lines().collect::<Vec<_>>() {
             if matches!(good.class(), Class::Raw | Class::Part) && kit.pack.take(good, count) {
                 self.stores.add(good, count);
                 pieces += count;
+            }
+            if good.class() == Class::Gear {
+                let keeps = u32::from(kit.betters(good));
+                if count > keeps && kit.pack.take(good, count - keeps) {
+                    self.stores.add(good, count - keeps);
+                    pieces += count - keeps;
+                }
             }
         }
         if pieces > 0 {

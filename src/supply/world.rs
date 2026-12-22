@@ -3,7 +3,7 @@
 
 use engine::prelude::*;
 
-use super::contracts::CONTRACTS;
+use super::contracts::{CONTRACTS, TIERS};
 use super::goods::{Class, Good};
 use super::hands::Fight;
 use super::stock::Stock;
@@ -175,8 +175,20 @@ impl World {
                 SupplyEvent::PodHauled { .. } => self.tell("Pod hauled in to the stores"),
                 SupplyEvent::ContractMet { contract, credits } => {
                     self.tell(&format!("{}: {credits} credits", contract.contract().title));
+                    let opens = contract.contract().opens;
+                    if !opens.is_empty() {
+                        let mut names: Vec<&str> = opens.iter().take(3).map(|good| good.title()).collect();
+                        let more = format!("{} more", opens.len().saturating_sub(3));
+                        if opens.len() > 3 {
+                            names.push(&more);
+                        }
+                        self.tell_for(&format!("Now open: {}", names.join(", ")), LONG);
+                    }
                 }
-                SupplyEvent::TierOpened { .. } => self.tell("New goods are open to you"),
+                SupplyEvent::TierOpened { tier } => {
+                    let name = TIERS[(tier as usize).clamp(1, TIERS.len()) - 1].to_lowercase();
+                    self.tell_for(&format!("New contracts: the {name}"), LONG);
+                }
                 SupplyEvent::Made { by, good, count } => {
                     if let Some(diver) = self.crew.divers.get_mut(by as usize - 1) {
                         diver.kit.note(&format!("Made {} {}", count, good.title()));
@@ -270,6 +282,13 @@ impl World {
         }
     }
 
+    /// The same, for one that takes longer to read.
+    fn tell_for(&mut self, text: &str, steps: u32) {
+        for diver in self.crew.divers.iter_mut().filter(|diver| diver.here()) {
+            diver.kit.note_for(text, steps);
+        }
+    }
+
     /// Where an event of supply is heard: from the diver whose doing it is,
     /// from the drop, or else from the boat.
     fn heard_at(&self, event: &SupplyEvent) -> Vec3 {
@@ -294,6 +313,9 @@ impl World {
 }
 
 const STEPS_A_SECOND: f32 = 60.0;
+
+/// The steps a line of what is open now shows for.
+const LONG: u32 = 480;
 
 /// How near a hull a patch kit is used, and the points it mends.
 const PATCH_REACH: f32 = 30.0;

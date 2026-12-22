@@ -442,9 +442,9 @@ impl World {
                     return;
                 };
                 let kit = &mut self.crew.get_mut(member).kit;
-                kit.gather(Good::of_ore(ore), 1, &self.tuning.supply);
-                kit.note_goods(Good::of_ore(ore), 1);
-                self.mined += 1;
+                let took = kit.gather(Good::of_ore(ore), ore.a_handful(), &self.tuning.supply);
+                kit.note_goods(Good::of_ore(ore), took);
+                self.mined += took;
                 events.push(Event::Took { member, ore, at });
             }
             Prompt::Find { find } => self.open_find(member, find, events),

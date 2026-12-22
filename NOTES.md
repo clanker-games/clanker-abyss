@@ -35,6 +35,9 @@ v0.3, dated today, and commits nothing. -->
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.
 - Mark ore, a creature, a sub or a place for the crew with G or the middle mouse button.
 - A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
+- The line of what is next goes on till you have a sub of your own: what to gather, how much and how far, when to make, send and sell.
+- A contract shows what is still to be found for its parts, and one press makes them all.
+- Spare gear you carry aboard goes to the stores, for a friend to put on. Scrap comes two pieces at a time.
 - The GRAMPUS, a sub 45 metres long to walk about in while a friend drives: helm, command room, workshop, engine room, a pool to dive from and a bay that carries a PIKE.
 - At her helm an order stands when you leave it, so one diver alone can set her going and walk aft. Torpedoes, an arc shock, sonar and decoys are fired from the helm, or by a friend at the guns.
 - What bites her opens a breach in the room it bit. Water comes in, runs through open doors and down ladders, and weighs her down: weld it, shut doors, or run for the surface. A wreck lies where it sank till divers patch her.

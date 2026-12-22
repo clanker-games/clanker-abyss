@@ -12,7 +12,7 @@ How the crew goes from a small boat over a reef to a great sub in the trench. Th
 
 ## Bought or made
 
-- **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, so nobody presses a button forty times.
+- **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, and one press on a contract makes all the parts it wants, so nobody presses a button forty times.
 - **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, every part of a base. Most simple gear can be bought too, for those with more credits than scrap.
 - Selling a part always pays a little more than selling what it is made of, and never more than it costs to buy.
 
@@ -38,11 +38,17 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
 | | Abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
 
+A contract that wants parts says on its page what is still to be picked up for them, under TO FIND.
+
+## What to do next
+
+A new crew always has a line of what is next, with how far it is and a mark at it: `src/lessons.rs` up to the first piece of gear, then `World::next_for` in `src/supply/needs.rs` till they have a sub. It is worked out from the stores, the packs and the contract in hand (`gauges::current`: the first that is open, unless another is much nearer to done), so whatever they do first, it says the next thing. `Supply::needs` is a contract's raw goods and parts yet to come. Gear better than what a diver wears, at hand, comes before all of it.
+
 ## Drops
 
 - An order is paid for as it is sent. Every pod costs a fee, whatever is in it, so it pays to fill one: a pod takes 16 places of goods, a fitting or a base part being 4.
 - A pod lands 110 to 230 units from the boat, off other pods, where the water is clear. It floats till it is emptied; nothing on the water is ever lost.
-- A diver takes what fits their pack. Base parts and fittings are too big to carry: the boat hauls them in, by lying beside the pod for a second and a half.
+- A diver takes what fits their pack. Aboard, gear in a pack that is no better than what its diver wears goes to the stores, so a friend can put it on. Base parts and fittings are too big to carry: the boat hauls them in, by lying beside the pod for a second and a half.
 - A vessel comes down alone in a cradle, which lets it go on the water and is gone. `SupplyEvent::Arrived` says where, and the vessel's own code puts it there.
 - Goods sent up go in a lifter from the deck.
 
@@ -65,4 +71,5 @@ The purse, the stores, the contracts and the drops are the crew's. The pack and 
 - Torpedoes and patch kits come out of the stores: the boat loads a sub beside it with what there is, and a patch kit used beside a craft mends 60 points of its hull.
 - A lamp lights the dark: with none, what is near grows dim below 170 units and at night. `World::lamp` is the reach of a diver's lamp, of a craft's, or of a flare that burns near.
 - `tests/first_hour.rs` plays the first hour with a player's inputs alone, and orders both subs. `HOUR_SHOTS=out/hour cargo test --test first_hour` draws each part of it. Its hands do in a minute and a half what `tests/supply_balance.rs` gives a crew seven minutes for.
+- `tests/first_sub.rs` plays from the deck to the first PIKE, alone and as four, all by inputs: 12 and 9 minutes for hands that never stop to think, where the model says 57 and 52 for people. It holds that no wait is long, that the line of what is next is never empty and that it fits. `cargo test --test first_sub -- --nocapture` prints both evenings, with what each diver's time went to and what they were told.
 - To try it: `cargo play` with `start = "shop"` in `tuning.toml`, on the boat with credits, full stores and three tiers met; `dusk` and `deep`, a diver in the gear for the slope and for the trench.
