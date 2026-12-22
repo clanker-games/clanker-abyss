@@ -881,7 +881,9 @@ impl World {
 
     /// Whether the camera may stand at `at`.
     fn sees_from(&self, at: Vec3) -> bool {
-        at.z > floor_height(at.x, at.y) + 2.5 && !self.crafts.hold(at, 1.5, self.tick)
+        at.z > floor_height(at.x, at.y) + 2.5
+            && !self.crafts.hold(at, 1.5, self.tick)
+            && (at.z > 0.0 || !seabed::solid(at, 1.5))
     }
 
     /// Where a seat's camera stands, and the camera. A seat with no diver

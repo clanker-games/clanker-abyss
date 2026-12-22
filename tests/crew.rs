@@ -13,7 +13,7 @@ use abyss::crew::{At, Prompt, SWIM_TOP};
 use abyss::life::Kind;
 use abyss::mining::Node;
 use abyss::seabed::{Ore, solid};
-use abyss::{Event, Tuning, World, boat};
+use abyss::{Event, Tuning, World, boat, seabed};
 use engine::prelude::*;
 
 /// The first node of the sea that is cut.
@@ -399,4 +399,27 @@ fn a_crew_that_has_cut_ore_is_shown_nothing() {
     world.mined = 4;
     let (world, _) = played(world, "wait:5");
     assert_eq!(asked(&world), None);
+}
+
+#[test]
+fn the_reef_does_not_hide_a_diver_from_their_own_player() {
+    let script = "wait:20 ~105,0:10 up:100 up~0,5:30 up:160 ~40,0:20 up:80 a:150 up~-6,-2:60 up:120";
+    let script = Script::parse_for::<World>(script).expect("a valid script");
+    let run = Run::from_state(started("boat"), 0, script);
+    let mut runner = run.runner();
+    let mut left_out = 0;
+    while runner.frame() < run.end() {
+        runner.step();
+        let world = runner.state();
+        let diver = world.crew.get(1);
+        if diver.at != At::Water || !runner.frame().is_multiple_of(5) {
+            continue;
+        }
+        let (eye, _) = world.view(0);
+        assert!(eye.z > 0.0 || !seabed::solid(eye, 1.0), "the eye is in rock at frame {}", runner.frame());
+        left_out += seabed::spots_near(eye.ground(), 60.0)
+            .filter(|(_, spot)| seabed::growth_between(spot.pos(), eye, diver.pos))
+            .count();
+    }
+    assert!(left_out > 0, "some of the reef stands in the way on this swim");
 }

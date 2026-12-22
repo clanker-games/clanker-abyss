@@ -522,9 +522,11 @@ impl World {
             let chance = self.tuning.laser.calls * (-body.z / DEEPEST).clamp(0.0, 1.0);
             let angle = self.rng.range_f32(-PI, PI);
             let called = self.rng.chance(chance);
-            if called && !safe && self.life.creatures.len() < self.tuning.life.most {
+            let from = body + Vec2::from_angle(angle).at_height(0.2) * 330.0;
+            // Nothing comes from where there is no water to speak of.
+            let deep = seabed::floor_height(from.x, from.y) < seabed::CEILING - 30.0;
+            if called && !safe && deep && self.life.creatures.len() < self.tuning.life.most {
                 let kind = Kind::of(Zone::at(body.ground()));
-                let from = body + Vec2::from_angle(angle).at_height(0.2) * 330.0;
                 let creature = self.life.loose(&mut self.ids, &self.tuning.life, kind, from);
                 events.push(Event::Called { creature, kind, at: from.into() });
             }
@@ -665,7 +667,7 @@ impl World {
     }
 
     /// The scene, from over the water or under it.
-    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3) {
+    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, swimmer: Option<Vec3>) {
         // In a room with no way to see out, only the room.
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
@@ -676,7 +678,11 @@ impl World {
             return;
         }
         let over = water::over_water(eye, self.tick);
-        let hides = |at: Vec3| self.crafts.hides(at);
+        // Growth between the eye and the diver it follows is left out, or one
+        // who swims through the reef is lost to their own player.
+        let hides = |at: Vec3| {
+            self.crafts.hides(at) || swimmer.is_some_and(|body| seabed::growth_between(at, eye, body))
+        };
         water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &hides, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
@@ -961,7 +967,8 @@ impl Game for World {
 
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {
         let (eye, camera) = self.view(seat);
-        self.draw_sea(d, eye, camera);
+        let swimmer = self.crew.seated(seat).filter(|diver| diver.at == At::Water).map(|diver| diver.pos);
+        self.draw_sea(d, eye, camera, swimmer);
         if let Some(diver) = self.crew.seated(seat) {
             marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);
