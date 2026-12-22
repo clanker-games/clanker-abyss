@@ -5,12 +5,11 @@
 //! and right slide it sideways, `a` rises and `b` sinks. It is a ball of
 //! [`SubTuning::radius`] to the floor and the rocks.
 
-use std::f32::consts::TAU;
-
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::craft::{Block, Craft, block};
+use crate::craft::fit::Stats;
+use crate::craft::{Block, Craft, block, outside};
 use crate::seabed::{self, CEILING, floor_height};
 pub use crate::ways::{aside, facing, heading_tilt, pointing, unit, wrapped};
 
@@ -21,13 +20,14 @@ pub const BLOCKS: &[Block] = &[block((-15.0, 14.0), (-7.0, 7.0), (-6.0, 6.0))];
 /// of the picture and the sub's own line meet.
 pub const AIM_AHEAD: f32 = 130.0;
 
-/// The sub's numbers.
+/// The share of its speed it makes with no power left.
+const CRAWL: f32 = 0.4;
+
+/// The sub's numbers. How fast it is, what its hull bears and what it holds
+/// are `[vessels.pike]`'s, by what is fitted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SubTuning {
-    /// Units per second ahead at full thrust, and up or down.
-    pub speed: f32,
-    pub lift: f32,
     /// The share of the speed asked for that it gains a step.
     pub response: f32,
     /// Radians the view turns for one count of the mouse.
@@ -36,11 +36,6 @@ pub struct SubTuning {
     pub tilt_most: f32,
     /// The ball it is to the floor and the rocks.
     pub radius: f32,
-    /// Its hull whole, and the torpedoes it holds.
-    pub hull: i32,
-    pub torpedoes: u32,
-    /// The pieces of ore its hold takes.
-    pub hold: u32,
     /// The steps it sinks for once its hull is lost.
     pub sinks: u32,
 }
@@ -69,8 +64,10 @@ pub fn face(craft: &mut Craft, at: Vec3, tuning: &SubTuning) {
 }
 
 /// One step of the sub under a pilot's hand, or with none, when it comes to
-/// rest and hangs there.
-pub fn steer(craft: &mut Craft, input: &Input, tuning: &SubTuning) {
+/// rest and hangs there. With no power left it crawls.
+pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &SubTuning) {
+    let share = if craft.hull.dark() { CRAWL } else { 1.0 };
+    let stats = Stats { speed: stats.speed * share, lift: stats.lift * share, ..*stats };
     let (right, down) = input.look;
     craft.heading = wrapped(craft.heading + f32::from(right) * tuning.sensitivity);
     craft.tilt = (craft.tilt + f32::from(down) * tuning.sensitivity)
@@ -82,9 +79,9 @@ pub fn steer(craft: &mut Craft, input: &Input, tuning: &SubTuning) {
 
     let (drive, slide) = (-input.axis_y(), input.axis_x());
     let rise = f32::from(u8::from(input.a)) - f32::from(u8::from(input.b));
-    let wanted = facing(craft.heading, craft.tilt) * (drive * tuning.speed)
-        + aside(craft.heading) * (slide * tuning.speed * 0.7)
-        + vec3(0.0, 0.0, rise * tuning.lift);
+    let wanted = facing(craft.heading, craft.tilt) * (drive * stats.speed)
+        + aside(craft.heading) * (slide * stats.speed * 0.7)
+        + vec3(0.0, 0.0, rise * stats.lift);
     craft.vel = craft.vel + (wanted - craft.vel) * tuning.response;
     swim(craft, tuning.radius);
     let turned = (craft.vel.length() * 0.35) as u32;
@@ -157,12 +154,5 @@ pub fn eye(craft: &Craft, camera: &CameraTuning) -> Vec3 {
 pub fn draw(craft: &Craft, d: &mut DrawList) {
     let turn = pointing(craft.heading + craft.lean.x, craft.tilt + craft.lean.y)
         * Turn3::about(vec3(1.0, 0.0, 0.0), craft.lean.x * 0.9);
-    for part in ["sub", "sub_paint_0", "sub_pods"] {
-        d.solid(part, craft.pos).orient(turn).tag("sub", craft.id);
-    }
-    let spin = Turn3::about(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0 * TAU);
-    d.solid("sub_prop", craft.pos + turn.apply(vec3(-17.2, 0.0, 0.4)))
-        .orient(turn * spin)
-        .no_shadow()
-        .tag("sub", craft.id);
+    outside::draw(d, &craft.fits, &craft.look, (craft.pos, turn), craft.prop, craft.id);
 }

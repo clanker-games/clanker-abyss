@@ -18,6 +18,7 @@ use crate::mining::Node;
 use crate::seabed::all_spots;
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
+use crate::vessels::kept::{self, KeptBase, KeptVessel};
 use crate::{Tuning, World};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -29,6 +30,8 @@ pub struct Kept {
     /// Those who have ever been here.
     pub crew: Vec<KeptDiver>,
     pub crafts: Vec<KeptCraft>,
+    #[serde(default)]
+    pub bases: Vec<KeptBase>,
     /// The spots with something gone: the spot, what is left, and the step of
     /// play the last went at.
     pub cut: Vec<(u32, u32, u32)>,
@@ -49,6 +52,9 @@ pub struct KeptDiver {
     pub member: u8,
     #[serde(default)]
     pub kit: Kit,
+    /// The bunk they wake in: the base's place in the list, and the piece's.
+    #[serde(default)]
+    pub bunk: Option<(usize, usize)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,15 +64,17 @@ pub struct KeptCraft {
     pub heading: f32,
     #[serde(default)]
     pub tilt: f32,
-    pub hull: i32,
     #[serde(default)]
     pub torpedoes: u32,
     #[serde(default)]
     pub hold: Stock,
+    pub vessel: KeptVessel,
 }
 
 impl World {
     pub fn kept(&self) -> Kept {
+        let whole: Vec<&Craft> =
+            self.crafts.list.iter().filter(|craft| craft.sinking == 0).collect();
         Kept {
             played: self.played,
             supply: self.supply.kept(self.tick),
@@ -75,20 +83,21 @@ impl World {
                 .map(|diver| KeptDiver {
                     member: diver.member,
                     kit: diver.kit.kept(),
+                    bunk: diver.bunk.and_then(|bunk| kept::piece_at(&self.crafts.bases, bunk)),
                 })
                 .collect(),
-            crafts: (self.crafts.list.iter())
-                .filter(|craft| craft.whole())
+            crafts: (whole.iter())
                 .map(|craft| KeptCraft {
                     kind: craft.kind,
                     pos: craft.pos,
                     heading: craft.heading,
                     tilt: craft.tilt,
-                    hull: craft.hull,
                     torpedoes: craft.torpedoes,
                     hold: craft.hold.clone(),
+                    vessel: KeptVessel::of(craft, &whole, &self.crafts.bases),
                 })
                 .collect(),
+            bases: self.crafts.bases.iter().map(KeptBase::of).collect(),
             cut: (self.mining.touched.iter())
                 .filter(|node| node.left < Node::whole(node.spot).left)
                 .map(|node| (node.spot, node.left, node.gone))
@@ -110,6 +119,7 @@ impl World {
         let mut world = World::new(seed, tuning);
         world.played = kept.played;
         world.supply = kept.supply.from_kept(&mut world.ids);
+        world.crafts.bases = kept.bases.into_iter().map(|base| base.base(&mut world.ids)).collect();
         for diver in kept.crew {
             if diver.member == 0 || usize::from(diver.member) > crate::crew::MEMBERS {
                 return Err(format!("the save has a diver of member {}", diver.member));
@@ -118,20 +128,24 @@ impl World {
             mine.known = true;
             mine.kit = diver.kit;
             mine.air = mine.gear(&world.tuning).air;
+            mine.bunk = diver.bunk.and_then(|at| kept::piece_id(&world.crafts.bases, at));
         }
         if !kept.crafts.iter().any(|craft| craft.kind == CraftKind::Tender) {
             return Err("the save has no boat".into());
         }
         world.crafts.list.clear();
+        let mut docked = Vec::new();
         for craft in kept.crafts {
             let id = world.ids.next_id();
             let mut made = Craft::new(id, craft.kind, craft.pos, craft.heading, &world.tuning);
             made.tilt = craft.tilt;
-            made.hull = craft.hull.max(1);
             made.torpedoes = craft.torpedoes;
+            docked.push(craft.vessel.docked);
+            craft.vessel.put_in(&mut made, &mut world.ids, &world.tuning)?;
             made.hold = craft.hold;
             world.crafts.list.push(made);
         }
+        kept::redock(&mut world.crafts, &docked);
         for (spot, left, gone) in kept.cut {
             // The sea may have changed since: what is no spot now is left out.
             if spot as usize >= all_spots().len() {

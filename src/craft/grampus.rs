@@ -12,6 +12,7 @@ use std::f32::consts::FRAC_PI_2;
 use engine::prelude::*;
 
 use super::deck::{Deck, Door, Ladder, Room, Stand, Through};
+use super::fit::{Fits, Fitting};
 use super::interior::{Side, What, Window};
 use super::station::{Post, Station};
 
@@ -169,9 +170,41 @@ pub const STATIONS: [Station; 11] = [
     station(Post::Stores, -50.0, 6.0, LOWER, FRAC_PI_2),
 ];
 
+/// Her stations as she is fitted: the medbay's and the bay's only with them.
+pub fn stations(fits: &Fits) -> Vec<Station> {
+    (STATIONS.into_iter())
+        .filter(|station| match station.post {
+            Post::Medbay => fits.has(Fitting::Medbay),
+            Post::Bay => fits.has(Fitting::DockingBay),
+            Post::Bench => fits.has(Fitting::Workshop),
+            _ => true,
+        })
+        .collect()
+}
+
 /// Where a diver comes out under the hull by the dive room's pool, and takes
-/// hold of it from the water.
+/// hold of it from the water; and by the side and the top, for when she lies
+/// on the floor.
 pub const HATCH_OUT: Vec3 = vec3(84.0, 14.0, -46.0);
+pub const WAYS_OUT: [Vec3; 4] =
+    [HATCH_OUT, vec3(84.0, 46.0, -6.0), vec3(84.0, -46.0, -6.0), vec3(84.0, 0.0, 46.0)];
+
+/// How far a place in her own frame is out of her hull, and under 0 in it.
+/// The balls of [`BALLS`] with the hull between them.
+pub fn out_of(at: Vec3) -> f32 {
+    let (first, last) = (BALLS[0], BALLS[BALLS.len() - 1]);
+    let along = at.x.clamp(first.0, last.0);
+    let next = BALLS.iter().position(|ball| ball.0 >= along).unwrap_or(BALLS.len() - 1).max(1);
+    let (a, b) = (BALLS[next - 1], BALLS[next]);
+    let radius = a.1 + (b.1 - a.1) * (along - a.0) / (b.0 - a.0);
+    (at - vec3(along, 0.0, 0.0)).length() - radius
+}
+
+/// Whether a place in her own frame is inside: in a room, a doorway or on a
+/// ladder between two decks.
+pub fn within(at: Vec3) -> bool {
+    at.x > -141.0 && at.x < 157.0 && at.y.abs() < 26.5 && at.z > LOWER - 1.0 && at.z < UPPER + HIGH + 1.0
+}
 
 /// Where a sub in the bay hangs, and where it is let go under the hull.
 pub const BAY_HANG: Vec3 = vec3(14.0, 0.0, -26.0);

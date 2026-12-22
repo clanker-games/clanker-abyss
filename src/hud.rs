@@ -45,6 +45,9 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         hints.push(Hint::key("{use}", "close"));
         return BAR.fit(hints);
     }
+    if let Some(hints) = world.vessel_hints(member) {
+        return BAR.fit(hints);
+    }
     let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| !c.kind.walked());
     match diver.at {
         At::Helm { .. } if sub.is_none() => {
@@ -257,7 +260,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Some(craft) => {
             let (x, y) = (489.0, 288.0);
             d.round_rect(Rect::new(x - 7.0, y, 150.0, 54.0), 5.0, BACK).tag("hud", 0);
-            let hull = craft.hull as f32 / tuning.sub.hull.max(1) as f32;
+            let has = craft.stats(tuning);
+            let hull = craft.hull.points as f32 / has.hull.max(1) as f32;
             d.text(vec2(x, y + 7.0), "HULL", DIM).tag("hud", 0);
             let color = if hull > 0.5 { GOOD } else if hull > 0.25 { AMBER } else { WARN };
             gauge(d, vec2(x + 54.0, y + 7.0), 82.0, hull, color);
@@ -267,7 +271,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             };
             let low = if craft.torpedoes == 0 { WARN } else { INK };
             row(y + 22.0, "TORPEDOES", craft.torpedoes.to_string(), low);
-            let (held, room) = (craft.held(), tuning.sub.hold);
+            let (held, room) = (craft.held(), has.hold);
             let full = if held >= room { AMBER } else { INK };
             row(y + 38.0, "HOLD", format!("{held}/{room}"), full);
         }

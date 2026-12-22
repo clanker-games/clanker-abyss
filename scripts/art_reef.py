@@ -22,7 +22,7 @@ PINK = coral()
 ORANGE_C = coral(30, 2)
 VIOLET_C = coral(-66, 0)
 GOLD_C = [("p", (4, 0)), ("q", (4, 0)), ("r", (2, 0)), ("s", None)]
-BLUE_C = [("5", (40, -16)), ("5", (36, -4)), ("6", (34, -6)), ("7", (24, -4))]
+BLUE_C = [("5", (32, -4)), ("5", (30, 2)), ("6", (30, -4)), ("7", (24, -4))]
 LIME_C = [("g", (-30, 0)), ("h", (-40, 0)), ("i", (-46, 4)), ("e", (14, 0))]
 
 
@@ -112,6 +112,14 @@ def coral_table(name, note, colors):
     for x, y, z, wide, deep, turn in ((0, 0, 8.0, 13.5, 11.0, 0), (4.5, 2.0, 12.0, 8.5, 7.5, 0.5), (-7.0, -3.5, 5.2, 6.2, 5.0, 0.9)):
         s.lathe([(z - 1.0, wide * 0.35, deep * 0.35, x, y), (z + 0.7, wide, deep, x, y), (z + 1.5, wide * 0.94, deep * 0.94, x, y), (z + 0.9, wide * 0.4, deep * 0.4, x, y)], 9, lambda span, side: [colors[0], colors[3], colors[2] if side % 2 else colors[1]][span], axis="z", phase=turn, ends=(None, colors[1]))
     s.rough(0.5, low=-1)
+    return s
+
+
+def puff(number, key):
+    """A lump of smoke 1 across, so its scale is its size."""
+    s = Solid(f"puff_{number}", "A lump of a vent's smoke, 1 across: its scale is its size.")
+    s.ball((0, 0, 0), (0.5, 0.46, 0.44), lambda span, side: key, sides=5, levels=2, phase=number)
+    s.rough(0.07, seed=number + 3)
     return s
 
 
@@ -255,12 +263,29 @@ def blades(name, note, keys, count, high, lean, wide, bend=0.35):
 
 
 def weed_red():
-    s = Solid("weed_red", "A red weed of broad lobes.")
-    for k in range(7):
-        a = TAU * k * 0.382
+    s = Solid("weed_red", "A red weed: forked fronds, flat and broad at the tips.")
+    dark, mid, light = ("u", (4, -8)), ("u", (8, 2)), ("v", (8, 0))
+
+    def frond(root, a, tilt, long, wide, depth):
+        """A blade that widens to a notched tip, and forks."""
         c, n = math.cos(a), math.sin(a)
-        h = 7.5 - k * 0.5
-        s.fan([(0, 0, -0.5), (c * 1.4 - n * 1.6, n * 1.4 + c * 1.6, h * 0.55), (c * 3.0 - n * 0.8, n * 3.0 + c * 0.8, h), (c * 3.0 + n * 1.2, n * 3.0 - c * 1.2, h * 0.94), (c * 1.4 + n * 1.7, n * 1.4 - c * 1.7, h * 0.5)], ("v", (10, -4)) if k % 2 else ("u", (8, 2)))
+        end = (root[0] + c * math.sin(tilt) * long, root[1] + n * math.sin(tilt) * long, root[2] + math.cos(tilt) * long)
+        side = (-n, c, 0)
+
+        def at(p, w, lift=0.0):
+            return tuple(p[k] + side[k] * w + (lift if k == 2 else 0) for k in range(3))
+
+        slim, broad = wide * 0.45, wide
+        s.quad(at(root, -slim), at(root, slim), at(end, broad), at(end, -broad), [dark, mid, light][depth])
+        if depth == 2:
+            s.flat(at(end, -broad), at(end, 0.0), at(end, -broad * 0.8, long * 0.4), light)
+            s.flat(at(end, 0.0), at(end, broad), at(end, broad * 0.8, long * 0.4), light)
+            return
+        for way in (-1, 1):
+            frond(at(end, way * broad * 0.5), a + way * 0.5, tilt + 0.1, long * 0.75, wide * 0.8, depth + 1)
+
+    for k in range(6):
+        frond((0, 0, -0.5), TAU * k / 6 + 0.2, 0.3 + 0.25 * (k % 2), 3.4 - 0.4 * (k % 2), 0.75, 0)
     return s
 
 
@@ -729,6 +754,9 @@ SOLIDS = [
     coral_tube("coral_tube_o", "The tubes in orange.", ORANGE_C, ("u", (20, -12))),
     coral_brain("coral_brain", "A dome of grooved coral.", ORANGE_C),
     coral_brain("coral_brain_g", "The dome in green.", LIME_C),
+    puff(0, "K"),
+    puff(1, "L"),
+    puff(2, ("L", (0, 8))),
     coral_table("coral_table", "A table coral: three plates on a stem, 27 wide.", BLUE_C),
     coral_table("coral_table_p", "The table coral in pink.", PINK),
     coral_shelf("coral_shelf", "Shelves of coral climbing a stone.", ORANGE_C),

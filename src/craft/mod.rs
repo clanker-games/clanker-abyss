@@ -8,8 +8,12 @@
 //!
 //! To add a kind: a variant of [`CraftKind`], its blocks, stations and size in
 //! the `match`es below, how it moves in [`Crafts::step`], and how it is drawn
-//! in [`Craft::draw`]. A thing that does not move, a base, is a craft whose
-//! step does nothing.
+//! in [`Craft::draw`].
+//!
+//! The large sub has rooms in place of boxes, a [`deck::Deck`], and so has a
+//! base, which is no craft but a [`Base`] of [`Crafts::bases`]. What a diver
+//! is aboard is either, an [`Aboard`]. What the two do in a step, and what a
+//! diver does in them, is `src/vessels.rs`.
 
 pub mod deck;
 pub mod dock;
@@ -28,13 +32,18 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::supply::stock::Stock;
+use crate::base::{Base, plan};
 use crate::ways::{pointing, wrapped};
 use crate::{Tuning, boat, seabed, sub};
 
-use drive::DriveTuning;
-use fit::{Class, Effects, Fits, Stats};
-use gear::GearTuning;
-use hull::HullTuning;
+use deck::{Deck, Frame};
+use dock::Host;
+use drive::{DriveTuning, STOP};
+use fit::{Class, Effects, Fits, Fitting, Stats};
+use gear::{Decoy, Gear, GearTuning};
+use hull::{Hull, HullTuning};
+use look::{Look, Paint};
+
 /// The crafts' numbers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,7 +51,8 @@ pub struct VesselTuning {
     pub hull: HullTuning,
     pub drive: DriveTuning,
     pub gear: GearTuning,
-    /// Each sub's own numbers, before what is fitted.
+    /// Each kind's own numbers, before what is fitted.
+    pub tender: Stats,
     pub pike: Stats,
     pub grampus: Stats,
     pub fitting: Effects,
@@ -52,13 +62,13 @@ impl VesselTuning {
     /// A sub's numbers with everything fitted.
     pub fn stats(&self, fits: &Fits) -> Stats {
         let own = match fits.class {
+            Class::Tender => &self.tender,
+            Class::Pike => &self.pike,
             Class::Grampus => &self.grampus,
-            _ => &self.pike,
         };
         fits.stats(own, &self.fitting)
     }
 }
-
 
 /// A kind of craft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +78,8 @@ pub enum CraftKind {
     Tender,
     /// The small sub: one pilot, a laser and torpedoes.
     Pike,
+    /// The large sub, with rooms to walk in.
+    Grampus,
 }
 
 /// A box in a craft's own frame, from its least corner to its greatest.
@@ -99,6 +111,8 @@ pub enum Does {
     Orders,
     /// Craft at the bench.
     Bench,
+    /// Fit out and paint the craft here.
+    Refit,
 }
 
 /// A place on a craft where `use` does something.
@@ -139,21 +153,33 @@ impl CraftKind {
         match self {
             CraftKind::Tender => "TENDER",
             CraftKind::Pike => "PIKE",
+            CraftKind::Grampus => "GRAMPUS",
         }
     }
 
-    /// The boxes a diver walks on and is stopped by.
+    /// The kind as fittings know it.
+    pub const fn class(self) -> Class {
+        match self {
+            CraftKind::Tender => Class::Tender,
+            CraftKind::Pike => Class::Pike,
+            CraftKind::Grampus => Class::Grampus,
+        }
+    }
+
+    /// The boxes a diver walks on and is stopped by. The large sub has none:
+    /// inside she is a deck, and outside a row of balls.
     pub const fn blocks(self) -> &'static [Block] {
         match self {
             CraftKind::Tender => boat::BLOCKS,
             CraftKind::Pike => sub::BLOCKS,
+            CraftKind::Grampus => &[],
         }
     }
 
     pub const fn stations(self) -> &'static [Station] {
         match self {
             CraftKind::Tender => boat::STATIONS,
-            CraftKind::Pike => &[],
+            CraftKind::Pike | CraftKind::Grampus => &[],
         }
     }
 
@@ -162,13 +188,14 @@ impl CraftKind {
         match self {
             CraftKind::Tender => 95.0,
             CraftKind::Pike => 22.0,
+            CraftKind::Grampus => 190.0,
         }
     }
 
     /// Whether a diver walks about on it. One that has no deck is boarded
     /// straight to its helm.
     pub const fn walked(self) -> bool {
-        matches!(self, CraftKind::Tender)
+        !matches!(self, CraftKind::Pike)
     }
 }
 
@@ -183,7 +210,21 @@ pub struct Craft {
     /// down from level.
     pub heading: f32,
     pub tilt: f32,
-    pub hull: i32,
+    pub hull: Hull,
+    /// What is fitted, and how it looks.
+    pub fits: Fits,
+    pub look: Look,
+    /// Its sonar, its shock and its decoys.
+    pub gear: Gear,
+    pub lamps: bool,
+    /// The large sub's turn, radians a second, and the order that stands at
+    /// her helm, by its place in [`drive::ORDERS`].
+    pub turn: f32,
+    pub order: u8,
+    /// What it is docked in.
+    pub docked: Option<Host>,
+    /// Whether it lies wrecked, till divers patch it enough to live.
+    pub dead: bool,
     pub torpedoes: u32,
     /// Steps until it may fire again.
     pub fire_wait: u32,
@@ -199,10 +240,9 @@ pub struct Craft {
 
 impl Craft {
     pub fn new(id: u32, kind: CraftKind, pos: Vec3, heading: f32, tuning: &Tuning) -> Craft {
-        let (hull, torpedoes) = match kind {
-            CraftKind::Tender => (tuning.boat.hull, 0),
-            CraftKind::Pike => (tuning.sub.hull, tuning.sub.torpedoes),
-        };
+        let fits = Fits::bare(kind.class());
+        let stats = tuning.vessels.stats(&fits);
+        let rooms = if kind == CraftKind::Grampus { grampus::ROOMS.len() } else { 0 };
         Craft {
             id,
             kind,
@@ -210,8 +250,16 @@ impl Craft {
             vel: Vec3::ZERO,
             heading: wrapped(heading),
             tilt: 0.0,
-            hull,
-            torpedoes,
+            hull: Hull::whole(&stats, rooms),
+            fits,
+            look: Look::fresh(Paint::Amber, Paint::Teal, id),
+            gear: Gear::default(),
+            lamps: true,
+            turn: 0.0,
+            order: STOP,
+            docked: None,
+            dead: false,
+            torpedoes: stats.torpedoes,
             fire_wait: 0,
             hold: Stock::new(),
             sinking: 0,
@@ -221,7 +269,22 @@ impl Craft {
     }
 
     pub fn whole(&self) -> bool {
-        self.sinking == 0
+        self.sinking == 0 && !self.dead
+    }
+
+    /// Its numbers with everything fitted.
+    pub fn stats(&self, tuning: &Tuning) -> Stats {
+        tuning.vessels.stats(&self.fits)
+    }
+
+    /// Where it is, level.
+    pub fn frame(&self) -> Frame {
+        Frame::new(self.pos, self.heading)
+    }
+
+    /// Its rooms, for a kind that has them.
+    pub fn deck(&self) -> Option<Deck<'static>> {
+        (self.kind == CraftKind::Grampus).then(|| grampus::deck(self.fits.has(Fitting::DockingBay)))
     }
 
     pub fn held(&self) -> u32 {
@@ -232,7 +295,7 @@ impl Craft {
     pub fn pose(&self, tick: u32) -> Pose {
         match self.kind {
             CraftKind::Tender => boat::pose(self, tick),
-            CraftKind::Pike => Pose {
+            CraftKind::Pike | CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
             },
@@ -242,8 +305,11 @@ impl Craft {
     /// Whether a ball at `at`, in the world, is in one of its boxes.
     pub fn holds(&self, at: Vec3, radius: f32, tick: u32) -> bool {
         let far = self.kind.bound() + radius;
-        if (at - self.pos).length() > far {
+        if self.docked.is_some() || (at - self.pos).length() > far {
             return false;
+        }
+        if self.kind == CraftKind::Grampus {
+            return grampus::out_of(self.frame().to_local(at)) < radius;
         }
         let at = self.pose(tick).to_local(at);
         (self.kind.blocks().iter()).any(|b| {
@@ -278,6 +344,13 @@ impl Craft {
                 boat::draw(self, d, part, tick, inside);
             }
             CraftKind::Pike => sub::draw(self, d),
+            CraftKind::Grampus => {
+                let at = (self.pos, pointing(self.heading, 0.0));
+                outside::draw(d, &self.fits, &self.look, at, self.prop, self.id);
+                if let Some(born) = self.gear.arc {
+                    gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick);
+                }
+            }
         }
     }
 }
@@ -360,6 +433,74 @@ pub fn walk(blocks: &[Block], figure: Figure, at: Vec3, go: Vec2, fall: f32) -> 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Crafts {
     pub list: Vec<Craft>,
+    /// The bases on the seabed.
+    pub bases: Vec<Base>,
+    pub decoys: Vec<Decoy>,
+}
+
+/// What a diver is aboard.
+#[derive(Clone, Copy, Debug)]
+pub enum Aboard<'a> {
+    Craft(&'a Craft),
+    Base(&'a Base),
+}
+
+impl Aboard<'_> {
+    pub fn pose(&self, tick: u32) -> Pose {
+        match self {
+            Aboard::Craft(craft) => craft.pose(tick),
+            Aboard::Base(base) => Pose {
+                pos: base.frame.pos,
+                turn: Turn3::about_z(base.frame.heading),
+            },
+        }
+    }
+
+    pub fn heading(&self) -> f32 {
+        match self {
+            Aboard::Craft(craft) => craft.heading,
+            Aboard::Base(base) => base.frame.heading,
+        }
+    }
+
+    pub fn vel(&self) -> Vec3 {
+        match self {
+            Aboard::Craft(craft) => craft.vel,
+            Aboard::Base(_) => Vec3::ZERO,
+        }
+    }
+
+    pub fn walked(&self) -> bool {
+        !matches!(self, Aboard::Craft(craft) if !craft.kind.walked())
+    }
+
+    /// Whether it has rooms, where a diver sees by their own eyes.
+    pub fn roomy(&self) -> bool {
+        !matches!(self, Aboard::Craft(craft) if craft.kind != CraftKind::Grampus)
+    }
+
+    /// Do something with its rooms, if it has them: they, its stations, and
+    /// its hull.
+    pub fn rooms<T>(&self, work: impl FnOnce(&Deck, &[station::Station], &Hull) -> T) -> Option<T> {
+        match self {
+            Aboard::Craft(craft) => {
+                let deck = craft.deck()?;
+                Some(work(&deck, &grampus::stations(&craft.fits), &craft.hull))
+            }
+            Aboard::Base(base) => {
+                let inside = plan::inside(base);
+                Some(work(&inside.deck(), &inside.stations, &base.hull))
+            }
+        }
+    }
+
+    /// How high the water stands over the feet of one who stands at `feet`.
+    pub fn wet(&self, feet: Vec3) -> f32 {
+        let over = self.rooms(|deck, _, hull| {
+            deck.room_of(feet).map_or(0.0, |room| hull.water_at(deck, room) - feet.z)
+        });
+        over.unwrap_or(0.0).max(0.0)
+    }
 }
 
 impl Crafts {
@@ -371,19 +512,53 @@ impl Crafts {
         self.list.iter_mut().find(|craft| craft.id == id)
     }
 
+    /// The craft or the base of an id.
+    pub fn aboard(&self, id: u32) -> Option<Aboard<'_>> {
+        let craft = self.get(id).map(Aboard::Craft);
+        craft.or_else(|| self.base(id).map(Aboard::Base))
+    }
+
+    pub fn base(&self, id: u32) -> Option<&Base> {
+        self.bases.iter().find(|base| base.id == id)
+    }
+
+    pub fn base_mut(&mut self, id: u32) -> Option<&mut Base> {
+        self.bases.iter_mut().find(|base| base.id == id)
+    }
+
+    /// The hull of a craft or a base.
+    pub fn hull_mut(&mut self, id: u32) -> Option<&mut Hull> {
+        if let Some(at) = self.list.iter().position(|craft| craft.id == id) {
+            return Some(&mut self.list[at].hull);
+        }
+        self.base_mut(id).map(|base| &mut base.hull)
+    }
+
+    /// The craft or the base an eye is inside, in its rooms.
+    pub fn within(&self, eye: Vec3) -> Option<u32> {
+        let craft = self.list.iter().find(|craft| {
+            (craft.kind == CraftKind::Grampus && (eye - craft.pos).length() < 170.0)
+                && grampus::within(craft.frame().to_local(eye))
+        });
+        let base = || self.bases.iter().find(|base| base.within(eye));
+        craft.map(|craft| craft.id).or_else(|| base().map(|base| base.id))
+    }
+
     /// The boat the crew lives on: the first there is.
     pub fn home(&self) -> &Craft {
         (self.list.iter().find(|craft| craft.kind == CraftKind::Tender))
             .expect("the crew always has its boat")
     }
 
-    /// Whether a ball at `at` is in any craft.
+    /// Whether a ball at `at` is in any craft or base.
     pub fn hold(&self, at: Vec3, radius: f32, tick: u32) -> bool {
         self.list.iter().any(|craft| craft.holds(at, radius, tick))
+            || self.bases.iter().any(|base| base.holds(at, radius))
     }
 
     /// One step of every craft. `helm` is the input of whoever is at a craft's
-    /// helm, and `Input::NONE` for one nobody drives.
+    /// helm, and `Input::NONE` for one nobody drives. The large sub and what
+    /// is docked move in `World::step_vessels`.
     pub fn step(&mut self, helm: impl Fn(u32) -> Input, tuning: &Tuning) {
         for craft in &mut self.list {
             craft.fire_wait = craft.fire_wait.saturating_sub(1);
@@ -392,13 +567,17 @@ impl Crafts {
                 sub::sink(craft, &tuning.sub);
                 continue;
             }
+            if craft.docked.is_some() || craft.kind == CraftKind::Grampus {
+                continue;
+            }
             let input = helm(craft.id);
+            let stats = craft.stats(tuning);
             match craft.kind {
-                CraftKind::Tender => boat::steer(craft, &input, &tuning.boat),
-                CraftKind::Pike => sub::steer(craft, &input, &tuning.sub),
+                CraftKind::Tender => boat::steer(craft, &input, &stats, &tuning.boat),
+                _ => sub::steer(craft, &input, &stats, &tuning.sub),
             }
         }
-        self.list.retain(|craft| craft.whole() || craft.sinking > 1);
+        self.list.retain(|craft| craft.sinking != 1);
     }
 
     pub fn check(&self, tuning: &Tuning) -> Result<(), String> {
@@ -407,10 +586,24 @@ impl Crafts {
             if !(at.is_finite() && craft.vel.is_finite() && craft.heading.is_finite() && craft.tilt.is_finite()) {
                 return Err(format!("craft {} is at ({}, {}, {})", craft.id, at.x, at.y, at.z));
             }
-            if craft.hull < 0 || craft.whole() == (craft.hull == 0) {
+            if craft.whole() == craft.hull.wrecked() && !craft.dead {
                 return Err(format!(
                     "craft {} has {} hull and {} steps to its end: one and only one is 0",
-                    craft.id, craft.hull, craft.sinking
+                    craft.id, craft.hull.points, craft.sinking
+                ));
+            }
+            let deck = craft.deck().unwrap_or(deck::NONE);
+            (craft.fits.check().and_then(|()| craft.hull.check(&deck, &craft.stats(tuning))))
+                .map_err(|problem| format!("craft {}: {problem}", craft.id))?;
+            if craft.docked.is_some() {
+                continue;
+            }
+            if craft.kind == CraftKind::Grampus
+                && drive::touching(&craft.frame(), &grampus::BALLS, &tuning.vessels.drive).is_some()
+            {
+                return Err(format!(
+                    "craft {} at ({}, {}, {}) is in the floor or a rock, or out of the water",
+                    craft.id, at.x, at.y, at.z
                 ));
             }
             if craft.kind == CraftKind::Pike && seabed::blocked(at, tuning.sub.radius) {
@@ -422,6 +615,9 @@ impl Crafts {
         }
         if !self.list.iter().any(|craft| craft.kind == CraftKind::Tender) {
             return Err("the crew has no boat".into());
+        }
+        for base in &self.bases {
+            base.check(&tuning.base)?;
         }
         Ok(())
     }

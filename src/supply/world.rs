@@ -7,8 +7,9 @@ use super::goods::Good;
 use super::hands::Fight;
 use super::turn::{Given, Station, Turn};
 use super::{Asked, Place, SupplyEvent};
-use crate::craft::{Craft, CraftKind, Does};
-use crate::crew::At;
+use crate::craft::station::Post;
+use crate::craft::{Aboard, Craft, CraftKind};
+use crate::crew::{At, Prompt};
 use crate::ways::facing;
 use crate::{Event, FIRE, TABLET, USE, World, seabed};
 
@@ -42,12 +43,29 @@ impl World {
     /// What a diver may do of supply where they are.
     pub fn supply_place(&self, member: u8) -> Place {
         let home = self.crafts.home();
-        let aboard = self.crew.get(member).aboard() == Some(home.id);
+        let diver = self.crew.get(member);
+        let id = match diver.at {
+            At::Deck { craft } => Some(craft),
+            _ => None,
+        };
+        let boat = home.pos.ground();
+        if id == Some(home.id) {
+            return Place {
+                stores: true,
+                uplink: true,
+                workshop: true,
+                boat,
+            };
+        }
+        // The large sub and a base share the crew's stores, and have a
+        // workshop where they have a bench. Only the boat calls orbit.
+        let rooms = id.and_then(|id| self.crafts.aboard(id)).filter(Aboard::roomy);
+        let post = rooms.as_ref().and_then(|rooms| rooms.station(diver.pos, diver.heading));
         Place {
-            stores: aboard,
-            uplink: aboard,
-            workshop: aboard,
-            boat: home.pos.ground(),
+            stores: rooms.is_some(),
+            uplink: false,
+            workshop: post.is_some_and(|post| post.post == Post::Bench),
+            boat,
         }
     }
 
@@ -58,22 +76,17 @@ impl World {
         let hand = self.body(member);
         let (heading, tilt) = self.view_of(member);
         let aim = facing(heading, tilt);
-        let station = {
-            let diver = self.crew.get(member);
-            let does = match diver.at {
-                At::Deck { craft } => self.crafts.get(craft).and_then(|craft| craft.station_near(diver.pos)),
-                _ => None,
-            };
-            match does.map(|station| station.does) {
-                Some(Does::Orders) => Station::Terminal,
-                Some(Does::Bench) => Station::Bench,
-                Some(Does::Store) => Station::Locker,
-                _ => Station::None,
-            }
+        let station = match prompt {
+            Some(Prompt::Orders) => Station::Terminal,
+            Some(Prompt::Bench) => Station::Bench,
+            Some(Prompt::Store) => Station::Locker,
+            _ => Station::None,
         };
         let most = self.crew.get(member).gear(&self.tuning);
         let diver = self.crew.get_mut(member);
         let in_water = diver.at == At::Water;
+        // Their hands are full of a base's part while they build.
+        let builds = diver.build.is_some();
         let turn = Turn {
             by: u32::from(member),
             place,
@@ -82,8 +95,8 @@ impl World {
             hand: hand + aim * 6.0,
             aim,
             in_water,
-            free: in_water,
-            claimed: prompt.is_some_and(|prompt| !prompt.supplies()),
+            free: in_water && !builds,
+            claimed: builds || prompt.is_some_and(|prompt| !prompt.supplies()),
             air: diver.air as f32,
             health: diver.health as f32,
             health_most: most.health as f32,
@@ -137,6 +150,11 @@ impl World {
                 SupplyEvent::Arrived { good: Good::Pike, x, y, heading } => {
                     self.add_craft(CraftKind::Pike, vec3(x, y, -FLOATS), heading);
                     self.tell("A PIKE floats free: swim to it");
+                }
+                SupplyEvent::Arrived { good: Good::Grampus, x, y, heading } => {
+                    let draught = self.tuning.vessels.drive.draught;
+                    self.add_craft(CraftKind::Grampus, vec3(x, y, -draught), heading);
+                    self.tell("The GRAMPUS floats free");
                 }
                 SupplyEvent::Arrived { good, .. } => self.tell(&format!("The {} floats free", good.title())),
                 SupplyEvent::DropSeen { .. } => self.tell("A drop is coming down"),

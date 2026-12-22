@@ -125,6 +125,9 @@ pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
     }
 }
 
+/// How far ahead of the eye the middle of the shadows is.
+const SHADES_AT: f32 = 75.0;
+
 /// How deep the sun still casts shadows.
 const SUNLESS: f32 = 420.0;
 
@@ -149,6 +152,13 @@ pub fn draw_scene(
     things: &dyn Fn(&mut DrawList, Side, f32),
 ) {
     let (day, _) = daylight(tick);
+    // The same view with its mark brought near: the shadows are worked out
+    // round it, and it is what is near that shows them.
+    let way = camera.at - eye;
+    let camera = Camera3 {
+        at: eye + way * (SHADES_AT / way.length().max(SHADES_AT)),
+        ..camera
+    };
     if over_water(eye, tick) {
         let sky = sky_at(tick);
         let light = LIGHT * (0.45 + 0.55 * day);
@@ -164,13 +174,15 @@ pub fn draw_scene(
         shoals::draw(d, eye, SEEN_BELOW, tick);
         things(d, Side::Under, SEEN_BELOW);
         d.end_scene();
-        d.scene(camera)
+        let scene = d
+            .scene(camera)
             .light(light)
-            .shadows(tuning.shadow_reach * 2.0)
-            .shadow_steps(tuning.shadow_steps)
             .soft()
             .tint(lit_over, shade_over)
             .haze(mix(sky.sea, sky.horizon, 0.35), 300.0, 2600.0);
+        if tuning.shadow_steps > 0 {
+            scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+        }
         surface::draw_over(d, eye, tick);
         things(d, Side::Over, 2600.0);
         d.end_scene();
@@ -189,7 +201,7 @@ pub fn draw_scene(
         .haze(look.far, look.from, look.full)
         .sky(look.up, look.far);
     // No sun comes down to cast a shadow in a tunnel or in the deep.
-    if eye.z > -SUNLESS && !in_cave(eye) {
+    if tuning.shadow_steps > 0 && eye.z > -SUNLESS && !in_cave(eye) {
         scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
     }
     seabed::draw(d, eye, look.full, tick);

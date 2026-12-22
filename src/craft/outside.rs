@@ -7,6 +7,7 @@ use engine::prelude::*;
 
 use super::fit::{Class, Fits, Fitting};
 use super::look::Look;
+use crate::pieces;
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
@@ -58,24 +59,22 @@ pub fn draw(
 ) {
     let mut part = |solid: &'static str, at: Vec3, spin: f32, name: &'static str| {
         let spun = Turn3::about(vec3(1.0, 0.0, 0.0), spin * prop as f32 / 256.0 * TAU);
-        d.solid(solid, pos + turn.apply(at))
-            .orient(turn * spun)
-            .tag(name, tag);
+        pieces::draw(d, solid, pos + turn.apply(at), turn * spun, 1.0, (name, tag));
     };
     let middle = vec3(0.0, 0.0, 0.0);
     match fits.class {
         Class::Tender => {}
         Class::Pike => {
             for solid in ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"] {
-                part(solid, middle, 0.0, "pike");
+                part(solid, middle, 0.0, "sub");
             }
             if fits.has(Fitting::PikePlating) || fits.has(Fitting::PikeRibs) {
-                part("sub_plate", middle, 0.0, "pike");
+                part("sub_plate", middle, 0.0, "sub");
             }
             if fits.has(Fitting::PikeHold) {
-                part("sub_hold", middle, 0.0, "pike");
+                part("sub_hold", middle, 0.0, "sub");
             }
-            part("sub_prop", vec3(-17.2, 0.0, 0.4), 1.0, "pike");
+            part("sub_prop", vec3(-17.2, 0.0, 0.4), 1.0, "sub");
         }
         Class::Grampus => {
             let coats = [

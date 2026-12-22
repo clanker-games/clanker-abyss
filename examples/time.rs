@@ -21,6 +21,9 @@ fn main() {
         if std::env::args().any(|a| a == "--no-shadows") {
             tuning.water.shadow_steps = 0;
         }
+        if let Some(reach) = std::env::var("SHADOW_REACH").ok().and_then(|v| v.parse().ok()) {
+            tuning.water.shadow_reach = reach;
+        }
         let mut world = World::new(1, tuning);
         let mut events = Vec::new();
         let began = Instant::now();
@@ -30,11 +33,13 @@ fn main() {
         let step = began.elapsed().as_secs_f64() * 1000.0 / 600.0;
         let mut list = DrawList::new();
         world.draw(&mut list);
-        let began = Instant::now();
+        // The least of many, so a busy machine says less.
+        let mut frame = f64::MAX;
         for _ in 0..30 {
+            let began = Instant::now();
             let _ = rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off);
+            frame = frame.min(began.elapsed().as_secs_f64() * 1000.0);
         }
-        let frame = began.elapsed().as_secs_f64() * 1000.0 / 30.0;
         println!(
             "{start:<7} step {step:.3} ms  frame {frame:.2} ms  {} commands",
             list.commands().len()

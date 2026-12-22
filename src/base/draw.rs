@@ -10,6 +10,7 @@ use super::parts::{Goes, Part};
 use super::plan::{self, HIGH, SIDES};
 use super::{Base, CELL, Piece, cell_at};
 use crate::craft::interior::{Inside, Skin};
+use crate::pieces;
 use crate::seabed;
 
 const LEG: Color = Color::hex(0x5f_67_7a);
@@ -107,10 +108,7 @@ impl Pen<'_, '_> {
         let turn = frame.heading + (side % 4) as f32 * FRAC_PI_2;
         let trim = shape.trim[self.base.trim as usize];
         for name in shape.plain.iter().copied().chain([trim]) {
-            self.d
-                .solid(name, frame.to_world(at))
-                .orient(Turn3::about_z(turn))
-                .tag("base", self.tag);
+            pieces::draw(self.d, name, frame.to_world(at), Turn3::about_z(turn), 1.0, ("base", self.tag));
         }
     }
 

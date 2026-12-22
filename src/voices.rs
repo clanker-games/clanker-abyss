@@ -7,7 +7,7 @@
 use engine::prelude::*;
 
 use crate::World;
-use crate::craft::CraftKind;
+use crate::craft::{Aboard, CraftKind};
 use crate::crew::At;
 
 /// How far down the waves are heard, how far the reef's life is heard whole
@@ -36,10 +36,12 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
     for craft in &world.crafts.list {
         let tuning = &world.tuning;
         let driven = world.crew.pilot(craft.id).is_some();
-        let (sound, top) = match craft.kind {
-            CraftKind::Tender => ("boat_engine", tuning.boat.speed),
-            CraftKind::Pike => ("sub_motor", tuning.sub.speed),
+        let sound = match craft.kind {
+            CraftKind::Tender => "boat_engine",
+            CraftKind::Pike => "sub_motor",
+            CraftKind::Grampus => "great_motor",
         };
+        let top = craft.stats(tuning).speed;
         let share = (craft.vel.length() / top.max(1.0)).clamp(0.0, 1.0);
         let turns = craft.whole() && (driven || share > 0.02);
         let level = if turns { 0.4 + 0.6 * share } else { 0.0 };
@@ -49,6 +51,26 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
             .pitch(0.7 + 0.8 * share)
             .place([craft.pos.x, craft.pos.y, craft.pos.z]);
     }
+
+    // Aboard the large sub or in a base: its hum, the water that comes in,
+    // and the alarm.
+    let aboard = world.crew.seated(seat).and_then(|diver| diver.aboard());
+    let aboard = aboard.and_then(|id| world.crafts.aboard(id)).filter(|aboard| aboard.roomy());
+    let (mut hum, mut leaks, mut woe) = (0.0, 0.0, 0.0);
+    if let Some(aboard) = aboard {
+        let (deep, rated) = match aboard {
+            Aboard::Craft(craft) => (-craft.pos.z, craft.stats(&world.tuning).rated),
+            Aboard::Base(base) => (base.depth(), base.stats(&world.tuning.base).rated),
+        };
+        let _ = aboard.rooms(|_, _, hull| {
+            hum = if hull.dark() { 0.0 } else { 1.0 };
+            leaks = (hull.breaches.len() as f32 * 0.5).min(1.0);
+            woe = if !hull.dark() && (leaks > 0.0 || deep > rated) { 0.8 } else { 0.0 };
+        });
+    }
+    voices.play("base_hum").level(hum);
+    voices.play("flooding").level(leaks);
+    voices.play("alarm").level(woe);
 
     for member in world.crew.here() {
         let diver = world.crew.get(member);

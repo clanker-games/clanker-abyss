@@ -314,13 +314,15 @@ impl Inside<'_> {
             part((from, along.0), (floor, ceiling), 0.0, THICK, skin.wall);
             part(*along, (floor, z.0), 0.0, THICK, skin.wall);
             part(*along, (z.1, ceiling), 0.0, THICK, skin.wall);
-            // Its frame stands a little into the room.
+            // Its frame stands a little into the room, and a hair into the
+            // hole, so it and the wall's cut edge are never in one plane.
+            const LAP: f32 = 0.15;
             let rim = if z.0 > floor + 0.1 { skin.dark } else { skin.trim };
-            part((along.0 - 1.0, along.0), (z.0, z.1 + 1.0), -0.5, THICK, rim);
-            part((along.1, along.1 + 1.0), (z.0, z.1 + 1.0), -0.5, THICK, rim);
-            part(*along, (z.1, z.1 + 1.0), -0.5, THICK, rim);
+            part((along.0 - 1.0, along.0 + LAP), (z.0, z.1 + 1.0), -0.5, THICK, rim);
+            part((along.1 - LAP, along.1 + 1.0), (z.0, z.1 + 1.0), -0.5, THICK, rim);
+            part(*along, (z.1 - LAP, z.1 + 1.0), -0.5, THICK, rim);
             if z.0 > floor + 0.1 {
-                part((along.0 - 1.0, along.1 + 1.0), (z.0 - 1.0, z.0), -0.5, THICK, rim);
+                part((along.0 - 1.0, along.1 + 1.0), (z.0 - 1.0, z.0 + LAP), -0.5, THICK, rim);
                 // Bars across a wide window.
                 let bars = ((along.1 - along.0) / 12.0) as i32;
                 for bar in 1..=bars {

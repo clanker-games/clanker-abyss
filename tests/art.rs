@@ -16,7 +16,7 @@ const POSES: [Pose; 6] = [
     Pose::Climb,
 ];
 
-const TOOLS: [Tool; 8] = [
+const TOOLS: [Tool; 12] = [
     Tool::Cutter,
     Tool::Knife,
     Tool::Scanner,
@@ -24,6 +24,10 @@ const TOOLS: [Tool; 8] = [
     Tool::Torch,
     Tool::Builder,
     Tool::Speargun,
+    Tool::BoltGun,
+    Tool::ShockLance,
+    Tool::RailSpear,
+    Tool::Flare,
     Tool::Scooter,
 ];
 
@@ -177,4 +181,54 @@ fn the_sounds_are_listed() {
         .flat_map(|cell| cell.split('`').skip(1).step_by(2))
         .collect();
     assert_eq!(there, listed);
+}
+
+/// The solids of a mesh file's text, each as its faces: three places and a color.
+fn faces_of(text: &str) -> std::collections::BTreeMap<String, Vec<String>> {
+    let mut solids = std::collections::BTreeMap::new();
+    let mut corners = std::collections::BTreeMap::new();
+    let mut name = String::new();
+    for line in text.lines() {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        match words.as_slice() {
+            ["solid", solid] => {
+                name = (*solid).to_string();
+                corners.clear();
+                solids.insert(name.clone(), Vec::new());
+            }
+            ["corner", corner, place @ ..] => {
+                corners.insert((*corner).to_string(), place.join(" "));
+            }
+            ["triangle", a, b, c, look @ ..] => {
+                let face = [a, b, c].map(|corner| corners[*corner].clone()).join(", ");
+                let faces: &mut Vec<String> = solids.get_mut(&name).expect("a triangle is in a solid");
+                faces.push(format!("{face}: {}", look.join(" ")));
+            }
+            _ => {}
+        }
+    }
+    solids
+}
+
+/// The pieces of every solid that is cut are its own faces, each once: when
+/// this fails, run `python scripts/pieces.py`.
+#[test]
+fn the_pieces_are_the_solids_they_are_cut_from() {
+    let read = |file: &str| {
+        let path = format!("assets/{file}.mesh");
+        faces_of(&std::fs::read_to_string(path).expect("a mesh file"))
+    };
+    let mut whole = std::collections::BTreeMap::new();
+    for file in ["boat", "models", "diver", "vessels", "base", "reef"] {
+        whole.extend(read(file));
+    }
+    let pieces = read("pieces");
+    assert!(abyss::pieces::PIECES.is_sorted_by_key(|(name, _)| *name));
+    for (name, names) in abyss::pieces::PIECES {
+        let mut cut: Vec<&String> = names.iter().flat_map(|piece| &pieces[*piece]).collect();
+        let mut own: Vec<&String> = whole[*name].iter().collect();
+        cut.sort();
+        own.sort();
+        assert_eq!(cut, own, "{name}: run python scripts/pieces.py");
+    }
 }

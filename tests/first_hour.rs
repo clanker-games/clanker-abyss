@@ -40,16 +40,6 @@ impl Bot {
         if let Err(problem) = self.world.check_invariants() {
             panic!("step {}: {problem}", self.world.tick);
         }
-        for event in &self.events {
-            if std::env::var("BOT").is_ok() && matches!(event, Event::Bitten { .. } | Event::BlackedOut { .. } | Event::Supply { .. }) {
-                let diver = self.world.crew.get(1);
-                eprintln!("{} {event:?} health {} air {}", self.world.tick, diver.health, diver.air);
-            }
-        }
-        if std::env::var("BOT").is_ok() && self.world.tick.is_multiple_of(600) {
-            let diver = self.world.crew.get(1);
-            eprintln!("{} {:?} {:?} {:?} {:?}", self.world.tick, diver.pos, diver.kit.pack, self.world.prompt(1), diver.air);
-        }
         self.events.clear();
         let limit = 10 * 3600;
         assert!(self.world.tick < limit, "20 minutes: {:?}", self.world.lessons.now(LESSONS).map(|now| now.step.name));
@@ -166,9 +156,6 @@ impl Bot {
             // One out of reach, in a crack or behind a rock, is left there.
             if last == node.spot { tries += 1 } else { (last, tries) = (node.spot, 0) }
             if tries > 900 {
-                if std::env::var("BOT").is_ok() {
-                    eprintln!("left {node:?} at {heart:?}, {} off", self.far(heart));
-                }
                 left.push(node.spot);
             }
             let tuning = &self.world.tuning;

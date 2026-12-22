@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::World;
 use crate::landmarks;
 use crate::shoals;
+use crate::pieces;
 use crate::surface;
 use crate::wreck;
 use crate::heights::{Over, corner, noise};
@@ -1185,15 +1186,15 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
         }
         let scale = spot.scale() * (1.0 - stalk as f32 * 0.18);
         let turn = Turn3::about_z(stalk as f32 * 1.3) * turn;
-        let solid = d.solid(name, at).scale(scale);
         if spot.stands.sways() {
-            (solid.orient(sway(tick, spot.x + stalk * 5) * turn))
+            (d.solid(name, at).scale(scale))
+                .orient(sway(tick, spot.x + stalk * 5) * turn)
                 .no_shadow()
                 .tag(name, id);
         } else if off > CASTS || !spot.stands.casts() {
-            solid.orient(turn).no_shadow().tag(name, id);
+            d.solid(name, at).scale(scale).orient(turn).no_shadow().tag(name, id);
         } else {
-            solid.orient(turn).tag(name, id);
+            pieces::draw(d, name, at, turn, scale, (name, id));
         }
     }
 }
@@ -1236,4 +1237,9 @@ pub fn draw_dock(d: &mut DrawList, tick: u32) {
             .no_shadow()
             .tag("dock", 11);
     }
+}
+
+/// Whether the ground at a place is hot enough for a tap: by a vent.
+pub fn hot(at: Vec2) -> bool {
+    Zone::at(at) == Zone::Vents
 }
