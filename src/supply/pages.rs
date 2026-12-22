@@ -297,8 +297,15 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             let ready = given + supply.stores.count(good).min(wants - given);
             p.good(x, y, good);
             p.text(x + 20.0, y + 2.0, good.title(), title);
-            let count = format!("{given}/{wants}");
-            p.ends(right, y + 2.0, &count, if given == wants { GOOD } else { INK });
+            // What is sent up and what lies ready in the stores, as the line
+            // over the scene counts it.
+            let count = format!("{ready}/{wants}");
+            let color = match ready {
+                _ if given == wants => GOOD,
+                ready if ready == wants => GOLD,
+                _ => INK,
+            };
+            p.ends(right, y + 2.0, &count, color);
             let share = |count: u32| count as f32 / wants as f32;
             let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
             p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);

@@ -33,5 +33,10 @@ play = { workspace = true, features = ["direct"] }
 sim.workspace = true
 ship.workspace = true
 
+# For `examples/crew-check.rs`, a match over real iroh.
+[dev-dependencies]
+engine.workspace = true
+net = { path = "../../clanker-engine/crates/net", features = ["direct"] }
+
 [lints]
 workspace = true

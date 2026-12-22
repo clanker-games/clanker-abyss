@@ -31,6 +31,19 @@ pub const BAR: HintBar = HintBar {
     ..HintBar::new(Rect::new(0.0, 349.0, 640.0, 11.0))
 };
 
+/// How many glyphs `text` shows, the game's own buttons named: the same on
+/// every device, since each stands in a field as wide as its longest name.
+pub fn shown_len(text: &str) -> usize {
+    buttons::Names::begin(World::ACTIONS, Device::Keyboard).shown_len(text)
+}
+
+/// Name the buttons of a frame as the window does for whoever plays. A
+/// picture made without `sim` or `play` calls this before it is drawn, or it
+/// shows `{fire}` for the button.
+pub fn name_buttons(d: &mut DrawList, device: Device) {
+    d.name_marks(&buttons::Names::begin(World::ACTIONS, device));
+}
+
 /// What the buttons do now for a diver.
 pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     let diver = world.crew.get(member);
@@ -307,7 +320,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         world.prompt(member).map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
     };
     if let Some((text, color)) = said.filter(|_| !diver.kit.screen.is_open()) {
-        let wide = buttons::shown_len(&text) as f32 * 8.0;
+        let wide = shown_len(&text) as f32 * 8.0;
         d.rect(Rect::new(middle.x - wide / 2.0 - 4.0, 300.0, wide + 8.0, 12.0), BACK)
             .tag("hud", 0);
         d.text(vec2(middle.x - wide / 2.0, 302.0), text, color)

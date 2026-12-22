@@ -7,7 +7,6 @@ use abyss::finds::places;
 use abyss::seabed::{floor_between, solid};
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
-use engine::buttons::Names;
 use engine::prelude::*;
 
 fn main() {
@@ -16,7 +15,7 @@ fn main() {
     let draw = |world: &World, name: &str| {
         let mut d = DrawList::new();
         world.draw_seat(0, &mut d);
-        d.name_marks(&Names::begin(World::ACTIONS, engine::Device::Keyboard));
+        abyss::hud::name_buttons(&mut d, engine::Device::Keyboard);
         let picture = rasterize_at(&d, &assets, CANVAS_SIZE, Overlay::Off);
         picture.write_png(format!("out/finds/{name}.png"), 1).expect("a picture");
     };

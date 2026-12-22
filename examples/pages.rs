@@ -48,6 +48,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             tuning: &tuning,
         };
         pages::draw(&view, 130, &mut list);
+        abyss::hud::name_buttons(&mut list, Device::Keyboard);
         let frame = rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off);
         frame.write_png(folder.join(format!("{name}.png")), 2)
     };
@@ -137,6 +138,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let facing = vec3(0.0, -1.0, 0.0);
         let camera = Camera3::look(eye, eye + facing);
         gauges::draw_drop_marks(&mut list, &supply, (&camera, eye, facing), abyss::CANVAS_SIZE, 900, &tuning.drop);
+        abyss::hud::name_buttons(&mut list, Device::Keyboard);
         rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off).write_png(folder.join(format!("{name}.png")), 2)?;
     }
     println!("out/pages: {} pictures", std::fs::read_dir(folder)?.count());

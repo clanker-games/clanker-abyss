@@ -92,6 +92,7 @@ fn main() {
         let mut frame = None;
         for _ in 0..3 {
             let began = Instant::now();
+            abyss::hud::name_buttons(&mut list, Device::Keyboard);
             frame = Some(rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off));
             time = time.min(began.elapsed().as_secs_f64() * 1000.0);
         }
