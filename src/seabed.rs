@@ -22,6 +22,7 @@ use crate::World;
 use crate::finds;
 use crate::landmarks;
 use crate::shoals;
+use crate::surface;
 use crate::pieces;
 use crate::wreck;
 use crate::heights::{Over, corner, from_shore, noise};
@@ -371,9 +372,11 @@ pub fn trim_mesh() -> String {
             };
             // Nobody comes behind the crater's crest.
             let (x, y) = middle(i, j);
-            if from_shore(f64::from(x), f64::from(y)) < -40.0 {
+            let shore = from_shore(f64::from(x), f64::from(y));
+            if shore < -40.0 {
                 continue;
             }
+            let by_rim = shore < 420.0;
             let place = |(di, dj): (i32, i32)| {
                 let (i, j) = (i + di, j + dj);
                 vec3((i * CELL) as f32, (j * CELL) as f32, at(i, j).0 as f32)
@@ -384,7 +387,7 @@ pub fn trim_mesh() -> String {
             if name == "layer" {
                 if let (true, Some(dark)) = (high - low > LAYERED && low < 0, darker(own)) {
                     for half in halves {
-                        layers(half, |band| solid.lay(half, band, 0.12, dark));
+                        layers(half, by_rim, |band| solid.lay(half, band, 0.12, dark));
                     }
                 }
                 continue;
@@ -502,8 +505,9 @@ const fn darker(key: char) -> Option<char> {
 }
 
 /// Gives `lay` what of a triangle of the floor lies in each dark layer: the
-/// layers are level but for a slow wave, so they run on from cell to cell.
-fn layers(half: [Vec3; 3], mut lay: impl FnMut(&[Vec2])) {
+/// layers are level but for a slow wave, so they run on from cell to cell. With
+/// `few`, for the long wall of the crater's rim, only the thick ones.
+fn layers(half: [Vec3; 3], few: bool, mut lay: impl FnMut(&[Vec2])) {
     let height = half.map(|at| {
         at.z + 16.0 * noise(f64::from(at.x), f64::from(at.y), 150.0, 91) as f32
             + 5.0 * noise(f64::from(at.x), f64::from(at.y), 40.0, 92) as f32
@@ -512,7 +516,8 @@ fn layers(half: [Vec3; 3], mut lay: impl FnMut(&[Vec2])) {
     let high = height[0].max(height[1]).max(height[2]);
     let first = (low / LAYERS_OVER).floor() as i32;
     let last = (high / LAYERS_OVER).floor() as i32;
-    for (from, to) in (first..=last).flat_map(|n| LAYERS.map(|(a, b)| (a + n as f32 * LAYERS_OVER, b + n as f32 * LAYERS_OVER))) {
+    let kinds = if few { &LAYERS[..1] } else { &LAYERS[..] };
+    for (from, to) in (first..=last).flat_map(|n| kinds.iter().map(move |(a, b)| (a + n as f32 * LAYERS_OVER, b + n as f32 * LAYERS_OVER))) {
         // The triangle cut by the layer's floor, then by its top.
         let mut shape: Vec<(Vec2, f32)> = half.iter().zip(height).map(|(at, z)| (at.ground(), z)).collect();
         for (edge, way) in [(from, 1.0), (to, -1.0)] {
@@ -1437,6 +1442,9 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
             d.solid(name, at).no_shadow().tag("trim", index as u32);
         }
     }
+    if eye.z < 0.0 {
+        draw_light(d, eye, tick, hides);
+    }
     let half = (CAVE_PIECE * CELL) as f32 / 2.0;
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
         let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());
@@ -1453,6 +1461,77 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
             continue;
         }
         draw_spot(d, id, spot, eye, tick);
+    }
+}
+
+/// The net of light the waves throw on a shallow floor: how far apart its
+/// knots are, how far from the eye it is drawn, and how deep it reaches.
+const NET: f32 = 19.0;
+const NET_REACH: f32 = 125.0;
+const NET_DEEP: f32 = 105.0;
+
+/// The light through the waves on the floor round an eye under the water: a
+/// net of thin bright bars between knots that wander, laid on the ground.
+/// Bars and not a pattern on the floor, since a pattern costs by the pixel.
+fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
+    let (day, _) = surface::daylight(tick);
+    if day < 0.1 || eye.z < -NET_DEEP * 1.5 {
+        return;
+    }
+    // A knot's place now: it goes round its own at its own pace.
+    let knot = |i: i32, j: i32| {
+        let turn = |salt: u32| {
+            let (every, from) = (300 + mixed(i, j, salt) % 5 * 60, mixed(i, j, salt + 1) % 720);
+            trig::sin((tick % (every * 4) + from) as f32 / every as f32 * TAU)
+        };
+        let off = vec2(turn(800), turn(810)) * 0.36;
+        let row = if j.rem_euclid(2) == 0 { 0.0 } else { 0.5 };
+        floor_under(vec2(i as f32 + row + off.x, j as f32 + off.y) * NET)
+    };
+    let span = (NET_REACH / NET) as i32 + 1;
+    let (ci, cj) = ((eye.x / NET).floor() as i32, (eye.y / NET).floor() as i32);
+    for j in cj - span..=cj + span {
+        for i in ci - span..=ci + span {
+            let from = knot(i, j);
+            // Six-sided cells: each knot has one bar on in its row, and every
+            // second one has another down to the next row.
+            let down = (i + j / 2).rem_euclid(2) == 0;
+            for to in [Some((i + 1, j)), down.then_some((i, j + 1))].into_iter().flatten() {
+                let to = knot(to.0, to.1);
+                let middle = floor_under((from + to).ground() * 0.5);
+                let way = to - from;
+                let (long, far) = (way.length(), (middle - eye).length());
+                // It fades with the way the light has come and to the eye.
+                let share = (1.0 - far / NET_REACH).min(0.5) * 2.0 * (1.0 + middle.z / NET_DEEP).min(0.6) * day;
+                let steep = way.z.abs() > way.ground().length() * 0.8;
+                let bent = steep || (middle.z - (from.z + to.z) * 0.5).abs() > 2.5;
+                if share < 0.04 || long < 2.0 || bent || middle.z > -4.0 || hides(middle) || in_cave(middle) {
+                    continue;
+                }
+                let Some(key) = sea().key((middle.x / CELL as f32) as u32, (middle.y / CELL as f32) as u32) else {
+                    continue;
+                };
+                // Thinner far off, in the deep and in the evening.
+                let width = ((share + 0.3 * trig::sin((tick % 7200) as f32 / 360.0 * TAU + (i * 2 + j * 3) as f32)) * 3.0).clamp(0.0, 2.0) as usize;
+                let name = match key {
+                    'K'..='O' => ["light_rock_0", "light_rock_1", "light_rock_2"],
+                    'f'..='i' => ["light_weed_0", "light_weed_1", "light_weed_2"],
+                    _ => ["light_sand_0", "light_sand_1", "light_sand_2"],
+                }[width];
+                // Laid along the ground, and across it as it lies there.
+                let heading = trig::atan2(way.y, way.x);
+                let across = vec2(-way.y, way.x) * (1.0 / long);
+                let side = floor_under(middle.ground() + across) - floor_under(middle.ground() - across);
+                let turn = Turn3::about_z(heading)
+                    * Turn3::about(vec3(0.0, 1.0, 0.0), -trig::atan2(way.z, way.ground().length()))
+                    * Turn3::about(vec3(1.0, 0.0, 0.0), trig::atan2(side.z, 2.0));
+                d.solid(name, middle + vec3(0.0, 0.0, 0.25))
+                    .scale(long / 10.0)
+                    .orient(turn)
+                    .no_shadow()
+                    .tag("light", 0);
+            }
+        }
     }
 }
 

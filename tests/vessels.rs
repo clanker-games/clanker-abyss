@@ -778,3 +778,23 @@ fn she_pushes_a_swimmer_out_of_her_way() {
         assert_eq!(world.crew.get(2).at, At::Water);
     }
 }
+
+#[test]
+fn ore_does_not_glint_through_a_wall_of_a_room_or_a_hull() {
+    let glints = |world: &World| {
+        let mut list = DrawList::new();
+        world.draw(&mut list);
+        let tagged = |kind: &str| list.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|tag| tag.kind == kind)).count();
+        tagged("glint")
+    };
+    for start in ["base", "grampus"] {
+        let world = started(start);
+        // In every way a diver may look from where they stand.
+        for turn in 0..8 {
+            let mut world = world.clone();
+            world.crew.get_mut(1).heading = turn as f32 * 0.785;
+            assert_eq!(glints(&world), 0, "{start}, turned {turn} eighths");
+        }
+    }
+    assert!(glints(&started("dive")) > 0, "a diver in the water sees them");
+}

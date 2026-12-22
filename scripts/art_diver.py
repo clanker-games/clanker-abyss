@@ -226,9 +226,11 @@ def fin(tier):
 def lamp(tier):
     s = Solid(f"diver_lamp_{tier}", ["A small lamp on the shoulder.", "A brighter lamp.", "A pair of lamps in one housing."][tier] + " Its origin is on top of the shoulder.")
     if tier == 0:
-        s.lathe([(-0.7, 0.4, 0.4, 0, 0.5), (0.7, 0.55, 0.55, 0, 0.5)], 6, IRON, ends=(None, LAMP))
+        s.box((-0.05, 0, 0.0), (0.7, 0.5, 0.7), STEEL)
+        s.lathe([(-0.7, 0.36, 0.36, 0, 0.5), (0.65, 0.52, 0.52, 0, 0.5), (0.6, 0.31, 0.31, 0, 0.5)], 6, IRON, ends=(None, LAMP))
     elif tier == 1:
-        s.lathe([(-0.9, 0.5, 0.5, 0, 0.65), (0.3, 0.6, 0.6, 0, 0.65), (1.0, 0.85, 0.85, 0, 0.65)], 6, HAZARD, ends=(None, LAMP))
+        s.box((-0.1, 0, 0.0), (0.8, 0.6, 0.8), IRON)
+        s.lathe([(-0.9, 0.45, 0.45, 0, 0.65), (0.3, 0.55, 0.55, 0, 0.65), (0.95, 0.78, 0.78, 0, 0.65), (0.88, 0.54, 0.54, 0, 0.65)], 6, HAZARD, ends=(None, LAMP))
     else:
         s.box((0, 0, 0.7), (1.5, 1.7, 1.1), IRON)
         for y in (-0.42, 0.42):

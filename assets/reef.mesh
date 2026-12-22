@@ -15129,6 +15129,123 @@ triangle c8 c9 c11 r nudge -30 0
 triangle c9 c10 c11 s nudge -20 4
 triangle c10 c7 c11 u nudge 16 -8
 
+# A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them.
+solid light_sand_0
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.12 0
+corner c2 2.2 -0.11 0
+corner c3 5.2 0 0
+corner c4 2.8 0.12 0
+corner c5 -1.8 0.1 0
+triangle c0 c1 c2 e nudge 4 7
+triangle c0 c2 c3 e nudge 4 7
+triangle c0 c3 c4 e nudge 4 7
+triangle c0 c4 c5 e nudge 4 7
+
+# A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them.
+solid light_sand_1
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.26 0
+corner c2 2.2 -0.23 0
+corner c3 5.2 0 0
+corner c4 2.8 0.26 0
+corner c5 -1.8 0.21 0
+triangle c0 c1 c2 e nudge 4 7
+triangle c0 c2 c3 e nudge 4 7
+triangle c0 c3 c4 e nudge 4 7
+triangle c0 c4 c5 e nudge 4 7
+
+# A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them.
+solid light_sand_2
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.42 0
+corner c2 2.2 -0.38 0
+corner c3 5.2 0 0
+corner c4 2.8 0.42 0
+corner c5 -1.8 0.34 0
+triangle c0 c1 c2 e nudge 4 7
+triangle c0 c2 c3 e nudge 4 7
+triangle c0 c3 c4 e nudge 4 7
+triangle c0 c4 c5 e nudge 4 7
+
+# A stroke of the light the waves throw on rock, 10 long, flat: the game lays a net of them.
+solid light_rock_0
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.12 0
+corner c2 2.2 -0.11 0
+corner c3 5.2 0 0
+corner c4 2.8 0.12 0
+corner c5 -1.8 0.1 0
+triangle c0 c1 c2 O nudge 0 5
+triangle c0 c2 c3 O nudge 0 5
+triangle c0 c3 c4 O nudge 0 5
+triangle c0 c4 c5 O nudge 0 5
+
+# A stroke of the light the waves throw on rock, 10 long, flat: the game lays a net of them.
+solid light_rock_1
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.26 0
+corner c2 2.2 -0.23 0
+corner c3 5.2 0 0
+corner c4 2.8 0.26 0
+corner c5 -1.8 0.21 0
+triangle c0 c1 c2 O nudge 0 5
+triangle c0 c2 c3 O nudge 0 5
+triangle c0 c3 c4 O nudge 0 5
+triangle c0 c4 c5 O nudge 0 5
+
+# A stroke of the light the waves throw on rock, 10 long, flat: the game lays a net of them.
+solid light_rock_2
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.42 0
+corner c2 2.2 -0.38 0
+corner c3 5.2 0 0
+corner c4 2.8 0.42 0
+corner c5 -1.8 0.34 0
+triangle c0 c1 c2 O nudge 0 5
+triangle c0 c2 c3 O nudge 0 5
+triangle c0 c3 c4 O nudge 0 5
+triangle c0 c4 c5 O nudge 0 5
+
+# A stroke of the light the waves throw on weed, 10 long, flat: the game lays a net of them.
+solid light_weed_0
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.12 0
+corner c2 2.2 -0.11 0
+corner c3 5.2 0 0
+corner c4 2.8 0.12 0
+corner c5 -1.8 0.1 0
+triangle c0 c1 c2 i nudge 0 6
+triangle c0 c2 c3 i nudge 0 6
+triangle c0 c3 c4 i nudge 0 6
+triangle c0 c4 c5 i nudge 0 6
+
+# A stroke of the light the waves throw on weed, 10 long, flat: the game lays a net of them.
+solid light_weed_1
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.26 0
+corner c2 2.2 -0.23 0
+corner c3 5.2 0 0
+corner c4 2.8 0.26 0
+corner c5 -1.8 0.21 0
+triangle c0 c1 c2 i nudge 0 6
+triangle c0 c2 c3 i nudge 0 6
+triangle c0 c3 c4 i nudge 0 6
+triangle c0 c4 c5 i nudge 0 6
+
+# A stroke of the light the waves throw on weed, 10 long, flat: the game lays a net of them.
+solid light_weed_2
+corner c0 -5.2 0 0
+corner c1 -2.6 -0.42 0
+corner c2 2.2 -0.38 0
+corner c3 5.2 0 0
+corner c4 2.8 0.42 0
+corner c5 -1.8 0.34 0
+triangle c0 c1 c2 i nudge 0 6
+triangle c0 c2 c3 i nudge 0 6
+triangle c0 c3 c4 i nudge 0 6
+triangle c0 c4 c5 i nudge 0 6
+
 # A palm of the sand cay, 44 tall, leaning along +x, its foot in the sand.
 solid cay_palm
 corner c0 0 2.4 -4

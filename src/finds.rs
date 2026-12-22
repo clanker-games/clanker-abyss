@@ -327,7 +327,7 @@ impl World {
             let at = heart(index) + vec3(0.0, 0.0, 6.0);
             let far = (at - eye).length();
             let beat = (self.tick + index as u32 * 31) % 120;
-            if far > SEEN || !(beat < 14 || (24..38).contains(&beat)) || floor_between(eye, at) {
+            if far > SEEN || !(beat < 14 || (24..38).contains(&beat)) || floor_between(eye, at) || self.crafts.between(eye, at, self.tick) {
                 continue;
             }
             if let Some(on) = camera.project(at, CANVAS_SIZE) {
