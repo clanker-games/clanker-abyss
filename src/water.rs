@@ -150,7 +150,24 @@ pub enum Side {
 /// The whole of a frame's scene: the sky and the waves or the murk, and
 /// between them what `things` draws of each side, none of it farther from the
 /// eye than the reach it is given. An eye over the water sees down into it.
-/// What stands or drifts where `hides` says is left out: under a base's floor
+/// Whether a ball, by its middle and how far it reaches from it, is out of the
+/// eye's sight and so left out of a scene.
+pub type Hides<'a> = &'a dyn Fn(Vec3, f32) -> bool;
+
+/// What is left out of a scene.
+#[derive(Clone, Copy)]
+pub struct Hidden<'a> {
+    /// What the walls round the eye hide.
+    pub unseen: Hides<'a>,
+    /// That, and what may not stand where it does.
+    pub stands: Hides<'a>,
+}
+
+impl Hidden<'_> {
+    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false };
+}
+
+/// What stands or drifts where `hidden` says is left out: under a base's floor
 /// and in dry rooms. `lamp` is how far the light the eye's diver or vessel has
 /// lit reaches, 0 for none: where it is dark it is what shows the way.
 #[allow(clippy::too_many_arguments)]
@@ -160,7 +177,7 @@ pub fn draw_scene(
     eye: Vec3,
     tick: u32,
     tuning: &WaterTuning,
-    hides: &dyn Fn(Vec3) -> bool,
+    hidden: Hidden,
     lamp: f32,
     things: &dyn Fn(&mut DrawList, Side, f32),
 ) {
@@ -183,8 +200,8 @@ pub fn draw_scene(
             .soft()
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW);
-        seabed::draw(d, eye, SEEN_BELOW, tick, hides);
-        shoals::draw(d, eye, SEEN_BELOW, tick);
+        seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
+        shoals::draw(d, eye, SEEN_BELOW, tick, hidden.unseen);
         things(d, Side::Under, SEEN_BELOW);
         d.end_scene();
         let scene = d
@@ -219,15 +236,15 @@ pub fn draw_scene(
         .sky(look.up, look.far);
     // No sun comes down to cast a shadow in a tunnel or in the deep, and none
     // comes into a room.
-    if tuning.shadow_steps > 0 && eye.z > -SUNLESS && !in_cave(eye) && !hides(eye) {
+    if tuning.shadow_steps > 0 && eye.z > -SUNLESS && !in_cave(eye) && !(hidden.stands)(eye, 0.0) {
         scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
     }
-    seabed::draw(d, eye, look.full, tick, hides);
-    surface::draw_under(d, eye, look.full, tick);
+    seabed::draw(d, eye, look.full, tick, hidden);
+    surface::draw_under(d, eye, look.full, tick, hidden.unseen);
     things(d, Side::Under, look.full);
     things(d, Side::Over, look.full);
-    shoals::draw(d, eye, look.full, tick);
-    draw_specks(d, eye, tick, hides);
+    shoals::draw(d, eye, look.full, tick, hidden.unseen);
+    draw_specks(d, eye, tick, hidden.stands);
     d.end_scene();
 }
 
@@ -261,7 +278,7 @@ const SPECK_CELL: i32 = 44;
 
 /// Specks that sink slowly, one in each cube of water round the eye: they
 /// are what shows the sub moving where there is nothing else to see.
-pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
+pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
     let cell = SPECK_CELL as f32;
     let sunk = (tick % 1760) as f32 * 0.025;
     let (cx, cy, cz) = (
@@ -284,7 +301,7 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) 
                 );
                 id += 1;
                 let off = (at - eye).length();
-                if off < 14.0 || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at) {
+                if off < 14.0 || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at, 1.0) {
                     continue;
                 }
                 // Smaller by the eye, or it is a white box in the way.

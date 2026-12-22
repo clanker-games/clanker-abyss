@@ -18,6 +18,8 @@ The order of a step: divers' input, then crafts move, then hulls (water, power, 
 
 The view inside is from the diver's own eyes: walls 26 units off leave no room for a camera behind the back. Inside, the hull's outside is not drawn, and the sea shows through the windows, which are openings in the walls.
 
+Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` works out what the eye sees through each window, pool, passage and open door, and the rest is not drawn: `World::sight_out` for the sea and `Inside::looks` for the rooms beside. What it leaves out can never be seen, which `tests/craft_sight.rs` checks by following straight lines. Anything new drawn under the water asks `Hides` with its middle and how far it reaches, or it costs its whole price to an eye aboard. A new kind of opening in a wall goes in `Inside::sight` too, or it shows an empty sea.
+
 ## The hull
 
 `src/craft/hull.rs`. A hull has points, power, and a share of water in each room.

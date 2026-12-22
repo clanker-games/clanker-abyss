@@ -9,6 +9,7 @@ use engine::prelude::*;
 
 use crate::seabed::{LAND, Stands, Zone, floor_height, mixed, roof, spots_near};
 use crate::surface::SMOKE;
+use crate::water::Hides;
 use crate::ways::{heading_tilt, pointing};
 
 /// The squares shoals live in, one or none to each.
@@ -86,7 +87,7 @@ const SEEN: f32 = 240.0;
 
 /// The shoals within sight, each fish on its round; a shoal gives way to an
 /// eye that comes at it.
-pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
     let reach = reach.min(SEEN);
     let square = |v: f32| ((v / SQUARE).floor() as i32).clamp(0, SQUARES - 1);
     for j in square(eye.y - reach)..=square(eye.y + reach) {
@@ -110,6 +111,9 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
                         + vec3(cos * out, sin * out * 0.7, bob * 2.5 + (own % 13) as f32 - 6.0);
                     let floor = floor_height(at.x, at.y) + 4.0;
                     let at = vec3(at.x, at.y, at.z.max(floor).min(-6.0));
+                    if hides(at, 12.0) {
+                        continue;
+                    }
                     let (wag, _) = trig::sin_cos(((tick + own % 64) % 24) as f32 / 24.0 * TAU);
                     d.solid(shoal.fish, at)
                         .scale(shoal.size)
@@ -126,13 +130,16 @@ const SPARK: Color = Color::hex(0xff_9a_3c);
 
 /// The smoke over each vent within sight, rising and spreading, and sparks in
 /// it by the mouth.
-pub fn draw_smoke(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+pub fn draw_smoke(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
     for (id, spot) in spots_near(eye.ground(), reach) {
         let (high, puffs) = match spot.stands {
             Stands::Vent => (45.0, 18),
             Stands::SmallVent => (19.0, 10),
             _ => continue,
         };
+        if hides(spot.pos() + vec3(0.0, 0.0, high * 1.7), high * 2.6) {
+            continue;
+        }
         let mouth = spot.pos() + vec3(1.0, 1.0, high) * spot.scale();
         for puff in 0..puffs {
             let life = 36 * puffs;

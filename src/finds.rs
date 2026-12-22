@@ -13,6 +13,7 @@ use engine::prelude::*;
 use crate::seabed::{Zone, floor_between, floor_height};
 use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
+use crate::water::Hides;
 use crate::ways::facing;
 use crate::{CANVAS_SIZE, Event, World};
 
@@ -293,9 +294,9 @@ impl World {
     }
 
     /// The boxes and what stands round them.
-    pub(crate) fn draw_finds(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
+    pub(crate) fn draw_finds(&self, d: &mut DrawList, eye: Vec3, reach: f32, hides: Hides) {
         for (index, (find, &at)) in FINDS.iter().zip(places()).enumerate() {
-            if (at - eye).ground().length() > reach + 60.0 {
+            if (at - eye).ground().length() > reach + 60.0 || hides(at, 90.0) {
                 continue;
             }
             let id = index as u32;

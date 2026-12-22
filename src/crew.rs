@@ -27,6 +27,7 @@ use crate::supply::Kit;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::vessels::hands::Open;
+use crate::water::Hides;
 use crate::ways::{aside, between, facing, pointing, wrapped};
 use crate::{Event, MINE, Tuning, World, boat, sub};
 
@@ -1069,7 +1070,7 @@ impl World {
     }
 
     /// Every diver's part of a scene but those inside a sub.
-    pub(crate) fn draw_crew(&self, d: &mut DrawList, eye: Vec3) {
+    pub(crate) fn draw_crew(&self, d: &mut DrawList, eye: Vec3, hides: Hides) {
         let within = self.crafts.within(eye);
         for diver in self.crew.divers.iter().filter(|diver| diver.here()) {
             let craft = diver.aboard().and_then(|id| self.crafts.aboard(id));
@@ -1080,6 +1081,13 @@ impl World {
             // own.
             let own = (self.head(diver.member) - eye).length() < 2.5;
             if craft.is_some_and(|craft| craft.roomy()) && (within != diver.aboard() || own) {
+                continue;
+            }
+            let shown = match craft {
+                Some(craft) if craft.roomy() => self.rooms_show(&craft, eye, diver.pos),
+                _ => !hides(self.body(diver.member), 24.0),
+            };
+            if !shown {
                 continue;
             }
             let gear = diver.kit.figure(usize::from(diver.member) - 1, usize::from(diver.member) % 4);

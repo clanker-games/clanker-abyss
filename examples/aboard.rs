@@ -7,7 +7,7 @@ use abyss::World;
 use abyss::craft::deck::{DIVER_EYE, Frame};
 use abyss::craft::fit::{Class, Fits, Fitting};
 use abyss::craft::grampus;
-use abyss::craft::interior::{Inside, Skin};
+use abyss::craft::interior::{HERE, Inside, Skin};
 use abyss::water::{LIGHT, LIT, SHADE};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -43,6 +43,7 @@ fn main() {
         skin,
         tag: 1,
         tick: 100,
+        ways: HERE,
     };
     let (up, low) = (grampus::UPPER, grampus::LOWER);
     for (name, feet, look, down) in [
@@ -67,7 +68,7 @@ fn main() {
             .tint(LIT, SHADE)
             .haze(Color::rgb(24, 104, 136), 60.0, 460.0)
             .sky(Color::rgb(110, 190, 200), Color::rgb(24, 104, 136));
-        abyss::seabed::draw(&mut d, frame.to_world(eye), 460.0, 100, &|_| false);
+        abyss::seabed::draw(&mut d, frame.to_world(eye), 460.0, 100, abyss::water::Hidden::NOTHING);
         inside.draw(&mut d, eye);
         d.end_scene();
         let picture = rasterize_at(&d, &assets, SIZE, Overlay::Off);

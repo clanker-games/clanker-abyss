@@ -649,10 +649,10 @@ impl World {
 
     /// What is under the water but the sea itself, for a camera at `eye` that
     /// sees `reach`.
-    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
-        self.mining.draw(d, eye, reach, self.tick, &|at| self.crafts.hides(at));
-        self.draw_finds(d, eye, reach);
-        self.life.draw(d, eye, reach, self.tick);
+    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32, hides: water::Hides) {
+        self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at));
+        self.draw_finds(d, eye, reach, hides);
+        self.life.draw(d, eye, reach, self.tick, hides);
         self.arms.draw(d, self.tick);
         self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
@@ -660,11 +660,12 @@ impl World {
         self.draw_vessels(d, eye, reach);
     }
 
-    fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3) {
+    fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3, hides: water::Hides) {
         let within = self.crafts.within(eye);
         for craft in self.crafts.list.iter().filter(|craft| Some(craft.id) != within) {
             // A sub is under the water, or lies in it.
-            if part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0 {
+            let round = if craft.kind == CraftKind::Pike { 60.0 } else { 240.0 };
+            if (part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0) && !hides(craft.pos, round) {
                 craft.draw(d, part, self.tick, eye);
             }
         }
@@ -701,31 +702,36 @@ impl World {
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
                 self.draw_vessels(d, eye, 0.0);
-                self.draw_crafts(d, Part::Under, eye);
-                self.draw_crew(d, eye);
+                self.draw_crafts(d, Part::Under, eye, &|_, _| false);
+                self.draw_crew(d, eye, &|_, _| true);
             });
             return;
         }
         let over = water::over_water(eye, self.tick);
         // Growth between the eye and the diver it follows is left out, or one
         // who swims through the reef is lost to their own player.
-        let hides = |at: Vec3| {
-            self.crafts.hides(at) || swimmer.is_some_and(|body| seabed::growth_between(at, eye, body))
+        // And from a room, all that no window of it shows.
+        let sight = self.sight_out(eye);
+        let unseen = |at: Vec3, round: f32| -> bool {
+            (sight.as_ref()).is_some_and(|(frame, sight)| !sight.sees(frame.to_local(at), round))
         };
-        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &hides, lamp, &|d, side, reach| {
+        let hides = |at: Vec3, round: f32| {
+            unseen(at, round) || self.crafts.hides(at) || swimmer.is_some_and(|body| seabed::growth_between(at, eye, body))
+        };
+        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, water::Hidden { unseen: &unseen, stands: &hides }, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
-                    self.draw_deep(d, eye, reach);
-                    self.draw_crafts(d, Part::Under, eye);
+                    self.draw_deep(d, eye, reach, &unseen);
+                    self.draw_crafts(d, Part::Under, eye, &unseen);
                     if !over {
                         self.draw_drops(d, eye, reach);
                     }
-                    self.draw_crew(d, eye);
+                    self.draw_crew(d, eye, &unseen);
                 }
                 (Side::Over, true) => {
-                    self.draw_crafts(d, Part::Over, eye);
+                    self.draw_crafts(d, Part::Over, eye, &unseen);
                     self.draw_drops(d, eye, reach);
-                    self.draw_crew(d, eye);
+                    self.draw_crew(d, eye, &unseen);
                 }
                 (Side::Over, false) => {}
             }

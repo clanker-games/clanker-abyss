@@ -27,6 +27,7 @@ pub mod interior;
 pub mod look;
 pub mod outside;
 pub mod panel;
+pub mod sight;
 pub mod station;
 
 use engine::prelude::*;

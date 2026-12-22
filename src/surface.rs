@@ -22,6 +22,7 @@ use engine::assets::Piece;
 use engine::prelude::*;
 
 use crate::heights::{CAY, from_shore};
+use crate::water::Hides;
 use crate::seabed::{CELL, CELLS, LAND, corner_height, floor_height, ground_key, mixed, sea};
 
 /// The side of the pattern of the waves, and its cells a side.
@@ -508,11 +509,14 @@ pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
 
 /// The surface over an eye under the water, for its scene: nothing from
 /// deeper than the murk shows it.
-pub fn draw_under(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+pub fn draw_under(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
     if -eye.z > reach {
         return;
     }
     for (at, far) in tiles(eye, tick, reach) {
+        if hides(at + vec3(TILE, TILE, 0.0) * 0.5, TILE * 0.75) {
+            continue;
+        }
         let name = if far > 150.0 { "swell_under_far" } else { "swell_under" };
         d.solid(name, at).no_shadow().tag("wave", 100);
     }

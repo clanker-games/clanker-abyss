@@ -10,6 +10,7 @@
 //! What stands on the floor is [`all_spots`]: plants, coral, rocks and ore,
 //! worked once from the shape, the same on every machine.
 
+use std::collections::BTreeMap;
 use std::f32::consts::TAU;
 use std::fmt::Write as _;
 use std::sync::OnceLock;
@@ -23,6 +24,7 @@ use crate::finds;
 use crate::landmarks;
 use crate::shoals;
 use crate::pieces;
+use crate::water::Hidden;
 use crate::wreck;
 use crate::heights::{Over, corner, from_shore, noise};
 
@@ -660,6 +662,25 @@ fn trim_solids() -> &'static [(&'static str, Vec3, f32)] {
     })
 }
 
+/// The ball round a solid of the assets: its middle in the solid's own frame,
+/// and how far it reaches. One that is unknown is taken to be large.
+fn ball_of(name: &str) -> (Vec3, f32) {
+    static BALLS: OnceLock<BTreeMap<&'static str, (Vec3, f32)>> = OnceLock::new();
+    let balls = BALLS.get_or_init(|| {
+        let Ok(assets) = Assets::of::<World>() else {
+            return BTreeMap::new();
+        };
+        (assets.meshes())
+            .map(|mesh| {
+                let (low, high) = mesh.bounds();
+                let (low, high) = (vec3(low[0], low[1], low[2]), vec3(high[0], high[1], high[2]));
+                (mesh.name(), ((low + high) * 0.5, (high - low).length() * 0.5))
+            })
+            .collect()
+    });
+    balls.get(name).copied().unwrap_or((Vec3::ZERO, 400.0))
+}
+
 /// The solids of the rock over the tunnels, each with its place.
 fn cave_solids() -> &'static [(&'static str, Vec3)] {
     static SOLIDS: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
@@ -1011,6 +1032,14 @@ impl Spot {
 
     pub fn scale(&self) -> f32 {
         self.size as f32 / 100.0
+    }
+
+    /// How far any of it is from its place on the floor, at most.
+    pub fn round(&self) -> f32 {
+        let (middle, reach) = ball_of(self.name());
+        // The stalks of a stand of kelp are set apart, and lean.
+        let apart = if self.stands == Stands::Kelp { 24.0 } else { 4.0 };
+        (middle.length() + reach) * self.scale() + apart
     }
 
     pub fn angle(&self) -> f32 {
@@ -1396,33 +1425,40 @@ const TRIM: f32 = 480.0;
 /// The seabed's part of the scene: the floor, the rock over its tunnels, and
 /// what stands on it but the ore, each no farther than `reach` from `eye`
 /// along the ground, since the water hides the rest.
-pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
+pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) {
+    let unseen = |name: &str, at: Vec3| {
+        let (middle, round) = ball_of(name);
+        (hidden.unseen)(at + middle, round)
+    };
     for piece in sea().pieces_near(eye.x, eye.y, reach) {
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
         let off = (middle.ground() - eye.ground()).length();
         let name = if off < reach * 0.55 + side { piece.name } else { piece.coarse[0] };
+        if unseen(name, piece.at) {
+            continue;
+        }
         d.solid(name, piece.at).no_shadow().tag("sea", piece.index);
     }
     for (index, &(name, at, half)) in trim_solids().iter().enumerate() {
         let off = (vec2(at.x + half, at.y + half) - eye.ground()).length();
-        if off < TRIM.min(reach * 0.55) {
+        if off < TRIM.min(reach * 0.55) && !unseen(name, at) {
             d.solid(name, at).no_shadow().tag("trim", index as u32);
         }
     }
     let half = (CAVE_PIECE * CELL) as f32 / 2.0;
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
         let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());
-        if dx < reach + half && dy < reach + half {
+        if dx < reach + half && dy < reach + half && !unseen(name, at) {
             d.solid(name, at).no_shadow().tag("cave", index as u32);
         }
     }
     wreck::draw(d, eye, reach);
     landmarks::draw(d, eye, reach);
-    shoals::draw_smoke(d, eye, reach, tick);
+    shoals::draw_smoke(d, eye, reach, tick, hidden.unseen);
     for (id, spot) in spots_near(eye.ground(), reach) {
         // What is gathered is drawn with what is left of it, by the mining.
-        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || hides(spot.pos()) {
+        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || (hidden.stands)(spot.pos(), spot.round()) {
             continue;
         }
         draw_spot(d, id, spot, eye, tick);

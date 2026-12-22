@@ -66,23 +66,21 @@ fn main() {
             world.step_players(&seats(&world), &mut events);
         }
         let step = began.elapsed().as_secs_f64() * 1000.0 / 600.0;
-        // The seat that sees the most.
-        let lists = (0..4).filter(|seat| world.crew.seated(*seat).is_some()).map(|seat| {
+        // Each seat's frame, the least of many so a busy machine says less, and
+        // the slowest seat of them.
+        let frames = (0..4).filter(|seat| world.crew.seated(*seat).is_some()).map(|seat| {
             let mut list = DrawList::new();
             world.draw_seat(seat, &mut list);
-            list
+            let mut frame = f64::MAX;
+            for _ in 0..30 {
+                let began = Instant::now();
+                let _ = rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off);
+                frame = frame.min(began.elapsed().as_secs_f64() * 1000.0);
+            }
+            (frame, list.commands().len())
         });
-        let list = lists.max_by_key(|list| list.commands().len()).expect("a seat");
-        // The least of many, so a busy machine says less.
-        let mut frame = f64::MAX;
-        for _ in 0..30 {
-            let began = Instant::now();
-            let _ = rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off);
-            frame = frame.min(began.elapsed().as_secs_f64() * 1000.0);
-        }
-        println!(
-            "{start:<10} step {step:.3} ms  frame {frame:.2} ms  {} commands",
-            list.commands().len()
-        );
+        let frames: Vec<(f64, usize)> = frames.collect();
+        let (frame, commands) = frames.iter().copied().max_by(|a, b| a.0.total_cmp(&b.0)).expect("a seat");
+        println!("{start:<10} step {step:.3} ms  frame {frame:.2} ms  {commands} commands");
     }
 }
