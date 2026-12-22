@@ -11,14 +11,19 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- A small sea to explore in a sub: a sunlit shelf of kelp and coral, a slope, and a dark trench.
-- A mining laser that cuts copper, cobalt and lumen, the richer the deeper. Cutting is loud, and what hears it comes hunting.
+- You start on a boat, the TENDER: walk its deck, take its helm, and dive off its side.
+- Up to four divers play together, and a friend may join while you play. A shared world keeps the crew's boat, credits and gear between sessions.
+- Divers swim, breathe from a tank that lasts under a minute, cut ore by hand and carry it back aboard. One who goes out cold can be revived by a friend, or wakes aboard with an empty pack.
+- The sea: a sunlit shelf of kelp and coral, a slope, and a dark trench.
+- Copper, cobalt and lumen to cut, the richer the deeper. Cutting is loud, and what hears it comes hunting.
 - Snappers in the shallows, lancers on the slope and maws in the trench, each harder than the last.
-- Torpedoes to fight them off, and a dock that banks the ore, mends the hull and loads the tubes.
+- A dart gun for divers, and torpedoes for subs. The boat empties, mends and loads a sub beside it.
+- Three saves to play alone, and Save in the menu at any time.
 
 ## Interface
 
 - Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
-- The mouse steers. Gauges show depth, hull, torpedoes, the hold and the noise, and marks show who hunts and from where.
+- From the boat you see down through the water to the reef.
+- Gauges show depth, air, health and what you carry, marks show who hunts and from where, where the boat is, and where your friends are.
 
 ## Fixes
