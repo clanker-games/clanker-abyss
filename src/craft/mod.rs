@@ -12,12 +12,52 @@
 //! step does nothing.
 
 pub mod deck;
+pub mod dock;
+pub mod drive;
+pub mod fit;
+pub mod gear;
+pub mod grampus;
+pub mod hull;
+pub mod interior;
+pub mod look;
+pub mod outside;
+pub mod panel;
+pub mod station;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::ways::{pointing, wrapped};
 use crate::{Tuning, boat, seabed, sub};
+
+use drive::DriveTuning;
+use fit::{Class, Effects, Fits, Stats};
+use gear::GearTuning;
+use hull::HullTuning;
+/// The crafts' numbers.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VesselTuning {
+    pub hull: HullTuning,
+    pub drive: DriveTuning,
+    pub gear: GearTuning,
+    /// Each sub's own numbers, before what is fitted.
+    pub pike: Stats,
+    pub grampus: Stats,
+    pub fitting: Effects,
+}
+
+impl VesselTuning {
+    /// A sub's numbers with everything fitted.
+    pub fn stats(&self, fits: &Fits) -> Stats {
+        let own = match fits.class {
+            Class::Grampus => &self.grampus,
+            _ => &self.pike,
+        };
+        fits.stats(own, &self.fitting)
+    }
+}
+
 
 /// A kind of craft.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +96,8 @@ pub enum Does {
     Store,
     /// Open the panel that orders from orbit.
     Orders,
+    /// Craft at the bench.
+    Bench,
 }
 
 /// A place on a craft where `use` does something.
@@ -226,10 +268,14 @@ impl Craft {
             .min_by(|a, b| far(a).total_cmp(&far(b)))
     }
 
-    /// Its part of a scene.
-    pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32) {
+    /// Its part of a scene, for a camera at `eye`.
+    pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32, eye: Vec3) {
         match self.kind {
-            CraftKind::Tender => boat::draw(self, d, part, tick),
+            CraftKind::Tender => {
+                let eye = self.pose(tick).to_local(eye);
+                let inside = eye.x.abs() < 45.0 && eye.x > 2.0 && eye.y.abs() < 17.0 && eye.z < 33.0;
+                boat::draw(self, d, part, tick, inside);
+            }
             CraftKind::Pike => sub::draw(self, d),
         }
     }

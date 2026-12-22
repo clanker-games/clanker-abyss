@@ -4,8 +4,8 @@
 //! are the throttle and left and right the rudder, which bites only under
 //! way, while the mouse looks round. Its deck, wheelhouse and stern platform
 //! are [`BLOCKS`]; its helm, ladder, store and order console are
-//! [`STATIONS`]. Its solids are in `assets/boat.mesh`, written by
-//! `python scripts/boat.py` to the same measures.
+//! [`STATIONS`]. Its solids are the `boat_*` of `assets/boat.mesh`, from
+//! `scripts/art_boat.py`, to the same measures: change both together.
 
 use std::f32::consts::TAU;
 
@@ -37,99 +37,126 @@ pub struct BoatTuning {
     pub load_every: u32,
 }
 
-/// The height of its deck and of its stern platform over the water.
-pub const DECK: f32 = 11.0;
-pub const PLATFORM: f32 = 2.0;
+/// The height of its aft deck and of its stern platform over the water.
+pub const DECK: f32 = 9.0;
+pub const PLATFORM: f32 = 2.2;
+/// The foredeck's height.
+const FORE: f32 = 15.0;
 
 pub const BLOCKS: &[Block] = &[
     // The hull, narrower toward the bow.
-    block((-70.0, 40.0), (-24.0, 24.0), (-10.0, DECK)),
-    block((40.0, 60.0), (-17.0, 17.0), (-9.0, DECK)),
-    block((60.0, 76.0), (-8.0, 8.0), (-7.0, DECK)),
-    // The stern platform and the step up from it.
-    block((-84.0, -70.0), (-18.0, 18.0), (-4.0, PLATFORM)),
-    block((-76.0, -70.0), (-8.0, 8.0), (-4.0, 6.5)),
-    // The rails, open at the stern for the step.
-    block((-70.0, 40.0), (-24.0, -22.5), (DECK, 18.0)),
-    block((-70.0, 40.0), (22.5, 24.0), (DECK, 18.0)),
-    block((-70.0, -68.5), (-24.0, -9.0), (DECK, 18.0)),
-    block((-70.0, -68.5), (9.0, 24.0), (DECK, 18.0)),
-    block((40.0, 60.0), (-17.0, -15.5), (DECK, 18.0)),
-    block((40.0, 60.0), (15.5, 17.0), (DECK, 18.0)),
-    block((60.0, 76.0), (-8.0, -6.5), (DECK, 18.0)),
-    block((60.0, 76.0), (6.5, 8.0), (DECK, 18.0)),
-    block((74.5, 76.0), (-8.0, 8.0), (DECK, 18.0)),
+    block((-72.0, 42.0), (-24.2, 24.2), (-13.0, DECK)),
+    block((42.0, 58.0), (-20.0, 20.0), (-13.0, FORE)),
+    block((58.0, 70.0), (-12.5, 12.5), (-10.0, FORE)),
+    block((70.0, 78.0), (-5.0, 5.0), (-2.0, FORE)),
+    // The stern platform and the two steps up from it.
+    block((-84.3, -72.0), (-16.5, 16.5), (-2.0, PLATFORM)),
+    block((-75.7, -71.5), (-6.0, 6.0), (-2.0, 5.6)),
+    block((-73.9, -71.5), (-6.0, 6.0), (-2.0, 8.4)),
+    // The bulwarks, open at the stern for the steps.
+    block((-72.0, 42.0), (-26.0, -24.2), (DECK, 14.5)),
+    block((-72.0, 42.0), (24.2, 26.0), (DECK, 14.5)),
+    block((-72.0, -70.2), (-24.2, -6.6), (DECK, 14.0)),
+    block((-72.0, -70.2), (6.6, 24.2), (DECK, 14.0)),
+    block((42.0, 50.0), (-24.0, -20.0), (FORE, 20.0)),
+    block((42.0, 50.0), (20.0, 24.0), (FORE, 20.0)),
+    block((50.0, 58.0), (-20.5, -17.0), (FORE, 20.0)),
+    block((50.0, 58.0), (17.0, 20.5), (FORE, 20.0)),
+    block((58.0, 64.0), (-16.5, -12.5), (FORE, 21.0)),
+    block((58.0, 64.0), (12.5, 16.5), (FORE, 21.0)),
+    block((64.0, 70.0), (-12.5, -8.5), (FORE, 22.0)),
+    block((64.0, 70.0), (8.5, 12.5), (FORE, 22.0)),
+    block((70.0, 78.0), (-8.5, -4.0), (FORE, 24.0)),
+    block((70.0, 78.0), (4.0, 8.5), (FORE, 24.0)),
+    block((76.0, 78.0), (-4.0, 4.0), (FORE, 24.0)),
+    // The step up to the foredeck, each side.
+    block((37.0, 42.0), (-24.2, -16.0), (DECK, 12.0)),
+    block((37.0, 42.0), (16.0, 24.2), (DECK, 12.0)),
     // The wheelhouse: a door aft, windows all round, and a roof.
-    block((32.5, 34.0), (-14.0, 14.0), (DECK, 35.0)),
-    block((0.0, 34.0), (-14.0, -12.5), (DECK, 35.0)),
-    block((0.0, 34.0), (12.5, 14.0), (DECK, 35.0)),
-    block((0.0, 1.5), (-14.0, -6.5), (DECK, 35.0)),
-    block((0.0, 1.5), (6.5, 14.0), (DECK, 35.0)),
-    block((-2.0, 36.0), (-15.0, 15.0), (33.0, 35.0)),
-    // The wheel's console, the store's locker, the order console, the winch.
-    block((28.0, 32.5), (-9.0, 9.0), (DECK, 20.0)),
-    block((-24.0, -10.0), (-21.5, -13.0), (DECK, 20.0)),
-    block((-20.0, -11.0), (13.0, 21.5), (DECK, 23.0)),
-    block((-58.0, -54.0), (17.0, 21.0), (DECK, 36.0)),
+    block((40.8, 42.0), (-16.0, 16.0), (DECK, 31.0)),
+    block((4.0, 42.0), (-16.0, -14.8), (DECK, 31.0)),
+    block((4.0, 42.0), (14.8, 16.0), (DECK, 31.0)),
+    block((4.0, 5.2), (-16.0, -5.0), (DECK, 31.0)),
+    block((4.0, 5.2), (5.0, 16.0), (DECK, 31.0)),
+    block((0.5, 45.5), (-19.0, 19.0), (31.0, 33.0)),
+    // In it: the helm's desk, the chart table and a seat.
+    block((36.0, 41.0), (-11.0, 11.0), (DECK, 19.0)),
+    block((5.5, 13.5), (-14.8, -9.5), (DECK, 16.0)),
+    block((5.0, 14.0), (10.6, 14.8), (DECK, 13.0)),
+    // On the aft deck: the order terminal, the bench, the locker, the crane,
+    // the air bottles and the crates.
+    block((-6.0, 2.0), (-24.2, -16.5), (DECK, 24.0)),
+    block((-22.0, -6.0), (15.5, 23.5), (DECK, 17.0)),
+    block((-40.0, -28.0), (16.5, 24.0), (DECK, 20.0)),
+    block((-55.0, -49.0), (17.0, 23.0), (DECK, 36.0)),
+    block((-42.0, -23.0), (-23.5, -18.5), (DECK, 20.0)),
+    block((-63.0, -45.5), (-23.0, -14.0), (DECK, 16.0)),
 ];
 
 pub const STATIONS: &[Station] = &[
     Station {
         does: Does::Helm,
-        at: vec3(24.0, 0.0, DECK),
-        reach: 12.0,
-        to: vec3(24.0, 0.0, DECK),
-    },
-    Station {
-        does: Does::Store,
-        at: vec3(-17.0, -10.0, DECK),
-        reach: 13.0,
-        to: vec3(-17.0, -9.0, DECK),
+        at: vec3(31.0, 0.0, DECK),
+        reach: 11.0,
+        to: vec3(31.0, 0.0, DECK),
     },
     Station {
         does: Does::Orders,
-        at: vec3(-15.5, 10.0, DECK),
-        reach: 13.0,
-        to: vec3(-15.5, 9.0, DECK),
+        at: vec3(-5.0, -13.0, DECK),
+        reach: 11.0,
+        to: vec3(-5.0, -12.0, DECK),
+    },
+    Station {
+        does: Does::Bench,
+        at: vec3(-14.0, 11.0, DECK),
+        reach: 10.0,
+        to: vec3(-14.0, 11.0, DECK),
+    },
+    Station {
+        does: Does::Store,
+        at: vec3(-34.0, 12.0, DECK),
+        reach: 10.0,
+        to: vec3(-34.0, 12.0, DECK),
     },
     Station {
         does: Does::Ladder,
-        at: vec3(-84.0, 0.0, -4.0),
-        reach: 34.0,
+        at: vec3(-85.0, 0.0, -4.0),
+        reach: 36.0,
         to: vec3(-79.0, 0.0, PLATFORM),
     },
-    // Amidships there is a ladder a side too, so nobody swims round the boat.
+    // Amidships one may haul oneself over the side too, so nobody swims round
+    // the boat.
     Station {
         does: Does::Ladder,
-        at: vec3(-40.0, -28.0, -4.0),
+        at: vec3(-20.0, -29.0, -4.0),
         reach: 46.0,
-        to: vec3(-40.0, -18.0, DECK),
+        to: vec3(-20.0, -14.0, DECK),
     },
     Station {
         does: Does::Ladder,
-        at: vec3(-40.0, 28.0, -4.0),
+        at: vec3(-20.0, 29.0, -4.0),
         reach: 46.0,
-        to: vec3(-40.0, 18.0, DECK),
+        to: vec3(-24.0, 14.0, DECK),
     },
 ];
 
-/// Where each seat's diver stands who comes aboard, facing aft.
+/// Where each seat's diver stands who comes aboard, facing the bow.
 pub const BERTHS: [Vec3; 4] = [
-    vec3(-36.0, 0.0, DECK),
-    vec3(-36.0, 12.0, DECK),
-    vec3(-36.0, -12.0, DECK),
-    vec3(-50.0, 0.0, DECK),
+    vec3(-32.0, 0.0, DECK),
+    vec3(-28.0, -10.0, DECK),
+    vec3(-44.0, 10.0, DECK),
+    vec3(-46.0, -6.0, DECK),
 ];
 
 /// The places of the hull that the floor and the rocks stop.
 const KEEL: [Vec3; 7] = [
-    vec3(76.0, 0.0, -6.0),
-    vec3(50.0, -16.0, -8.0),
-    vec3(50.0, 16.0, -8.0),
-    vec3(-10.0, -23.0, -9.0),
-    vec3(-10.0, 23.0, -9.0),
-    vec3(-80.0, -18.0, -8.0),
-    vec3(-80.0, 18.0, -8.0),
+    vec3(76.0, 0.0, -4.0),
+    vec3(50.0, -16.0, -9.0),
+    vec3(50.0, 16.0, -9.0),
+    vec3(0.0, -22.0, -12.0),
+    vec3(0.0, 22.0, -12.0),
+    vec3(-80.0, -16.0, -9.0),
+    vec3(-80.0, 16.0, -9.0),
 ];
 
 /// A slow wave, from -1 to 1, that comes round every `every` steps.
@@ -193,33 +220,37 @@ pub fn steer(craft: &mut Craft, input: &Input, tuning: &BoatTuning) {
     craft.prop = (craft.prop + (way.abs() * 0.4) as u32) % 256;
 }
 
-/// The boat's part of a scene.
-pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32) {
+/// The boat's part of a scene. `inside` is whether the eye is in the
+/// wheelhouse, whose panes would hide the view.
+pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool) {
     let pose = pose(craft, tick);
+    let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
+        d.solid(name, pose.to_world(at)).orient(pose.turn * own).tag("boat", craft.id);
+    };
+    let whole = Turn3::NONE;
+    let turned = |axis: Vec3, share: f32| Turn3::about(axis, share * TAU);
     if part != Part::Over {
-        d.solid("tender_under", pose.pos).orient(pose.turn).tag("tender", craft.id);
-        for side in [-10.0, 10.0] {
-            let spin = Turn3::about(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0 * TAU);
-            d.solid("tender_screw", pose.to_world(vec3(-71.0, side, -9.0)))
-                .orient(pose.turn * spin)
-                .no_shadow()
-                .tag("tender", craft.id);
-        }
+        solid("boat_keel", Vec3::ZERO, whole);
+        let spin = turned(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0);
+        solid("boat_screw", vec3(-66.0, 0.0, -8.0), spin);
     }
     if part != Part::Under {
-        for name in ["tender_hull", "tender_deck", "tender_house"] {
-            d.solid(name, pose.pos).orient(pose.turn).tag("tender", craft.id);
+        for name in ["boat_hull", "boat_paint_0", "boat_house", "boat_rails", "boat_gear", "boat_stores"] {
+            solid(name, Vec3::ZERO, whole);
         }
-        // The dish turns, always listening to the sky.
-        let dish = Turn3::about_z((tick % 720) as f32 / 720.0 * TAU);
-        d.solid("tender_dish", pose.to_world(vec3(-15.5, 17.0, 23.0)))
-            .orient(pose.turn * dish)
-            .tag("tender", craft.id);
-        if (tick / 40).is_multiple_of(2) {
-            d.solid("tender_lamp", pose.to_world(vec3(12.0, 0.0, 55.0)))
-                .orient(pose.turn)
-                .no_shadow()
-                .tag("tender", craft.id);
+        if !inside {
+            solid("boat_glass", Vec3::ZERO, whole);
         }
+        solid("terminal", vec3(-2.0, -20.0, DECK), whole);
+        solid("bench", vec3(-14.0, 19.0, DECK), whole);
+        solid("locker", vec3(-34.0, 20.0, DECK), whole);
+        for side in [-16.8, 16.8] {
+            solid("life_ring", vec3(7.5, side, 22.5), whole);
+        }
+        let wheel = turned(vec3(1.0, 0.0, 0.0), craft.lean.x * 6.0);
+        solid("boat_wheel", vec3(35.0, 0.0, 19.0), wheel);
+        let radar = Turn3::about_z((tick % 180) as f32 / 180.0 * TAU);
+        solid("boat_radar", vec3(13.4, 0.0, 53.5), radar);
+        solid("boat_crane", vec3(-52.0, 20.0, DECK), Turn3::about_z(3.5));
     }
 }

@@ -71,7 +71,7 @@ fn a_diver_stands_on_the_deck_and_its_rails_stop_a_walk() {
     let (side, _) = played(started("deck"), "right:200");
     let pos = side.crew.get(1).pos;
     assert_eq!(pos.z, boat::DECK);
-    assert!(pos.y > 15.0 && pos.y < 22.5, "walked to {}", pos.y);
+    assert!(pos.y > 12.0 && pos.y < 24.2, "walked to {}", pos.y);
 }
 
 #[test]
@@ -154,7 +154,7 @@ fn a_diver_cuts_ore_by_hand_and_stows_it_aboard_for_credits() {
     let mut aboard = cut;
     let home = aboard.crafts.home().id;
     let diver = aboard.crew.get_mut(1);
-    (diver.at, diver.pos, diver.vel) = (At::Deck { craft: home }, vec3(-17.0, -9.0, boat::DECK), Vec3::ZERO);
+    (diver.at, diver.pos, diver.vel) = (At::Deck { craft: home }, vec3(-34.0, 12.0, boat::DECK), Vec3::ZERO);
     assert_eq!(aboard.prompt(1), Some(Prompt::Store));
     let (stowed, _) = played(aboard, "use wait:2");
     assert_eq!((stowed.store.credits, stowed.store.ore), (2, [2, 0, 0]));
@@ -176,7 +176,7 @@ fn darts_kill_a_snapper() {
 fn at_the_helm_the_boat_is_driven_and_carries_everyone_aboard() {
     let (mut world, _) = played(started("deck"), "#1 wait | #2 wait");
     let home = world.crafts.home().id;
-    world.crew.get_mut(1).pos = vec3(24.0, 0.0, boat::DECK);
+    world.crew.get_mut(1).pos = vec3(31.0, 0.0, boat::DECK);
     assert_eq!(world.prompt(1), Some(Prompt::Helm { craft: home }));
     let (from, stood) = (world.crafts.home().pos, world.crew.get(2).pos);
     let (under_way, _) = played(world, "#1 use up:200 up+right:60 | #2 wait:261");
@@ -189,7 +189,7 @@ fn at_the_helm_the_boat_is_driven_and_carries_everyone_aboard() {
     assert!((under_way.body(2) - boat.pos).length() < 90.0);
     // One wheel, one hand: the second is offered nothing there.
     let mut second = under_way;
-    second.crew.get_mut(2).pos = vec3(20.0, 8.0, boat::DECK);
+    second.crew.get_mut(2).pos = vec3(28.0, 6.0, boat::DECK);
     assert_eq!(second.prompt(2), None);
 }
 

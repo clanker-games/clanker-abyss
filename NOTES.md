@@ -18,6 +18,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
 - The mouse steers. Gauges show depth, hull, torpedoes, the hold and the noise, and marks show who hunts and from where.
 
 ## Fixes

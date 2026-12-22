@@ -17,9 +17,12 @@
 //! its window.
 
 pub mod arms;
+pub mod base;
+pub mod beasts;
 pub mod boat;
 pub mod craft;
 pub mod crew;
+pub mod figure;
 pub mod hud;
 pub mod life;
 pub mod mining;
@@ -28,6 +31,7 @@ pub mod screens;
 pub mod seabed;
 pub mod store;
 pub mod sub;
+pub mod supply;
 pub mod water;
 pub mod ways;
 
@@ -36,7 +40,7 @@ use std::f32::consts::PI;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use arms::{Arms, DartTuning, Shot, TorpedoTuning};
+use arms::{Arms, DartTuning, Shot, Torpedo, TorpedoTuning};
 use boat::BoatTuning;
 use craft::{Craft, CraftKind, Crafts, Part};
 use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
@@ -45,6 +49,7 @@ use mining::{Cutter, LaserTuning, Mining};
 use seabed::{DEEPEST, Ore, SHALLOWS_END, SLOPE_END, START_BOAT, Zone};
 use store::Store;
 use sub::{CameraTuning, SubTuning};
+use supply::SupplyTuning;
 use water::{Bubble, WaterTuning};
 use ways::{facing, pointing};
 
@@ -73,6 +78,9 @@ pub struct Tuning {
     pub torpedo: TorpedoTuning,
     pub dart: DartTuning,
     pub life: LifeTuning,
+    pub supply: SupplyTuning,
+    pub vessels: craft::VesselTuning,
+    pub base: base::BaseTuning,
 }
 
 impl Default for Tuning {
@@ -363,7 +371,7 @@ impl World {
             Prompt::LeaveHelm { .. } if self.crew.get(member).at == At::Water => {
                 events.push(Event::Dived { member, at });
             }
-            Prompt::Helm { .. } | Prompt::LeaveHelm { .. } | Prompt::Orders => {}
+            Prompt::Helm { .. } | Prompt::LeaveHelm { .. } | Prompt::Orders | Prompt::Bench => {}
         }
     }
 
@@ -383,9 +391,15 @@ impl World {
             At::Water if diver.fire_wait == 0 => {
                 diver.fire_wait = self.tuning.dart.wait;
                 let way = facing(diver.heading, diver.tilt);
-                let from = diver.pos + way * 7.0;
-                let life = self.tuning.dart.life;
-                self.arms.fire(&mut self.ids, Shot::Dart, member, from, way, life, events);
+                let dart = Torpedo {
+                    id: 0,
+                    shot: Shot::Dart,
+                    by: member,
+                    pos: diver.pos + way * 7.0,
+                    way,
+                    left: self.tuning.dart.life,
+                };
+                self.arms.fire(&mut self.ids, dart, events);
             }
             At::Helm { craft } => {
                 let tuning = &self.tuning.torpedo;
@@ -401,8 +415,15 @@ impl World {
                     return;
                 }
                 craft.torpedoes -= 1;
-                let way = facing(craft.heading, craft.tilt);
-                self.arms.fire(&mut self.ids, Shot::Torpedo, member, from, way, tuning.life, events);
+                let torpedo = Torpedo {
+                    id: 0,
+                    shot: Shot::Torpedo,
+                    by: member,
+                    pos: from,
+                    way: facing(craft.heading, craft.tilt),
+                    left: tuning.life,
+                };
+                self.arms.fire(&mut self.ids, torpedo, events);
             }
             _ => {}
         }
@@ -549,11 +570,11 @@ impl World {
         self.mining.draw_beams(d, self.tick);
     }
 
-    fn draw_crafts(&self, d: &mut DrawList, part: Part) {
+    fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3) {
         for craft in &self.crafts.list {
             // A sub is under the water, or lies in it.
             if part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0 {
-                craft.draw(d, part, self.tick);
+                craft.draw(d, part, self.tick, eye);
             }
         }
     }
@@ -575,7 +596,7 @@ impl World {
         self.draw_deep(d, eye, look.full);
         water::draw_specks(d, eye, self.tick);
         water::draw_ceiling(d, eye, look.full);
-        self.draw_crafts(d, Part::Under);
+        self.draw_crafts(d, Part::Under, eye);
         self.draw_crew(d);
         d.end_scene();
     }
@@ -592,7 +613,7 @@ impl World {
             .tint(water::LIT, water::SHADE)
             .haze(Color::rgba(under.r, under.g, under.b, 255), 20.0, water::ABOVE_REACH);
         self.draw_deep(d, eye, water::ABOVE_REACH);
-        self.draw_crafts(d, Part::Under);
+        self.draw_crafts(d, Part::Under, eye);
         self.draw_crew(d);
         d.end_scene();
         water::draw_skin(d, eye, camera.at, self.tuning.camera.view_angle, CANVAS_SIZE);
@@ -605,7 +626,7 @@ impl World {
             .tint(water::SUN, water::COOL)
             .haze(Color::rgba(far.r, far.g, far.b, 220), 300.0, 2600.0);
         water::draw_crests(d, eye, self.tick);
-        self.draw_crafts(d, Part::Over);
+        self.draw_crafts(d, Part::Over, eye);
         self.draw_crew(d);
         d.end_scene();
     }
@@ -665,12 +686,36 @@ impl Game for World {
             bytes: include_bytes!("../assets/models.mesh"),
         },
         AssetFile {
+            name: "vessels.mesh",
+            bytes: include_bytes!("../assets/vessels.mesh"),
+        },
+        AssetFile {
             name: "boat.mesh",
             bytes: include_bytes!("../assets/boat.mesh"),
         },
         AssetFile {
+            name: "diver.mesh",
+            bytes: include_bytes!("../assets/diver.mesh"),
+        },
+        AssetFile {
+            name: "life.mesh",
+            bytes: include_bytes!("../assets/life.mesh"),
+        },
+        AssetFile {
+            name: "reef.mesh",
+            bytes: include_bytes!("../assets/reef.mesh"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
+        },
+        AssetFile {
+            name: "icons.sprites",
+            bytes: include_bytes!("../assets/icons.sprites"),
+        },
+        AssetFile {
+            name: "icons.png",
+            bytes: include_bytes!("../assets/icons.png"),
         },
     ];
 

@@ -1,0 +1,55 @@
+# Supply: goods, contracts, drops and dive gear
+
+How the crew goes from a small boat over a reef to a great sub in the trench. The code is `src/supply/`, the numbers a person tunes are `[supply]` in `tuning.toml`, and the rules are held by `tests/supply_*.rs`.
+
+## The loop
+
+1. Dive and gather: scrap, kelp, silica and copper on the reef, richer goods deeper. A pack holds little, and air is short, so a trip is a choice.
+2. Come aboard: ore and parts go into the crew's stores by themselves.
+3. At the terminal, send goods up for a contract, or sell what is spare.
+4. A contract pays, and opens goods. Order them, and they drop from orbit: a light high up, a chute, a splash and a beacon. Swim out and open the pod, or bring the boat beside it.
+5. Wear or fit what came, and dive deeper.
+
+## Bought or made
+
+- **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, so nobody presses a button forty times.
+- **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, every part of a base. Most simple gear can be bought too, for those with more credits than scrap.
+- Selling a part always pays a little more than selling what it is made of, and never more than it costs to buy.
+
+## Contracts
+
+Contracts stand in five tiers. All of a tier may be worked at once, a few goods at a time, by anyone in the crew. The next tier opens when all of a tier are met.
+
+| Tier | Contract | Wants | Opens |
+|---|---|---|---|
+| 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp |
+| | Working kit | plate, wire, glass | cutter, bolt gun, ribbed suit |
+| | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
+| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights |
+| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk |
+| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, composite tank, arc lamp, shock lance, cargo harness, dock pool |
+| | Fleet refit | alloy, cells | thermal suit, Pike plating and hold, heavy cutter, twin screws, cell bank |
+| | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the dome |
+| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor |
+| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring |
+| | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
+| 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
+| | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
+| | The abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
+
+## Drops
+
+- An order is paid for as it is sent. Every pod costs a fee, whatever is in it, so it pays to fill one: a pod takes 16 places of goods, a fitting or a base part being 4.
+- A pod lands 110 to 230 units from the boat, off other pods, where the water is clear. It floats till it is emptied; nothing on the water is ever lost.
+- A diver takes what fits their pack. Base parts and fittings are too big to carry: the boat hauls them in, by lying beside the pod for a second and a half.
+- A vessel comes down alone in a cradle, which lets it go on the water and is gone. `SupplyEvent::Arrived` says where, and the vessel's own code puts it there.
+- Goods sent up go in a lifter from the deck.
+
+## Gear
+
+Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level of its slot, and each level is better in every way than the last. A diver's `Stats` are all another module reads. Below 240 units the water is cold and air goes faster without a warm suit; below what the suit is good for the deep wears the diver down, slowly at first.
+
+## Several players
+
+The purse, the stores, the contracts and the drops are the crew's. The pack and what is worn are each diver's, by member. Every act is a `Command` given to `Supply::act` with who asks and where they stand, so two players may order in one step, and the second is told when the purse is empty.

@@ -1,0 +1,317 @@
+# The art
+
+Written by `python scripts/models.py`, its first part from `scripts/art_notes.md`: change those, not this file.
+
+## How it is made
+
+- `scripts/mesh.py` is the toolkit: boxes, lathes, lofts, pipes, gems and flat fins, placed by `at`, mirrored by `both`. A solid holds at most 256 corners and 512 triangles, the engine's most, and the script stops at one that holds more: cut it in two.
+- `scripts/colors.py` names the colors, so the boat, the subs, the bases, the suits and the pods read as one maker's: cream shells, dark steel frames, hazard yellow where a hand goes, lit cyan glass, and one painted color the player picks.
+- A solid that comes in paints is `NAME_0` to `NAME_7`, in the order of `figure::PAINTS`: amber, coral, rose, violet, blue, teal, green, white. Draw it with the solid it goes on, at the same place.
+- See any of them without a build of the game: `cargo run -q --release --example gallery -- OUT CELL...` draws them to `out/gallery/OUT.png` from the files as they are. `examples/gallery.rs` says how a cell is written; `--water DEPTH` shows one in the game's own light and water, `--figures PHASE` the divers and `--beasts PHASE` the creatures.
+
+## Sizes
+
+8 units are a metre. A diver is 14 tall with their eye at 13. A deck is 22 from floor to ceiling, a doorway 10 wide and 17 high. Everything faces +x, z is up, and what stands on the floor has its origin on it.
+
+## Put together by code
+
+- A diver: `figure::draw(d, at, turn, &gear, &stance, tag)`. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
+- A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
+- The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted.
+- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, 20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
+- The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
+
+## models.mesh
+
+Abyss Miner's gear, pods, stations, items and the PIKE.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `sub` | 32 x 12 x 15 | -6 | The PIKE's hull but its painted plates, and its canopy. Its nose is at +x and its screw at (-17.2, 0, 0.4). |
+| `sub_pods` | 31 x 23 x 14 | -8 | The PIKE's pods, skids and lamps, and the duct round its screw. |
+| `sub_paint_0` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In amber. |
+| `sub_paint_1` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In coral. |
+| `sub_paint_2` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In rose. |
+| `sub_paint_3` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In violet. |
+| `sub_paint_4` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In blue. |
+| `sub_paint_5` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In teal. |
+| `sub_paint_6` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In green. |
+| `sub_paint_7` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In white. |
+| `sub_plate` | 27 x 14 x 7 | -5 | Plating for the PIKE, fitted over its flanks and its nose. |
+| `sub_hold` | 15 x 7 x 4 | -9 | The PIKE's hold: two baskets slung between its skids. |
+| `sub_prop` | 3 x 9 x 9 | -4 | The PIKE's screw, five blades that the game spins about x. |
+| `torpedo` | 14 x 4 x 4 | -2 | A torpedo: a red nose, a hazard band and four fins. |
+| `pod` | 14 x 14 x 18 | -8 | A supply pod from orbit, shut and floating: 16 tall, its origin in its middle. |
+| `pod_open` | 27 x 27 x 18 | -8 | The pod with its four doors down. |
+| `chute` | 24 x 23 x 24 | -0 | A pod's canopy, 24 wide, its lines meeting at its origin, under it. |
+| `beacon` | 6 x 6 x 17 | -4 | A buoy with a lamp mast that calls a drop down, floating with its origin at the waterline. |
+| `cradle` | 61 x 31 x 35 | -13 | The frame that carries a vessel down from orbit: 60 long, open below, four rockets at its corners. |
+| `lifter` | 9 x 9 x 14 | 0 | A small rocket that takes goods up to orbit, 14 tall, standing on its fins with its origin at its foot. |
+| `terminal` | 6 x 7 x 18 | 0 | The order terminal: a stand with a sloped screen and a dish, its front to +x. |
+| `bench` | 7 x 13 x 15 | 0 | The crafting bench: a table with a press over it, a vise and drawers, its front to +x. |
+| `locker` | 6 x 8 x 14 | 0 | A locker of two doors, 14 tall, its front to +x. |
+| `crate_a` | 7 x 6 x 6 | 0 | A crate of stores. |
+| `crate_b` | 7 x 6 x 6 | 0 | A crate of ore. |
+| `crate_c` | 7 x 6 x 6 | 0 | A crate from orbit. |
+| `anchor` | 11 x 6 x 15 | -14 | An anchor, 14 tall, hung by its ring, which is at its origin. |
+| `marker` | 6 x 1 x 12 | -1 | A small marker flag on a pole, 10 tall, to mark a place on the seabed. |
+| `item_copper` | 4 x 4 x 2 | 0 | Ingots of copper. |
+| `item_cobalt` | 4 x 4 x 2 | 0 | Ingots of cobalt. |
+| `item_steel` | 4 x 4 x 2 | 0 | Ingots of steel. |
+| `item_plate` | 5 x 5 x 2 | 0 | Plates of steel, stacked. |
+| `item_wire` | 3 x 3 x 3 | 0 | A reel of wire. |
+| `item_circuit` | 4 x 3 x 1 | 0 | A circuit board. |
+| `item_battery` | 5 x 3 x 3 | 0 | A battery with a lit gauge. |
+| `item_glass` | 2 x 3 x 4 | -0 | Two panes of glass leaning on each other. |
+| `item_sealant` | 3 x 3 x 5 | 0 | A can of sealant. |
+| `item_medkit` | 4 x 2 x 3 | 0 | A medical kit. |
+| `item_canister` | 3 x 2 x 5 | 0 | A canister of gas or air. |
+| `item_core` | 3 x 3 x 4 | 0 | A lumen core: the trench's ore in a cage, for deep machines. |
+| `item_salvage` | 5 x 4 x 2 | 0 | A bundle of scrap from a wreck. |
+| `blast` | 2 x 2 x 2 | -1 | A torpedo's blast, which the game grows: a star of points. |
+| `blast_core` | 2 x 2 x 2 | -1 | The middle of a blast. |
+| `bubble` | 2 x 2 x 2 | -1 | A bubble. |
+| `dock_dome` | 37 x 35 x 17 | -0 | The dock's dome of glass in a frame, ten sides. |
+
+## boat.mesh
+
+Abyss Miner's boat, the TENDER.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `boat_hull` | 162 x 54 x 27 | -3 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
+| `boat_keel` | 150 x 48 x 18 | -14 | The TENDER's hull under the water. |
+| `boat_paint_0` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In amber. |
+| `boat_paint_1` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In coral. |
+| `boat_paint_2` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In rose. |
+| `boat_paint_3` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In violet. |
+| `boat_paint_4` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In blue. |
+| `boat_paint_5` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In teal. |
+| `boat_paint_6` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In green. |
+| `boat_paint_7` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
+| `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, the roof, and the helm's desk. |
+| `boat_glass` | 31 x 31 x 9 | 18 | The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass. |
+| `boat_rails` | 161 x 47 x 53 | -16 | The TENDER's rails: round the bow, along the roof's ladder and the stern's ladder down into the water. |
+| `boat_gear` | 61 x 31 x 46 | 15 | What is fixed to the TENDER's roof and foredeck: mast, lamps, panels, hatch and winch. |
+| `boat_stores` | 116 x 46 x 11 | 9 | What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land. |
+| `life_ring` | 7 x 2 x 7 | -3 | A life ring, flat to y: two hang on the wheelhouse, at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5). |
+| `boat_screw` | 4 x 12 x 12 | -6 | The TENDER's screw, which the game spins about x, at (-66, 0, -8). |
+| `boat_radar` | 2 x 13 x 3 | -1 | The mast's radar bar, which the game turns about z, at (13.4, 0, 53.5). |
+| `boat_wheel` | 1 x 6 x 6 | -3 | The helm's wheel, which the game turns about x, at (35, 0, 19). |
+| `boat_crane` | 38 x 6 x 27 | 0 | The aft deck's crane, its foot on the deck, its arm along +x: the game turns it about z. |
+| `boat_hook` | 4 x 2 x 6 | -6 | The crane's hook, its origin where the line holds it. |
+
+## diver.mesh
+
+Abyss Miner's divers and what they hold.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `diver_body_0` | 3 x 4 x 6 | -1 | A diver's trunk in the SHORTY suit, its origin at the hips. |
+| `diver_body_1` | 3 x 4 x 6 | -1 | A diver's trunk in the RIBBED suit, its origin at the hips. |
+| `diver_body_2` | 3 x 4 x 6 | -1 | A diver's trunk in the PLATED suit, its origin at the hips. |
+| `diver_body_3` | 4 x 5 x 6 | -1 | A diver's trunk in the THERMAL suit, its origin at the hips. |
+| `diver_body_4` | 4 x 5 x 6 | -1 | A diver's trunk in the ABYSSAL suit, its origin at the hips. |
+| `diver_band_0` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In amber. |
+| `diver_band_1` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In coral. |
+| `diver_band_2` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In rose. |
+| `diver_band_3` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In violet. |
+| `diver_band_4` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In blue. |
+| `diver_band_5` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In teal. |
+| `diver_band_6` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In green. |
+| `diver_band_7` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In white. |
+| `diver_arm_0` | 2 x 1 x 4 | -3 | An upper arm of the SHORTY suit, from the shoulder. |
+| `diver_arm_1` | 2 x 1 x 4 | -3 | An upper arm of the RIBBED suit, from the shoulder. |
+| `diver_arm_2` | 2 x 2 x 4 | -3 | An upper arm of the PLATED suit, from the shoulder. |
+| `diver_arm_3` | 2 x 2 x 4 | -3 | An upper arm of the THERMAL suit, from the shoulder. |
+| `diver_arm_4` | 2 x 3 x 4 | -3 | An upper arm of the ABYSSAL suit, from the shoulder. |
+| `diver_fore_0_0` | 1 x 1 x 4 | -4 | A forearm of the SHORTY suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_0_1` | 1 x 1 x 4 | -4 | A forearm of the SHORTY suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_0_2` | 1 x 1 x 4 | -4 | A forearm of the SHORTY suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_0_3` | 1 x 1 x 4 | -4 | A forearm of the SHORTY suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_1` | 1 x 1 x 4 | -4 | A forearm of the RIBBED suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_2` | 1 x 1 x 4 | -4 | A forearm of the PLATED suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_3` | 2 x 1 x 4 | -4 | A forearm of the THERMAL suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_fore_4` | 2 x 2 x 5 | -4 | A forearm of the ABYSSAL suit with its hand, from the elbow; the grip is at (0, 0, -2.9). |
+| `diver_thigh_0` | 2 x 1 x 4 | -3 | A thigh of the SHORTY suit, from the hip. |
+| `diver_thigh_1` | 2 x 2 x 4 | -3 | A thigh of the RIBBED suit, from the hip. |
+| `diver_thigh_2` | 2 x 2 x 4 | -3 | A thigh of the PLATED suit, from the hip. |
+| `diver_thigh_3` | 2 x 2 x 4 | -3 | A thigh of the THERMAL suit, from the hip. |
+| `diver_thigh_4` | 3 x 3 x 4 | -3 | A thigh of the ABYSSAL suit, from the hip. |
+| `diver_shin_0_0` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_0_1` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_0_2` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_0_3` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_1` | 2 x 1 x 4 | -4 | A shin of the RIBBED suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_2` | 3 x 2 x 4 | -4 | A shin of the PLATED suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_3` | 3 x 2 x 4 | -4 | A shin of the THERMAL suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_4` | 3 x 2 x 4 | -4 | A shin of the ABYSSAL suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_head_0_0` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
+| `diver_head_0_1` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
+| `diver_head_0_2` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
+| `diver_head_0_3` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
+| `diver_head_1_0` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
+| `diver_head_1_1` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
+| `diver_head_1_2` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
+| `diver_head_1_3` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
+| `diver_head_2` | 3 x 3 x 4 | -0 | The PLATED suit's helmet, from the neck. |
+| `diver_head_3` | 3 x 4 x 4 | -0 | The THERMAL suit's helmet, from the neck. |
+| `diver_head_4` | 4 x 5 x 4 | -0 | The ABYSSAL suit's helmet, from the neck. |
+| `diver_tank_0` | 2 x 2 x 4 | 1 | One small bottle of air. Its origin is at the hips; it rides the back. |
+| `diver_tank_1` | 2 x 2 x 5 | 0 | One tall bottle. Its origin is at the hips; it rides the back. |
+| `diver_tank_2` | 2 x 3 x 5 | 0 | Two bottles. Its origin is at the hips; it rides the back. |
+| `diver_tank_3` | 2 x 4 x 6 | 0 | Two wide bottles and a manifold. Its origin is at the hips; it rides the back. |
+| `diver_tank_4` | 2 x 4 x 6 | -0 | A rebreather's shell with its lamps. Its origin is at the hips; it rides the back. |
+| `diver_fin_0` | 5 x 2 x 1 | -1 | A short fin. Its origin is at the ankle and it runs along +x, ahead of the foot. |
+| `diver_fin_1` | 7 x 2 x 1 | -1 | A long fin with ribs. Its origin is at the ankle and it runs along +x, ahead of the foot. |
+| `diver_fin_2` | 8 x 3 x 1 | -1 | A split fin that glows at its edge. Its origin is at the ankle and it runs along +x, ahead of the foot. |
+| `diver_lamp_0` | 1 x 1 x 1 | 0 | A small lamp on the shoulder. Its origin is on top of the shoulder. |
+| `diver_lamp_1` | 2 x 2 x 1 | -0 | A brighter lamp. Its origin is on top of the shoulder. |
+| `diver_lamp_2` | 2 x 2 x 1 | 0 | A pair of lamps in one housing. Its origin is on top of the shoulder. |
+| `tool_cutter` | 8 x 1 x 3 | -1 | The hand cutter: a laser that cuts ore. Its muzzle is at (6.4, 0, 0.6). |
+| `tool_knife` | 5 x 1 x 1 | -1 | A dive knife. |
+| `tool_scanner` | 3 x 2 x 3 | -1 | A hand scanner with a screen and a dish. |
+| `tool_welder` | 6 x 1 x 3 | -1 | The mender: a torch that puts a hull right. Its tip is at (5.2, 0, 0.9). |
+| `tool_torch` | 5 x 2 x 2 | -1 | A hand lamp. |
+| `tool_builder` | 5 x 2 x 3 | -1 | The builder, which sets base parts: a frame round a lit coil. |
+| `tool_speargun` | 11 x 4 x 3 | -1 | A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8). |
+| `dart` | 7 x 2 x 2 | -1 | The dart gun's dart. |
+| `tool_scooter` | 8 x 6 x 5 | -2 | A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0). |
+
+## life.mesh
+
+Abyss Miner's creatures.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `snapper` | 15 x 4 x 11 | -4 | A snapper of the shallows: deep and short, with an underbite. |
+| `snapper_jaw` | 5 x 3 x 3 | -2 | A snapper's lower jaw, which the game opens about y; it hinges at (3.6, 0, 0). |
+| `snapper_tail` | 6 x 1 x 9 | -4 | A snapper's tail; it joins at (-8, 0, 0.2). |
+| `snapper_fin` | 3 x 4 x 0 | 0 | A snapper's side fin for +y, at (1.6, 2, -0.6). |
+| `snapper_fin_l` | 3 x 4 x 0 | 0 | A snapper's side fin for +y, for the other side. |
+| `lancer` | 44 x 5 x 16 | -6 | A lancer of the slope: long and lean, with a bone lance and a back fin like a sail. |
+| `lancer_tail` | 9 x 1 x 17 | -8 | A lancer's tail; it joins at (-17.6, 0, 0). |
+| `lancer_fin` | 10 x 9 x 0 | 0 | A lancer's side fin for +y, at (2, 2.3, -0.6). |
+| `lancer_fin_l` | 10 x 9 x 0 | 0 | A lancer's side fin for +y, for the other side. |
+| `maw` | 54 x 23 x 29 | -9 | A maw of the trench: a barrel of a body, a lure on a stalk and lights down its flanks. |
+| `maw_jaw` | 11 x 19 x 11 | -5 | A maw's lower jaw, which the game opens about y; it hinges at (9, 0, -4). |
+| `maw_tail` | 14 x 1 x 23 | -12 | A maw's tail; it joins at (-30.4, 0, 0). |
+| `maw_fin` | 14 x 13 x 0 | 0 | A maw's side fin for +y, at (-2, 10, -3). |
+| `maw_fin_l` | 14 x 13 x 0 | 0 | A maw's side fin for +y, for the other side. |
+| `coiler_head` | 12 x 5 x 7 | -2 | A coiler's head, an eel of the caves; its neck is at its origin. |
+| `coiler_jaw` | 7 x 4 x 3 | -2 | A coiler's lower jaw; it hinges at (1.5, 0, -0.8). |
+| `coiler_link` | 8 x 5 x 7 | -2 | A link of a coiler's body, 6 long, its front at its origin; the game sizes each smaller toward the tail. |
+| `coiler_tip` | 10 x 4 x 7 | -2 | The end of a coiler's tail, 9 long. |
+| `clamper` | 16 x 23 x 8 | -2 | A clamper, a crab of the wrecks: its shell, eyes and lights, its origin in its middle, 6 over the ground. |
+| `clamper_leg` | 2 x 10 x 9 | -5 | A clamper's leg for +y, from its hip at its origin, out and down to the ground at (0, 9, -5). |
+| `clamper_leg_l` | 2 x 10 x 9 | -5 | A clamper's leg for +y, for the other side. |
+| `clamper_claw` | 16 x 6 x 3 | -1 | A clamper's claw arm, from its shoulder at its origin, reaching ahead. |
+| `clamper_claw_l` | 16 x 6 x 3 | -1 | A clamper's claw arm, for the other side. |
+| `emberwing` | 52 x 11 x 4 | -2 | An emberwing, a ray of the vents: its body and tail, lit from under. |
+| `emberwing_wing` | 17 x 9 x 2 | -1 | An emberwing's inner wing for +y, from its root at its origin to its joint at (0, 9, 0). |
+| `emberwing_wing_l` | 17 x 9 x 2 | -1 | An emberwing's inner wing for +y, for the other side. |
+| `emberwing_tip` | 15 x 12 x 0 | 0 | An emberwing's outer wing for +y, from the joint. |
+| `emberwing_tip_l` | 15 x 12 x 0 | 0 | An emberwing's outer wing for +y, for the other side. |
+| `warden_head` | 82 x 54 x 42 | -13 | The warden's head, the great serpent of the trench: 60 long, horned, its neck at its origin. |
+| `warden_jaw` | 42 x 28 x 15 | -5 | The warden's lower jaw; it hinges at (14, 0, -6). |
+| `warden_link` | 33 x 50 x 42 | -13 | A link of the warden's body, 26 long, its front at its origin; the game sizes each smaller toward the tail. |
+| `warden_tail` | 68 x 22 x 52 | -26 | The end of the warden's tail, with its fluke. |
+| `minnow` | 7 x 2 x 3 | -1 | A small fish of a school. |
+| `fish_disc` | 7 x 1 x 8 | -4 | A disc of a reef fish, yellow with a dark bar. |
+| `fish_dart` | 9 x 1 x 3 | -1 | A slim blue reef fish. |
+| `fish_blush` | 6 x 2 x 5 | -2 | A round pink reef fish. |
+| `fish_lamp` | 8 x 2 x 5 | -2 | A dark fish of the deep with a lit belly. |
+| `fish_puff` | 7 x 6 x 4 | -2 | A puffer: a ball of spines with a small tail. |
+| `jelly` | 8 x 8 x 5 | -0 | A jelly's bell, which the game pulses. |
+| `jelly_arms` | 7 x 8 x 12 | -12 | A jelly's arms, hung from the bell's origin. |
+| `jelly_glow` | 8 x 8 x 5 | -0 | A jelly of the deep, lit from inside. |
+| `jelly_glow_arms` | 7 x 8 x 12 | -12 | The lit jelly's arms. |
+| `drifter` | 28 x 14 x 10 | -2 | A drifter, a slow grazer of the reef under a shell like a hill: its body and head. |
+| `drifter_fore` | 4 x 10 x 1 | -0 | A drifter's front flipper for +y, at (5, 6, -0.6). |
+| `drifter_fore_l` | 4 x 10 x 1 | -0 | A drifter's front flipper for +y, for the other side. |
+| `drifter_hind` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, at (-6, 5, -0.8). |
+| `drifter_hind_l` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, for the other side. |
+| `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
+| `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
+| `urchin` | 7 x 4 x 4 | 0 | An urchin of long spines. |
+
+## reef.mesh
+
+What stands on Abyss Miner's seabed.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `coral_fan` | 19 x 13 x 20 | -1 | A sea fan in pink, 17 tall. |
+| `coral_fan_o` | 19 x 13 x 20 | -1 | The sea fan in orange. |
+| `coral_fan_v` | 19 x 13 x 20 | -1 | The sea fan in violet. |
+| `coral_stag` | 21 x 21 x 13 | -1 | A stag coral, all forks, in gold. |
+| `coral_stag_b` | 17 x 19 x 13 | -1 | Another stag coral, in blue. |
+| `coral_stag_p` | 20 x 20 x 13 | -1 | Another stag coral, in pink. |
+| `coral_tube` | 15 x 14 x 16 | -1 | Five tubes of coral with dark mouths, violet. |
+| `coral_tube_o` | 15 x 14 x 16 | -1 | The tubes in orange. |
+| `coral_brain` | 17 x 14 x 10 | -2 | A dome of grooved coral. |
+| `coral_brain_g` | 17 x 15 x 10 | -2 | The dome in green. |
+| `coral_table` | 27 x 22 x 15 | -2 | A table coral: three plates on a stem, 27 wide. |
+| `coral_table_p` | 27 x 21 x 15 | -2 | The table coral in pink. |
+| `coral_shelf` | 14 x 16 x 17 | -2 | Shelves of coral climbing a stone. |
+| `coral_shelf_v` | 14 x 16 x 17 | -2 | The shelves in violet. |
+| `coral_pillar` | 15 x 12 x 23 | -1 | Fingers of coral, 22 tall. |
+| `coral_pillar_p` | 16 x 11 x 23 | -1 | The fingers in pink. |
+| `coral_bubble` | 13 x 13 x 9 | -2 | A mound of round coral. |
+| `coral_bush` | 11 x 11 x 9 | -1 | A bush of blunt coral. |
+| `coral_bush_v` | 11 x 11 x 9 | -1 | The bush in violet. |
+| `anemone` | 12 x 11 x 9 | -1 | An anemone with lit tips. |
+| `anemone_o` | 12 x 11 x 9 | -1 | An anemone in orange. |
+| `sponge_barrel` | 13 x 13 x 16 | -2 | A barrel sponge, 14 tall. |
+| `sponge_vase` | 9 x 9 x 21 | -2 | A tall sponge, 19 tall. |
+| `sea_whip` | 6 x 6 x 31 | -1 | Whips of coral, 30 tall, that sway. |
+| `kelp` | 16 x 16 x 50 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
+| `sea_grass` | 7 x 6 x 8 | -1 | A tuft of sea grass, 7 tall. |
+| `sea_grass_tall` | 8 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
+| `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
+| `weed_red` | 6 x 6 x 8 | -0 | A red weed of broad lobes. |
+| `glow_weed` | 8 x 8 x 18 | -1 | Bright blades of the trench with a lit bud at the tip of the tallest. |
+| `glow_bulb` | 17 x 13 x 26 | -1 | A stalk of the deep with a hanging lit bulb, 26 tall. |
+| `glow_cap` | 15 x 13 x 14 | -1 | Caps of the deep that light the ground under them, 12 tall. |
+| `clam_low` | 12 x 21 x 6 | -1 | The giant clam's lower shell with its pearl, 21 across, open to +x. |
+| `clam_top` | 12 x 21 x 5 | -1 | The giant clam's upper shell: draw it turned over about x, tipped open about y. |
+| `shell_spiral` | 5 x 4 x 3 | -0 | A spiral shell, empty on the sand, 5 long. |
+| `rock_a` | 24 x 21 x 17 | -3 | A rock, 24 wide and 14 high. |
+| `rock_b` | 27 x 19 x 12 | -3 | A low slab, 28 wide and 8 high. |
+| `rock_c` | 25 x 18 x 21 | -3 | A split rock, 26 wide and 18 high. |
+| `boulder` | 19 x 19 x 36 | -3 | A tall dark stone of the deep, 34 high. |
+| `pebbles` | 9 x 7 x 3 | -1 | A few stones on the sand. |
+| `rock_arch` | 147 x 36 x 88 | -10 | A natural arch, 130 wide and 78 high, a gap 74 wide and 52 high under it. |
+| `rock_spire` | 42 x 39 x 104 | -6 | A spire of the drop-off, 96 tall. |
+| `rock_stack` | 58 x 47 x 45 | -5 | Slabs of rock piled in steps, 60 wide and 40 high. |
+| `stalagmite` | 14 x 15 x 29 | -3 | Cave stone that stands, 26 tall. Turned over it hangs from a roof. |
+| `stalagmite_tall` | 21 x 23 x 55 | -3 | Taller cave stone, 52 tall. |
+| `cave_column` | 29 x 28 x 95 | -4 | A cave's column from floor to roof, 90 tall. |
+| `crystal_blue` | 14 x 13 x 18 | -2 | Crystals of the caves, blue. |
+| `crystal_rose` | 18 x 13 x 18 | -2 | Crystals of the caves, rose. |
+| `crystal_lit` | 19 x 16 x 22 | -2 | Crystals of the trench, lit. |
+| `vent` | 31 x 30 x 51 | -4 | A vent's chimney, 46 tall: its mouth is at (1, 1, 45). |
+| `vent_small` | 19 x 18 x 24 | -4 | A small vent, 20 tall: its mouth is at (1, 1, 19). |
+| `tube_worms` | 13 x 13 x 18 | -1 | Worms of the vents: white tubes with red plumes, 15 tall. |
+| `ore_base` | 18 x 17 x 9 | -2 | The stone an ore's shards stand in. |
+| `shard_copper` | 5 x 5 x 12 | -2 | A shard of copper ore. |
+| `shard_cobalt` | 5 x 5 x 12 | -2 | A shard of cobalt ore. |
+| `shard_lumen` | 5 x 5 x 12 | -2 | A shard of lumen, the trench's ore. |
+| `shard_iron` | 5 x 5 x 12 | -2 | A shard of iron ore. |
+| `shard_quartz` | 5 x 5 x 12 | -2 | A shard of quartz, for glass. |
+| `shard_ember` | 5 x 5 x 12 | -2 | A shard of ember, the vents' ore. |
+| `ore_copper` | 3 x 3 x 3 | -0 | A loose piece of copper ore. |
+| `ore_cobalt` | 3 x 3 x 3 | -0 | A loose piece of cobalt ore. |
+| `ore_lumen` | 3 x 3 x 3 | -0 | A loose piece of lumen. |
+| `ore_iron` | 3 x 3 x 3 | -0 | A loose piece of iron ore. |
+| `ore_quartz` | 3 x 3 x 3 | -0 | A loose piece of quartz. |
+| `ore_ember` | 3 x 2 x 3 | -0 | A loose piece of ember. |
+| `wreck_bow` | 135 x 76 x 76 | 0 | A freighter's bow, 120 long, torn off at x -50: its origin on its keel. |
+| `wreck_mid` | 87 x 79 x 62 | 0 | A freighter's middle, 90 long, its plates gone on one side so that a diver swims in between the ribs. |
+| `wreck_stern` | 106 x 76 x 114 | 0 | A freighter's stern, 100 long, with its rudder and its bridge, torn at x 45. |
+| `container` | 49 x 20 x 20 | -0 | A shipping container, 48 long, shut. |
+| `container_open` | 57 x 33 x 20 | -0 | A container with its doors open. |
+| `wreck_plate` | 40 x 29 x 6 | -1 | A torn hull plate lying on the sand, 40 across. |
+| `wreck_mast` | 88 x 16 x 13 | -0 | A ship's mast with its crow's nest, fallen, 90 long, along +x. |
+| `barrel` | 9 x 6 x 6 | -1 | A steel drum on its side, half sunk. |
+| `wreck_pipe` | 26 x 7 x 13 | 0 | Ship's pipes with a valve wheel, bent. |

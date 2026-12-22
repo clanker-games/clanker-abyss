@@ -1,0 +1,5130 @@
+# Abyss Miner's creatures, written by `python scripts/models.py`.
+# Change that script, not this file.
+
+# A snapper of the shallows: deep and short, with an underbite.
+solid snapper
+corner c0 6.8 0.8 0.9
+corner c1 6.8 0.58 1.4
+corner c2 4.6 1.7 0.7
+corner c3 4.6 1.22 2.21
+corner c4 6.8 0 1.6
+corner c5 4.6 0 2.8
+corner c6 6.8 -0.58 1.4
+corner c7 4.6 -1.22 2.21
+corner c8 6.8 -0.8 0.9
+corner c9 4.6 -1.7 0.7
+corner c10 6.8 -0.58 0.68
+corner c11 4.6 -1.22 -0.16
+corner c12 6.8 0 0.6
+corner c13 4.6 0 -0.5
+corner c14 6.8 0.58 0.68
+corner c15 4.6 1.22 -0.16
+corner c16 1.5 2.2 0.4
+corner c17 1.5 1.58 2.85
+corner c18 1.5 0 3.8
+corner c19 1.5 -1.58 2.85
+corner c20 1.5 -2.2 0.4
+corner c21 1.5 -1.58 -1.33
+corner c22 1.5 0 -2
+corner c23 1.5 1.58 -1.33
+corner c24 -2 1.3 2.46
+corner c25 -2 1.8 0.3
+corner c26 -2 0 3.3
+corner c27 -2 -1.3 2.46
+corner c28 -2 -1.8 0.3
+corner c29 -2 -1.3 -1.36
+corner c30 -2 0 -2
+corner c31 -2 1.3 -1.36
+corner c32 -5.5 0.65 1.45
+corner c33 -5.5 0.9 0.3
+corner c34 -5.5 0 1.9
+corner c35 -5.5 -0.65 1.45
+corner c36 -5.5 -0.9 0.3
+corner c37 -5.5 -0.65 -0.56
+corner c38 -5.5 0 -0.9
+corner c39 -5.5 0.65 -0.56
+corner c40 -8 0.29 0.85
+corner c41 -8 0.4 0.2
+corner c42 -8 0 1.1
+corner c43 -8 -0.29 0.85
+corner c44 -8 -0.4 0.2
+corner c45 -8 -0.29 -0.38
+corner c46 -8 0 -0.6
+corner c47 -8 0.29 -0.38
+corner c48 2.6 0 3.6
+corner c49 0.2 0 3.13
+corner c50 1.88 0 4.86
+corner c51 -0.61 0 4.78
+corner c52 1 0 6.4
+corner c53 -1.6 0 6.8
+corner c54 -2.2 0 2.67
+corner c55 -2.92 0 3.9
+corner c56 -3.8 0 5.4
+corner c57 -4.6 0 2.2
+corner c58 -5.32 0 3.01
+corner c59 -6.2 0 4
+corner c60 -1 0 -2
+corner c61 -2.9 0 -1.6
+corner c62 -1.72 0 -3.08
+corner c63 -3.58 0 -2.77
+corner c64 -2.6 0 -4.4
+corner c65 -4.4 0 -4.2
+corner c66 -4.8 0 -1.2
+corner c67 -5.43 0 -1.92
+corner c68 -6.2 0 -2.8
+corner c69 6.85 -0.9 0.7
+corner c70 5.95 -1.15 0.6
+corner c71 6.4 -0.85 -0.5
+corner c72 5.85 -0.9 0.7
+corner c73 4.95 -1.15 0.6
+corner c74 5.4 -0.85 -0.5
+corner c75 4.95 -0.9 0.7
+corner c76 4.05 -1.15 0.6
+corner c77 4.5 -0.85 -0.5
+corner c78 6.85 0.9 0.7
+corner c79 5.95 1.15 0.6
+corner c80 6.4 0.85 -0.5
+corner c81 5.85 0.9 0.7
+corner c82 4.95 1.15 0.6
+corner c83 5.4 0.85 -0.5
+corner c84 4.95 0.9 0.7
+corner c85 4.05 1.15 0.6
+corner c86 4.5 0.85 -0.5
+corner c87 4.4 -1.56 0.65
+corner c88 5.53 -1.56 1.7
+corner c89 4.4 -1.11 1.7
+corner c90 3.28 -1.56 1.7
+corner c91 4.4 -2.01 1.7
+corner c92 4.4 -1.56 2.75
+corner c93 4.55 -1.75 1.02
+corner c94 5.3 -1.75 1.77
+corner c95 4.55 -1.3 1.77
+corner c96 3.8 -1.75 1.77
+corner c97 4.55 -2.2 1.77
+corner c98 4.55 -1.75 2.52
+corner c99 4.4 1.56 0.65
+corner c100 5.53 1.56 1.7
+corner c101 4.4 2.01 1.7
+corner c102 3.28 1.56 1.7
+corner c103 4.4 1.11 1.7
+corner c104 4.4 1.56 2.75
+corner c105 4.55 1.75 1.02
+corner c106 5.3 1.75 1.77
+corner c107 4.55 2.2 1.77
+corner c108 3.8 1.75 1.77
+corner c109 4.55 1.3 1.77
+corner c110 4.55 1.75 2.52
+triangle c0 c1 c2 3 nudge 78 0
+triangle c1 c3 c2 3 nudge 78 0
+triangle c1 c4 c3 2 nudge 78 0
+triangle c4 c5 c3 2 nudge 78 0
+triangle c4 c6 c7 2 nudge 78 0
+triangle c4 c7 c5 2 nudge 78 0
+triangle c6 c8 c9 3 nudge 78 0
+triangle c6 c9 c7 3 nudge 78 0
+triangle c8 c10 c9 4 nudge 78 2
+triangle c10 c11 c9 4 nudge 78 2
+triangle c10 c12 c13 e nudge 0 4
+triangle c10 c13 c11 e nudge 0 4
+triangle c12 c14 c13 e nudge 0 4
+triangle c14 c15 c13 e nudge 0 4
+triangle c14 c0 c2 4 nudge 78 2
+triangle c14 c2 c15 4 nudge 78 2
+triangle c2 c3 c16 2 nudge 78 0
+triangle c3 c17 c16 2 nudge 78 0
+triangle c3 c5 c17 1 nudge 78 4
+triangle c5 c18 c17 1 nudge 78 4
+triangle c5 c7 c19 1 nudge 78 4
+triangle c5 c19 c18 1 nudge 78 4
+triangle c7 c9 c20 2 nudge 78 0
+triangle c7 c20 c19 2 nudge 78 0
+triangle c9 c11 c20 3 nudge 78 0
+triangle c11 c21 c20 3 nudge 78 0
+triangle c11 c13 c21 e nudge 0 4
+triangle c13 c22 c21 e nudge 0 4
+triangle c13 c15 c23 e nudge 0 4
+triangle c13 c23 c22 e nudge 0 4
+triangle c15 c2 c16 3 nudge 78 0
+triangle c15 c16 c23 3 nudge 78 0
+triangle c16 c17 c24 3 nudge 78 0
+triangle c16 c24 c25 3 nudge 78 0
+triangle c17 c18 c26 2 nudge 78 0
+triangle c17 c26 c24 2 nudge 78 0
+triangle c18 c19 c26 2 nudge 78 0
+triangle c19 c27 c26 2 nudge 78 0
+triangle c19 c20 c27 3 nudge 78 0
+triangle c20 c28 c27 3 nudge 78 0
+triangle c20 c21 c28 4 nudge 78 2
+triangle c21 c29 c28 4 nudge 78 2
+triangle c21 c22 c29 e nudge 0 4
+triangle c22 c30 c29 e nudge 0 4
+triangle c22 c23 c31 e nudge 0 4
+triangle c22 c31 c30 e nudge 0 4
+triangle c23 c16 c25 4 nudge 78 2
+triangle c23 c25 c31 4 nudge 78 2
+triangle c25 c24 c32 2 nudge 78 0
+triangle c25 c32 c33 2 nudge 78 0
+triangle c24 c26 c34 1 nudge 78 4
+triangle c24 c34 c32 1 nudge 78 4
+triangle c26 c27 c34 1 nudge 78 4
+triangle c27 c35 c34 1 nudge 78 4
+triangle c27 c28 c35 2 nudge 78 0
+triangle c28 c36 c35 2 nudge 78 0
+triangle c28 c29 c37 3 nudge 78 0
+triangle c28 c37 c36 3 nudge 78 0
+triangle c29 c30 c38 e nudge 0 4
+triangle c29 c38 c37 e nudge 0 4
+triangle c30 c31 c38 e nudge 0 4
+triangle c31 c39 c38 e nudge 0 4
+triangle c31 c25 c39 3 nudge 78 0
+triangle c25 c33 c39 3 nudge 78 0
+triangle c33 c32 c40 3 nudge 78 0
+triangle c33 c40 c41 3 nudge 78 0
+triangle c32 c34 c42 2 nudge 78 0
+triangle c32 c42 c40 2 nudge 78 0
+triangle c34 c35 c42 2 nudge 78 0
+triangle c35 c43 c42 2 nudge 78 0
+triangle c35 c36 c43 3 nudge 78 0
+triangle c36 c44 c43 3 nudge 78 0
+triangle c36 c37 c44 4 nudge 78 2
+triangle c37 c45 c44 4 nudge 78 2
+triangle c37 c38 c45 e nudge 0 4
+triangle c38 c46 c45 e nudge 0 4
+triangle c38 c39 c47 e nudge 0 4
+triangle c38 c47 c46 e nudge 0 4
+triangle c39 c33 c41 4 nudge 78 2
+triangle c39 c41 c47 4 nudge 78 2
+triangle c0 c1 c4 4 nudge 78 2
+triangle c0 c4 c6 4 nudge 78 2
+triangle c0 c6 c8 4 nudge 78 2
+triangle c0 c8 c10 4 nudge 78 2
+triangle c0 c10 c12 4 nudge 78 2
+triangle c0 c12 c14 4 nudge 78 2
+triangle c41 c40 c42 2 nudge 78 0
+triangle c41 c42 c43 2 nudge 78 0
+triangle c41 c43 c44 3 nudge 78 0
+triangle c41 c44 c45 4 nudge 78 2
+triangle c41 c45 c46 e nudge 0 4
+triangle c41 c46 c47 e nudge 0 4
+triangle c48 c49 c50 2 nudge 78 0
+triangle c49 c51 c50 2 nudge 78 0
+triangle c50 c51 c52 3 nudge 78 0
+triangle c51 c53 c52 3 nudge 78 0
+triangle c49 c54 c51 2 nudge 78 0
+triangle c54 c55 c51 2 nudge 78 0
+triangle c51 c55 c53 3 nudge 78 0
+triangle c55 c56 c53 3 nudge 78 0
+triangle c54 c57 c55 2 nudge 78 0
+triangle c57 c58 c55 2 nudge 78 0
+triangle c55 c58 c56 3 nudge 78 0
+triangle c58 c59 c56 3 nudge 78 0
+triangle c60 c61 c62 2 nudge 78 0
+triangle c61 c63 c62 2 nudge 78 0
+triangle c62 c63 c64 3 nudge 78 0
+triangle c63 c65 c64 3 nudge 78 0
+triangle c61 c66 c63 2 nudge 78 0
+triangle c66 c67 c63 2 nudge 78 0
+triangle c63 c67 c65 3 nudge 78 0
+triangle c67 c68 c65 3 nudge 78 0
+triangle c69 c70 c71 8
+triangle c72 c73 c74 8
+triangle c75 c76 c77 8
+triangle c78 c79 c80 8
+triangle c81 c82 c83 8
+triangle c84 c85 c86 8
+triangle c87 c88 c89 K
+triangle c87 c89 c90 K
+triangle c87 c90 c91 K
+triangle c87 c91 c88 K
+triangle c88 c89 c92 K
+triangle c89 c90 c92 K
+triangle c90 c91 c92 K
+triangle c91 c88 c92 K
+triangle c93 c94 c95 7
+triangle c93 c95 c96 7
+triangle c93 c96 c97 7
+triangle c93 c97 c94 7
+triangle c94 c95 c98 7
+triangle c95 c96 c98 7
+triangle c96 c97 c98 7
+triangle c97 c94 c98 7
+triangle c99 c100 c101 K
+triangle c99 c101 c102 K
+triangle c99 c102 c103 K
+triangle c99 c103 c100 K
+triangle c100 c101 c104 K
+triangle c101 c102 c104 K
+triangle c102 c103 c104 K
+triangle c103 c100 c104 K
+triangle c105 c106 c107 7
+triangle c105 c107 c108 7
+triangle c105 c108 c109 7
+triangle c105 c109 c106 7
+triangle c106 c107 c110 7
+triangle c107 c108 c110 7
+triangle c108 c109 c110 7
+triangle c109 c106 c110 7
+
+# A snapper's lower jaw, which the game opens about y; it hinges at (3.6, 0, 0).
+solid snapper_jaw
+corner c0 0 1.4 0.2
+corner c1 0 0 -1.6
+corner c2 2.8 1 0.1
+corner c3 2.8 0 -1.2
+corner c4 0 -1.4 0.2
+corner c5 2.8 -1 0.1
+corner c6 4.6 0 0.6
+corner c7 4.2 -0.5 0.2
+corner c8 3.4 -0.65 0.2
+corner c9 3.9 -0.5 1.5
+corner c10 3.2 -0.75 0.2
+corner c11 2.4 -0.9 0.2
+corner c12 2.9 -0.7 1.5
+corner c13 2.2 -1 0.2
+corner c14 1.4 -1.15 0.2
+corner c15 1.9 -0.9 1.5
+corner c16 4.2 0.5 0.2
+corner c17 3.4 0.65 0.2
+corner c18 3.9 0.5 1.5
+corner c19 3.2 0.75 0.2
+corner c20 2.4 0.9 0.2
+corner c21 2.9 0.7 1.5
+corner c22 2.2 1 0.2
+corner c23 1.4 1.15 0.2
+corner c24 1.9 0.9 1.5
+triangle c0 c1 c2 e nudge 0 4
+triangle c1 c3 c2 e nudge 0 4
+triangle c1 c4 c5 e nudge 0 4
+triangle c1 c5 c3 e nudge 0 4
+triangle c4 c0 c2 4 nudge 78 2
+triangle c4 c2 c5 4 nudge 78 2
+triangle c2 c3 c6 e nudge 0 4
+triangle c3 c5 c6 e nudge 0 4
+triangle c5 c2 c6 4 nudge 78 2
+triangle c0 c1 c4 e nudge 0 4
+triangle c7 c8 c9 8
+triangle c10 c11 c12 8
+triangle c13 c14 c15 8
+triangle c16 c17 c18 8
+triangle c19 c20 c21 8
+triangle c22 c23 c24 8
+
+# A snapper's tail; it joins at (-8, 0, 0.2).
+solid snapper_tail
+corner c0 1 0.45 0
+corner c1 1 0 1.14
+corner c2 -1.56 0 0
+corner c3 1 -0.45 0
+corner c4 1 0 -1.14
+corner c5 0 0 0
+corner c6 -1.82 0 1.85
+corner c7 -2.56 0 0
+corner c8 -3.22 0 1.76
+corner c9 -5.2 0 4.4
+corner c10 -4.47 0 2.42
+corner c11 -4.47 0 1.85
+corner c12 -1.82 0 -1.85
+corner c13 -3.22 0 -1.76
+corner c14 -5.2 0 -4.4
+corner c15 -4.47 0 -2.42
+corner c16 -4.47 0 -1.85
+triangle c0 c1 c2 2 nudge 78 0
+triangle c1 c3 c2 2 nudge 78 0
+triangle c3 c4 c2 2 nudge 78 0
+triangle c4 c0 c2 2 nudge 78 0
+triangle c0 c1 c3 2 nudge 78 0
+triangle c0 c3 c4 2 nudge 78 0
+triangle c5 c6 c7 2 nudge 78 0
+triangle c6 c8 c7 2 nudge 78 0
+triangle c6 c9 c10 3 nudge 78 0
+triangle c6 c10 c8 3 nudge 78 0
+triangle c7 c8 c11 3 nudge 78 0
+triangle c5 c12 c7 2 nudge 78 0
+triangle c12 c13 c7 2 nudge 78 0
+triangle c12 c14 c15 3 nudge 78 0
+triangle c12 c15 c13 3 nudge 78 0
+triangle c7 c13 c16 3 nudge 78 0
+
+# A snapper's side fin for +y, at (1.6, 2, -0.6).
+solid snapper_fin
+corner c0 0 0 0
+corner c1 -1.8 0 0
+corner c2 -0.72 1.98 0
+corner c3 -2.61 1.98 0
+corner c4 -1.8 3.6 0
+corner c5 -2.88 3.6 0
+triangle c0 c1 c2 2 nudge 78 0
+triangle c1 c3 c2 2 nudge 78 0
+triangle c2 c3 c4 3 nudge 78 0
+triangle c3 c5 c4 3 nudge 78 0
+
+# A snapper's side fin for +y, for the other side.
+solid snapper_fin_l
+corner c0 0 0 0
+corner c1 -1.8 0 0
+corner c2 -0.72 -1.98 0
+corner c3 -2.61 -1.98 0
+corner c4 -1.8 -3.6 0
+corner c5 -2.88 -3.6 0
+triangle c0 c1 c2 2 nudge 78 0
+triangle c1 c3 c2 2 nudge 78 0
+triangle c2 c3 c4 3 nudge 78 0
+triangle c3 c5 c4 3 nudge 78 0
+
+# A lancer of the slope: long and lean, with a bone lance and a back fin like a sail.
+solid lancer
+corner c0 26 0 0
+corner c1 17 0.45 0
+corner c2 17 0.14 0.38
+corner c3 17 -0.36 0.24
+corner c4 17 -0.36 -0.24
+corner c5 17 0.14 -0.38
+corner c6 10.5 0.28 0.76
+corner c7 10.5 0.9 0
+corner c8 10.5 -0.73 0.47
+corner c9 10.5 -0.73 -0.47
+corner c10 10.5 0.28 -0.76
+corner c11 11 0.9 0
+corner c12 11 0.65 0.58
+corner c13 8.5 1.7 0.1
+corner c14 8.5 1.22 1.61
+corner c15 11 0 0.8
+corner c16 8.5 0 2.2
+corner c17 11 -0.65 0.58
+corner c18 8.5 -1.22 1.61
+corner c19 11 -0.9 0
+corner c20 8.5 -1.7 0.1
+corner c21 11 -0.65 -0.58
+corner c22 8.5 -1.22 -0.98
+corner c23 11 0 -0.8
+corner c24 8.5 0 -1.4
+corner c25 11 0.65 -0.58
+corner c26 8.5 1.22 -0.98
+corner c27 3.5 2.5 0.2
+corner c28 3.5 1.8 2.72
+corner c29 3.5 0 3.7
+corner c30 3.5 -1.8 2.72
+corner c31 3.5 -2.5 0.2
+corner c32 3.5 -1.8 -1.67
+corner c33 3.5 0 -2.4
+corner c34 3.5 1.8 -1.67
+corner c35 -3 1.8 2.72
+corner c36 -3 2.5 0.2
+corner c37 -3 0 3.7
+corner c38 -3 -1.8 2.72
+corner c39 -3 -2.5 0.2
+corner c40 -3 -1.8 -1.82
+corner c41 -3 0 -2.6
+corner c42 -3 1.8 -1.82
+corner c43 -9.5 1.22 1.83
+corner c44 -9.5 1.7 0.1
+corner c45 -9.5 0 2.5
+corner c46 -9.5 -1.22 1.83
+corner c47 -9.5 -1.7 0.1
+corner c48 -9.5 -1.22 -1.34
+corner c49 -9.5 0 -1.9
+corner c50 -9.5 1.22 -1.34
+corner c51 -15 0.54 0.79
+corner c52 -15 0.75 0
+corner c53 -15 0 1.1
+corner c54 -15 -0.54 0.79
+corner c55 -15 -0.75 0
+corner c56 -15 -0.54 -0.72
+corner c57 -15 0 -1
+corner c58 -15 0.54 -0.72
+corner c59 -17.6 0.32 0.58
+corner c60 -17.6 0.45 0
+corner c61 -17.6 0 0.8
+corner c62 -17.6 -0.32 0.58
+corner c63 -17.6 -0.45 0
+corner c64 -17.6 -0.32 -0.58
+corner c65 -17.6 0 -0.8
+corner c66 -17.6 0.32 -0.58
+corner c67 4.5 0 3.5
+corner c68 1 0 3.23
+corner c69 3.83 0 5.34
+corner c70 0.64 0 6.45
+corner c71 3 0 7.6
+corner c72 0.2 0 10.4
+corner c73 -2.5 0 2.95
+corner c74 -2.9 0 5.76
+corner c75 -3.4 0 9.2
+corner c76 -6 0 2.67
+corner c77 -6.63 0 4.8
+corner c78 -7.4 0 7.4
+corner c79 -9.5 0 2.4
+corner c80 -10.45 0 3.66
+corner c81 -11.6 0 5.2
+corner c82 -8 0 -2
+corner c83 -10.5 0 -1.6
+corner c84 -9.35 0 -3.71
+corner c85 -11.8 0 -2.95
+corner c86 -11 0 -5.8
+corner c87 -13.4 0 -4.6
+corner c88 -13 0 -1.2
+corner c89 -14.17 0 -1.83
+corner c90 -15.6 0 -2.6
+corner c91 7.6 -1.51 -0.38
+corner c92 9.02 -1.51 0.95
+corner c93 7.6 -0.94 0.95
+corner c94 6.17 -1.51 0.95
+corner c95 7.6 -2.08 0.95
+corner c96 7.6 -1.51 2.28
+corner c97 7.79 -1.75 0.09
+corner c98 8.74 -1.75 1.04
+corner c99 7.79 -1.18 1.04
+corner c100 6.84 -1.75 1.04
+corner c101 7.79 -2.32 1.04
+corner c102 7.79 -1.75 1.99
+corner c103 7.6 1.51 -0.38
+corner c104 9.02 1.51 0.95
+corner c105 7.6 2.08 0.95
+corner c106 6.17 1.51 0.95
+corner c107 7.6 0.94 0.95
+corner c108 7.6 1.51 2.28
+corner c109 7.79 1.75 0.09
+corner c110 8.74 1.75 1.04
+corner c111 7.79 2.32 1.04
+corner c112 6.84 1.75 1.04
+corner c113 7.79 1.18 1.04
+corner c114 7.79 1.75 1.99
+corner c115 4.6 -2.55 1.4
+corner c116 4.1 -2.6 1.2
+corner c117 4.1 -2.5 -1
+corner c118 3.5 -2.55 1.4
+corner c119 3 -2.6 1.2
+corner c120 3 -2.5 -1
+corner c121 2.4 -2.55 1.4
+corner c122 1.9 -2.6 1.2
+corner c123 1.9 -2.5 -1
+corner c124 4.6 2.55 1.4
+corner c125 4.1 2.6 1.2
+corner c126 4.1 2.5 -1
+corner c127 3.5 2.55 1.4
+corner c128 3 2.6 1.2
+corner c129 3 2.5 -1
+corner c130 2.4 2.55 1.4
+corner c131 1.9 2.6 1.2
+corner c132 1.9 2.5 -1
+triangle c0 c1 c2 8
+triangle c0 c2 c3 8
+triangle c0 c3 c4 8
+triangle c0 c4 c5 8
+triangle c0 c5 c1 8
+triangle c1 c2 c6 e
+triangle c1 c6 c7 e
+triangle c2 c3 c6 e
+triangle c3 c8 c6 e
+triangle c3 c4 c9 e
+triangle c3 c9 c8 e
+triangle c4 c5 c10 e
+triangle c4 c10 c9 e
+triangle c5 c1 c10 e
+triangle c1 c7 c10 e
+triangle c7 c6 c8 e
+triangle c7 c8 c9 e
+triangle c7 c9 c10 e
+triangle c11 c12 c13 3 nudge -72 -2
+triangle c12 c14 c13 3 nudge -72 -2
+triangle c12 c15 c14 2 nudge -72 -2
+triangle c15 c16 c14 2 nudge -72 -2
+triangle c15 c17 c18 2 nudge -72 -2
+triangle c15 c18 c16 2 nudge -72 -2
+triangle c17 c19 c20 3 nudge -72 -2
+triangle c17 c20 c18 3 nudge -72 -2
+triangle c19 c21 c22 4 nudge -72 0
+triangle c19 c22 c20 4 nudge -72 0
+triangle c21 c23 c24 e nudge 0 4
+triangle c21 c24 c22 e nudge 0 4
+triangle c23 c25 c24 e nudge 0 4
+triangle c25 c26 c24 e nudge 0 4
+triangle c25 c11 c26 4 nudge -72 0
+triangle c11 c13 c26 4 nudge -72 0
+triangle c13 c14 c27 3 nudge -72 -2
+triangle c14 c28 c27 3 nudge -72 -2
+triangle c14 c16 c28 2 nudge -72 -2
+triangle c16 c29 c28 2 nudge -72 -2
+triangle c16 c18 c30 2 nudge -72 -2
+triangle c16 c30 c29 2 nudge -72 -2
+triangle c18 c20 c31 3 nudge -72 -2
+triangle c18 c31 c30 3 nudge -72 -2
+triangle c20 c22 c31 4 nudge -72 0
+triangle c22 c32 c31 4 nudge -72 0
+triangle c22 c24 c32 e nudge 0 4
+triangle c24 c33 c32 e nudge 0 4
+triangle c24 c26 c34 e nudge 0 4
+triangle c24 c34 c33 e nudge 0 4
+triangle c26 c13 c27 4 nudge -72 0
+triangle c26 c27 c34 4 nudge -72 0
+triangle c27 c28 c35 2 nudge -72 -2
+triangle c27 c35 c36 2 nudge -72 -2
+triangle c28 c29 c37 1 nudge -72 2
+triangle c28 c37 c35 1 nudge -72 2
+triangle c29 c30 c38 1 nudge -72 2
+triangle c29 c38 c37 1 nudge -72 2
+triangle c30 c31 c39 2 nudge -72 -2
+triangle c30 c39 c38 2 nudge -72 -2
+triangle c31 c32 c39 3 nudge -72 -2
+triangle c32 c40 c39 3 nudge -72 -2
+triangle c32 c33 c40 e nudge 0 4
+triangle c33 c41 c40 e nudge 0 4
+triangle c33 c34 c42 e nudge 0 4
+triangle c33 c42 c41 e nudge 0 4
+triangle c34 c27 c36 3 nudge -72 -2
+triangle c34 c36 c42 3 nudge -72 -2
+triangle c36 c35 c43 3 nudge -72 -2
+triangle c36 c43 c44 3 nudge -72 -2
+triangle c35 c37 c45 2 nudge -72 -2
+triangle c35 c45 c43 2 nudge -72 -2
+triangle c37 c38 c45 2 nudge -72 -2
+triangle c38 c46 c45 2 nudge -72 -2
+triangle c38 c39 c46 3 nudge -72 -2
+triangle c39 c47 c46 3 nudge -72 -2
+triangle c39 c40 c47 4 nudge -72 0
+triangle c40 c48 c47 4 nudge -72 0
+triangle c40 c41 c48 e nudge 0 4
+triangle c41 c49 c48 e nudge 0 4
+triangle c41 c42 c50 e nudge 0 4
+triangle c41 c50 c49 e nudge 0 4
+triangle c42 c36 c44 4 nudge -72 0
+triangle c42 c44 c50 4 nudge -72 0
+triangle c44 c43 c51 2 nudge -72 -2
+triangle c44 c51 c52 2 nudge -72 -2
+triangle c43 c45 c53 1 nudge -72 2
+triangle c43 c53 c51 1 nudge -72 2
+triangle c45 c46 c53 1 nudge -72 2
+triangle c46 c54 c53 1 nudge -72 2
+triangle c46 c47 c54 2 nudge -72 -2
+triangle c47 c55 c54 2 nudge -72 -2
+triangle c47 c48 c56 3 nudge -72 -2
+triangle c47 c56 c55 3 nudge -72 -2
+triangle c48 c49 c57 e nudge 0 4
+triangle c48 c57 c56 e nudge 0 4
+triangle c49 c50 c57 e nudge 0 4
+triangle c50 c58 c57 e nudge 0 4
+triangle c50 c44 c58 3 nudge -72 -2
+triangle c44 c52 c58 3 nudge -72 -2
+triangle c52 c51 c59 3 nudge -72 -2
+triangle c52 c59 c60 3 nudge -72 -2
+triangle c51 c53 c61 2 nudge -72 -2
+triangle c51 c61 c59 2 nudge -72 -2
+triangle c53 c54 c61 2 nudge -72 -2
+triangle c54 c62 c61 2 nudge -72 -2
+triangle c54 c55 c62 3 nudge -72 -2
+triangle c55 c63 c62 3 nudge -72 -2
+triangle c55 c56 c64 4 nudge -72 0
+triangle c55 c64 c63 4 nudge -72 0
+triangle c56 c57 c64 e nudge 0 4
+triangle c57 c65 c64 e nudge 0 4
+triangle c57 c58 c66 e nudge 0 4
+triangle c57 c66 c65 e nudge 0 4
+triangle c58 c52 c66 4 nudge -72 0
+triangle c52 c60 c66 4 nudge -72 0
+triangle c11 c12 c15 2 nudge -72 -2
+triangle c11 c15 c17 2 nudge -72 -2
+triangle c11 c17 c19 2 nudge -72 -2
+triangle c11 c19 c21 2 nudge -72 -2
+triangle c11 c21 c23 2 nudge -72 -2
+triangle c11 c23 c25 2 nudge -72 -2
+triangle c60 c59 c61 2 nudge -72 -2
+triangle c60 c61 c62 2 nudge -72 -2
+triangle c60 c62 c63 3 nudge -72 -2
+triangle c60 c63 c64 4 nudge -72 0
+triangle c60 c64 c65 e nudge 0 4
+triangle c60 c65 c66 e nudge 0 4
+triangle c67 c68 c69 2 nudge -72 -2
+triangle c68 c70 c69 2 nudge -72 -2
+triangle c69 c70 c71 3 nudge -72 -2
+triangle c70 c72 c71 3 nudge -72 -2
+triangle c68 c73 c74 2 nudge -72 -2
+triangle c68 c74 c70 2 nudge -72 -2
+triangle c70 c74 c75 3 nudge -72 -2
+triangle c70 c75 c72 3 nudge -72 -2
+triangle c73 c76 c74 2 nudge -72 -2
+triangle c76 c77 c74 2 nudge -72 -2
+triangle c74 c77 c78 3 nudge -72 -2
+triangle c74 c78 c75 3 nudge -72 -2
+triangle c76 c79 c77 2 nudge -72 -2
+triangle c79 c80 c77 2 nudge -72 -2
+triangle c77 c80 c78 3 nudge -72 -2
+triangle c80 c81 c78 3 nudge -72 -2
+triangle c82 c83 c84 2 nudge -72 -2
+triangle c83 c85 c84 2 nudge -72 -2
+triangle c84 c85 c86 3 nudge -72 -2
+triangle c85 c87 c86 3 nudge -72 -2
+triangle c83 c88 c85 2 nudge -72 -2
+triangle c88 c89 c85 2 nudge -72 -2
+triangle c85 c89 c87 3 nudge -72 -2
+triangle c89 c90 c87 3 nudge -72 -2
+triangle c91 c92 c93 K
+triangle c91 c93 c94 K
+triangle c91 c94 c95 K
+triangle c91 c95 c92 K
+triangle c92 c93 c96 K
+triangle c93 c94 c96 K
+triangle c94 c95 c96 K
+triangle c95 c92 c96 K
+triangle c97 c98 c99 7
+triangle c97 c99 c100 7
+triangle c97 c100 c101 7
+triangle c97 c101 c98 7
+triangle c98 c99 c102 7
+triangle c99 c100 c102 7
+triangle c100 c101 c102 7
+triangle c101 c98 c102 7
+triangle c103 c104 c105 K
+triangle c103 c105 c106 K
+triangle c103 c106 c107 K
+triangle c103 c107 c104 K
+triangle c104 c105 c108 K
+triangle c105 c106 c108 K
+triangle c106 c107 c108 K
+triangle c107 c104 c108 K
+triangle c109 c110 c111 7
+triangle c109 c111 c112 7
+triangle c109 c112 c113 7
+triangle c109 c113 c110 7
+triangle c110 c111 c114 7
+triangle c111 c112 c114 7
+triangle c112 c113 c114 7
+triangle c113 c110 c114 7
+triangle c115 c116 c117 1 nudge -72 2
+triangle c118 c119 c120 1 nudge -72 2
+triangle c121 c122 c123 1 nudge -72 2
+triangle c124 c125 c126 1 nudge -72 2
+triangle c127 c128 c129 1 nudge -72 2
+triangle c130 c131 c132 1 nudge -72 2
+
+# A lancer's tail; it joins at (-17.6, 0, 0).
+solid lancer_tail
+corner c0 1 0.45 0
+corner c1 1 0 1.76
+corner c2 -2.4 0 0
+corner c3 1 -0.45 0
+corner c4 1 0 -1.76
+corner c5 0 0 0
+corner c6 -2.8 0 3.53
+corner c7 -4.96 0 3.36
+corner c8 -8 0 8.4
+corner c9 -6.88 0 4.62
+corner c10 -6.88 0 3.53
+corner c11 -2.8 0 -3.53
+corner c12 -4.96 0 -3.36
+corner c13 -8 0 -8.4
+corner c14 -6.88 0 -4.62
+corner c15 -6.88 0 -3.53
+triangle c0 c1 c2 2 nudge -72 -2
+triangle c1 c3 c2 2 nudge -72 -2
+triangle c3 c4 c2 2 nudge -72 -2
+triangle c4 c0 c2 2 nudge -72 -2
+triangle c0 c1 c3 2 nudge -72 -2
+triangle c0 c3 c4 2 nudge -72 -2
+triangle c5 c6 c2 2 nudge -72 -2
+triangle c6 c7 c2 2 nudge -72 -2
+triangle c6 c8 c9 3 nudge -72 -2
+triangle c6 c9 c7 3 nudge -72 -2
+triangle c2 c7 c10 3 nudge -72 -2
+triangle c5 c11 c2 2 nudge -72 -2
+triangle c11 c12 c2 2 nudge -72 -2
+triangle c11 c13 c14 3 nudge -72 -2
+triangle c11 c14 c12 3 nudge -72 -2
+triangle c2 c12 c15 3 nudge -72 -2
+
+# A lancer's side fin for +y, at (2, 2.3, -0.6).
+solid lancer_fin
+corner c0 0 0 0
+corner c1 -3.6 0 0
+corner c2 -3.06 4.95 0
+corner c3 -7.24 4.95 0
+corner c4 -7.65 9 0
+corner c5 -9.81 9 0
+triangle c0 c1 c2 2 nudge -72 -2
+triangle c1 c3 c2 2 nudge -72 -2
+triangle c2 c3 c4 3 nudge -72 -2
+triangle c3 c5 c4 3 nudge -72 -2
+
+# A lancer's side fin for +y, for the other side.
+solid lancer_fin_l
+corner c0 0 0 0
+corner c1 -3.6 0 0
+corner c2 -3.06 -4.95 0
+corner c3 -7.24 -4.95 0
+corner c4 -7.65 -9 0
+corner c5 -9.81 -9 0
+triangle c0 c1 c2 2 nudge -72 -2
+triangle c1 c3 c2 2 nudge -72 -2
+triangle c2 c3 c4 3 nudge -72 -2
+triangle c3 c5 c4 3 nudge -72 -2
+
+# A maw of the trench: a barrel of a body, a lure on a stalk and lights down its flanks.
+solid maw
+corner c0 15.5 8.4 1.5
+corner c1 15.5 6.05 6.68
+corner c2 9.5 8.06 8.09
+corner c3 9.5 11.2 0.6
+corner c4 15.5 0 8.7
+corner c5 9.5 0 11
+corner c6 15.5 -6.05 6.68
+corner c7 9.5 -8.06 8.09
+corner c8 15.5 -8.4 1.5
+corner c9 9.5 -11.2 0.6
+corner c10 15.5 -6.05 0.78
+corner c11 9.5 -8.06 -4.87
+corner c12 15.5 0 0.5
+corner c13 9.5 0 -7
+corner c14 15.5 6.05 0.78
+corner c15 9.5 8.06 -4.87
+corner c16 0 7.92 7.49
+corner c17 0 11 0
+corner c18 0 0 10.4
+corner c19 0 -7.92 7.49
+corner c20 0 -11 0
+corner c21 0 -7.92 -6.62
+corner c22 0 0 -9.2
+corner c23 0 7.92 -6.62
+corner c24 -11 7.8 0
+corner c25 -11 5.62 5.62
+corner c26 -11 0 7.8
+corner c27 -11 -5.62 5.62
+corner c28 -11 -7.8 0
+corner c29 -11 -5.62 -5.18
+corner c30 -11 0 -7.2
+corner c31 -11 5.62 -5.18
+corner c32 -21 4 0
+corner c33 -21 2.88 3.31
+corner c34 -21 0 4.6
+corner c35 -21 -2.88 3.31
+corner c36 -21 -4 0
+corner c37 -21 -2.88 -3.02
+corner c38 -21 0 -4.2
+corner c39 -21 2.88 -3.02
+corner c40 -29 1.08 1.73
+corner c41 -29 1.5 0
+corner c42 -29 0 2.4
+corner c43 -29 -1.08 1.73
+corner c44 -29 -1.5 0
+corner c45 -29 -1.08 -1.58
+corner c46 -29 0 -2.2
+corner c47 -29 1.08 -1.58
+corner c48 -30.4 0.72 1.3
+corner c49 -30.4 1 0
+corner c50 -30.4 0 1.8
+corner c51 -30.4 -0.72 1.3
+corner c52 -30.4 -1 0
+corner c53 -30.4 -0.72 -1.15
+corner c54 -30.4 0 -1.6
+corner c55 -30.4 0.72 -1.15
+corner c56 15.6 8.11 1.7
+corner c57 15.6 7.19 3.72
+corner c58 17.8 5.51 -0.49
+corner c59 15.6 6.96 4.22
+corner c60 15.6 6.04 6.24
+corner c61 17.8 4.68 2.03
+corner c62 15.6 5.67 6.62
+corner c63 15.6 3.31 7.4
+corner c64 17.8 3.23 2.61
+corner c65 15.6 2.72 7.6
+corner c66 15.6 0.35 8.38
+corner c67 17.8 1.11 3.59
+corner c68 15.6 -0.24 8.42
+corner c69 15.6 -2.6 7.64
+corner c70 17.8 -1.02 3.63
+corner c71 15.6 -3.19 7.44
+corner c72 15.6 -5.55 6.66
+corner c73 17.8 -3.15 2.65
+corner c74 15.6 -6 6.34
+corner c75 15.6 -6.91 4.32
+corner c76 17.8 -4.65 2.13
+corner c77 15.6 -7.14 3.82
+corner c78 15.6 -8.06 1.8
+corner c79 17.8 -5.47 -0.39
+corner c80 12 -9.17 4.02
+corner c81 14.55 -9.17 6.4
+corner c82 12 -8.15 6.4
+corner c83 9.45 -9.17 6.4
+corner c84 12 -10.19 6.4
+corner c85 12 -9.17 8.78
+corner c86 12.34 -9.6 4.87
+corner c87 14.04 -9.6 6.57
+corner c88 12.34 -8.58 6.57
+corner c89 10.64 -9.6 6.57
+corner c90 12.34 -10.62 6.57
+corner c91 12.34 -9.6 8.27
+corner c92 12 9.17 4.02
+corner c93 14.55 9.17 6.4
+corner c94 12 10.19 6.4
+corner c95 9.45 9.17 6.4
+corner c96 12 8.15 6.4
+corner c97 12 9.17 8.78
+corner c98 12.34 9.6 4.87
+corner c99 14.04 9.6 6.57
+corner c100 12.34 10.62 6.57
+corner c101 10.64 9.6 6.57
+corner c102 12.34 8.58 6.57
+corner c103 12.34 9.6 8.27
+corner c104 8 0.8 10.6
+corner c105 7.23 0 10.81
+corner c106 9.5 0.55 16
+corner c107 9.07 0 16.34
+corner c108 8 -0.8 10.6
+corner c109 9.5 -0.55 16
+corner c110 8.77 0 10.39
+corner c111 9.93 0 15.66
+corner c112 14.91 0 19.99
+corner c113 15 0.4 19.6
+corner c114 15 -0.4 19.6
+corner c115 15.09 0 19.21
+corner c116 20.55 0 18.64
+corner c117 20.5 0.25 18.4
+corner c118 20.5 -0.25 18.4
+corner c119 20.45 0 18.16
+corner c120 21.4 0 15.3
+corner c121 23.1 0 17.4
+corner c122 21.4 1.7 17.4
+corner c123 19.7 0 17.4
+corner c124 21.4 -1.7 17.4
+corner c125 21.4 0 19.5
+corner c126 5.4 0 10.2
+corner c127 -0.4 0 9
+corner c128 -1.4 0 15.4
+corner c129 -1.6 0 9.16
+corner c130 -7.4 0 7.96
+corner c131 -8.4 0 14.6
+corner c132 -8.6 0 7.34
+corner c133 -14.4 0 6.14
+corner c134 -15.4 0 12
+corner c135 -14.6 0 5.78
+corner c136 -20.4 0 4.58
+corner c137 -21.4 0 9.6
+corner c138 4 -11.35 -1.3
+corner c139 4.9 -11.35 -0.6
+corner c140 4 -11 -0.6
+corner c141 3.1 -11.35 -0.6
+corner c142 4 -11.7 -0.6
+corner c143 4 -11.35 0.1
+corner c144 -2.4 -10 -1.3
+corner c145 -1.5 -10 -0.6
+corner c146 -2.4 -9.65 -0.6
+corner c147 -3.3 -10 -0.6
+corner c148 -2.4 -10.35 -0.6
+corner c149 -2.4 -10 0.1
+corner c150 -8.8 -7.4 -1.3
+corner c151 -7.9 -7.4 -0.6
+corner c152 -8.8 -7.05 -0.6
+corner c153 -9.7 -7.4 -0.6
+corner c154 -8.8 -7.75 -0.6
+corner c155 -8.8 -7.4 0.1
+corner c156 -15.2 -4.8 -1.3
+corner c157 -14.3 -4.8 -0.6
+corner c158 -15.2 -4.45 -0.6
+corner c159 -16.1 -4.8 -0.6
+corner c160 -15.2 -5.15 -0.6
+corner c161 -15.2 -4.8 0.1
+corner c162 -21.6 -2.3 -1.3
+corner c163 -20.7 -2.3 -0.6
+corner c164 -21.6 -1.95 -0.6
+corner c165 -22.5 -2.3 -0.6
+corner c166 -21.6 -2.65 -0.6
+corner c167 -21.6 -2.3 0.1
+corner c168 4 11.35 -1.3
+corner c169 4.9 11.35 -0.6
+corner c170 4 11.7 -0.6
+corner c171 3.1 11.35 -0.6
+corner c172 4 11 -0.6
+corner c173 4 11.35 0.1
+corner c174 -2.4 10 -1.3
+corner c175 -1.5 10 -0.6
+corner c176 -2.4 10.35 -0.6
+corner c177 -3.3 10 -0.6
+corner c178 -2.4 9.65 -0.6
+corner c179 -2.4 10 0.1
+corner c180 -8.8 7.4 -1.3
+corner c181 -7.9 7.4 -0.6
+corner c182 -8.8 7.75 -0.6
+corner c183 -9.7 7.4 -0.6
+corner c184 -8.8 7.05 -0.6
+corner c185 -8.8 7.4 0.1
+corner c186 -15.2 4.8 -1.3
+corner c187 -14.3 4.8 -0.6
+corner c188 -15.2 5.15 -0.6
+corner c189 -16.1 4.8 -0.6
+corner c190 -15.2 4.45 -0.6
+corner c191 -15.2 4.8 0.1
+corner c192 -21.6 2.3 -1.3
+corner c193 -20.7 2.3 -0.6
+corner c194 -21.6 2.65 -0.6
+corner c195 -22.5 2.3 -0.6
+corner c196 -21.6 1.95 -0.6
+corner c197 -21.6 2.3 0.1
+triangle c0 c1 c2 3
+triangle c0 c2 c3 3
+triangle c1 c4 c5 2
+triangle c1 c5 c2 2
+triangle c4 c6 c5 2
+triangle c6 c7 c5 2
+triangle c6 c8 c7 3
+triangle c8 c9 c7 3
+triangle c8 c10 c9 4 nudge 0 2
+triangle c10 c11 c9 4 nudge 0 2
+triangle c10 c12 c11 4 nudge 0 12
+triangle c12 c13 c11 4 nudge 0 12
+triangle c12 c14 c15 4 nudge 0 12
+triangle c12 c15 c13 4 nudge 0 12
+triangle c14 c0 c3 4 nudge 0 2
+triangle c14 c3 c15 4 nudge 0 2
+triangle c3 c2 c16 3
+triangle c3 c16 c17 3
+triangle c2 c5 c18 2
+triangle c2 c18 c16 2
+triangle c5 c7 c18 2
+triangle c7 c19 c18 2
+triangle c7 c9 c19 3
+triangle c9 c20 c19 3
+triangle c9 c11 c20 4 nudge 0 2
+triangle c11 c21 c20 4 nudge 0 2
+triangle c11 c13 c21 4 nudge 0 12
+triangle c13 c22 c21 4 nudge 0 12
+triangle c13 c15 c23 4 nudge 0 12
+triangle c13 c23 c22 4 nudge 0 12
+triangle c15 c3 c17 4 nudge 0 2
+triangle c15 c17 c23 4 nudge 0 2
+triangle c17 c16 c24 2
+triangle c16 c25 c24 2
+triangle c16 c18 c25 1 nudge 0 4
+triangle c18 c26 c25 1 nudge 0 4
+triangle c18 c19 c27 1 nudge 0 4
+triangle c18 c27 c26 1 nudge 0 4
+triangle c19 c20 c28 2
+triangle c19 c28 c27 2
+triangle c20 c21 c28 3
+triangle c21 c29 c28 3
+triangle c21 c22 c29 4 nudge 0 12
+triangle c22 c30 c29 4 nudge 0 12
+triangle c22 c23 c31 4 nudge 0 12
+triangle c22 c31 c30 4 nudge 0 12
+triangle c23 c17 c24 3
+triangle c23 c24 c31 3
+triangle c24 c25 c32 3
+triangle c25 c33 c32 3
+triangle c25 c26 c33 2
+triangle c26 c34 c33 2
+triangle c26 c27 c35 2
+triangle c26 c35 c34 2
+triangle c27 c28 c36 3
+triangle c27 c36 c35 3
+triangle c28 c29 c36 4 nudge 0 2
+triangle c29 c37 c36 4 nudge 0 2
+triangle c29 c30 c37 4 nudge 0 12
+triangle c30 c38 c37 4 nudge 0 12
+triangle c30 c31 c39 4 nudge 0 12
+triangle c30 c39 c38 4 nudge 0 12
+triangle c31 c24 c32 4 nudge 0 2
+triangle c31 c32 c39 4 nudge 0 2
+triangle c32 c33 c40 2
+triangle c32 c40 c41 2
+triangle c33 c34 c42 1 nudge 0 4
+triangle c33 c42 c40 1 nudge 0 4
+triangle c34 c35 c42 1 nudge 0 4
+triangle c35 c43 c42 1 nudge 0 4
+triangle c35 c36 c43 2
+triangle c36 c44 c43 2
+triangle c36 c37 c45 3
+triangle c36 c45 c44 3
+triangle c37 c38 c45 4 nudge 0 12
+triangle c38 c46 c45 4 nudge 0 12
+triangle c38 c39 c47 4 nudge 0 12
+triangle c38 c47 c46 4 nudge 0 12
+triangle c39 c32 c47 3
+triangle c32 c41 c47 3
+triangle c41 c40 c48 3
+triangle c41 c48 c49 3
+triangle c40 c42 c50 2
+triangle c40 c50 c48 2
+triangle c42 c43 c50 2
+triangle c43 c51 c50 2
+triangle c43 c44 c51 3
+triangle c44 c52 c51 3
+triangle c44 c45 c53 4 nudge 0 2
+triangle c44 c53 c52 4 nudge 0 2
+triangle c45 c46 c54 4 nudge 0 12
+triangle c45 c54 c53 4 nudge 0 12
+triangle c46 c47 c54 4 nudge 0 12
+triangle c47 c55 c54 4 nudge 0 12
+triangle c47 c41 c55 4 nudge 0 2
+triangle c41 c49 c55 4 nudge 0 2
+triangle c0 c1 c4 K
+triangle c0 c4 c6 K
+triangle c0 c6 c8 K
+triangle c0 c8 c10 K
+triangle c0 c10 c12 K
+triangle c0 c12 c14 K
+triangle c49 c48 c50 2
+triangle c49 c50 c51 2
+triangle c49 c51 c52 3
+triangle c49 c52 c53 4 nudge 0 2
+triangle c49 c53 c54 4 nudge 0 12
+triangle c49 c54 c55 4 nudge 0 12
+triangle c56 c57 c58 8
+triangle c59 c60 c61 8
+triangle c62 c63 c64 8
+triangle c65 c66 c67 8
+triangle c68 c69 c70 8
+triangle c71 c72 c73 8
+triangle c74 c75 c76 8
+triangle c77 c78 c79 8
+triangle c80 c81 c82 K
+triangle c80 c82 c83 K
+triangle c80 c83 c84 K
+triangle c80 c84 c81 K
+triangle c81 c82 c85 K
+triangle c82 c83 c85 K
+triangle c83 c84 c85 K
+triangle c84 c81 c85 K
+triangle c86 c87 c88 6
+triangle c86 c88 c89 6
+triangle c86 c89 c90 6
+triangle c86 c90 c87 6
+triangle c87 c88 c91 6
+triangle c88 c89 c91 6
+triangle c89 c90 c91 6
+triangle c90 c87 c91 6
+triangle c92 c93 c94 K
+triangle c92 c94 c95 K
+triangle c92 c95 c96 K
+triangle c92 c96 c93 K
+triangle c93 c94 c97 K
+triangle c94 c95 c97 K
+triangle c95 c96 c97 K
+triangle c96 c93 c97 K
+triangle c98 c99 c100 6
+triangle c98 c100 c101 6
+triangle c98 c101 c102 6
+triangle c98 c102 c99 6
+triangle c99 c100 c103 6
+triangle c100 c101 c103 6
+triangle c101 c102 c103 6
+triangle c102 c99 c103 6
+triangle c104 c105 c106 2
+triangle c105 c107 c106 2
+triangle c105 c108 c109 2
+triangle c105 c109 c107 2
+triangle c108 c110 c111 2
+triangle c108 c111 c109 2
+triangle c110 c104 c111 2
+triangle c104 c106 c111 2
+triangle c106 c107 c112 2
+triangle c106 c112 c113 2
+triangle c107 c109 c112 2
+triangle c109 c114 c112 2
+triangle c109 c111 c114 2
+triangle c111 c115 c114 2
+triangle c111 c106 c113 2
+triangle c111 c113 c115 2
+triangle c113 c112 c116 2
+triangle c113 c116 c117 2
+triangle c112 c114 c116 2
+triangle c114 c118 c116 2
+triangle c114 c115 c118 2
+triangle c115 c119 c118 2
+triangle c115 c113 c117 2
+triangle c115 c117 c119 2
+triangle c104 c105 c108 2
+triangle c104 c108 c110 2
+triangle c117 c116 c118 2
+triangle c117 c118 c119 2
+triangle c120 c121 c122 7
+triangle c120 c122 c123 7
+triangle c120 c123 c124 7
+triangle c120 c124 c121 7
+triangle c121 c122 c125 7
+triangle c122 c123 c125 7
+triangle c123 c124 c125 7
+triangle c124 c121 c125 7
+triangle c126 c127 c128 1 nudge 0 4
+triangle c129 c130 c131 1 nudge 0 4
+triangle c132 c133 c134 1 nudge 0 4
+triangle c135 c136 c137 1 nudge 0 4
+triangle c138 c139 c140 6
+triangle c138 c140 c141 6
+triangle c138 c141 c142 6
+triangle c138 c142 c139 6
+triangle c139 c140 c143 6
+triangle c140 c141 c143 6
+triangle c141 c142 c143 6
+triangle c142 c139 c143 6
+triangle c144 c145 c146 6
+triangle c144 c146 c147 6
+triangle c144 c147 c148 6
+triangle c144 c148 c145 6
+triangle c145 c146 c149 6
+triangle c146 c147 c149 6
+triangle c147 c148 c149 6
+triangle c148 c145 c149 6
+triangle c150 c151 c152 6
+triangle c150 c152 c153 6
+triangle c150 c153 c154 6
+triangle c150 c154 c151 6
+triangle c151 c152 c155 6
+triangle c152 c153 c155 6
+triangle c153 c154 c155 6
+triangle c154 c151 c155 6
+triangle c156 c157 c158 6
+triangle c156 c158 c159 6
+triangle c156 c159 c160 6
+triangle c156 c160 c157 6
+triangle c157 c158 c161 6
+triangle c158 c159 c161 6
+triangle c159 c160 c161 6
+triangle c160 c157 c161 6
+triangle c162 c163 c164 6
+triangle c162 c164 c165 6
+triangle c162 c165 c166 6
+triangle c162 c166 c163 6
+triangle c163 c164 c167 6
+triangle c164 c165 c167 6
+triangle c165 c166 c167 6
+triangle c166 c163 c167 6
+triangle c168 c169 c170 6
+triangle c168 c170 c171 6
+triangle c168 c171 c172 6
+triangle c168 c172 c169 6
+triangle c169 c170 c173 6
+triangle c170 c171 c173 6
+triangle c171 c172 c173 6
+triangle c172 c169 c173 6
+triangle c174 c175 c176 6
+triangle c174 c176 c177 6
+triangle c174 c177 c178 6
+triangle c174 c178 c175 6
+triangle c175 c176 c179 6
+triangle c176 c177 c179 6
+triangle c177 c178 c179 6
+triangle c178 c175 c179 6
+triangle c180 c181 c182 6
+triangle c180 c182 c183 6
+triangle c180 c183 c184 6
+triangle c180 c184 c181 6
+triangle c181 c182 c185 6
+triangle c182 c183 c185 6
+triangle c183 c184 c185 6
+triangle c184 c181 c185 6
+triangle c186 c187 c188 6
+triangle c186 c188 c189 6
+triangle c186 c189 c190 6
+triangle c186 c190 c187 6
+triangle c187 c188 c191 6
+triangle c188 c189 c191 6
+triangle c189 c190 c191 6
+triangle c190 c187 c191 6
+triangle c192 c193 c194 6
+triangle c192 c194 c195 6
+triangle c192 c195 c196 6
+triangle c192 c196 c193 6
+triangle c193 c194 c197 6
+triangle c194 c195 c197 6
+triangle c195 c196 c197 6
+triangle c196 c193 c197 6
+
+# A maw's lower jaw, which the game opens about y; it hinges at (9, 0, -4).
+solid maw_jaw
+corner c0 0 9.6 1
+corner c1 0 6.6 -3.6
+corner c2 6.5 5.8 -2.4
+corner c3 6.5 8.6 1.4
+corner c4 0 0 -5.2
+corner c5 6.5 0 -3.6
+corner c6 0 -6.6 -3.6
+corner c7 6.5 -5.8 -2.4
+corner c8 0 -9.6 1
+corner c9 6.5 -8.6 1.4
+corner c10 11 5 2.2
+corner c11 11 3.2 0
+corner c12 11 0 -0.8
+corner c13 11 -3.2 0
+corner c14 11 -5 2.2
+corner c15 1.44 9.33 1.03
+corner c16 3.53 8.99 1.18
+corner c17 2.79 8.24 5.11
+corner c18 3.97 8.91 1.22
+corner c19 6.06 8.57 1.37
+corner c20 5.32 7.87 5.29
+corner c21 6.86 8.2 1.46
+corner c22 8.57 6.8 1.77
+corner c23 8.02 6.75 5.62
+corner c24 8.93 6.5 1.83
+corner c25 10.64 5.1 2.14
+corner c26 10.09 5.22 5.98
+corner c27 11.02 4.42 2.2
+corner c28 11.09 2.59 2.2
+corner c29 11.35 3.15 6.2
+corner c30 11.11 2.21 2.2
+corner c31 11.18 0.38 2.2
+corner c32 11.45 1.17 6.2
+corner c33 11.18 -0.38 2.2
+corner c34 11.11 -2.21 2.2
+corner c35 11.45 -1.17 6.2
+corner c36 11.09 -2.59 2.2
+corner c37 11.02 -4.42 2.2
+corner c38 11.35 -3.15 6.2
+corner c39 10.64 -5.1 2.14
+corner c40 8.93 -6.5 1.83
+corner c41 10.09 -5.22 5.98
+corner c42 8.57 -6.8 1.77
+corner c43 6.86 -8.2 1.46
+corner c44 8.02 -6.75 5.62
+corner c45 6.06 -8.57 1.37
+corner c46 3.97 -8.91 1.22
+corner c47 5.31 -7.87 5.29
+corner c48 3.53 -8.99 1.18
+corner c49 1.44 -9.33 1.03
+corner c50 2.78 -8.24 5.11
+triangle c0 c1 c2 3
+triangle c0 c2 c3 3
+triangle c1 c4 c2 4 nudge 0 12
+triangle c4 c5 c2 4 nudge 0 12
+triangle c4 c6 c7 4 nudge 0 12
+triangle c4 c7 c5 4 nudge 0 12
+triangle c6 c8 c7 3
+triangle c8 c9 c7 3
+triangle c8 c0 c3 K
+triangle c8 c3 c9 K
+triangle c3 c2 c10 3
+triangle c2 c11 c10 3
+triangle c2 c5 c11 4 nudge 0 12
+triangle c5 c12 c11 4 nudge 0 12
+triangle c5 c7 c13 4 nudge 0 12
+triangle c5 c13 c12 4 nudge 0 12
+triangle c7 c9 c14 3
+triangle c7 c14 c13 3
+triangle c9 c3 c10 K
+triangle c9 c10 c14 K
+triangle c0 c1 c4 K
+triangle c0 c4 c6 K
+triangle c0 c6 c8 K
+triangle c10 c11 c12 4 nudge 0 2
+triangle c10 c12 c13 4 nudge 0 2
+triangle c10 c13 c14 4 nudge 0 2
+triangle c15 c16 c17 8
+triangle c18 c19 c20 8
+triangle c21 c22 c23 8
+triangle c24 c25 c26 8
+triangle c27 c28 c29 8
+triangle c30 c31 c32 8
+triangle c33 c34 c35 8
+triangle c36 c37 c38 8
+triangle c39 c40 c41 8
+triangle c42 c43 c44 8
+triangle c45 c46 c47 8
+triangle c48 c49 c50 8
+
+# A maw's tail; it joins at (-30.4, 0, 0).
+solid maw_tail
+corner c0 1 0.45 0
+corner c1 1 0 2.86
+corner c2 -3.9 0 0
+corner c3 1 -0.45 0
+corner c4 1 0 -2.86
+corner c5 0 0 0
+corner c6 -4.55 0 4.83
+corner c7 -4.8 0 0
+corner c8 -8.06 0 4.6
+corner c9 -13 0 11.5
+corner c10 -11.18 0 6.33
+corner c11 -11.18 0 4.83
+corner c12 -4.55 0 -4.83
+corner c13 -8.06 0 -4.6
+corner c14 -13 0 -11.5
+corner c15 -11.18 0 -6.33
+corner c16 -11.18 0 -4.83
+triangle c0 c1 c2 2
+triangle c1 c3 c2 2
+triangle c3 c4 c2 2
+triangle c4 c0 c2 2
+triangle c0 c1 c3 2
+triangle c0 c3 c4 2
+triangle c5 c6 c7 2
+triangle c6 c8 c7 2
+triangle c6 c9 c10 3
+triangle c6 c10 c8 3
+triangle c7 c8 c11 3
+triangle c5 c12 c7 2
+triangle c12 c13 c7 2
+triangle c12 c14 c15 3
+triangle c12 c15 c13 3
+triangle c7 c13 c16 3
+
+# A maw's side fin for +y, at (-2, 10, -3).
+solid maw_fin
+corner c0 0 0 0
+corner c1 -8 0 0
+corner c2 -3.64 7.15 0
+corner c3 -12.15 7.15 0
+corner c4 -9.1 13 0
+corner c5 -13.9 13 0
+triangle c0 c1 c2 2
+triangle c1 c3 c2 2
+triangle c2 c3 c4 3
+triangle c3 c5 c4 3
+
+# A maw's side fin for +y, for the other side.
+solid maw_fin_l
+corner c0 0 0 0
+corner c1 -8 0 0
+corner c2 -3.64 -7.15 0
+corner c3 -12.15 -7.15 0
+corner c4 -9.1 -13 0
+corner c5 -13.9 -13 0
+triangle c0 c1 c2 2
+triangle c1 c3 c2 2
+triangle c2 c3 c4 3
+triangle c3 c5 c4 3
+
+# A coiler's head, an eel of the caves; its neck is at its origin.
+solid coiler_head
+corner c0 8.6 0.7 0.8
+corner c1 8.6 0.5 1.16
+corner c2 6 1.22 1.68
+corner c3 6 1.7 0.6
+corner c4 8.6 0 1.3
+corner c5 6 0 2.1
+corner c6 8.6 -0.5 1.16
+corner c7 6 -1.22 1.68
+corner c8 8.6 -0.7 0.8
+corner c9 6 -1.7 0.6
+corner c10 8.6 -0.5 0.58
+corner c11 6 -1.22 0.17
+corner c12 8.6 0 0.5
+corner c13 6 0 0
+corner c14 8.6 0.5 0.58
+corner c15 6 1.22 0.17
+corner c16 2.5 1.73 2.1
+corner c17 2.5 2.4 0.3
+corner c18 2.5 0 2.8
+corner c19 2.5 -1.73 2.1
+corner c20 2.5 -2.4 0.3
+corner c21 2.5 -1.73 -0.56
+corner c22 2.5 0 -0.9
+corner c23 2.5 1.73 -0.56
+corner c24 -1.5 1.66 1.87
+corner c25 -1.5 2.3 0
+corner c26 -1.5 0 2.6
+corner c27 -1.5 -1.66 1.87
+corner c28 -1.5 -2.3 0
+corner c29 -1.5 -1.66 -1.58
+corner c30 -1.5 0 -2.2
+corner c31 -1.5 1.66 -1.58
+corner c32 4.4 -1.65 0.76
+corner c33 5.3 -1.65 1.6
+corner c34 4.4 -1.29 1.6
+corner c35 3.5 -1.65 1.6
+corner c36 4.4 -2.01 1.6
+corner c37 4.4 -1.65 2.44
+corner c38 4.52 -1.8 1.06
+corner c39 5.12 -1.8 1.66
+corner c40 4.52 -1.44 1.66
+corner c41 3.92 -1.8 1.66
+corner c42 4.52 -2.16 1.66
+corner c43 4.52 -1.8 2.26
+corner c44 4.4 1.65 0.76
+corner c45 5.3 1.65 1.6
+corner c46 4.4 2.01 1.6
+corner c47 3.5 1.65 1.6
+corner c48 4.4 1.29 1.6
+corner c49 4.4 1.65 2.44
+corner c50 4.52 1.8 1.06
+corner c51 5.12 1.8 1.66
+corner c52 4.52 2.16 1.66
+corner c53 3.92 1.8 1.66
+corner c54 4.52 1.44 1.66
+corner c55 4.52 1.8 2.26
+corner c56 1.5 0 2.6
+corner c57 0 0 2.6
+corner c58 0.65 0 3.68
+corner c59 -0.81 0 3.77
+corner c60 -0.4 0 5
+corner c61 -1.8 0 5.2
+corner c62 -2.17 0 3.32
+corner c63 -3 0 4.2
+corner c64 7.75 -1.1 0.5
+corner c65 7.05 -1.3 0.4
+corner c66 7.5 -1 -0.8
+corner c67 6.55 -1.1 0.5
+corner c68 5.85 -1.3 0.4
+corner c69 6.3 -1 -0.8
+corner c70 5.35 -1.1 0.5
+corner c71 4.65 -1.3 0.4
+corner c72 5.1 -1 -0.8
+corner c73 7.75 1.1 0.5
+corner c74 7.05 1.3 0.4
+corner c75 7.5 1 -0.8
+corner c76 6.55 1.1 0.5
+corner c77 5.85 1.3 0.4
+corner c78 6.3 1 -0.8
+corner c79 5.35 1.1 0.5
+corner c80 4.65 1.3 0.4
+corner c81 5.1 1 -0.8
+triangle c0 c1 c2 3 nudge -165 -8
+triangle c0 c2 c3 3 nudge -165 -8
+triangle c1 c4 c5 2 nudge -165 -8
+triangle c1 c5 c2 2 nudge -165 -8
+triangle c4 c6 c5 2 nudge -165 -8
+triangle c6 c7 c5 2 nudge -165 -8
+triangle c6 c8 c7 3 nudge -165 -8
+triangle c8 c9 c7 3 nudge -165 -8
+triangle c8 c10 c11 4 nudge -165 -6
+triangle c8 c11 c9 4 nudge -165 -6
+triangle c10 c12 c13 c nudge 30 0
+triangle c10 c13 c11 c nudge 30 0
+triangle c12 c14 c13 c nudge 30 0
+triangle c14 c15 c13 c nudge 30 0
+triangle c14 c0 c15 4 nudge -165 -6
+triangle c0 c3 c15 4 nudge -165 -6
+triangle c3 c2 c16 2 nudge -165 -8
+triangle c3 c16 c17 2 nudge -165 -8
+triangle c2 c5 c18 1 nudge -165 -4
+triangle c2 c18 c16 1 nudge -165 -4
+triangle c5 c7 c18 1 nudge -165 -4
+triangle c7 c19 c18 1 nudge -165 -4
+triangle c7 c9 c19 2 nudge -165 -8
+triangle c9 c20 c19 2 nudge -165 -8
+triangle c9 c11 c21 3 nudge -165 -8
+triangle c9 c21 c20 3 nudge -165 -8
+triangle c11 c13 c22 c nudge 30 0
+triangle c11 c22 c21 c nudge 30 0
+triangle c13 c15 c22 c nudge 30 0
+triangle c15 c23 c22 c nudge 30 0
+triangle c15 c3 c23 3 nudge -165 -8
+triangle c3 c17 c23 3 nudge -165 -8
+triangle c17 c16 c24 3 nudge -165 -8
+triangle c17 c24 c25 3 nudge -165 -8
+triangle c16 c18 c26 2 nudge -165 -8
+triangle c16 c26 c24 2 nudge -165 -8
+triangle c18 c19 c26 2 nudge -165 -8
+triangle c19 c27 c26 2 nudge -165 -8
+triangle c19 c20 c27 3 nudge -165 -8
+triangle c20 c28 c27 3 nudge -165 -8
+triangle c20 c21 c28 4 nudge -165 -6
+triangle c21 c29 c28 4 nudge -165 -6
+triangle c21 c22 c29 c nudge 30 0
+triangle c22 c30 c29 c nudge 30 0
+triangle c22 c23 c31 c nudge 30 0
+triangle c22 c31 c30 c nudge 30 0
+triangle c23 c17 c25 4 nudge -165 -6
+triangle c23 c25 c31 4 nudge -165 -6
+triangle c0 c1 c4 4 nudge -165 -6
+triangle c0 c4 c6 4 nudge -165 -6
+triangle c0 c6 c8 4 nudge -165 -6
+triangle c0 c8 c10 4 nudge -165 -6
+triangle c0 c10 c12 4 nudge -165 -6
+triangle c0 c12 c14 4 nudge -165 -6
+triangle c25 c24 c26 2 nudge -165 -8
+triangle c25 c26 c27 2 nudge -165 -8
+triangle c25 c27 c28 3 nudge -165 -8
+triangle c25 c28 c29 4 nudge -165 -6
+triangle c25 c29 c30 c nudge 30 0
+triangle c25 c30 c31 c nudge 30 0
+triangle c32 c33 c34 K
+triangle c32 c34 c35 K
+triangle c32 c35 c36 K
+triangle c32 c36 c33 K
+triangle c33 c34 c37 K
+triangle c34 c35 c37 K
+triangle c35 c36 c37 K
+triangle c36 c33 c37 K
+triangle c38 c39 c40 s nudge -6 4
+triangle c38 c40 c41 s nudge -6 4
+triangle c38 c41 c42 s nudge -6 4
+triangle c38 c42 c39 s nudge -6 4
+triangle c39 c40 c43 s nudge -6 4
+triangle c40 c41 c43 s nudge -6 4
+triangle c41 c42 c43 s nudge -6 4
+triangle c42 c39 c43 s nudge -6 4
+triangle c44 c45 c46 K
+triangle c44 c46 c47 K
+triangle c44 c47 c48 K
+triangle c44 c48 c45 K
+triangle c45 c46 c49 K
+triangle c46 c47 c49 K
+triangle c47 c48 c49 K
+triangle c48 c45 c49 K
+triangle c50 c51 c52 s nudge -6 4
+triangle c50 c52 c53 s nudge -6 4
+triangle c50 c53 c54 s nudge -6 4
+triangle c50 c54 c51 s nudge -6 4
+triangle c51 c52 c55 s nudge -6 4
+triangle c52 c53 c55 s nudge -6 4
+triangle c53 c54 c55 s nudge -6 4
+triangle c54 c51 c55 s nudge -6 4
+triangle c56 c57 c58 2 nudge -165 -8
+triangle c57 c59 c58 2 nudge -165 -8
+triangle c58 c59 c60 3 nudge -165 -8
+triangle c59 c61 c60 3 nudge -165 -8
+triangle c57 c26 c59 2 nudge -165 -8
+triangle c26 c62 c59 2 nudge -165 -8
+triangle c59 c62 c61 3 nudge -165 -8
+triangle c62 c63 c61 3 nudge -165 -8
+triangle c64 c65 c66 8
+triangle c67 c68 c69 8
+triangle c70 c71 c72 8
+triangle c73 c74 c75 8
+triangle c76 c77 c78 8
+triangle c79 c80 c81 8
+
+# A coiler's lower jaw; it hinges at (1.5, 0, -0.8).
+solid coiler_jaw
+corner c0 0 1.9 0.3
+corner c1 0 0 -1.7
+corner c2 4 1.3 0.2
+corner c3 4 0 -1.1
+corner c4 0 -1.9 0.3
+corner c5 4 -1.3 0.2
+corner c6 6.8 0 0.5
+corner c7 5.75 -0.7 0.3
+corner c8 5.05 -0.9 0.3
+corner c9 5.5 -0.7 1.5
+corner c10 4.55 -0.7 0.3
+corner c11 3.85 -0.9 0.3
+corner c12 4.3 -0.7 1.5
+corner c13 5.75 0.7 0.3
+corner c14 5.05 0.9 0.3
+corner c15 5.5 0.7 1.5
+corner c16 4.55 0.7 0.3
+corner c17 3.85 0.9 0.3
+corner c18 4.3 0.7 1.5
+triangle c0 c1 c2 c nudge 30 0
+triangle c1 c3 c2 c nudge 30 0
+triangle c1 c4 c5 c nudge 30 0
+triangle c1 c5 c3 c nudge 30 0
+triangle c4 c0 c2 K
+triangle c4 c2 c5 K
+triangle c2 c3 c6 c nudge 30 0
+triangle c3 c5 c6 c nudge 30 0
+triangle c5 c2 c6 K
+triangle c0 c1 c4 c nudge 30 0
+triangle c7 c8 c9 8
+triangle c10 c11 c12 8
+triangle c13 c14 c15 8
+triangle c16 c17 c18 8
+
+# A link of a coiler's body, 6 long, its front at its origin; the game sizes each smaller toward the tail.
+solid coiler_link
+corner c0 0.8 2 0
+corner c1 0.8 1.44 1.66
+corner c2 -3 2.3 0
+corner c3 -3 1.66 1.87
+corner c4 0.8 0 2.3
+corner c5 -3 0 2.6
+corner c6 0.8 -1.44 1.66
+corner c7 -3 -1.66 1.87
+corner c8 0.8 -2 0
+corner c9 -3 -2.3 0
+corner c10 0.8 -1.44 -1.44
+corner c11 -3 -1.66 -1.58
+corner c12 0.8 0 -2
+corner c13 -3 0 -2.2
+corner c14 0.8 1.44 -1.44
+corner c15 -3 1.66 -1.58
+corner c16 -6.8 1.44 1.66
+corner c17 -6.8 2 0
+corner c18 -6.8 0 2.3
+corner c19 -6.8 -1.44 1.66
+corner c20 -6.8 -2 0
+corner c21 -6.8 -1.44 -1.44
+corner c22 -6.8 0 -2
+corner c23 -6.8 1.44 -1.44
+corner c24 0.6 0 2.3
+corner c25 -6.4 0 2.3
+corner c26 -0.6 0 4.6
+corner c27 -7.4 0 4.4
+corner c28 -3 -2.3 -0.1
+corner c29 -2.3 -2.3 0.4
+corner c30 -3 -2.05 0.4
+corner c31 -3.7 -2.3 0.4
+corner c32 -3 -2.55 0.4
+corner c33 -3 -2.3 0.9
+corner c34 -3 2.3 -0.1
+corner c35 -2.3 2.3 0.4
+corner c36 -3 2.55 0.4
+corner c37 -3.7 2.3 0.4
+corner c38 -3 2.05 0.4
+corner c39 -3 2.3 0.9
+triangle c0 c1 c2 3 nudge -165 -8
+triangle c1 c3 c2 3 nudge -165 -8
+triangle c1 c4 c3 2 nudge -165 -8
+triangle c4 c5 c3 2 nudge -165 -8
+triangle c4 c6 c7 2 nudge -165 -8
+triangle c4 c7 c5 2 nudge -165 -8
+triangle c6 c8 c9 3 nudge -165 -8
+triangle c6 c9 c7 3 nudge -165 -8
+triangle c8 c10 c11 4 nudge -165 -6
+triangle c8 c11 c9 4 nudge -165 -6
+triangle c10 c12 c13 c nudge 30 0
+triangle c10 c13 c11 c nudge 30 0
+triangle c12 c14 c13 c nudge 30 0
+triangle c14 c15 c13 c nudge 30 0
+triangle c14 c0 c15 4 nudge -165 -6
+triangle c0 c2 c15 4 nudge -165 -6
+triangle c2 c3 c16 2 nudge -165 -8
+triangle c2 c16 c17 2 nudge -165 -8
+triangle c3 c5 c18 1 nudge -165 -4
+triangle c3 c18 c16 1 nudge -165 -4
+triangle c5 c7 c18 1 nudge -165 -4
+triangle c7 c19 c18 1 nudge -165 -4
+triangle c7 c9 c19 2 nudge -165 -8
+triangle c9 c20 c19 2 nudge -165 -8
+triangle c9 c11 c20 3 nudge -165 -8
+triangle c11 c21 c20 3 nudge -165 -8
+triangle c11 c13 c21 c nudge 30 0
+triangle c13 c22 c21 c nudge 30 0
+triangle c13 c15 c23 c nudge 30 0
+triangle c13 c23 c22 c nudge 30 0
+triangle c15 c2 c17 3 nudge -165 -8
+triangle c15 c17 c23 3 nudge -165 -8
+triangle c0 c1 c4 2 nudge -165 -8
+triangle c0 c4 c6 2 nudge -165 -8
+triangle c0 c6 c8 3 nudge -165 -8
+triangle c0 c8 c10 4 nudge -165 -6
+triangle c0 c10 c12 c nudge 30 0
+triangle c0 c12 c14 c nudge 30 0
+triangle c17 c16 c18 1 nudge -165 -4
+triangle c17 c18 c19 1 nudge -165 -4
+triangle c17 c19 c20 2 nudge -165 -8
+triangle c17 c20 c21 3 nudge -165 -8
+triangle c17 c21 c22 c nudge 30 0
+triangle c17 c22 c23 c nudge 30 0
+triangle c24 c25 c26 3 nudge -165 -8
+triangle c25 c27 c26 3 nudge -165 -8
+triangle c28 c29 c30 s nudge -6 4
+triangle c28 c30 c31 s nudge -6 4
+triangle c28 c31 c32 s nudge -6 4
+triangle c28 c32 c29 s nudge -6 4
+triangle c29 c30 c33 s nudge -6 4
+triangle c30 c31 c33 s nudge -6 4
+triangle c31 c32 c33 s nudge -6 4
+triangle c32 c29 c33 s nudge -6 4
+triangle c34 c35 c36 s nudge -6 4
+triangle c34 c36 c37 s nudge -6 4
+triangle c34 c37 c38 s nudge -6 4
+triangle c34 c38 c35 s nudge -6 4
+triangle c35 c36 c39 s nudge -6 4
+triangle c36 c37 c39 s nudge -6 4
+triangle c37 c38 c39 s nudge -6 4
+triangle c38 c35 c39 s nudge -6 4
+
+# The end of a coiler's tail, 9 long.
+solid coiler_tip
+corner c0 0.6 1.9 0
+corner c1 0.6 1.37 1.58
+corner c2 -4 0.79 1.01
+corner c3 -4 1.1 0
+corner c4 0.6 0 2.2
+corner c5 -4 0 1.4
+corner c6 0.6 -1.37 1.58
+corner c7 -4 -0.79 1.01
+corner c8 0.6 -1.9 0
+corner c9 -4 -1.1 0
+corner c10 0.6 -1.37 -1.37
+corner c11 -4 -0.79 -0.86
+corner c12 0.6 0 -1.9
+corner c13 -4 0 -1.2
+corner c14 0.6 1.37 -1.37
+corner c15 -4 0.79 -0.86
+corner c16 -9 0 0
+corner c17 0.4 0 2.2
+corner c18 -5 0 1.2
+corner c19 -0.6 0 4.2
+corner c20 -9.6 0 2.6
+corner c21 -2 0 -1.6
+corner c22 -7 0 -2.4
+triangle c0 c1 c2 3 nudge -165 -8
+triangle c0 c2 c3 3 nudge -165 -8
+triangle c1 c4 c5 2 nudge -165 -8
+triangle c1 c5 c2 2 nudge -165 -8
+triangle c4 c6 c5 2 nudge -165 -8
+triangle c6 c7 c5 2 nudge -165 -8
+triangle c6 c8 c7 3 nudge -165 -8
+triangle c8 c9 c7 3 nudge -165 -8
+triangle c8 c10 c9 4 nudge -165 -6
+triangle c10 c11 c9 4 nudge -165 -6
+triangle c10 c12 c11 c nudge 30 0
+triangle c12 c13 c11 c nudge 30 0
+triangle c12 c14 c15 c nudge 30 0
+triangle c12 c15 c13 c nudge 30 0
+triangle c14 c0 c3 4 nudge -165 -6
+triangle c14 c3 c15 4 nudge -165 -6
+triangle c3 c2 c16 3 nudge -165 -8
+triangle c2 c5 c16 2 nudge -165 -8
+triangle c5 c7 c16 2 nudge -165 -8
+triangle c7 c9 c16 3 nudge -165 -8
+triangle c9 c11 c16 4 nudge -165 -6
+triangle c11 c13 c16 c nudge 30 0
+triangle c13 c15 c16 c nudge 30 0
+triangle c15 c3 c16 4 nudge -165 -6
+triangle c0 c1 c4 2 nudge -165 -8
+triangle c0 c4 c6 2 nudge -165 -8
+triangle c0 c6 c8 3 nudge -165 -8
+triangle c0 c8 c10 4 nudge -165 -6
+triangle c0 c10 c12 c nudge 30 0
+triangle c0 c12 c14 c nudge 30 0
+triangle c17 c18 c19 3 nudge -165 -8
+triangle c18 c20 c19 3 nudge -165 -8
+triangle c21 c20 c22 3 nudge -165 -8
+
+# A clamper, a crab of the wrecks: its shell, eyes and lights, its origin in its middle, 6 over the ground.
+solid clamper
+corner c0 4.07 1.91 -2.4
+corner c1 1.68 4.62 -2.4
+corner c2 6.84 3.44 -0.6
+corner c3 2.83 8.31 -0.6
+corner c4 -1.68 4.62 -2.4
+corner c5 -2.83 8.31 -0.6
+corner c6 -4.07 1.91 -2.4
+corner c7 -6.84 3.44 -0.6
+corner c8 -4.07 -1.91 -2.4
+corner c9 -6.84 -3.44 -0.6
+corner c10 -1.68 -4.62 -2.4
+corner c11 -2.83 -8.31 -0.6
+corner c12 1.68 -4.62 -2.4
+corner c13 2.83 -8.31 -0.6
+corner c14 4.07 -1.91 -2.4
+corner c15 6.84 -3.44 -0.6
+corner c16 2.53 7.58 1.6
+corner c17 6.1 3.14 1.6
+corner c18 -2.53 7.58 1.6
+corner c19 -6.1 3.14 1.6
+corner c20 -6.1 -3.14 1.6
+corner c21 -2.53 -7.58 1.6
+corner c22 2.53 -7.58 1.6
+corner c23 6.1 -3.14 1.6
+corner c24 0.78 4.43 3.8
+corner c25 2.73 1.84 3.8
+corner c26 -1.98 4.43 3.8
+corner c27 -3.93 1.84 3.8
+corner c28 -3.93 -1.84 3.8
+corner c29 -1.98 -4.43 3.8
+corner c30 0.78 -4.43 3.8
+corner c31 2.73 -1.84 3.8
+corner c32 -0.34 1.66 4.6
+corner c33 0.31 0.69 4.6
+corner c34 -1.26 1.66 4.6
+corner c35 -1.91 0.69 4.6
+corner c36 -1.91 -0.69 4.6
+corner c37 -1.26 -1.66 4.6
+corner c38 -0.34 -1.66 4.6
+corner c39 0.31 -0.69 4.6
+corner c40 6.23 -1.8 1.25
+corner c41 5.85 -2.2 1.39
+corner c42 7.25 -2.6 3.99
+corner c43 7.63 -2.2 3.85
+corner c44 6.17 -2.6 1.15
+corner c45 7.57 -3 3.75
+corner c46 6.55 -2.2 1.01
+corner c47 7.95 -2.6 3.61
+corner c48 7.8 -2.7 3.5
+corner c49 8.7 -2.7 4.4
+corner c50 7.8 -1.8 4.4
+corner c51 6.9 -2.7 4.4
+corner c52 7.8 -3.6 4.4
+corner c53 7.8 -2.7 5.3
+corner c54 4 -8.2 0.4
+corner c55 2 -8.6 0.4
+corner c56 2.2 -11.4 1
+corner c57 0 -8.2 0.4
+corner c58 -2 -8.6 0.4
+corner c59 -2 -11.4 1
+corner c60 -4 -8.2 0.4
+corner c61 -6 -8.6 0.4
+corner c62 -6.2 -11.4 1
+corner c63 6.17 2.6 1.15
+corner c64 5.85 2.2 1.39
+corner c65 7.25 2.6 3.99
+corner c66 7.57 3 3.75
+corner c67 6.23 1.8 1.25
+corner c68 7.63 2.2 3.85
+corner c69 6.55 2.2 1.01
+corner c70 7.95 2.6 3.61
+corner c71 7.8 2.7 3.5
+corner c72 8.7 2.7 4.4
+corner c73 7.8 3.6 4.4
+corner c74 6.9 2.7 4.4
+corner c75 7.8 1.8 4.4
+corner c76 7.8 2.7 5.3
+corner c77 4 8.2 0.4
+corner c78 2 8.6 0.4
+corner c79 2.2 11.4 1
+corner c80 0 8.2 0.4
+corner c81 -2 8.6 0.4
+corner c82 -2 11.4 1
+corner c83 -4 8.2 0.4
+corner c84 -6 8.6 0.4
+corner c85 -6.2 11.4 1
+corner c86 5.8 -1.7 -1.5
+corner c87 7.4 -1.7 -1.5
+corner c88 7.4 -1.7 -0.1
+corner c89 5.8 -1.7 -0.1
+corner c90 7.4 1.7 -1.5
+corner c91 7.4 1.7 -0.1
+corner c92 5.8 1.7 -1.5
+corner c93 5.8 1.7 -0.1
+triangle c0 c1 c2 e nudge 0 4
+triangle c1 c3 c2 e nudge 0 4
+triangle c1 c4 c5 e nudge 0 4
+triangle c1 c5 c3 e nudge 0 4
+triangle c4 c6 c7 e nudge 0 4
+triangle c4 c7 c5 e nudge 0 4
+triangle c6 c8 c9 e nudge 0 4
+triangle c6 c9 c7 e nudge 0 4
+triangle c8 c10 c9 e nudge 0 4
+triangle c10 c11 c9 e nudge 0 4
+triangle c10 c12 c13 e nudge 0 4
+triangle c10 c13 c11 e nudge 0 4
+triangle c12 c14 c15 e nudge 0 4
+triangle c12 c15 c13 e nudge 0 4
+triangle c14 c0 c2 e nudge 0 4
+triangle c14 c2 c15 e nudge 0 4
+triangle c2 c3 c16 3 nudge 98 0
+triangle c2 c16 c17 3 nudge 98 0
+triangle c3 c5 c18 3 nudge 98 0
+triangle c3 c18 c16 3 nudge 98 0
+triangle c5 c7 c18 2 nudge 98 0
+triangle c7 c19 c18 2 nudge 98 0
+triangle c7 c9 c20 3 nudge 98 0
+triangle c7 c20 c19 3 nudge 98 0
+triangle c9 c11 c21 3 nudge 98 0
+triangle c9 c21 c20 3 nudge 98 0
+triangle c11 c13 c22 2 nudge 98 0
+triangle c11 c22 c21 2 nudge 98 0
+triangle c13 c15 c22 3 nudge 98 0
+triangle c15 c23 c22 3 nudge 98 0
+triangle c15 c2 c17 3 nudge 98 0
+triangle c15 c17 c23 3 nudge 98 0
+triangle c17 c16 c24 3 nudge 98 0
+triangle c17 c24 c25 3 nudge 98 0
+triangle c16 c18 c24 2 nudge 98 0
+triangle c18 c26 c24 2 nudge 98 0
+triangle c18 c19 c26 3 nudge 98 0
+triangle c19 c27 c26 3 nudge 98 0
+triangle c19 c20 c28 3 nudge 98 0
+triangle c19 c28 c27 3 nudge 98 0
+triangle c20 c21 c29 2 nudge 98 0
+triangle c20 c29 c28 2 nudge 98 0
+triangle c21 c22 c30 3 nudge 98 0
+triangle c21 c30 c29 3 nudge 98 0
+triangle c22 c23 c30 3 nudge 98 0
+triangle c23 c31 c30 3 nudge 98 0
+triangle c23 c17 c25 2 nudge 98 0
+triangle c23 c25 c31 2 nudge 98 0
+triangle c25 c24 c32 2 nudge 98 0
+triangle c25 c32 c33 2 nudge 98 0
+triangle c24 c26 c32 4 nudge 98 2
+triangle c26 c34 c32 4 nudge 98 2
+triangle c26 c27 c34 4 nudge 98 2
+triangle c27 c35 c34 4 nudge 98 2
+triangle c27 c28 c36 2 nudge 98 0
+triangle c27 c36 c35 2 nudge 98 0
+triangle c28 c29 c37 4 nudge 98 2
+triangle c28 c37 c36 4 nudge 98 2
+triangle c29 c30 c38 4 nudge 98 2
+triangle c29 c38 c37 4 nudge 98 2
+triangle c30 c31 c38 2 nudge 98 0
+triangle c31 c39 c38 2 nudge 98 0
+triangle c31 c25 c33 4 nudge 98 2
+triangle c31 c33 c39 4 nudge 98 2
+triangle c0 c1 c4 e nudge 0 4
+triangle c0 c4 c6 e nudge 0 4
+triangle c0 c6 c8 e nudge 0 4
+triangle c0 c8 c10 e nudge 0 4
+triangle c0 c10 c12 e nudge 0 4
+triangle c0 c12 c14 e nudge 0 4
+triangle c33 c32 c34 4 nudge 98 2
+triangle c33 c34 c35 4 nudge 98 2
+triangle c33 c35 c36 2 nudge 98 0
+triangle c33 c36 c37 4 nudge 98 2
+triangle c33 c37 c38 4 nudge 98 2
+triangle c33 c38 c39 2 nudge 98 0
+triangle c40 c41 c42 2 nudge 98 0
+triangle c40 c42 c43 2 nudge 98 0
+triangle c41 c44 c45 2 nudge 98 0
+triangle c41 c45 c42 2 nudge 98 0
+triangle c44 c46 c47 2 nudge 98 0
+triangle c44 c47 c45 2 nudge 98 0
+triangle c46 c40 c43 2 nudge 98 0
+triangle c46 c43 c47 2 nudge 98 0
+triangle c40 c41 c44 2 nudge 98 0
+triangle c40 c44 c46 2 nudge 98 0
+triangle c43 c42 c45 2 nudge 98 0
+triangle c43 c45 c47 2 nudge 98 0
+triangle c48 c49 c50 7
+triangle c48 c50 c51 7
+triangle c48 c51 c52 7
+triangle c48 c52 c49 7
+triangle c49 c50 c53 7
+triangle c50 c51 c53 7
+triangle c51 c52 c53 7
+triangle c52 c49 c53 7
+triangle c54 c55 c56 1 nudge 98 4
+triangle c57 c58 c59 1 nudge 98 4
+triangle c60 c61 c62 1 nudge 98 4
+triangle c63 c64 c65 2 nudge 98 0
+triangle c63 c65 c66 2 nudge 98 0
+triangle c64 c67 c68 2 nudge 98 0
+triangle c64 c68 c65 2 nudge 98 0
+triangle c67 c69 c70 2 nudge 98 0
+triangle c67 c70 c68 2 nudge 98 0
+triangle c69 c63 c66 2 nudge 98 0
+triangle c69 c66 c70 2 nudge 98 0
+triangle c63 c64 c67 2 nudge 98 0
+triangle c63 c67 c69 2 nudge 98 0
+triangle c66 c65 c68 2 nudge 98 0
+triangle c66 c68 c70 2 nudge 98 0
+triangle c71 c72 c73 7
+triangle c71 c73 c74 7
+triangle c71 c74 c75 7
+triangle c71 c75 c72 7
+triangle c72 c73 c76 7
+triangle c73 c74 c76 7
+triangle c74 c75 c76 7
+triangle c75 c72 c76 7
+triangle c77 c78 c79 1 nudge 98 4
+triangle c80 c81 c82 1 nudge 98 4
+triangle c83 c84 c85 1 nudge 98 4
+triangle c86 c87 c88 1 nudge 98 4
+triangle c86 c88 c89 1 nudge 98 4
+triangle c87 c90 c91 1 nudge 98 4
+triangle c87 c91 c88 1 nudge 98 4
+triangle c90 c92 c93 1 nudge 98 4
+triangle c90 c93 c91 1 nudge 98 4
+triangle c92 c86 c89 1 nudge 98 4
+triangle c92 c89 c93 1 nudge 98 4
+triangle c86 c87 c90 1 nudge 98 4
+triangle c86 c90 c92 1 nudge 98 4
+triangle c89 c88 c91 1 nudge 98 4
+triangle c89 c91 c93 1 nudge 98 4
+
+# A clamper's leg for +y, from its hip at its origin, out and down to the ground at (0, 9, -5).
+solid clamper_leg
+corner c0 1 0 0
+corner c1 0 0.55 -0.83
+corner c2 0 4.34 2.37
+corner c3 0.95 4.8 3.2
+corner c4 -1 0 0
+corner c5 -0.95 4.8 3.2
+corner c6 0 -0.55 0.83
+corner c7 0 5.26 4.03
+corner c8 0.15 9 -5
+corner c9 0 8.87 -5.07
+corner c10 -0.15 9 -5
+corner c11 0 9.13 -4.93
+triangle c0 c1 c2 3 nudge 98 0
+triangle c0 c2 c3 3 nudge 98 0
+triangle c1 c4 c2 3 nudge 98 0
+triangle c4 c5 c2 3 nudge 98 0
+triangle c4 c6 c5 3 nudge 98 0
+triangle c6 c7 c5 3 nudge 98 0
+triangle c6 c0 c3 3 nudge 98 0
+triangle c6 c3 c7 3 nudge 98 0
+triangle c3 c2 c8 2 nudge 98 0
+triangle c2 c9 c8 2 nudge 98 0
+triangle c2 c5 c10 2 nudge 98 0
+triangle c2 c10 c9 2 nudge 98 0
+triangle c5 c7 c11 2 nudge 98 0
+triangle c5 c11 c10 2 nudge 98 0
+triangle c7 c3 c11 2 nudge 98 0
+triangle c3 c8 c11 2 nudge 98 0
+triangle c0 c1 c4 3 nudge 98 0
+triangle c0 c4 c6 3 nudge 98 0
+triangle c8 c9 c10 2 nudge 98 0
+triangle c8 c10 c11 2 nudge 98 0
+
+# A clamper's leg for +y, for the other side.
+solid clamper_leg_l
+corner c0 1 0 0
+corner c1 0 -0.55 -0.83
+corner c2 0 -4.34 2.37
+corner c3 0.95 -4.8 3.2
+corner c4 -1 0 0
+corner c5 -0.95 -4.8 3.2
+corner c6 0 0.55 0.83
+corner c7 0 -5.26 4.03
+corner c8 0.15 -9 -5
+corner c9 0 -8.87 -5.07
+corner c10 -0.15 -9 -5
+corner c11 0 -9.13 -4.93
+triangle c0 c1 c2 3 nudge 98 0
+triangle c0 c2 c3 3 nudge 98 0
+triangle c1 c4 c2 3 nudge 98 0
+triangle c4 c5 c2 3 nudge 98 0
+triangle c4 c6 c5 3 nudge 98 0
+triangle c6 c7 c5 3 nudge 98 0
+triangle c6 c0 c3 3 nudge 98 0
+triangle c6 c3 c7 3 nudge 98 0
+triangle c3 c2 c8 2 nudge 98 0
+triangle c2 c9 c8 2 nudge 98 0
+triangle c2 c5 c10 2 nudge 98 0
+triangle c2 c10 c9 2 nudge 98 0
+triangle c5 c7 c11 2 nudge 98 0
+triangle c5 c11 c10 2 nudge 98 0
+triangle c7 c3 c11 2 nudge 98 0
+triangle c3 c8 c11 2 nudge 98 0
+triangle c0 c1 c4 3 nudge 98 0
+triangle c0 c4 c6 3 nudge 98 0
+triangle c8 c9 c10 2 nudge 98 0
+triangle c8 c10 c11 2 nudge 98 0
+
+# A clamper's claw arm, from its shoulder at its origin, reaching ahead.
+solid clamper_claw
+corner c0 -0.55 0.82 -0.13
+corner c1 -0.39 0.25 0.89
+corner c2 3.26 2.88 1.89
+corner c3 3.22 3.58 0.66
+corner c4 0.31 -0.67 0.68
+corner c5 3.49 1.52 1.61
+corner c6 0.58 -0.67 -0.47
+corner c7 3.6 1.37 0.21
+corner c8 0.05 0.25 -0.97
+corner c9 3.43 2.65 -0.37
+corner c10 6.79 1.9 0.19
+corner c11 6.71 1.41 1.26
+corner c12 6.2 0.36 1.14
+corner c13 5.97 0.19 0
+corner c14 6.33 1.14 -0.59
+corner c15 6 0.4 -1.1
+corner c16 8.6 2.8 -1.1
+corner c17 8.6 2.8 1.3
+corner c18 6 0.4 1.3
+corner c19 12.6 2 -1.1
+corner c20 12.6 2 1.3
+corner c21 15 -0.2 -1.1
+corner c22 15 -0.2 1.3
+corner c23 11.4 0.4 -1.1
+corner c24 11.4 0.4 1.3
+corner c25 8 -0.2 -1.1
+corner c26 8 -0.2 1.3
+corner c27 7.2 -0.6 -0.8
+corner c28 11.2 -0.2 -0.8
+corner c29 11.2 -0.2 0.9
+corner c30 7.2 -0.6 0.9
+corner c31 14 -1.2 -0.8
+corner c32 14 -1.2 0.9
+corner c33 10 -2.6 -0.8
+corner c34 10 -2.6 0.9
+corner c35 7.2 -1.8 -0.8
+corner c36 7.2 -1.8 0.9
+corner c37 10.6 0.35 0.1
+corner c38 11.8 0.2 0.1
+corner c39 11.2 -0.5 0.1
+corner c40 12.2 0.35 0.1
+corner c41 13.4 0.2 0.1
+corner c42 12.8 -0.5 0.1
+triangle c0 c1 c2 2 nudge 98 0
+triangle c0 c2 c3 2 nudge 98 0
+triangle c1 c4 c5 2 nudge 98 0
+triangle c1 c5 c2 2 nudge 98 0
+triangle c4 c6 c7 2 nudge 98 0
+triangle c4 c7 c5 2 nudge 98 0
+triangle c6 c8 c7 2 nudge 98 0
+triangle c8 c9 c7 2 nudge 98 0
+triangle c8 c0 c9 2 nudge 98 0
+triangle c0 c3 c9 2 nudge 98 0
+triangle c3 c2 c10 2 nudge 98 0
+triangle c2 c11 c10 2 nudge 98 0
+triangle c2 c5 c11 2 nudge 98 0
+triangle c5 c12 c11 2 nudge 98 0
+triangle c5 c7 c12 2 nudge 98 0
+triangle c7 c13 c12 2 nudge 98 0
+triangle c7 c9 c14 2 nudge 98 0
+triangle c7 c14 c13 2 nudge 98 0
+triangle c9 c3 c10 2 nudge 98 0
+triangle c9 c10 c14 2 nudge 98 0
+triangle c0 c1 c4 2 nudge 98 0
+triangle c0 c4 c6 2 nudge 98 0
+triangle c0 c6 c8 2 nudge 98 0
+triangle c10 c11 c12 2 nudge 98 0
+triangle c10 c12 c13 2 nudge 98 0
+triangle c10 c13 c14 2 nudge 98 0
+triangle c15 c16 c17 3 nudge 98 0
+triangle c15 c17 c18 3 nudge 98 0
+triangle c16 c19 c20 3 nudge 98 0
+triangle c16 c20 c17 3 nudge 98 0
+triangle c19 c21 c22 3 nudge 98 0
+triangle c19 c22 c20 3 nudge 98 0
+triangle c21 c23 c24 3 nudge 98 0
+triangle c21 c24 c22 3 nudge 98 0
+triangle c23 c25 c26 3 nudge 98 0
+triangle c23 c26 c24 3 nudge 98 0
+triangle c25 c15 c18 3 nudge 98 0
+triangle c25 c18 c26 3 nudge 98 0
+triangle c15 c16 c19 3 nudge 98 0
+triangle c15 c19 c21 3 nudge 98 0
+triangle c15 c21 c23 3 nudge 98 0
+triangle c15 c23 c25 3 nudge 98 0
+triangle c18 c17 c20 3 nudge 98 0
+triangle c18 c20 c22 3 nudge 98 0
+triangle c18 c22 c24 3 nudge 98 0
+triangle c18 c24 c26 3 nudge 98 0
+triangle c27 c28 c29 4 nudge 98 2
+triangle c27 c29 c30 4 nudge 98 2
+triangle c28 c31 c32 4 nudge 98 2
+triangle c28 c32 c29 4 nudge 98 2
+triangle c31 c33 c34 4 nudge 98 2
+triangle c31 c34 c32 4 nudge 98 2
+triangle c33 c35 c36 4 nudge 98 2
+triangle c33 c36 c34 4 nudge 98 2
+triangle c35 c27 c30 4 nudge 98 2
+triangle c35 c30 c36 4 nudge 98 2
+triangle c27 c28 c31 4 nudge 98 2
+triangle c27 c31 c33 4 nudge 98 2
+triangle c27 c33 c35 4 nudge 98 2
+triangle c30 c29 c32 4 nudge 98 2
+triangle c30 c32 c34 4 nudge 98 2
+triangle c30 c34 c36 4 nudge 98 2
+triangle c37 c38 c39 8
+triangle c40 c41 c42 8
+
+# A clamper's claw arm, for the other side.
+solid clamper_claw_l
+corner c0 -0.55 -0.82 -0.13
+corner c1 -0.39 -0.25 0.89
+corner c2 3.26 -2.88 1.89
+corner c3 3.22 -3.58 0.66
+corner c4 0.31 0.67 0.68
+corner c5 3.49 -1.52 1.61
+corner c6 0.58 0.67 -0.47
+corner c7 3.6 -1.37 0.21
+corner c8 0.05 -0.25 -0.97
+corner c9 3.43 -2.65 -0.37
+corner c10 6.79 -1.9 0.19
+corner c11 6.71 -1.41 1.26
+corner c12 6.2 -0.36 1.14
+corner c13 5.97 -0.19 0
+corner c14 6.33 -1.14 -0.59
+corner c15 6 -0.4 -1.1
+corner c16 8.6 -2.8 -1.1
+corner c17 8.6 -2.8 1.3
+corner c18 6 -0.4 1.3
+corner c19 12.6 -2 -1.1
+corner c20 12.6 -2 1.3
+corner c21 15 0.2 -1.1
+corner c22 15 0.2 1.3
+corner c23 11.4 -0.4 -1.1
+corner c24 11.4 -0.4 1.3
+corner c25 8 0.2 -1.1
+corner c26 8 0.2 1.3
+corner c27 7.2 0.6 -0.8
+corner c28 11.2 0.2 -0.8
+corner c29 11.2 0.2 0.9
+corner c30 7.2 0.6 0.9
+corner c31 14 1.2 -0.8
+corner c32 14 1.2 0.9
+corner c33 10 2.6 -0.8
+corner c34 10 2.6 0.9
+corner c35 7.2 1.8 -0.8
+corner c36 7.2 1.8 0.9
+corner c37 10.6 -0.35 0.1
+corner c38 11.8 -0.2 0.1
+corner c39 11.2 0.5 0.1
+corner c40 12.2 -0.35 0.1
+corner c41 13.4 -0.2 0.1
+corner c42 12.8 0.5 0.1
+triangle c0 c1 c2 2 nudge 98 0
+triangle c0 c2 c3 2 nudge 98 0
+triangle c1 c4 c5 2 nudge 98 0
+triangle c1 c5 c2 2 nudge 98 0
+triangle c4 c6 c7 2 nudge 98 0
+triangle c4 c7 c5 2 nudge 98 0
+triangle c6 c8 c7 2 nudge 98 0
+triangle c8 c9 c7 2 nudge 98 0
+triangle c8 c0 c9 2 nudge 98 0
+triangle c0 c3 c9 2 nudge 98 0
+triangle c3 c2 c10 2 nudge 98 0
+triangle c2 c11 c10 2 nudge 98 0
+triangle c2 c5 c11 2 nudge 98 0
+triangle c5 c12 c11 2 nudge 98 0
+triangle c5 c7 c12 2 nudge 98 0
+triangle c7 c13 c12 2 nudge 98 0
+triangle c7 c9 c14 2 nudge 98 0
+triangle c7 c14 c13 2 nudge 98 0
+triangle c9 c3 c10 2 nudge 98 0
+triangle c9 c10 c14 2 nudge 98 0
+triangle c0 c1 c4 2 nudge 98 0
+triangle c0 c4 c6 2 nudge 98 0
+triangle c0 c6 c8 2 nudge 98 0
+triangle c10 c11 c12 2 nudge 98 0
+triangle c10 c12 c13 2 nudge 98 0
+triangle c10 c13 c14 2 nudge 98 0
+triangle c15 c16 c17 3 nudge 98 0
+triangle c15 c17 c18 3 nudge 98 0
+triangle c16 c19 c20 3 nudge 98 0
+triangle c16 c20 c17 3 nudge 98 0
+triangle c19 c21 c22 3 nudge 98 0
+triangle c19 c22 c20 3 nudge 98 0
+triangle c21 c23 c24 3 nudge 98 0
+triangle c21 c24 c22 3 nudge 98 0
+triangle c23 c25 c26 3 nudge 98 0
+triangle c23 c26 c24 3 nudge 98 0
+triangle c25 c15 c18 3 nudge 98 0
+triangle c25 c18 c26 3 nudge 98 0
+triangle c15 c16 c19 3 nudge 98 0
+triangle c15 c19 c21 3 nudge 98 0
+triangle c15 c21 c23 3 nudge 98 0
+triangle c15 c23 c25 3 nudge 98 0
+triangle c18 c17 c20 3 nudge 98 0
+triangle c18 c20 c22 3 nudge 98 0
+triangle c18 c22 c24 3 nudge 98 0
+triangle c18 c24 c26 3 nudge 98 0
+triangle c27 c28 c29 4 nudge 98 2
+triangle c27 c29 c30 4 nudge 98 2
+triangle c28 c31 c32 4 nudge 98 2
+triangle c28 c32 c29 4 nudge 98 2
+triangle c31 c33 c34 4 nudge 98 2
+triangle c31 c34 c32 4 nudge 98 2
+triangle c33 c35 c36 4 nudge 98 2
+triangle c33 c36 c34 4 nudge 98 2
+triangle c35 c27 c30 4 nudge 98 2
+triangle c35 c30 c36 4 nudge 98 2
+triangle c27 c28 c31 4 nudge 98 2
+triangle c27 c31 c33 4 nudge 98 2
+triangle c27 c33 c35 4 nudge 98 2
+triangle c30 c29 c32 4 nudge 98 2
+triangle c30 c32 c34 4 nudge 98 2
+triangle c30 c34 c36 4 nudge 98 2
+triangle c37 c38 c39 8
+triangle c40 c41 c42 8
+
+# An emberwing, a ray of the vents: its body and tail, lit from under.
+solid emberwing
+corner c0 14 1.6 0
+corner c1 14 1.15 0.43
+corner c2 9 3.6 1.44
+corner c3 9 5 0
+corner c4 14 0 0.6
+corner c5 9 0 2
+corner c6 14 -1.15 0.43
+corner c7 9 -3.6 1.44
+corner c8 14 -1.6 0
+corner c9 9 -5 0
+corner c10 14 -1.15 -0.36
+corner c11 9 -3.6 -0.86
+corner c12 14 0 -0.5
+corner c13 9 0 -1.2
+corner c14 14 1.15 -0.36
+corner c15 9 3.6 -0.86
+corner c16 1 4.03 2.02
+corner c17 1 5.6 0
+corner c18 1 0 2.8
+corner c19 1 -4.03 2.02
+corner c20 1 -5.6 0
+corner c21 1 -4.03 -1.15
+corner c22 1 0 -1.6
+corner c23 1 4.03 -1.15
+corner c24 -8 3.4 0
+corner c25 -8 2.45 1.3
+corner c26 -8 0 1.8
+corner c27 -8 -2.45 1.3
+corner c28 -8 -3.4 0
+corner c29 -8 -2.45 -0.86
+corner c30 -8 0 -1.2
+corner c31 -8 2.45 -0.86
+corner c32 -13 1 0
+corner c33 -13 0.72 0.58
+corner c34 -13 0 0.8
+corner c35 -13 -0.72 0.58
+corner c36 -13 -1 0
+corner c37 -13 -0.72 -0.43
+corner c38 -13 0 -0.6
+corner c39 -13 0.72 -0.43
+corner c40 -12.5 0.8 0
+corner c41 -12.57 0 -0.8
+corner c42 -22 0 0.4
+corner c43 -22 0.4 0.8
+corner c44 -12.5 -0.8 0
+corner c45 -22 -0.4 0.8
+corner c46 -12.43 0 0.8
+corner c47 -22 0 1.2
+corner c48 -34 0 0
+corner c49 13.2 -1.4 0
+corner c50 10 -4.4 0
+corner c51 15.6 -4.6 -0.6
+corner c52 17.6 -3 -0.6
+corner c53 9 -4.2 0.5
+corner c54 9.7 -4.2 1.2
+corner c55 9 -3.5 1.2
+corner c56 8.3 -4.2 1.2
+corner c57 9 -4.9 1.2
+corner c58 9 -4.2 1.9
+corner c59 7 -1 2.55
+corner c60 5.6 -1 2.6
+corner c61 6 -3.6 2
+corner c62 4.6 -3.6 2.1
+corner c63 3 -1 2.75
+corner c64 1.6 -1 2.8
+corner c65 2 -3.6 2
+corner c66 0.6 -3.6 2.1
+corner c67 -1 -1 2.55
+corner c68 -2.4 -1 2.6
+corner c69 -2 -3.6 2
+corner c70 -3.4 -3.6 2.1
+corner c71 13.2 1.4 0
+corner c72 10 4.4 0
+corner c73 15.6 4.6 -0.6
+corner c74 17.6 3 -0.6
+corner c75 9 4.2 0.5
+corner c76 9.7 4.2 1.2
+corner c77 9 4.9 1.2
+corner c78 8.3 4.2 1.2
+corner c79 9 3.5 1.2
+corner c80 9 4.2 1.9
+corner c81 7 1 2.55
+corner c82 5.6 1 2.6
+corner c83 6 3.6 2
+corner c84 4.6 3.6 2.1
+corner c85 3 1 2.75
+corner c86 1.6 1 2.8
+corner c87 2 3.6 2
+corner c88 0.6 3.6 2.1
+corner c89 -1 1 2.55
+corner c90 -2.4 1 2.6
+corner c91 -2 3.6 2
+corner c92 -3.4 3.6 2.1
+triangle c0 c1 c2 L nudge 14 0
+triangle c0 c2 c3 L nudge 14 0
+triangle c1 c4 c5 K nudge 10 0
+triangle c1 c5 c2 K nudge 10 0
+triangle c4 c6 c5 K nudge 10 0
+triangle c6 c7 c5 K nudge 10 0
+triangle c6 c8 c7 L nudge 14 0
+triangle c8 c9 c7 L nudge 14 0
+triangle c8 c10 c11 M nudge 20 4
+triangle c8 c11 c9 M nudge 20 4
+triangle c10 c12 c13 L nudge 14 0
+triangle c10 c13 c11 L nudge 14 0
+triangle c12 c14 c13 L nudge 14 0
+triangle c14 c15 c13 L nudge 14 0
+triangle c14 c0 c15 M nudge 20 4
+triangle c0 c3 c15 M nudge 20 4
+triangle c3 c2 c16 L nudge 14 0
+triangle c3 c16 c17 L nudge 14 0
+triangle c2 c5 c18 K nudge 10 0
+triangle c2 c18 c16 K nudge 10 0
+triangle c5 c7 c18 K nudge 10 0
+triangle c7 c19 c18 K nudge 10 0
+triangle c7 c9 c19 L nudge 14 0
+triangle c9 c20 c19 L nudge 14 0
+triangle c9 c11 c21 M nudge 20 4
+triangle c9 c21 c20 M nudge 20 4
+triangle c11 c13 c22 s nudge -22 -4
+triangle c11 c22 c21 s nudge -22 -4
+triangle c13 c15 c22 s nudge -22 -4
+triangle c15 c23 c22 s nudge -22 -4
+triangle c15 c3 c23 M nudge 20 4
+triangle c3 c17 c23 M nudge 20 4
+triangle c17 c16 c24 L nudge 14 0
+triangle c16 c25 c24 L nudge 14 0
+triangle c16 c18 c25 K nudge 10 0
+triangle c18 c26 c25 K nudge 10 0
+triangle c18 c19 c27 K nudge 10 0
+triangle c18 c27 c26 K nudge 10 0
+triangle c19 c20 c28 L nudge 14 0
+triangle c19 c28 c27 L nudge 14 0
+triangle c20 c21 c28 M nudge 20 4
+triangle c21 c29 c28 M nudge 20 4
+triangle c21 c22 c29 s nudge -22 -4
+triangle c22 c30 c29 s nudge -22 -4
+triangle c22 c23 c31 s nudge -22 -4
+triangle c22 c31 c30 s nudge -22 -4
+triangle c23 c17 c24 M nudge 20 4
+triangle c23 c24 c31 M nudge 20 4
+triangle c24 c25 c32 L nudge 14 0
+triangle c25 c33 c32 L nudge 14 0
+triangle c25 c26 c33 K nudge 10 0
+triangle c26 c34 c33 K nudge 10 0
+triangle c26 c27 c35 K nudge 10 0
+triangle c26 c35 c34 K nudge 10 0
+triangle c27 c28 c36 L nudge 14 0
+triangle c27 c36 c35 L nudge 14 0
+triangle c28 c29 c36 M nudge 20 4
+triangle c29 c37 c36 M nudge 20 4
+triangle c29 c30 c37 L nudge 14 0
+triangle c30 c38 c37 L nudge 14 0
+triangle c30 c31 c39 L nudge 14 0
+triangle c30 c39 c38 L nudge 14 0
+triangle c31 c24 c32 M nudge 20 4
+triangle c31 c32 c39 M nudge 20 4
+triangle c0 c1 c4 K
+triangle c0 c4 c6 K
+triangle c0 c6 c8 K
+triangle c0 c8 c10 K
+triangle c0 c10 c12 K
+triangle c0 c12 c14 K
+triangle c32 c33 c34 K nudge 10 0
+triangle c32 c34 c35 K nudge 10 0
+triangle c32 c35 c36 L nudge 14 0
+triangle c32 c36 c37 M nudge 20 4
+triangle c32 c37 c38 L nudge 14 0
+triangle c32 c38 c39 L nudge 14 0
+triangle c40 c41 c42 K nudge 10 0
+triangle c40 c42 c43 K nudge 10 0
+triangle c41 c44 c42 K nudge 10 0
+triangle c44 c45 c42 K nudge 10 0
+triangle c44 c46 c45 K nudge 10 0
+triangle c46 c47 c45 K nudge 10 0
+triangle c46 c40 c43 K nudge 10 0
+triangle c46 c43 c47 K nudge 10 0
+triangle c43 c42 c48 K nudge 10 0
+triangle c42 c45 c48 K nudge 10 0
+triangle c45 c47 c48 K nudge 10 0
+triangle c47 c43 c48 K nudge 10 0
+triangle c40 c41 c44 K nudge 10 0
+triangle c40 c44 c46 K nudge 10 0
+triangle c49 c50 c51 L nudge 14 0
+triangle c49 c51 c52 L nudge 14 0
+triangle c53 c54 c55 s nudge -6 4
+triangle c53 c55 c56 s nudge -6 4
+triangle c53 c56 c57 s nudge -6 4
+triangle c53 c57 c54 s nudge -6 4
+triangle c54 c55 c58 s nudge -6 4
+triangle c55 c56 c58 s nudge -6 4
+triangle c56 c57 c58 s nudge -6 4
+triangle c57 c54 c58 s nudge -6 4
+triangle c59 c60 c61 s nudge -22 -4
+triangle c60 c62 c61 s nudge -22 -4
+triangle c63 c64 c65 s nudge -22 -4
+triangle c64 c66 c65 s nudge -22 -4
+triangle c67 c68 c69 s nudge -22 -4
+triangle c68 c70 c69 s nudge -22 -4
+triangle c71 c72 c73 L nudge 14 0
+triangle c71 c73 c74 L nudge 14 0
+triangle c75 c76 c77 s nudge -6 4
+triangle c75 c77 c78 s nudge -6 4
+triangle c75 c78 c79 s nudge -6 4
+triangle c75 c79 c76 s nudge -6 4
+triangle c76 c77 c80 s nudge -6 4
+triangle c77 c78 c80 s nudge -6 4
+triangle c78 c79 c80 s nudge -6 4
+triangle c79 c76 c80 s nudge -6 4
+triangle c81 c82 c83 s nudge -22 -4
+triangle c82 c84 c83 s nudge -22 -4
+triangle c85 c86 c87 s nudge -22 -4
+triangle c86 c88 c87 s nudge -22 -4
+triangle c89 c90 c91 s nudge -22 -4
+triangle c90 c92 c91 s nudge -22 -4
+
+# An emberwing's inner wing for +y, from its root at its origin to its joint at (0, 9, 0).
+solid emberwing_wing
+corner c0 9 0 0.8
+corner c1 -8 0 0.8
+corner c2 5.5 9 0.3
+corner c3 -7 9 0.3
+corner c4 9 0 -0.6
+corner c5 -8 0 -0.6
+corner c6 5.5 9 0.2
+corner c7 -7 9 0.2
+corner c8 3 1 0.95
+corner c9 1 1 0.95
+corner c10 1.6 8.6 0.5
+corner c11 0.4 8.6 0.5
+triangle c0 c1 c2 K nudge 10 0
+triangle c1 c3 c2 K nudge 10 0
+triangle c4 c5 c6 L nudge 14 0
+triangle c5 c7 c6 L nudge 14 0
+triangle c0 c4 c6 s nudge -22 -4
+triangle c0 c6 c2 s nudge -22 -4
+triangle c8 c9 c10 s nudge -22 -4
+triangle c9 c11 c10 s nudge -22 -4
+
+# An emberwing's inner wing for +y, for the other side.
+solid emberwing_wing_l
+corner c0 9 0 0.8
+corner c1 -8 0 0.8
+corner c2 5.5 -9 0.3
+corner c3 -7 -9 0.3
+corner c4 9 0 -0.6
+corner c5 -8 0 -0.6
+corner c6 5.5 -9 0.2
+corner c7 -7 -9 0.2
+corner c8 3 -1 0.95
+corner c9 1 -1 0.95
+corner c10 1.6 -8.6 0.5
+corner c11 0.4 -8.6 0.5
+triangle c0 c1 c2 K nudge 10 0
+triangle c1 c3 c2 K nudge 10 0
+triangle c4 c5 c6 L nudge 14 0
+triangle c5 c7 c6 L nudge 14 0
+triangle c0 c4 c6 s nudge -22 -4
+triangle c0 c6 c2 s nudge -22 -4
+triangle c8 c9 c10 s nudge -22 -4
+triangle c9 c11 c10 s nudge -22 -4
+
+# An emberwing's outer wing for +y, from the joint.
+solid emberwing_tip
+corner c0 5.5 0 0.1
+corner c1 -7 0 0.1
+corner c2 0.5 6.4 0
+corner c3 -8.6 6 0
+corner c4 -9.5 12.5 0
+corner c5 5.5 0 0.14
+corner c6 4.3 0 0.14
+corner c7 0.6 6.5 0.05
+corner c8 -0.4 6.3 0.05
+triangle c0 c1 c2 K nudge 10 0
+triangle c1 c3 c2 K nudge 10 0
+triangle c2 c3 c4 L nudge 14 0
+triangle c5 c6 c7 s nudge -22 -4
+triangle c6 c8 c7 s nudge -22 -4
+
+# An emberwing's outer wing for +y, for the other side.
+solid emberwing_tip_l
+corner c0 5.5 0 0.1
+corner c1 -7 0 0.1
+corner c2 0.5 -6.4 0
+corner c3 -8.6 -6 0
+corner c4 -9.5 -12.5 0
+corner c5 5.5 0 0.14
+corner c6 4.3 0 0.14
+corner c7 0.6 -6.5 0.05
+corner c8 -0.4 -6.3 0.05
+triangle c0 c1 c2 K nudge 10 0
+triangle c1 c3 c2 K nudge 10 0
+triangle c2 c3 c4 L nudge 14 0
+triangle c5 c6 c7 s nudge -22 -4
+triangle c6 c8 c7 s nudge -22 -4
+
+# The warden's head, the great serpent of the trench: 60 long, horned, its neck at its origin.
+solid warden_head
+corner c0 58 5 7
+corner c1 58 3.6 9.16
+corner c2 46 7.92 11.76
+corner c3 46 11 6
+corner c4 58 0 10
+corner c5 46 0 14
+corner c6 58 -3.6 9.16
+corner c7 46 -7.92 11.76
+corner c8 58 -5 7
+corner c9 46 -11 6
+corner c10 58 -3.6 5.92
+corner c11 46 -7.92 3.84
+corner c12 58 0 5.5
+corner c13 46 0 3
+corner c14 58 3.6 5.92
+corner c15 46 7.92 3.84
+corner c16 28 11.52 14.8
+corner c17 28 16 4
+corner c18 28 0 19
+corner c19 28 -11.52 14.8
+corner c20 28 -16 4
+corner c21 28 -11.52 -0.32
+corner c22 28 0 -2
+corner c23 28 11.52 -0.32
+corner c24 10 12.24 13.96
+corner c25 10 17 1
+corner c26 10 0 19
+corner c27 10 -12.24 13.96
+corner c28 10 -17 1
+corner c29 10 -12.24 -7.64
+corner c30 10 0 -11
+corner c31 10 12.24 -7.64
+corner c32 -6 10.08 10.8
+corner c33 -6 14 0
+corner c34 -6 0 15
+corner c35 -6 -10.08 10.8
+corner c36 -6 -14 0
+corner c37 -6 -10.08 -9.36
+corner c38 -6 0 -13
+corner c39 -6 10.08 -9.36
+corner c40 20.87 -9.34 15.81
+corner c41 19.99 -11.18 12.93
+corner c42 7.09 -20.21 23.4
+corner c43 7.49 -19.12 25.45
+corner c44 21.89 -14.15 12.91
+corner c45 7.95 -22.39 23.57
+corner c46 23.94 -14.15 15.78
+corner c47 8.87 -22.65 25.71
+corner c48 23.31 -11.18 17.57
+corner c49 8.59 -20.63 26.87
+corner c50 -14 -25 29
+corner c51 4.62 -12.81 8.2
+corner c52 5.22 -14.32 5.61
+corner c53 -8.23 -23.43 8.52
+corner c54 -8.59 -22.52 10.12
+corner c55 6.9 -16.77 6.33
+corner c56 -7.55 -25.13 8.96
+corner c57 7.33 -16.77 9.35
+corner c58 -7.49 -25.27 10.84
+corner c59 5.92 -14.32 10.51
+corner c60 -8.14 -23.65 11.56
+corner c61 -24 -27 8
+corner c62 36 -13.2 8.5
+corner c63 37.9 -13.2 10
+corner c64 36 -12.2 10
+corner c65 34.1 -13.2 10
+corner c66 36 -14.2 10
+corner c67 36 -13.2 11.5
+corner c68 32 -14.1 6.3
+corner c69 33.9 -14.1 7.8
+corner c70 32 -13.1 7.8
+corner c71 30.1 -14.1 7.8
+corner c72 32 -15.1 7.8
+corner c73 32 -14.1 9.3
+corner c74 28 -15 4.1
+corner c75 29.9 -15 5.6
+corner c76 28 -14 5.6
+corner c77 26.1 -15 5.6
+corner c78 28 -16 5.6
+corner c79 28 -15 7.1
+corner c80 56 -7 4.6
+corner c81 52 -8.2 4.2
+corner c82 54.6 -6.6 -3
+corner c83 50.6 -8.7 4.6
+corner c84 46.6 -9.9 4.2
+corner c85 49.2 -8.3 -5.2
+corner c86 45.2 -10.4 4.6
+corner c87 41.2 -11.6 4.2
+corner c88 43.8 -10 -3
+corner c89 39.8 -12.1 4.6
+corner c90 35.8 -13.3 4.2
+corner c91 38.4 -11.7 -5.2
+corner c92 34.4 -13.8 4.6
+corner c93 30.4 -15 4.2
+corner c94 33 -13.4 -3
+corner c95 29 -15.5 4.6
+corner c96 25 -16.7 4.2
+corner c97 27.6 -15.1 -5.2
+corner c98 23.13 14.66 14.19
+corner c99 20.69 12.82 12.43
+corner c100 7.41 21.37 23.13
+corner c101 8.51 22.88 24.55
+corner c102 20.06 9.85 14.22
+corner c103 7.13 19.35 24.29
+corner c104 22.11 9.85 17.09
+corner c105 8.05 19.61 26.43
+corner c106 24.01 12.82 17.07
+corner c107 8.91 21.79 26.6
+corner c108 -14 25 29
+corner c109 7.38 17.19 7.8
+corner c110 6.08 15.68 5.49
+corner c111 -7.86 24.35 8.44
+corner c112 -7.41 25.48 9.88
+corner c113 4.67 13.23 6.65
+corner c114 -8.51 22.73 9.16
+corner c115 5.1 13.23 9.67
+corner c116 -8.45 22.87 11.04
+corner c117 6.78 15.68 10.39
+corner c118 -7.77 24.57 11.48
+corner c119 -24 27 8
+corner c120 36 13.2 8.5
+corner c121 37.9 13.2 10
+corner c122 36 14.2 10
+corner c123 34.1 13.2 10
+corner c124 36 12.2 10
+corner c125 36 13.2 11.5
+corner c126 32 14.1 6.3
+corner c127 33.9 14.1 7.8
+corner c128 32 15.1 7.8
+corner c129 30.1 14.1 7.8
+corner c130 32 13.1 7.8
+corner c131 32 14.1 9.3
+corner c132 28 15 4.1
+corner c133 29.9 15 5.6
+corner c134 28 16 5.6
+corner c135 26.1 15 5.6
+corner c136 28 14 5.6
+corner c137 28 15 7.1
+corner c138 56 7 4.6
+corner c139 52 8.2 4.2
+corner c140 54.6 6.6 -3
+corner c141 50.6 8.7 4.6
+corner c142 46.6 9.9 4.2
+corner c143 49.2 8.3 -5.2
+corner c144 45.2 10.4 4.6
+corner c145 41.2 11.6 4.2
+corner c146 43.8 10 -3
+corner c147 39.8 12.1 4.6
+corner c148 35.8 13.3 4.2
+corner c149 38.4 11.7 -5.2
+corner c150 34.4 13.8 4.6
+corner c151 30.4 15 4.2
+corner c152 33 13.4 -3
+corner c153 29 15.5 4.6
+corner c154 25 16.7 4.2
+corner c155 27.6 15.1 -5.2
+corner c156 29 0 18
+corner c157 19 0 17
+corner c158 17 0 27
+corner c159 17 0 18
+corner c160 7 0 17
+corner c161 5 0 29
+corner c162 5 0 18
+corner c163 -5 0 17
+corner c164 -7 0 26
+triangle c0 c1 c2 L nudge 14 0
+triangle c0 c2 c3 L nudge 14 0
+triangle c1 c4 c5 K nudge 10 0
+triangle c1 c5 c2 K nudge 10 0
+triangle c4 c6 c5 K nudge 10 0
+triangle c6 c7 c5 K nudge 10 0
+triangle c6 c8 c7 L nudge 14 0
+triangle c8 c9 c7 L nudge 14 0
+triangle c8 c10 c11 M nudge 20 4
+triangle c8 c11 c9 M nudge 20 4
+triangle c10 c12 c13 5 nudge 20 -18
+triangle c10 c13 c11 5 nudge 20 -18
+triangle c12 c14 c13 5 nudge 20 -18
+triangle c14 c15 c13 5 nudge 20 -18
+triangle c14 c0 c15 M nudge 20 4
+triangle c0 c3 c15 M nudge 20 4
+triangle c3 c2 c16 K nudge 10 0
+triangle c3 c16 c17 K nudge 10 0
+triangle c2 c5 c18 K nudge 0 -8
+triangle c2 c18 c16 K nudge 0 -8
+triangle c5 c7 c18 K nudge 0 -8
+triangle c7 c19 c18 K nudge 0 -8
+triangle c7 c9 c19 K nudge 10 0
+triangle c9 c20 c19 K nudge 10 0
+triangle c9 c11 c21 L nudge 14 0
+triangle c9 c21 c20 L nudge 14 0
+triangle c11 c13 c22 5 nudge 20 -18
+triangle c11 c22 c21 5 nudge 20 -18
+triangle c13 c15 c22 5 nudge 20 -18
+triangle c15 c23 c22 5 nudge 20 -18
+triangle c15 c3 c23 L nudge 14 0
+triangle c3 c17 c23 L nudge 14 0
+triangle c17 c16 c24 L nudge 14 0
+triangle c17 c24 c25 L nudge 14 0
+triangle c16 c18 c26 K nudge 10 0
+triangle c16 c26 c24 K nudge 10 0
+triangle c18 c19 c26 K nudge 10 0
+triangle c19 c27 c26 K nudge 10 0
+triangle c19 c20 c27 L nudge 14 0
+triangle c20 c28 c27 L nudge 14 0
+triangle c20 c21 c28 M nudge 20 4
+triangle c21 c29 c28 M nudge 20 4
+triangle c21 c22 c29 5 nudge 20 -18
+triangle c22 c30 c29 5 nudge 20 -18
+triangle c22 c23 c31 5 nudge 20 -18
+triangle c22 c31 c30 5 nudge 20 -18
+triangle c23 c17 c25 M nudge 20 4
+triangle c23 c25 c31 M nudge 20 4
+triangle c25 c24 c32 K nudge 10 0
+triangle c25 c32 c33 K nudge 10 0
+triangle c24 c26 c34 K nudge 0 -8
+triangle c24 c34 c32 K nudge 0 -8
+triangle c26 c27 c34 K nudge 0 -8
+triangle c27 c35 c34 K nudge 0 -8
+triangle c27 c28 c35 K nudge 10 0
+triangle c28 c36 c35 K nudge 10 0
+triangle c28 c29 c36 L nudge 14 0
+triangle c29 c37 c36 L nudge 14 0
+triangle c29 c30 c37 5 nudge 20 -18
+triangle c30 c38 c37 5 nudge 20 -18
+triangle c30 c31 c39 5 nudge 20 -18
+triangle c30 c39 c38 5 nudge 20 -18
+triangle c31 c25 c33 L nudge 14 0
+triangle c31 c33 c39 L nudge 14 0
+triangle c0 c1 c4 M nudge 20 4
+triangle c0 c4 c6 M nudge 20 4
+triangle c0 c6 c8 M nudge 20 4
+triangle c0 c8 c10 M nudge 20 4
+triangle c0 c10 c12 M nudge 20 4
+triangle c0 c12 c14 M nudge 20 4
+triangle c33 c32 c34 K nudge 0 -8
+triangle c33 c34 c35 K nudge 0 -8
+triangle c33 c35 c36 K nudge 10 0
+triangle c33 c36 c37 L nudge 14 0
+triangle c33 c37 c38 5 nudge 20 -18
+triangle c33 c38 c39 5 nudge 20 -18
+triangle c40 c41 c42 e nudge 0 -10
+triangle c40 c42 c43 e nudge 0 -10
+triangle c41 c44 c42 e nudge 0 -10
+triangle c44 c45 c42 e nudge 0 -10
+triangle c44 c46 c45 e nudge 0 -10
+triangle c46 c47 c45 e nudge 0 -10
+triangle c46 c48 c49 e nudge 0 -10
+triangle c46 c49 c47 e nudge 0 -10
+triangle c48 c40 c43 e nudge 0 -10
+triangle c48 c43 c49 e nudge 0 -10
+triangle c43 c42 c50 e nudge 0 -10
+triangle c42 c45 c50 e nudge 0 -10
+triangle c45 c47 c50 e nudge 0 -10
+triangle c47 c49 c50 e nudge 0 -10
+triangle c49 c43 c50 e nudge 0 -10
+triangle c40 c41 c44 e nudge 0 -10
+triangle c40 c44 c46 e nudge 0 -10
+triangle c40 c46 c48 e nudge 0 -10
+triangle c51 c52 c53 e nudge 0 -10
+triangle c51 c53 c54 e nudge 0 -10
+triangle c52 c55 c53 e nudge 0 -10
+triangle c55 c56 c53 e nudge 0 -10
+triangle c55 c57 c56 e nudge 0 -10
+triangle c57 c58 c56 e nudge 0 -10
+triangle c57 c59 c60 e nudge 0 -10
+triangle c57 c60 c58 e nudge 0 -10
+triangle c59 c51 c54 e nudge 0 -10
+triangle c59 c54 c60 e nudge 0 -10
+triangle c54 c53 c61 e nudge 0 -10
+triangle c53 c56 c61 e nudge 0 -10
+triangle c56 c58 c61 e nudge 0 -10
+triangle c58 c60 c61 e nudge 0 -10
+triangle c60 c54 c61 e nudge 0 -10
+triangle c51 c52 c55 e nudge 0 -10
+triangle c51 c55 c57 e nudge 0 -10
+triangle c51 c57 c59 e nudge 0 -10
+triangle c62 c63 c64 7
+triangle c62 c64 c65 7
+triangle c62 c65 c66 7
+triangle c62 c66 c63 7
+triangle c63 c64 c67 7
+triangle c64 c65 c67 7
+triangle c65 c66 c67 7
+triangle c66 c63 c67 7
+triangle c68 c69 c70 6
+triangle c68 c70 c71 6
+triangle c68 c71 c72 6
+triangle c68 c72 c69 6
+triangle c69 c70 c73 6
+triangle c70 c71 c73 6
+triangle c71 c72 c73 6
+triangle c72 c69 c73 6
+triangle c74 c75 c76 6
+triangle c74 c76 c77 6
+triangle c74 c77 c78 6
+triangle c74 c78 c75 6
+triangle c75 c76 c79 6
+triangle c76 c77 c79 6
+triangle c77 c78 c79 6
+triangle c78 c75 c79 6
+triangle c80 c81 c82 8
+triangle c83 c84 c85 8
+triangle c86 c87 c88 8
+triangle c89 c90 c91 8
+triangle c92 c93 c94 8
+triangle c95 c96 c97 8
+triangle c98 c99 c100 e nudge 0 -10
+triangle c98 c100 c101 e nudge 0 -10
+triangle c99 c102 c103 e nudge 0 -10
+triangle c99 c103 c100 e nudge 0 -10
+triangle c102 c104 c103 e nudge 0 -10
+triangle c104 c105 c103 e nudge 0 -10
+triangle c104 c106 c105 e nudge 0 -10
+triangle c106 c107 c105 e nudge 0 -10
+triangle c106 c98 c101 e nudge 0 -10
+triangle c106 c101 c107 e nudge 0 -10
+triangle c101 c100 c108 e nudge 0 -10
+triangle c100 c103 c108 e nudge 0 -10
+triangle c103 c105 c108 e nudge 0 -10
+triangle c105 c107 c108 e nudge 0 -10
+triangle c107 c101 c108 e nudge 0 -10
+triangle c98 c99 c102 e nudge 0 -10
+triangle c98 c102 c104 e nudge 0 -10
+triangle c98 c104 c106 e nudge 0 -10
+triangle c109 c110 c111 e nudge 0 -10
+triangle c109 c111 c112 e nudge 0 -10
+triangle c110 c113 c114 e nudge 0 -10
+triangle c110 c114 c111 e nudge 0 -10
+triangle c113 c115 c114 e nudge 0 -10
+triangle c115 c116 c114 e nudge 0 -10
+triangle c115 c117 c116 e nudge 0 -10
+triangle c117 c118 c116 e nudge 0 -10
+triangle c117 c109 c112 e nudge 0 -10
+triangle c117 c112 c118 e nudge 0 -10
+triangle c112 c111 c119 e nudge 0 -10
+triangle c111 c114 c119 e nudge 0 -10
+triangle c114 c116 c119 e nudge 0 -10
+triangle c116 c118 c119 e nudge 0 -10
+triangle c118 c112 c119 e nudge 0 -10
+triangle c109 c110 c113 e nudge 0 -10
+triangle c109 c113 c115 e nudge 0 -10
+triangle c109 c115 c117 e nudge 0 -10
+triangle c120 c121 c122 7
+triangle c120 c122 c123 7
+triangle c120 c123 c124 7
+triangle c120 c124 c121 7
+triangle c121 c122 c125 7
+triangle c122 c123 c125 7
+triangle c123 c124 c125 7
+triangle c124 c121 c125 7
+triangle c126 c127 c128 6
+triangle c126 c128 c129 6
+triangle c126 c129 c130 6
+triangle c126 c130 c127 6
+triangle c127 c128 c131 6
+triangle c128 c129 c131 6
+triangle c129 c130 c131 6
+triangle c130 c127 c131 6
+triangle c132 c133 c134 6
+triangle c132 c134 c135 6
+triangle c132 c135 c136 6
+triangle c132 c136 c133 6
+triangle c133 c134 c137 6
+triangle c134 c135 c137 6
+triangle c135 c136 c137 6
+triangle c136 c133 c137 6
+triangle c138 c139 c140 8
+triangle c141 c142 c143 8
+triangle c144 c145 c146 8
+triangle c147 c148 c149 8
+triangle c150 c151 c152 8
+triangle c153 c154 c155 8
+triangle c156 c157 c158 5
+triangle c159 c160 c161 5
+triangle c162 c163 c164 5
+
+# The warden's lower jaw; it hinges at (14, 0, -6).
+solid warden_jaw
+corner c0 0 14 2
+corner c1 0 9 -5
+corner c2 18 12 2.5
+corner c3 18 7 -4
+corner c4 0 -9 -5
+corner c5 18 -7 -4
+corner c6 0 -14 2
+corner c7 18 -12 2.5
+corner c8 34 8 4
+corner c9 34 4.5 -1
+corner c10 34 -4.5 -1
+corner c11 34 -8 4
+corner c12 42 1.8 3.6
+corner c13 42 3 6
+corner c14 42 -1.8 3.6
+corner c15 42 -3 6
+corner c16 39.8 -5.4 4.4
+corner c17 36.2 -6.3 4.2
+corner c18 38 -5 10.4
+corner c19 33.4 -7 4
+corner c20 29.8 -7.9 3.8
+corner c21 31.6 -6.6 8.4
+corner c22 27 -8.6 3.6
+corner c23 23.4 -9.5 3.4
+corner c24 25.2 -8.2 10.4
+corner c25 20.6 -10.2 3.2
+corner c26 17 -11.1 3
+corner c27 18.8 -9.8 8.4
+corner c28 14.2 -11.8 2.8
+corner c29 10.6 -12.7 2.6
+corner c30 12.4 -11.4 10.4
+corner c31 39.8 5.4 4.4
+corner c32 36.2 6.3 4.2
+corner c33 38 5 10.4
+corner c34 33.4 7 4
+corner c35 29.8 7.9 3.8
+corner c36 31.6 6.6 8.4
+corner c37 27 8.6 3.6
+corner c38 23.4 9.5 3.4
+corner c39 25.2 8.2 10.4
+corner c40 20.6 10.2 3.2
+corner c41 17 11.1 3
+corner c42 18.8 9.8 8.4
+corner c43 14.2 11.8 2.8
+corner c44 10.6 12.7 2.6
+corner c45 12.4 11.4 10.4
+triangle c0 c1 c2 K nudge 10 0
+triangle c1 c3 c2 K nudge 10 0
+triangle c1 c4 c5 L nudge 14 0
+triangle c1 c5 c3 L nudge 14 0
+triangle c4 c6 c7 K nudge 10 0
+triangle c4 c7 c5 K nudge 10 0
+triangle c6 c0 c2 5 nudge 20 -18
+triangle c6 c2 c7 5 nudge 20 -18
+triangle c2 c3 c8 K nudge 10 0
+triangle c3 c9 c8 K nudge 10 0
+triangle c3 c5 c10 L nudge 14 0
+triangle c3 c10 c9 L nudge 14 0
+triangle c5 c7 c11 K nudge 10 0
+triangle c5 c11 c10 K nudge 10 0
+triangle c7 c2 c8 5 nudge 20 -18
+triangle c7 c8 c11 5 nudge 20 -18
+triangle c8 c9 c12 K nudge 10 0
+triangle c8 c12 c13 K nudge 10 0
+triangle c9 c10 c14 L nudge 14 0
+triangle c9 c14 c12 L nudge 14 0
+triangle c10 c11 c14 K nudge 10 0
+triangle c11 c15 c14 K nudge 10 0
+triangle c11 c8 c13 5 nudge 20 -18
+triangle c11 c13 c15 5 nudge 20 -18
+triangle c0 c1 c4 K
+triangle c0 c4 c6 K
+triangle c13 c12 c14 L nudge 14 0
+triangle c13 c14 c15 L nudge 14 0
+triangle c16 c17 c18 8
+triangle c19 c20 c21 8
+triangle c22 c23 c24 8
+triangle c25 c26 c27 8
+triangle c28 c29 c30 8
+triangle c31 c32 c33 8
+triangle c34 c35 c36 8
+triangle c37 c38 c39 8
+triangle c40 c41 c42 8
+triangle c43 c44 c45 8
+
+# A link of the warden's body, 26 long, its front at its origin; the game sizes each smaller toward the tail.
+solid warden_link
+corner c0 3 13 0
+corner c1 3 9.36 10.08
+corner c2 -12 14.5 0
+corner c3 -12 10.44 11.16
+corner c4 3 0 14
+corner c5 -12 0 15.5
+corner c6 3 -9.36 10.08
+corner c7 -12 -10.44 11.16
+corner c8 3 -13 0
+corner c9 -12 -14.5 0
+corner c10 3 -9.36 -8.64
+corner c11 -12 -10.44 -9.36
+corner c12 3 0 -12
+corner c13 -12 0 -13
+corner c14 3 9.36 -8.64
+corner c15 -12 10.44 -9.36
+corner c16 -28 8.64 9.36
+corner c17 -28 12 0
+corner c18 -28 0 13
+corner c19 -28 -8.64 9.36
+corner c20 -28 -12 0
+corner c21 -28 -8.64 -8.28
+corner c22 -28 0 -11.5
+corner c23 -28 8.64 -8.28
+corner c24 1 -5 13.5
+corner c25 -22 -5 14
+corner c26 -22 5 14
+corner c27 1 5 13.5
+corner c28 -25 -5 17
+corner c29 -25 5 17
+corner c30 -8 -5 18.5
+corner c31 -8 5 18.5
+corner c32 -4 0 18
+corner c33 -20 0 17
+corner c34 -16 0 29
+corner c35 -30 0 25
+corner c36 -3 -13.5 1
+corner c37 -14 -14.4 1
+corner c38 -15 -25 -4
+corner c39 -24 -24 -4
+corner c40 -4 -13.4 3.2
+corner c41 -2.2 -13.4 4.4
+corner c42 -4 -12.7 4.4
+corner c43 -5.8 -13.4 4.4
+corner c44 -4 -14.1 4.4
+corner c45 -4 -13.4 5.6
+corner c46 -12 -14 3.2
+corner c47 -10.2 -14 4.4
+corner c48 -12 -13.3 4.4
+corner c49 -13.8 -14 4.4
+corner c50 -12 -14.7 4.4
+corner c51 -12 -14 5.6
+corner c52 -20 -13.4 3.2
+corner c53 -18.2 -13.4 4.4
+corner c54 -20 -12.7 4.4
+corner c55 -21.8 -13.4 4.4
+corner c56 -20 -14.1 4.4
+corner c57 -20 -13.4 5.6
+corner c58 -3 13.5 1
+corner c59 -14 14.4 1
+corner c60 -15 25 -4
+corner c61 -24 24 -4
+corner c62 -4 13.4 3.2
+corner c63 -2.2 13.4 4.4
+corner c64 -4 14.1 4.4
+corner c65 -5.8 13.4 4.4
+corner c66 -4 12.7 4.4
+corner c67 -4 13.4 5.6
+corner c68 -12 14 3.2
+corner c69 -10.2 14 4.4
+corner c70 -12 14.7 4.4
+corner c71 -13.8 14 4.4
+corner c72 -12 13.3 4.4
+corner c73 -12 14 5.6
+corner c74 -20 13.4 3.2
+corner c75 -18.2 13.4 4.4
+corner c76 -20 14.1 4.4
+corner c77 -21.8 13.4 4.4
+corner c78 -20 12.7 4.4
+corner c79 -20 13.4 5.6
+triangle c0 c1 c2 L nudge 14 0
+triangle c1 c3 c2 L nudge 14 0
+triangle c1 c4 c5 K nudge 10 0
+triangle c1 c5 c3 K nudge 10 0
+triangle c4 c6 c5 K nudge 10 0
+triangle c6 c7 c5 K nudge 10 0
+triangle c6 c8 c9 L nudge 14 0
+triangle c6 c9 c7 L nudge 14 0
+triangle c8 c10 c11 M nudge 20 4
+triangle c8 c11 c9 M nudge 20 4
+triangle c10 c12 c13 5 nudge 20 -18
+triangle c10 c13 c11 5 nudge 20 -18
+triangle c12 c14 c13 5 nudge 20 -18
+triangle c14 c15 c13 5 nudge 20 -18
+triangle c14 c0 c15 M nudge 20 4
+triangle c0 c2 c15 M nudge 20 4
+triangle c2 c3 c16 K nudge 10 0
+triangle c2 c16 c17 K nudge 10 0
+triangle c3 c5 c16 K nudge 0 -8
+triangle c5 c18 c16 K nudge 0 -8
+triangle c5 c7 c19 K nudge 0 -8
+triangle c5 c19 c18 K nudge 0 -8
+triangle c7 c9 c19 K nudge 10 0
+triangle c9 c20 c19 K nudge 10 0
+triangle c9 c11 c20 L nudge 14 0
+triangle c11 c21 c20 L nudge 14 0
+triangle c11 c13 c21 5 nudge 20 -18
+triangle c13 c22 c21 5 nudge 20 -18
+triangle c13 c15 c23 5 nudge 20 -18
+triangle c13 c23 c22 5 nudge 20 -18
+triangle c15 c2 c17 L nudge 14 0
+triangle c15 c17 c23 L nudge 14 0
+triangle c0 c1 c4 K nudge 10 0
+triangle c0 c4 c6 K nudge 10 0
+triangle c0 c6 c8 L nudge 14 0
+triangle c0 c8 c10 M nudge 20 4
+triangle c0 c10 c12 5 nudge 20 -18
+triangle c0 c12 c14 5 nudge 20 -18
+triangle c17 c16 c18 K nudge 0 -8
+triangle c17 c18 c19 K nudge 0 -8
+triangle c17 c19 c20 K nudge 10 0
+triangle c17 c20 c21 L nudge 14 0
+triangle c17 c21 c22 5 nudge 20 -18
+triangle c17 c22 c23 5 nudge 20 -18
+triangle c24 c25 c26 L nudge 14 0
+triangle c24 c26 c27 L nudge 14 0
+triangle c25 c28 c29 L nudge 14 0
+triangle c25 c29 c26 L nudge 14 0
+triangle c28 c30 c31 L nudge 14 0
+triangle c28 c31 c29 L nudge 14 0
+triangle c30 c24 c27 L nudge 14 0
+triangle c30 c27 c31 L nudge 14 0
+triangle c24 c25 c28 L nudge 14 0
+triangle c24 c28 c30 L nudge 14 0
+triangle c27 c26 c29 L nudge 14 0
+triangle c27 c29 c31 L nudge 14 0
+triangle c32 c33 c34 5
+triangle c33 c35 c34 5
+triangle c36 c37 c38 K nudge 10 0
+triangle c37 c39 c38 K nudge 10 0
+triangle c40 c41 c42 6
+triangle c40 c42 c43 6
+triangle c40 c43 c44 6
+triangle c40 c44 c41 6
+triangle c41 c42 c45 6
+triangle c42 c43 c45 6
+triangle c43 c44 c45 6
+triangle c44 c41 c45 6
+triangle c46 c47 c48 6
+triangle c46 c48 c49 6
+triangle c46 c49 c50 6
+triangle c46 c50 c47 6
+triangle c47 c48 c51 6
+triangle c48 c49 c51 6
+triangle c49 c50 c51 6
+triangle c50 c47 c51 6
+triangle c52 c53 c54 6
+triangle c52 c54 c55 6
+triangle c52 c55 c56 6
+triangle c52 c56 c53 6
+triangle c53 c54 c57 6
+triangle c54 c55 c57 6
+triangle c55 c56 c57 6
+triangle c56 c53 c57 6
+triangle c58 c59 c60 K nudge 10 0
+triangle c59 c61 c60 K nudge 10 0
+triangle c62 c63 c64 6
+triangle c62 c64 c65 6
+triangle c62 c65 c66 6
+triangle c62 c66 c63 6
+triangle c63 c64 c67 6
+triangle c64 c65 c67 6
+triangle c65 c66 c67 6
+triangle c66 c63 c67 6
+triangle c68 c69 c70 6
+triangle c68 c70 c71 6
+triangle c68 c71 c72 6
+triangle c68 c72 c69 6
+triangle c69 c70 c73 6
+triangle c70 c71 c73 6
+triangle c71 c72 c73 6
+triangle c72 c69 c73 6
+triangle c74 c75 c76 6
+triangle c74 c76 c77 6
+triangle c74 c77 c78 6
+triangle c74 c78 c75 6
+triangle c75 c76 c79 6
+triangle c76 c77 c79 6
+triangle c77 c78 c79 6
+triangle c78 c75 c79 6
+
+# The end of the warden's tail, with its fluke.
+solid warden_tail
+corner c0 2 11 0
+corner c1 2 7.92 8.64
+corner c2 -18 4.32 5.04
+corner c3 -18 6 0
+corner c4 2 0 12
+corner c5 -18 0 7
+corner c6 2 -7.92 8.64
+corner c7 -18 -4.32 5.04
+corner c8 2 -11 0
+corner c9 -18 -6 0
+corner c10 2 -7.92 -7.2
+corner c11 -18 -4.32 -4.32
+corner c12 2 0 -10
+corner c13 -18 0 -6
+corner c14 2 7.92 -7.2
+corner c15 -18 4.32 -4.32
+corner c16 -38 1.44 2.16
+corner c17 -38 2 0
+corner c18 -38 0 3
+corner c19 -38 -1.44 2.16
+corner c20 -38 -2 0
+corner c21 -38 -1.44 -1.87
+corner c22 -38 0 -2.6
+corner c23 -38 1.44 -1.87
+corner c24 -34 0 2
+corner c25 -48 0 14
+corner c26 -50 0 3
+corner c27 -66 0 26
+corner c28 -46 0 0
+corner c29 -34 0 -2
+corner c30 -48 0 -14
+corner c31 -50 0 -3
+corner c32 -66 0 -26
+triangle c0 c1 c2 L nudge 14 0
+triangle c0 c2 c3 L nudge 14 0
+triangle c1 c4 c5 K nudge 10 0
+triangle c1 c5 c2 K nudge 10 0
+triangle c4 c6 c5 K nudge 10 0
+triangle c6 c7 c5 K nudge 10 0
+triangle c6 c8 c7 L nudge 14 0
+triangle c8 c9 c7 L nudge 14 0
+triangle c8 c10 c9 M nudge 20 4
+triangle c10 c11 c9 M nudge 20 4
+triangle c10 c12 c11 5 nudge 20 -18
+triangle c12 c13 c11 5 nudge 20 -18
+triangle c12 c14 c15 5 nudge 20 -18
+triangle c12 c15 c13 5 nudge 20 -18
+triangle c14 c0 c3 M nudge 20 4
+triangle c14 c3 c15 M nudge 20 4
+triangle c3 c2 c16 K nudge 10 0
+triangle c3 c16 c17 K nudge 10 0
+triangle c2 c5 c18 K nudge 0 -8
+triangle c2 c18 c16 K nudge 0 -8
+triangle c5 c7 c18 K nudge 0 -8
+triangle c7 c19 c18 K nudge 0 -8
+triangle c7 c9 c19 K nudge 10 0
+triangle c9 c20 c19 K nudge 10 0
+triangle c9 c11 c20 L nudge 14 0
+triangle c11 c21 c20 L nudge 14 0
+triangle c11 c13 c21 5 nudge 20 -18
+triangle c13 c22 c21 5 nudge 20 -18
+triangle c13 c15 c23 5 nudge 20 -18
+triangle c13 c23 c22 5 nudge 20 -18
+triangle c15 c3 c17 L nudge 14 0
+triangle c15 c17 c23 L nudge 14 0
+triangle c0 c1 c4 K nudge 10 0
+triangle c0 c4 c6 K nudge 10 0
+triangle c0 c6 c8 L nudge 14 0
+triangle c0 c8 c10 M nudge 20 4
+triangle c0 c10 c12 5 nudge 20 -18
+triangle c0 c12 c14 5 nudge 20 -18
+triangle c17 c16 c18 K nudge 0 -8
+triangle c17 c18 c19 K nudge 0 -8
+triangle c17 c19 c20 K nudge 10 0
+triangle c17 c20 c21 L nudge 14 0
+triangle c17 c21 c22 5 nudge 20 -18
+triangle c17 c22 c23 5 nudge 20 -18
+triangle c24 c25 c26 5
+triangle c25 c27 c26 5
+triangle c24 c26 c28 L nudge 14 0
+triangle c29 c30 c31 5
+triangle c30 c32 c31 5
+triangle c29 c31 c28 L nudge 14 0
+
+# A small fish of a school.
+solid minnow
+corner c0 2.8 0 0
+corner c1 1.4 0.54 0
+corner c2 1.4 0 0.77
+corner c3 1.4 -0.54 0
+corner c4 1.4 0 -0.61
+corner c5 0 0.75 0
+corner c6 0 0 1.1
+corner c7 0 -0.75 0
+corner c8 0 0 -0.99
+corner c9 -1.4 0 0.55
+corner c10 -1.4 0.39 0
+corner c11 -1.4 -0.39 0
+corner c12 -1.4 0 -0.5
+corner c13 -2.35 0 0
+corner c14 -2.02 0 0
+corner c15 -3.81 0 0.83
+corner c16 -3.14 0 0
+corner c17 -3.81 0 -0.83
+corner c18 0.67 0 0.94
+corner c19 -1.12 0 0.61
+corner c20 -1.46 0 1.49
+corner c21 0 0 -0.88
+corner c22 -1.12 0 -0.55
+corner c23 -1.23 0 -1.32
+corner c24 1.68 -0.47 -0.06
+corner c25 1.96 -0.47 0.22
+corner c26 1.68 -0.3 0.22
+corner c27 1.4 -0.47 0.22
+corner c28 1.68 -0.63 0.22
+corner c29 1.68 -0.47 0.5
+corner c30 1.68 0.47 -0.06
+corner c31 1.96 0.47 0.22
+corner c32 1.68 0.63 0.22
+corner c33 1.4 0.47 0.22
+corner c34 1.68 0.3 0.22
+corner c35 1.68 0.47 0.5
+triangle c0 c1 c2 O
+triangle c0 c2 c3 O
+triangle c0 c3 c4 8
+triangle c0 c4 c1 8
+triangle c1 c2 c5 O
+triangle c2 c6 c5 O
+triangle c2 c3 c7 O
+triangle c2 c7 c6 O
+triangle c3 c4 c7 8
+triangle c4 c8 c7 8
+triangle c4 c1 c5 8
+triangle c4 c5 c8 8
+triangle c5 c6 c9 O
+triangle c5 c9 c10 O
+triangle c6 c7 c9 O
+triangle c7 c11 c9 O
+triangle c7 c8 c12 8
+triangle c7 c12 c11 8
+triangle c8 c5 c12 8
+triangle c5 c10 c12 8
+triangle c10 c9 c13 O
+triangle c9 c11 c13 O
+triangle c11 c12 c13 8
+triangle c12 c10 c13 8
+triangle c14 c15 c16 N
+triangle c14 c17 c16 N
+triangle c18 c19 c20 N
+triangle c21 c22 c23 N
+triangle c24 c25 c26 K
+triangle c24 c26 c27 K
+triangle c24 c27 c28 K
+triangle c24 c28 c25 K
+triangle c25 c26 c29 K
+triangle c26 c27 c29 K
+triangle c27 c28 c29 K
+triangle c28 c25 c29 K
+triangle c30 c31 c32 K
+triangle c30 c32 c33 K
+triangle c30 c33 c34 K
+triangle c30 c34 c31 K
+triangle c31 c32 c35 K
+triangle c32 c33 c35 K
+triangle c33 c34 c35 K
+triangle c34 c31 c35 K
+
+# A disc of a reef fish, yellow with a dark bar.
+solid fish_disc
+corner c0 3 0 0
+corner c1 1.5 0.36 0
+corner c2 1.5 0 2.1
+corner c3 1.5 -0.36 0
+corner c4 1.5 0 -1.65
+corner c5 0 0.5 0
+corner c6 0 0 3
+corner c7 0 -0.5 0
+corner c8 0 0 -2.7
+corner c9 -1.5 0 1.5
+corner c10 -1.5 0.26 0
+corner c11 -1.5 -0.26 0
+corner c12 -1.5 0 -1.35
+corner c13 -2.52 0 0
+corner c14 -2.16 0 0
+corner c15 -4.08 0 2.25
+corner c16 -3.36 0 0
+corner c17 -4.08 0 -2.25
+corner c18 0.72 0 2.55
+corner c19 -1.2 0 1.65
+corner c20 -1.56 0 4.05
+corner c21 0 0 -2.4
+corner c22 -1.2 0 -1.5
+corner c23 -1.32 0 -3.6
+corner c24 1.8 -0.31 0.3
+corner c25 2.1 -0.31 0.6
+corner c26 1.8 -0.13 0.6
+corner c27 1.5 -0.31 0.6
+corner c28 1.8 -0.49 0.6
+corner c29 1.8 -0.31 0.9
+corner c30 1.8 0.31 0.3
+corner c31 2.1 0.31 0.6
+corner c32 1.8 0.49 0.6
+corner c33 1.5 0.31 0.6
+corner c34 1.8 0.13 0.6
+corner c35 1.8 0.31 0.9
+triangle c0 c1 c2 s
+triangle c0 c2 c3 s
+triangle c0 c3 c4 s
+triangle c0 c4 c1 s
+triangle c1 c2 c5 K
+triangle c2 c6 c5 K
+triangle c2 c3 c7 K
+triangle c2 c7 c6 K
+triangle c3 c4 c7 K
+triangle c4 c8 c7 K
+triangle c4 c1 c5 K
+triangle c4 c5 c8 K
+triangle c5 c6 c9 s
+triangle c5 c9 c10 s
+triangle c6 c7 c9 s
+triangle c7 c11 c9 s
+triangle c7 c8 c12 s
+triangle c7 c12 c11 s
+triangle c8 c5 c12 s
+triangle c5 c10 c12 s
+triangle c10 c9 c13 s
+triangle c9 c11 c13 s
+triangle c11 c12 c13 s
+triangle c12 c10 c13 s
+triangle c14 c15 c16 r
+triangle c14 c17 c16 r
+triangle c18 c19 c20 r
+triangle c21 c22 c23 r
+triangle c24 c25 c26 K
+triangle c24 c26 c27 K
+triangle c24 c27 c28 K
+triangle c24 c28 c25 K
+triangle c25 c26 c29 K
+triangle c26 c27 c29 K
+triangle c27 c28 c29 K
+triangle c28 c25 c29 K
+triangle c30 c31 c32 K
+triangle c30 c32 c33 K
+triangle c30 c33 c34 K
+triangle c30 c34 c31 K
+triangle c31 c32 c35 K
+triangle c32 c33 c35 K
+triangle c33 c34 c35 K
+triangle c34 c31 c35 K
+
+# A slim blue reef fish.
+solid fish_dart
+corner c0 3.75 0 0
+corner c1 1.88 0.49 0
+corner c2 1.88 0 0.77
+corner c3 1.88 -0.49 0
+corner c4 1.88 0 -0.61
+corner c5 0 0.69 0
+corner c6 0 0 1.1
+corner c7 0 -0.69 0
+corner c8 0 0 -0.99
+corner c9 -1.88 0 0.55
+corner c10 -1.88 0.36 0
+corner c11 -1.88 -0.36 0
+corner c12 -1.88 0 -0.5
+corner c13 -3.15 0 0
+corner c14 -2.7 0 0
+corner c15 -5.1 0 0.83
+corner c16 -4.2 0 0
+corner c17 -5.1 0 -0.83
+corner c18 0.9 0 0.94
+corner c19 -1.5 0 0.61
+corner c20 -1.95 0 1.49
+corner c21 0 0 -0.88
+corner c22 -1.5 0 -0.55
+corner c23 -1.65 0 -1.32
+corner c24 2.25 -0.43 -0.15
+corner c25 2.62 -0.43 0.22
+corner c26 2.25 -0.2 0.22
+corner c27 1.88 -0.43 0.22
+corner c28 2.25 -0.65 0.22
+corner c29 2.25 -0.43 0.59
+corner c30 2.25 0.43 -0.15
+corner c31 2.62 0.43 0.22
+corner c32 2.25 0.65 0.22
+corner c33 1.88 0.43 0.22
+corner c34 2.25 0.2 0.22
+corner c35 2.25 0.43 0.59
+triangle c0 c1 c2 6 nudge 44 -6
+triangle c0 c2 c3 6 nudge 44 -6
+triangle c0 c3 c4 7
+triangle c0 c4 c1 7
+triangle c1 c2 c5 6 nudge 44 -6
+triangle c2 c6 c5 6 nudge 44 -6
+triangle c2 c3 c7 6 nudge 44 -6
+triangle c2 c7 c6 6 nudge 44 -6
+triangle c3 c4 c7 7
+triangle c4 c8 c7 7
+triangle c4 c1 c5 7
+triangle c4 c5 c8 7
+triangle c5 c6 c9 6 nudge 44 -6
+triangle c5 c9 c10 6 nudge 44 -6
+triangle c6 c7 c9 6 nudge 44 -6
+triangle c7 c11 c9 6 nudge 44 -6
+triangle c7 c8 c12 7
+triangle c7 c12 c11 7
+triangle c8 c5 c12 7
+triangle c5 c10 c12 7
+triangle c10 c9 c13 6 nudge 44 -6
+triangle c9 c11 c13 6 nudge 44 -6
+triangle c11 c12 c13 7
+triangle c12 c10 c13 7
+triangle c14 c15 c16 5 nudge 44 0
+triangle c14 c17 c16 5 nudge 44 0
+triangle c18 c19 c20 5 nudge 44 0
+triangle c21 c22 c23 5 nudge 44 0
+triangle c24 c25 c26 K
+triangle c24 c26 c27 K
+triangle c24 c27 c28 K
+triangle c24 c28 c25 K
+triangle c25 c26 c29 K
+triangle c26 c27 c29 K
+triangle c27 c28 c29 K
+triangle c28 c25 c29 K
+triangle c30 c31 c32 K
+triangle c30 c32 c33 K
+triangle c30 c33 c34 K
+triangle c30 c34 c31 K
+triangle c31 c32 c35 K
+triangle c32 c33 c35 K
+triangle c33 c34 c35 K
+triangle c34 c31 c35 K
+
+# A round pink reef fish.
+solid fish_blush
+corner c0 2.7 0 0
+corner c1 1.35 0.55 0
+corner c2 1.35 0 1.4
+corner c3 1.35 -0.55 0
+corner c4 1.35 0 -1.1
+corner c5 0 0.77 0
+corner c6 0 0 2
+corner c7 0 -0.77 0
+corner c8 0 0 -1.8
+corner c9 -1.35 0 1
+corner c10 -1.35 0.4 0
+corner c11 -1.35 -0.4 0
+corner c12 -1.35 0 -0.9
+corner c13 -2.27 0 0
+corner c14 -1.94 0 0
+corner c15 -3.67 0 1.5
+corner c16 -3.02 0 0
+corner c17 -3.67 0 -1.5
+corner c18 0.65 0 1.7
+corner c19 -1.08 0 1.1
+corner c20 -1.4 0 2.7
+corner c21 0 0 -1.6
+corner c22 -1.08 0 -1
+corner c23 -1.19 0 -2.4
+corner c24 1.62 -0.48 0.13
+corner c25 1.89 -0.48 0.4
+corner c26 1.62 -0.32 0.4
+corner c27 1.35 -0.48 0.4
+corner c28 1.62 -0.64 0.4
+corner c29 1.62 -0.48 0.67
+corner c30 1.62 0.48 0.13
+corner c31 1.89 0.48 0.4
+corner c32 1.62 0.64 0.4
+corner c33 1.35 0.48 0.4
+corner c34 1.62 0.32 0.4
+corner c35 1.62 0.48 0.67
+triangle c0 c1 c2 w
+triangle c0 c2 c3 w
+triangle c0 c3 c4 x
+triangle c0 c4 c1 x
+triangle c1 c2 c5 w
+triangle c2 c6 c5 w
+triangle c2 c3 c7 w
+triangle c2 c7 c6 w
+triangle c3 c4 c7 x
+triangle c4 c8 c7 x
+triangle c4 c1 c5 x
+triangle c4 c5 c8 x
+triangle c5 c6 c9 w
+triangle c5 c9 c10 w
+triangle c6 c7 c9 w
+triangle c7 c11 c9 w
+triangle c7 c8 c12 x
+triangle c7 c12 c11 x
+triangle c8 c5 c12 x
+triangle c5 c10 c12 x
+triangle c10 c9 c13 w
+triangle c9 c11 c13 w
+triangle c11 c12 c13 x
+triangle c12 c10 c13 x
+triangle c14 c15 c16 v
+triangle c14 c17 c16 v
+triangle c18 c19 c20 v
+triangle c21 c22 c23 v
+triangle c24 c25 c26 K
+triangle c24 c26 c27 K
+triangle c24 c27 c28 K
+triangle c24 c28 c25 K
+triangle c25 c26 c29 K
+triangle c26 c27 c29 K
+triangle c27 c28 c29 K
+triangle c28 c25 c29 K
+triangle c30 c31 c32 K
+triangle c30 c32 c33 K
+triangle c30 c33 c34 K
+triangle c30 c34 c31 K
+triangle c31 c32 c35 K
+triangle c32 c33 c35 K
+triangle c33 c34 c35 K
+triangle c34 c31 c35 K
+
+# A dark fish of the deep with a lit belly.
+solid fish_lamp
+corner c0 3.2 0 0
+corner c1 1.6 0.58 0
+corner c2 1.6 0 1.26
+corner c3 1.6 -0.58 0
+corner c4 1.6 0 -0.99
+corner c5 0 0.81 0
+corner c6 0 0 1.8
+corner c7 0 -0.81 0
+corner c8 0 0 -1.62
+corner c9 -1.6 0 0.9
+corner c10 -1.6 0.42 0
+corner c11 -1.6 -0.42 0
+corner c12 -1.6 0 -0.81
+corner c13 -2.69 0 0
+corner c14 -2.3 0 0
+corner c15 -4.35 0 1.35
+corner c16 -3.58 0 0
+corner c17 -4.35 0 -1.35
+corner c18 0.77 0 1.53
+corner c19 -1.28 0 0.99
+corner c20 -1.66 0 2.43
+corner c21 0 0 -1.44
+corner c22 -1.28 0 -0.9
+corner c23 -1.41 0 -2.16
+corner c24 1.92 -0.5 0.04
+corner c25 2.24 -0.5 0.36
+corner c26 1.92 -0.31 0.36
+corner c27 1.6 -0.5 0.36
+corner c28 1.92 -0.69 0.36
+corner c29 1.92 -0.5 0.68
+corner c30 1.92 0.5 0.04
+corner c31 2.24 0.5 0.36
+corner c32 1.92 0.69 0.36
+corner c33 1.6 0.5 0.36
+corner c34 1.92 0.31 0.36
+corner c35 1.92 0.5 0.68
+triangle c0 c1 c2 L
+triangle c0 c2 c3 L
+triangle c0 c3 c4 7
+triangle c0 c4 c1 7
+triangle c1 c2 c5 L
+triangle c2 c6 c5 L
+triangle c2 c3 c7 L
+triangle c2 c7 c6 L
+triangle c3 c4 c7 7
+triangle c4 c8 c7 7
+triangle c4 c1 c5 7
+triangle c4 c5 c8 7
+triangle c5 c6 c9 L
+triangle c5 c9 c10 L
+triangle c6 c7 c9 L
+triangle c7 c11 c9 L
+triangle c7 c8 c12 7
+triangle c7 c12 c11 7
+triangle c8 c5 c12 7
+triangle c5 c10 c12 7
+triangle c10 c9 c13 L
+triangle c9 c11 c13 L
+triangle c11 c12 c13 7
+triangle c12 c10 c13 7
+triangle c14 c15 c16 L
+triangle c14 c17 c16 L
+triangle c18 c19 c20 L
+triangle c21 c22 c23 L
+triangle c24 c25 c26 K
+triangle c24 c26 c27 K
+triangle c24 c27 c28 K
+triangle c24 c28 c25 K
+triangle c25 c26 c29 K
+triangle c26 c27 c29 K
+triangle c27 c28 c29 K
+triangle c28 c25 c29 K
+triangle c30 c31 c32 K
+triangle c30 c32 c33 K
+triangle c30 c33 c34 K
+triangle c30 c34 c31 K
+triangle c31 c32 c35 K
+triangle c32 c33 c35 K
+triangle c33 c34 c35 K
+triangle c34 c31 c35 K
+
+# A puffer: a ball of spines with a small tail.
+solid fish_puff
+corner c0 0 0 -2
+corner c1 1.7 0 -1.41
+corner c2 1.06 1.16 -1.41
+corner c3 -0.38 1.45 -1.41
+corner c4 -1.53 0.64 -1.41
+corner c5 -1.53 -0.64 -1.41
+corner c6 -0.38 -1.45 -1.41
+corner c7 1.06 -1.16 -1.41
+corner c8 1.5 1.64 0
+corner c9 2.4 0 0
+corner c10 -0.53 2.05 0
+corner c11 -2.16 0.91 0
+corner c12 -2.16 -0.91 0
+corner c13 -0.53 -2.05 0
+corner c14 1.5 -1.64 0
+corner c15 1.7 0 1.41
+corner c16 1.06 1.16 1.41
+corner c17 -0.38 1.45 1.41
+corner c18 -1.53 0.64 1.41
+corner c19 -1.53 -0.64 1.41
+corner c20 -0.38 -1.45 1.41
+corner c21 1.06 -1.16 1.41
+corner c22 0 0 2
+corner c23 2.46 0 -0.88
+corner c24 2.68 0 -0.66
+corner c25 2.46 0.22 -0.66
+corner c26 2.24 0 -0.66
+corner c27 2.46 -0.22 -0.66
+corner c28 2.46 0 -0.44
+corner c29 1.59 1.01 1.22
+corner c30 1.81 1.01 1.44
+corner c31 1.59 1.23 1.44
+corner c32 1.37 1.01 1.44
+corner c33 1.59 0.79 1.44
+corner c34 1.59 1.01 1.66
+corner c35 0.76 2.04 -0.88
+corner c36 0.98 2.04 -0.66
+corner c37 0.76 2.26 -0.66
+corner c38 0.54 2.04 -0.66
+corner c39 0.76 1.82 -0.66
+corner c40 0.76 2.04 -0.44
+corner c41 -0.61 1.63 1.22
+corner c42 -0.39 1.63 1.44
+corner c43 -0.61 1.85 1.44
+corner c44 -0.83 1.63 1.44
+corner c45 -0.61 1.41 1.44
+corner c46 -0.61 1.63 1.66
+corner c47 -1.99 1.26 -0.88
+corner c48 -1.77 1.26 -0.66
+corner c49 -1.99 1.48 -0.66
+corner c50 -2.21 1.26 -0.66
+corner c51 -1.99 1.04 -0.66
+corner c52 -1.99 1.26 -0.44
+corner c53 -1.97 0 1.22
+corner c54 -1.75 0 1.44
+corner c55 -1.97 0.22 1.44
+corner c56 -2.19 0 1.44
+corner c57 -1.97 -0.22 1.44
+corner c58 -1.97 0 1.66
+corner c59 -1.99 -1.26 -0.88
+corner c60 -1.77 -1.26 -0.66
+corner c61 -1.99 -1.04 -0.66
+corner c62 -2.21 -1.26 -0.66
+corner c63 -1.99 -1.48 -0.66
+corner c64 -1.99 -1.26 -0.44
+corner c65 -0.61 -1.63 1.22
+corner c66 -0.39 -1.63 1.44
+corner c67 -0.61 -1.41 1.44
+corner c68 -0.83 -1.63 1.44
+corner c69 -0.61 -1.85 1.44
+corner c70 -0.61 -1.63 1.66
+corner c71 0.76 -2.04 -0.88
+corner c72 0.98 -2.04 -0.66
+corner c73 0.76 -1.82 -0.66
+corner c74 0.54 -2.04 -0.66
+corner c75 0.76 -2.26 -0.66
+corner c76 0.76 -2.04 -0.44
+corner c77 1.59 -1.01 1.22
+corner c78 1.81 -1.01 1.44
+corner c79 1.59 -0.79 1.44
+corner c80 1.37 -1.01 1.44
+corner c81 1.59 -1.23 1.44
+corner c82 1.59 -1.01 1.66
+corner c83 -2 0 0
+corner c84 -4.2 0 1.3
+corner c85 -4.2 0 -1.3
+corner c86 1.6 -1.35 0.28
+corner c87 2.02 -1.35 0.7
+corner c88 1.6 -0.93 0.7
+corner c89 1.18 -1.35 0.7
+corner c90 1.6 -1.77 0.7
+corner c91 1.6 -1.35 1.12
+corner c92 0 -2 0
+corner c93 -1.2 -3.2 0.5
+corner c94 -1 -3 -0.8
+corner c95 1.6 1.35 0.28
+corner c96 2.02 1.35 0.7
+corner c97 1.6 1.77 0.7
+corner c98 1.18 1.35 0.7
+corner c99 1.6 0.93 0.7
+corner c100 1.6 1.35 1.12
+corner c101 0 2 0
+corner c102 -1.2 3.2 0.5
+corner c103 -1 3 -0.8
+corner c104 2.15 -0.4 -0.35
+corner c105 2.65 -0.4 -0.35
+corner c106 2.65 -0.4 0.15
+corner c107 2.15 -0.4 0.15
+corner c108 2.65 0.4 -0.35
+corner c109 2.65 0.4 0.15
+corner c110 2.15 0.4 -0.35
+corner c111 2.15 0.4 0.15
+triangle c0 c1 c2 e nudge 0 4
+triangle c0 c2 c3 e nudge 0 4
+triangle c0 c3 c4 e nudge 0 4
+triangle c0 c4 c5 e nudge 0 4
+triangle c0 c5 c6 e nudge 0 4
+triangle c0 c6 c7 e nudge 0 4
+triangle c0 c7 c1 e nudge 0 4
+triangle c1 c2 c8 e nudge 0 4
+triangle c1 c8 c9 e nudge 0 4
+triangle c2 c3 c10 e nudge 0 4
+triangle c2 c10 c8 e nudge 0 4
+triangle c3 c4 c10 e nudge 0 4
+triangle c4 c11 c10 e nudge 0 4
+triangle c4 c5 c12 e nudge 0 4
+triangle c4 c12 c11 e nudge 0 4
+triangle c5 c6 c13 e nudge 0 4
+triangle c5 c13 c12 e nudge 0 4
+triangle c6 c7 c13 e nudge 0 4
+triangle c7 c14 c13 e nudge 0 4
+triangle c7 c1 c14 e nudge 0 4
+triangle c1 c9 c14 e nudge 0 4
+triangle c9 c8 c15 d nudge -4 0
+triangle c8 c16 c15 d nudge -4 0
+triangle c8 c10 c16 d nudge -4 0
+triangle c10 c17 c16 d nudge -4 0
+triangle c10 c11 c18 d nudge -4 0
+triangle c10 c18 c17 d nudge -4 0
+triangle c11 c12 c19 d nudge -4 0
+triangle c11 c19 c18 d nudge -4 0
+triangle c12 c13 c19 d nudge -4 0
+triangle c13 c20 c19 d nudge -4 0
+triangle c13 c14 c21 d nudge -4 0
+triangle c13 c21 c20 d nudge -4 0
+triangle c14 c9 c15 d nudge -4 0
+triangle c14 c15 c21 d nudge -4 0
+triangle c15 c16 c22 d nudge -4 0
+triangle c16 c17 c22 d nudge -4 0
+triangle c17 c18 c22 d nudge -4 0
+triangle c18 c19 c22 d nudge -4 0
+triangle c19 c20 c22 d nudge -4 0
+triangle c20 c21 c22 d nudge -4 0
+triangle c21 c15 c22 d nudge -4 0
+triangle c23 c24 c25 a nudge -8 0
+triangle c23 c25 c26 a nudge -8 0
+triangle c23 c26 c27 a nudge -8 0
+triangle c23 c27 c24 a nudge -8 0
+triangle c24 c25 c28 a nudge -8 0
+triangle c25 c26 c28 a nudge -8 0
+triangle c26 c27 c28 a nudge -8 0
+triangle c27 c24 c28 a nudge -8 0
+triangle c29 c30 c31 a nudge -8 0
+triangle c29 c31 c32 a nudge -8 0
+triangle c29 c32 c33 a nudge -8 0
+triangle c29 c33 c30 a nudge -8 0
+triangle c30 c31 c34 a nudge -8 0
+triangle c31 c32 c34 a nudge -8 0
+triangle c32 c33 c34 a nudge -8 0
+triangle c33 c30 c34 a nudge -8 0
+triangle c35 c36 c37 a nudge -8 0
+triangle c35 c37 c38 a nudge -8 0
+triangle c35 c38 c39 a nudge -8 0
+triangle c35 c39 c36 a nudge -8 0
+triangle c36 c37 c40 a nudge -8 0
+triangle c37 c38 c40 a nudge -8 0
+triangle c38 c39 c40 a nudge -8 0
+triangle c39 c36 c40 a nudge -8 0
+triangle c41 c42 c43 a nudge -8 0
+triangle c41 c43 c44 a nudge -8 0
+triangle c41 c44 c45 a nudge -8 0
+triangle c41 c45 c42 a nudge -8 0
+triangle c42 c43 c46 a nudge -8 0
+triangle c43 c44 c46 a nudge -8 0
+triangle c44 c45 c46 a nudge -8 0
+triangle c45 c42 c46 a nudge -8 0
+triangle c47 c48 c49 a nudge -8 0
+triangle c47 c49 c50 a nudge -8 0
+triangle c47 c50 c51 a nudge -8 0
+triangle c47 c51 c48 a nudge -8 0
+triangle c48 c49 c52 a nudge -8 0
+triangle c49 c50 c52 a nudge -8 0
+triangle c50 c51 c52 a nudge -8 0
+triangle c51 c48 c52 a nudge -8 0
+triangle c53 c54 c55 a nudge -8 0
+triangle c53 c55 c56 a nudge -8 0
+triangle c53 c56 c57 a nudge -8 0
+triangle c53 c57 c54 a nudge -8 0
+triangle c54 c55 c58 a nudge -8 0
+triangle c55 c56 c58 a nudge -8 0
+triangle c56 c57 c58 a nudge -8 0
+triangle c57 c54 c58 a nudge -8 0
+triangle c59 c60 c61 a nudge -8 0
+triangle c59 c61 c62 a nudge -8 0
+triangle c59 c62 c63 a nudge -8 0
+triangle c59 c63 c60 a nudge -8 0
+triangle c60 c61 c64 a nudge -8 0
+triangle c61 c62 c64 a nudge -8 0
+triangle c62 c63 c64 a nudge -8 0
+triangle c63 c60 c64 a nudge -8 0
+triangle c65 c66 c67 a nudge -8 0
+triangle c65 c67 c68 a nudge -8 0
+triangle c65 c68 c69 a nudge -8 0
+triangle c65 c69 c66 a nudge -8 0
+triangle c66 c67 c70 a nudge -8 0
+triangle c67 c68 c70 a nudge -8 0
+triangle c68 c69 c70 a nudge -8 0
+triangle c69 c66 c70 a nudge -8 0
+triangle c71 c72 c73 a nudge -8 0
+triangle c71 c73 c74 a nudge -8 0
+triangle c71 c74 c75 a nudge -8 0
+triangle c71 c75 c72 a nudge -8 0
+triangle c72 c73 c76 a nudge -8 0
+triangle c73 c74 c76 a nudge -8 0
+triangle c74 c75 c76 a nudge -8 0
+triangle c75 c72 c76 a nudge -8 0
+triangle c77 c78 c79 a nudge -8 0
+triangle c77 c79 c80 a nudge -8 0
+triangle c77 c80 c81 a nudge -8 0
+triangle c77 c81 c78 a nudge -8 0
+triangle c78 c79 c82 a nudge -8 0
+triangle c79 c80 c82 a nudge -8 0
+triangle c80 c81 c82 a nudge -8 0
+triangle c81 c78 c82 a nudge -8 0
+triangle c83 c84 c85 b nudge -6 0
+triangle c86 c87 c88 K
+triangle c86 c88 c89 K
+triangle c86 c89 c90 K
+triangle c86 c90 c87 K
+triangle c87 c88 c91 K
+triangle c88 c89 c91 K
+triangle c89 c90 c91 K
+triangle c90 c87 c91 K
+triangle c92 c93 c94 b nudge -6 0
+triangle c95 c96 c97 K
+triangle c95 c97 c98 K
+triangle c95 c98 c99 K
+triangle c95 c99 c96 K
+triangle c96 c97 c100 K
+triangle c97 c98 c100 K
+triangle c98 c99 c100 K
+triangle c99 c96 c100 K
+triangle c101 c102 c103 b nudge -6 0
+triangle c104 c105 c106 w
+triangle c104 c106 c107 w
+triangle c105 c108 c109 w
+triangle c105 c109 c106 w
+triangle c108 c110 c111 w
+triangle c108 c111 c109 w
+triangle c110 c104 c107 w
+triangle c110 c107 c111 w
+triangle c104 c105 c108 w
+triangle c104 c108 c110 w
+triangle c107 c106 c109 w
+triangle c107 c109 c111 w
+
+# A jelly's bell, which the game pulses.
+solid jelly
+corner c0 0 0 4.2
+corner c1 2 0 3.6
+corner c2 1.41 1.41 3.6
+corner c3 0 2 3.6
+corner c4 -1.41 1.41 3.6
+corner c5 -2 0 3.6
+corner c6 -1.41 -1.41 3.6
+corner c7 0 -2 3.6
+corner c8 1.41 -1.41 3.6
+corner c9 2.55 2.55 1.8
+corner c10 3.6 0 1.8
+corner c11 0 3.6 1.8
+corner c12 -2.55 2.55 1.8
+corner c13 -3.6 0 1.8
+corner c14 -2.55 -2.55 1.8
+corner c15 0 -3.6 1.8
+corner c16 2.55 -2.55 1.8
+corner c17 2.97 2.97 0
+corner c18 4.2 0 0
+corner c19 0 4.2 0
+corner c20 -2.97 2.97 0
+corner c21 -4.2 0 0
+corner c22 -2.97 -2.97 0
+corner c23 0 -4.2 0
+corner c24 2.97 -2.97 0
+corner c25 1.84 1.84 0.6
+corner c26 2.6 0 0.6
+corner c27 0 2.6 0.6
+corner c28 -1.84 1.84 0.6
+corner c29 -2.6 0 0.6
+corner c30 -1.84 -1.84 0.6
+corner c31 0 -2.6 0.6
+corner c32 1.84 -1.84 0.6
+corner c33 0 0 -0.4
+corner c34 1.3 0 1.4
+corner c35 0 1.3 1.4
+corner c36 -1.3 0 1.4
+corner c37 0 -1.3 1.4
+corner c38 0 0 3.2
+triangle c0 c1 c2 x nudge -20 10
+triangle c0 c2 c3 x nudge -20 4
+triangle c0 c3 c4 x nudge -20 10
+triangle c0 c4 c5 x nudge -20 4
+triangle c0 c5 c6 x nudge -20 10
+triangle c0 c6 c7 x nudge -20 4
+triangle c0 c7 c8 x nudge -20 10
+triangle c0 c8 c1 x nudge -20 4
+triangle c1 c2 c9 x nudge -20 4
+triangle c1 c9 c10 x nudge -20 4
+triangle c2 c3 c11 x nudge -20 10
+triangle c2 c11 c9 x nudge -20 10
+triangle c3 c4 c12 x nudge -20 4
+triangle c3 c12 c11 x nudge -20 4
+triangle c4 c5 c13 x nudge -20 10
+triangle c4 c13 c12 x nudge -20 10
+triangle c5 c6 c14 x nudge -20 4
+triangle c5 c14 c13 x nudge -20 4
+triangle c6 c7 c15 x nudge -20 10
+triangle c6 c15 c14 x nudge -20 10
+triangle c7 c8 c16 x nudge -20 4
+triangle c7 c16 c15 x nudge -20 4
+triangle c8 c1 c10 x nudge -20 10
+triangle c8 c10 c16 x nudge -20 10
+triangle c10 c9 c17 w nudge -20 4
+triangle c10 c17 c18 w nudge -20 4
+triangle c9 c11 c19 w nudge -20 4
+triangle c9 c19 c17 w nudge -20 4
+triangle c11 c12 c20 w nudge -20 4
+triangle c11 c20 c19 w nudge -20 4
+triangle c12 c13 c21 w nudge -20 4
+triangle c12 c21 c20 w nudge -20 4
+triangle c13 c14 c22 w nudge -20 4
+triangle c13 c22 c21 w nudge -20 4
+triangle c14 c15 c23 w nudge -20 4
+triangle c14 c23 c22 w nudge -20 4
+triangle c15 c16 c24 w nudge -20 4
+triangle c15 c24 c23 w nudge -20 4
+triangle c16 c10 c18 w nudge -20 4
+triangle c16 c18 c24 w nudge -20 4
+triangle c18 c17 c25 x nudge -20 4
+triangle c18 c25 c26 x nudge -20 4
+triangle c17 c19 c27 x nudge -20 10
+triangle c17 c27 c25 x nudge -20 10
+triangle c19 c20 c28 x nudge -20 4
+triangle c19 c28 c27 x nudge -20 4
+triangle c20 c21 c29 x nudge -20 10
+triangle c20 c29 c28 x nudge -20 10
+triangle c21 c22 c30 x nudge -20 4
+triangle c21 c30 c29 x nudge -20 4
+triangle c22 c23 c31 x nudge -20 10
+triangle c22 c31 c30 x nudge -20 10
+triangle c23 c24 c32 x nudge -20 4
+triangle c23 c32 c31 x nudge -20 4
+triangle c24 c18 c26 x nudge -20 10
+triangle c24 c26 c32 x nudge -20 10
+triangle c26 c25 c27 x
+triangle c26 c27 c28 x
+triangle c26 c28 c29 x
+triangle c26 c29 c30 x
+triangle c26 c30 c31 x
+triangle c26 c31 c32 x
+triangle c33 c34 c35 x
+triangle c33 c35 c36 x
+triangle c33 c36 c37 x
+triangle c33 c37 c34 x
+triangle c34 c35 c38 x
+triangle c35 c36 c38 x
+triangle c36 c37 c38 x
+triangle c37 c34 c38 x
+
+# A jelly's arms, hung from the bell's origin.
+solid jelly_arms
+corner c0 1.4 0.5 0.4
+corner c1 1.4 -0.5 0.4
+corner c2 2.1 -0.35 -3
+corner c3 2.1 0.35 -3
+corner c4 2.1 0.5 -3
+corner c5 2.1 -0.5 -3
+corner c6 1 -0.21 -6
+corner c7 1 0.21 -6
+corner c8 1 0.5 -6
+corner c9 1 -0.5 -6
+corner c10 2.1 -0.06 -9
+corner c11 2.1 0.06 -9
+corner c12 1.27 3.19 0.4
+corner c13 2.13 2.69 0.4
+corner c14 2.36 3.37 -3.33
+corner c15 1.74 3.73 -3.33
+corner c16 1.62 3.8 -3.33
+corner c17 2.48 3.3 -3.33
+corner c18 1.68 2.5 -6.67
+corner c19 1.32 2.7 -6.67
+corner c20 1.07 2.85 -6.67
+corner c21 1.93 2.35 -6.67
+corner c22 2.1 3.52 -10
+corner c23 2 3.58 -10
+corner c24 -1.13 0.96 0.4
+corner c25 -0.27 1.46 0.4
+corner c26 -0.74 2 -3.67
+corner c27 -1.36 1.64 -3.67
+corner c28 -1.48 1.57 -3.67
+corner c29 -0.62 2.07 -3.67
+corner c30 -0.32 0.97 -7.33
+corner c31 -0.68 0.76 -7.33
+corner c32 -0.93 0.62 -7.33
+corner c33 -0.07 1.12 -7.33
+corner c34 -1 1.85 -11
+corner c35 -1.1 1.79 -11
+corner c36 -3.4 -0.5 0.4
+corner c37 -3.4 0.5 0.4
+corner c38 -4.1 0.35 -4
+corner c39 -4.1 -0.35 -4
+corner c40 -4.1 -0.5 -4
+corner c41 -4.1 0.5 -4
+corner c42 -3 0.21 -8
+corner c43 -3 -0.21 -8
+corner c44 -3 -0.5 -8
+corner c45 -3 0.5 -8
+corner c46 -4.1 0.06 -12
+corner c47 -4.1 -0.06 -12
+corner c48 -0.27 -1.46 0.4
+corner c49 -1.13 -0.96 0.4
+corner c50 -1.36 -1.64 -3
+corner c51 -0.74 -2 -3
+corner c52 -0.62 -2.07 -3
+corner c53 -1.48 -1.57 -3
+corner c54 -0.68 -0.76 -6
+corner c55 -0.32 -0.97 -6
+corner c56 -0.07 -1.12 -6
+corner c57 -0.93 -0.62 -6
+corner c58 -1.1 -1.79 -9
+corner c59 -1 -1.85 -9
+corner c60 2.13 -2.69 0.4
+corner c61 1.27 -3.19 0.4
+corner c62 1.74 -3.73 -3.33
+corner c63 2.36 -3.37 -3.33
+corner c64 2.48 -3.3 -3.33
+corner c65 1.62 -3.8 -3.33
+corner c66 1.32 -2.7 -6.67
+corner c67 1.68 -2.5 -6.67
+corner c68 1.93 -2.35 -6.67
+corner c69 1.07 -2.85 -6.67
+corner c70 2 -3.58 -10
+corner c71 2.1 -3.52 -10
+triangle c0 c1 c2 x nudge -20 4
+triangle c0 c2 c3 x nudge -20 4
+triangle c4 c5 c6 w nudge -20 4
+triangle c4 c6 c7 w nudge -20 4
+triangle c8 c9 c10 x nudge -20 4
+triangle c8 c10 c11 x nudge -20 4
+triangle c12 c13 c14 w nudge -20 4
+triangle c12 c14 c15 w nudge -20 4
+triangle c16 c17 c18 x nudge -20 4
+triangle c16 c18 c19 x nudge -20 4
+triangle c20 c21 c22 w nudge -20 4
+triangle c20 c22 c23 w nudge -20 4
+triangle c24 c25 c26 x nudge -20 4
+triangle c24 c26 c27 x nudge -20 4
+triangle c28 c29 c30 w nudge -20 4
+triangle c28 c30 c31 w nudge -20 4
+triangle c32 c33 c34 x nudge -20 4
+triangle c32 c34 c35 x nudge -20 4
+triangle c36 c37 c38 w nudge -20 4
+triangle c36 c38 c39 w nudge -20 4
+triangle c40 c41 c42 x nudge -20 4
+triangle c40 c42 c43 x nudge -20 4
+triangle c44 c45 c46 w nudge -20 4
+triangle c44 c46 c47 w nudge -20 4
+triangle c48 c49 c50 x nudge -20 4
+triangle c48 c50 c51 x nudge -20 4
+triangle c52 c53 c54 w nudge -20 4
+triangle c52 c54 c55 w nudge -20 4
+triangle c56 c57 c58 x nudge -20 4
+triangle c56 c58 c59 x nudge -20 4
+triangle c60 c61 c62 w nudge -20 4
+triangle c60 c62 c63 w nudge -20 4
+triangle c64 c65 c66 x nudge -20 4
+triangle c64 c66 c67 x nudge -20 4
+triangle c68 c69 c70 w nudge -20 4
+triangle c68 c70 c71 w nudge -20 4
+
+# A jelly of the deep, lit from inside.
+solid jelly_glow
+corner c0 0 0 4.2
+corner c1 2 0 3.6
+corner c2 1.41 1.41 3.6
+corner c3 0 2 3.6
+corner c4 -1.41 1.41 3.6
+corner c5 -2 0 3.6
+corner c6 -1.41 -1.41 3.6
+corner c7 0 -2 3.6
+corner c8 1.41 -1.41 3.6
+corner c9 2.55 2.55 1.8
+corner c10 3.6 0 1.8
+corner c11 0 3.6 1.8
+corner c12 -2.55 2.55 1.8
+corner c13 -3.6 0 1.8
+corner c14 -2.55 -2.55 1.8
+corner c15 0 -3.6 1.8
+corner c16 2.55 -2.55 1.8
+corner c17 2.97 2.97 0
+corner c18 4.2 0 0
+corner c19 0 4.2 0
+corner c20 -2.97 2.97 0
+corner c21 -4.2 0 0
+corner c22 -2.97 -2.97 0
+corner c23 0 -4.2 0
+corner c24 2.97 -2.97 0
+corner c25 1.84 1.84 0.6
+corner c26 2.6 0 0.6
+corner c27 0 2.6 0.6
+corner c28 -1.84 1.84 0.6
+corner c29 -2.6 0 0.6
+corner c30 -1.84 -1.84 0.6
+corner c31 0 -2.6 0.6
+corner c32 1.84 -1.84 0.6
+corner c33 0 0 -0.4
+corner c34 1.3 0 1.4
+corner c35 0 1.3 1.4
+corner c36 -1.3 0 1.4
+corner c37 0 -1.3 1.4
+corner c38 0 0 3.2
+triangle c0 c1 c2 5 nudge 10 -2
+triangle c0 c2 c3 5 nudge 10 -8
+triangle c0 c3 c4 5 nudge 10 -2
+triangle c0 c4 c5 5 nudge 10 -8
+triangle c0 c5 c6 5 nudge 10 -2
+triangle c0 c6 c7 5 nudge 10 -8
+triangle c0 c7 c8 5 nudge 10 -2
+triangle c0 c8 c1 5 nudge 10 -8
+triangle c1 c2 c9 5 nudge 10 -8
+triangle c1 c9 c10 5 nudge 10 -8
+triangle c2 c3 c11 5 nudge 10 -2
+triangle c2 c11 c9 5 nudge 10 -2
+triangle c3 c4 c12 5 nudge 10 -8
+triangle c3 c12 c11 5 nudge 10 -8
+triangle c4 c5 c13 5 nudge 10 -2
+triangle c4 c13 c12 5 nudge 10 -2
+triangle c5 c6 c14 5 nudge 10 -8
+triangle c5 c14 c13 5 nudge 10 -8
+triangle c6 c7 c15 5 nudge 10 -2
+triangle c6 c15 c14 5 nudge 10 -2
+triangle c7 c8 c16 5 nudge 10 -8
+triangle c7 c16 c15 5 nudge 10 -8
+triangle c8 c1 c10 5 nudge 10 -2
+triangle c8 c10 c16 5 nudge 10 -2
+triangle c10 c9 c17 6
+triangle c10 c17 c18 6
+triangle c9 c11 c19 6
+triangle c9 c19 c17 6
+triangle c11 c12 c20 6
+triangle c11 c20 c19 6
+triangle c12 c13 c21 6
+triangle c12 c21 c20 6
+triangle c13 c14 c22 6
+triangle c13 c22 c21 6
+triangle c14 c15 c23 6
+triangle c14 c23 c22 6
+triangle c15 c16 c24 6
+triangle c15 c24 c23 6
+triangle c16 c10 c18 6
+triangle c16 c18 c24 6
+triangle c18 c17 c25 5 nudge 10 -8
+triangle c18 c25 c26 5 nudge 10 -8
+triangle c17 c19 c27 5 nudge 10 -2
+triangle c17 c27 c25 5 nudge 10 -2
+triangle c19 c20 c28 5 nudge 10 -8
+triangle c19 c28 c27 5 nudge 10 -8
+triangle c20 c21 c29 5 nudge 10 -2
+triangle c20 c29 c28 5 nudge 10 -2
+triangle c21 c22 c30 5 nudge 10 -8
+triangle c21 c30 c29 5 nudge 10 -8
+triangle c22 c23 c31 5 nudge 10 -2
+triangle c22 c31 c30 5 nudge 10 -2
+triangle c23 c24 c32 5 nudge 10 -8
+triangle c23 c32 c31 5 nudge 10 -8
+triangle c24 c18 c26 5 nudge 10 -2
+triangle c24 c26 c32 5 nudge 10 -2
+triangle c26 c25 c27 7
+triangle c26 c27 c28 7
+triangle c26 c28 c29 7
+triangle c26 c29 c30 7
+triangle c26 c30 c31 7
+triangle c26 c31 c32 7
+triangle c33 c34 c35 7
+triangle c33 c35 c36 7
+triangle c33 c36 c37 7
+triangle c33 c37 c34 7
+triangle c34 c35 c38 7
+triangle c35 c36 c38 7
+triangle c36 c37 c38 7
+triangle c37 c34 c38 7
+
+# The lit jelly's arms.
+solid jelly_glow_arms
+corner c0 1.4 0.5 0.4
+corner c1 1.4 -0.5 0.4
+corner c2 2.1 -0.35 -3
+corner c3 2.1 0.35 -3
+corner c4 2.1 0.5 -3
+corner c5 2.1 -0.5 -3
+corner c6 1 -0.21 -6
+corner c7 1 0.21 -6
+corner c8 1 0.5 -6
+corner c9 1 -0.5 -6
+corner c10 2.1 -0.06 -9
+corner c11 2.1 0.06 -9
+corner c12 1.27 3.19 0.4
+corner c13 2.13 2.69 0.4
+corner c14 2.36 3.37 -3.33
+corner c15 1.74 3.73 -3.33
+corner c16 1.62 3.8 -3.33
+corner c17 2.48 3.3 -3.33
+corner c18 1.68 2.5 -6.67
+corner c19 1.32 2.7 -6.67
+corner c20 1.07 2.85 -6.67
+corner c21 1.93 2.35 -6.67
+corner c22 2.1 3.52 -10
+corner c23 2 3.58 -10
+corner c24 -1.13 0.96 0.4
+corner c25 -0.27 1.46 0.4
+corner c26 -0.74 2 -3.67
+corner c27 -1.36 1.64 -3.67
+corner c28 -1.48 1.57 -3.67
+corner c29 -0.62 2.07 -3.67
+corner c30 -0.32 0.97 -7.33
+corner c31 -0.68 0.76 -7.33
+corner c32 -0.93 0.62 -7.33
+corner c33 -0.07 1.12 -7.33
+corner c34 -1 1.85 -11
+corner c35 -1.1 1.79 -11
+corner c36 -3.4 -0.5 0.4
+corner c37 -3.4 0.5 0.4
+corner c38 -4.1 0.35 -4
+corner c39 -4.1 -0.35 -4
+corner c40 -4.1 -0.5 -4
+corner c41 -4.1 0.5 -4
+corner c42 -3 0.21 -8
+corner c43 -3 -0.21 -8
+corner c44 -3 -0.5 -8
+corner c45 -3 0.5 -8
+corner c46 -4.1 0.06 -12
+corner c47 -4.1 -0.06 -12
+corner c48 -0.27 -1.46 0.4
+corner c49 -1.13 -0.96 0.4
+corner c50 -1.36 -1.64 -3
+corner c51 -0.74 -2 -3
+corner c52 -0.62 -2.07 -3
+corner c53 -1.48 -1.57 -3
+corner c54 -0.68 -0.76 -6
+corner c55 -0.32 -0.97 -6
+corner c56 -0.07 -1.12 -6
+corner c57 -0.93 -0.62 -6
+corner c58 -1.1 -1.79 -9
+corner c59 -1 -1.85 -9
+corner c60 2.13 -2.69 0.4
+corner c61 1.27 -3.19 0.4
+corner c62 1.74 -3.73 -3.33
+corner c63 2.36 -3.37 -3.33
+corner c64 2.48 -3.3 -3.33
+corner c65 1.62 -3.8 -3.33
+corner c66 1.32 -2.7 -6.67
+corner c67 1.68 -2.5 -6.67
+corner c68 1.93 -2.35 -6.67
+corner c69 1.07 -2.85 -6.67
+corner c70 2 -3.58 -10
+corner c71 2.1 -3.52 -10
+triangle c0 c1 c2 6
+triangle c0 c2 c3 6
+triangle c4 c5 c6 5
+triangle c4 c6 c7 5
+triangle c8 c9 c10 6
+triangle c8 c10 c11 6
+triangle c12 c13 c14 5
+triangle c12 c14 c15 5
+triangle c16 c17 c18 6
+triangle c16 c18 c19 6
+triangle c20 c21 c22 5
+triangle c20 c22 c23 5
+triangle c24 c25 c26 6
+triangle c24 c26 c27 6
+triangle c28 c29 c30 5
+triangle c28 c30 c31 5
+triangle c32 c33 c34 6
+triangle c32 c34 c35 6
+triangle c36 c37 c38 5
+triangle c36 c38 c39 5
+triangle c40 c41 c42 6
+triangle c40 c42 c43 6
+triangle c44 c45 c46 5
+triangle c44 c46 c47 5
+triangle c48 c49 c50 6
+triangle c48 c50 c51 6
+triangle c52 c53 c54 5
+triangle c52 c54 c55 5
+triangle c56 c57 c58 6
+triangle c56 c58 c59 6
+triangle c60 c61 c62 5
+triangle c60 c62 c63 5
+triangle c64 c65 c66 6
+triangle c64 c66 c67 6
+triangle c68 c69 c70 5
+triangle c68 c70 c71 5
+
+# A drifter, a slow grazer of the reef under a shell like a hill: its body and head.
+solid drifter
+corner c0 5.17 1.76 -2.2
+corner c1 2.14 4.25 -2.2
+corner c2 3.6 7.02 -0.6
+corner c3 8.68 2.91 -0.6
+corner c4 -2.14 4.25 -2.2
+corner c5 -3.6 7.02 -0.6
+corner c6 -5.17 1.76 -2.2
+corner c7 -8.68 2.91 -0.6
+corner c8 -5.17 -1.76 -2.2
+corner c9 -8.68 -2.91 -0.6
+corner c10 -2.14 -4.25 -2.2
+corner c11 -3.6 -7.02 -0.6
+corner c12 2.14 -4.25 -2.2
+corner c13 3.6 -7.02 -0.6
+corner c14 5.17 -1.76 -2.2
+corner c15 8.68 -2.91 -0.6
+corner c16 8.13 2.68 0.6
+corner c17 3.37 6.47 0.6
+corner c18 -3.37 6.47 0.6
+corner c19 -8.13 2.68 0.6
+corner c20 -8.13 -2.68 0.6
+corner c21 -3.37 -6.47 0.6
+corner c22 3.37 -6.47 0.6
+corner c23 8.13 -2.68 0.6
+corner c24 4.2 1.68 3.8
+corner c25 1.39 4.07 3.8
+corner c26 -2.59 4.07 3.8
+corner c27 -5.4 1.68 3.8
+corner c28 -5.4 -1.68 3.8
+corner c29 -2.59 -4.07 3.8
+corner c30 1.39 -4.07 3.8
+corner c31 4.2 -1.68 3.8
+corner c32 0.28 0.54 5.2
+corner c33 -0.59 1.29 5.2
+corner c34 -1.81 1.29 5.2
+corner c35 -2.68 0.54 5.2
+corner c36 -2.68 -0.54 5.2
+corner c37 -1.81 -1.29 5.2
+corner c38 -0.59 -1.29 5.2
+corner c39 0.28 -0.54 5.2
+corner c40 8 1.5 0
+corner c41 8 1.08 1.01
+corner c42 11.4 1.8 0.6
+corner c43 11.4 1.3 1.82
+corner c44 8 0 1.4
+corner c45 11.4 0 2.3
+corner c46 8 -1.08 1.01
+corner c47 11.4 -1.3 1.82
+corner c48 8 -1.5 0
+corner c49 11.4 -1.8 0.6
+corner c50 8 -1.08 -1.01
+corner c51 11.4 -1.3 -0.62
+corner c52 8 0 -1.4
+corner c53 11.4 0 -1.1
+corner c54 8 1.08 -1.01
+corner c55 11.4 1.3 -0.62
+corner c56 14.4 0.86 1.22
+corner c57 14.4 1.2 0.5
+corner c58 14.4 0 1.5
+corner c59 14.4 -0.86 1.22
+corner c60 14.4 -1.2 0.5
+corner c61 14.4 -0.86 -0.22
+corner c62 14.4 0 -0.5
+corner c63 14.4 0.86 -0.22
+corner c64 15.6 0 0.1
+corner c65 -8.4 0.9 -0.6
+corner c66 -8.4 0.65 -0.02
+corner c67 -12.4 0 -0.8
+corner c68 -8.4 0 0.2
+corner c69 -8.4 -0.65 -0.02
+corner c70 -8.4 -0.9 -0.6
+corner c71 -8.4 -0.65 -1.18
+corner c72 -8.4 0 -1.4
+corner c73 -8.4 0.65 -1.18
+corner c74 13.09 -1.55 0.79
+corner c75 13.54 -1.55 1.24
+corner c76 13.09 -1.28 1.24
+corner c77 12.64 -1.55 1.24
+corner c78 13.09 -1.82 1.24
+corner c79 13.09 -1.55 1.69
+corner c80 13.09 1.55 0.79
+corner c81 13.54 1.55 1.24
+corner c82 13.09 1.82 1.24
+corner c83 12.64 1.55 1.24
+corner c84 13.09 1.28 1.24
+corner c85 13.09 1.55 1.69
+corner c86 -2.7 2.6 4.4
+corner c87 -1.3 2.6 4.4
+corner c88 -2.6 3.2 7.6
+corner c89 -2 1.9 4.4
+corner c90 -2 3.3 4.4
+corner c91 -1.2 2.6 6.8
+corner c92 0.9 -2.2 4.6
+corner c93 2.3 -2.2 4.6
+corner c94 1 -1.6 7.8
+corner c95 1.6 -2.9 4.6
+corner c96 1.6 -1.5 4.6
+corner c97 2.4 -2.2 7
+corner c98 -4.3 -1.8 4.2
+corner c99 -2.9 -1.8 4.2
+corner c100 -4.2 -1.2 7.4
+corner c101 -3.6 -2.5 4.2
+corner c102 -3.6 -1.1 4.2
+corner c103 -2.8 -1.8 6.6
+triangle c0 c1 c2 e nudge 0 4
+triangle c0 c2 c3 e nudge 0 4
+triangle c1 c4 c5 e nudge 0 4
+triangle c1 c5 c2 e nudge 0 4
+triangle c4 c6 c5 e nudge 0 4
+triangle c6 c7 c5 e nudge 0 4
+triangle c6 c8 c9 e nudge 0 4
+triangle c6 c9 c7 e nudge 0 4
+triangle c8 c10 c11 e nudge 0 4
+triangle c8 c11 c9 e nudge 0 4
+triangle c10 c12 c13 e nudge 0 4
+triangle c10 c13 c11 e nudge 0 4
+triangle c12 c14 c13 e nudge 0 4
+triangle c14 c15 c13 e nudge 0 4
+triangle c14 c0 c3 e nudge 0 4
+triangle c14 c3 c15 e nudge 0 4
+triangle c3 c2 c16 a nudge 10 0
+triangle c2 c17 c16 a nudge 10 0
+triangle c2 c5 c18 a nudge 10 0
+triangle c2 c18 c17 a nudge 10 0
+triangle c5 c7 c19 a nudge 10 0
+triangle c5 c19 c18 a nudge 10 0
+triangle c7 c9 c20 a nudge 10 0
+triangle c7 c20 c19 a nudge 10 0
+triangle c9 c11 c20 a nudge 10 0
+triangle c11 c21 c20 a nudge 10 0
+triangle c11 c13 c22 a nudge 10 0
+triangle c11 c22 c21 a nudge 10 0
+triangle c13 c15 c23 a nudge 10 0
+triangle c13 c23 c22 a nudge 10 0
+triangle c15 c3 c16 a nudge 10 0
+triangle c15 c16 c23 a nudge 10 0
+triangle c16 c17 c24 g nudge -20 0
+triangle c17 c25 c24 g nudge -20 0
+triangle c17 c18 c25 h nudge -34 2
+triangle c18 c26 c25 h nudge -34 2
+triangle c18 c19 c27 g nudge -20 0
+triangle c18 c27 c26 g nudge -20 0
+triangle c19 c20 c28 h nudge -34 2
+triangle c19 c28 c27 h nudge -34 2
+triangle c20 c21 c28 g nudge -20 0
+triangle c21 c29 c28 g nudge -20 0
+triangle c21 c22 c30 h nudge -34 2
+triangle c21 c30 c29 h nudge -34 2
+triangle c22 c23 c31 g nudge -20 0
+triangle c22 c31 c30 g nudge -20 0
+triangle c23 c16 c24 h nudge -34 2
+triangle c23 c24 c31 h nudge -34 2
+triangle c24 c25 c32 h nudge -34 2
+triangle c25 c33 c32 h nudge -34 2
+triangle c25 c26 c33 g nudge -20 0
+triangle c26 c34 c33 g nudge -20 0
+triangle c26 c27 c35 h nudge -34 2
+triangle c26 c35 c34 h nudge -34 2
+triangle c27 c28 c36 g nudge -20 0
+triangle c27 c36 c35 g nudge -20 0
+triangle c28 c29 c36 h nudge -34 2
+triangle c29 c37 c36 h nudge -34 2
+triangle c29 c30 c38 g nudge -20 0
+triangle c29 c38 c37 g nudge -20 0
+triangle c30 c31 c39 h nudge -34 2
+triangle c30 c39 c38 h nudge -34 2
+triangle c31 c24 c32 g nudge -20 0
+triangle c31 c32 c39 g nudge -20 0
+triangle c0 c1 c4 e nudge 0 4
+triangle c0 c4 c6 e nudge 0 4
+triangle c0 c6 c8 e nudge 0 4
+triangle c0 c8 c10 e nudge 0 4
+triangle c0 c10 c12 e nudge 0 4
+triangle c0 c12 c14 e nudge 0 4
+triangle c32 c33 c34 g nudge -20 0
+triangle c32 c34 c35 h nudge -34 2
+triangle c32 c35 c36 g nudge -20 0
+triangle c32 c36 c37 h nudge -34 2
+triangle c32 c37 c38 g nudge -20 0
+triangle c32 c38 c39 h nudge -34 2
+triangle c40 c41 c42 c nudge 20 -4
+triangle c41 c43 c42 c nudge 20 -4
+triangle c41 c44 c43 c nudge 20 -4
+triangle c44 c45 c43 c nudge 20 -4
+triangle c44 c46 c47 c nudge 20 -4
+triangle c44 c47 c45 c nudge 20 -4
+triangle c46 c48 c49 c nudge 20 -4
+triangle c46 c49 c47 c nudge 20 -4
+triangle c48 c50 c51 c nudge 20 -4
+triangle c48 c51 c49 c nudge 20 -4
+triangle c50 c52 c53 c nudge 20 -4
+triangle c50 c53 c51 c nudge 20 -4
+triangle c52 c54 c53 c nudge 20 -4
+triangle c54 c55 c53 c nudge 20 -4
+triangle c54 c40 c55 c nudge 20 -4
+triangle c40 c42 c55 c nudge 20 -4
+triangle c42 c43 c56 c nudge 20 -4
+triangle c42 c56 c57 c nudge 20 -4
+triangle c43 c45 c58 c nudge 20 -4
+triangle c43 c58 c56 c nudge 20 -4
+triangle c45 c47 c58 c nudge 20 -4
+triangle c47 c59 c58 c nudge 20 -4
+triangle c47 c49 c59 c nudge 20 -4
+triangle c49 c60 c59 c nudge 20 -4
+triangle c49 c51 c60 c nudge 20 -4
+triangle c51 c61 c60 c nudge 20 -4
+triangle c51 c53 c61 c nudge 20 -4
+triangle c53 c62 c61 c nudge 20 -4
+triangle c53 c55 c63 c nudge 20 -4
+triangle c53 c63 c62 c nudge 20 -4
+triangle c55 c42 c57 c nudge 20 -4
+triangle c55 c57 c63 c nudge 20 -4
+triangle c57 c56 c64 c nudge 20 -4
+triangle c56 c58 c64 c nudge 20 -4
+triangle c58 c59 c64 c nudge 20 -4
+triangle c59 c60 c64 c nudge 20 -4
+triangle c60 c61 c64 c nudge 20 -4
+triangle c61 c62 c64 c nudge 20 -4
+triangle c62 c63 c64 c nudge 20 -4
+triangle c63 c57 c64 c nudge 20 -4
+triangle c40 c41 c44 c nudge 20 -4
+triangle c40 c44 c46 c nudge 20 -4
+triangle c40 c46 c48 c nudge 20 -4
+triangle c40 c48 c50 c nudge 20 -4
+triangle c40 c50 c52 c nudge 20 -4
+triangle c40 c52 c54 c nudge 20 -4
+triangle c65 c66 c67 c nudge 20 -4
+triangle c66 c68 c67 c nudge 20 -4
+triangle c68 c69 c67 c nudge 20 -4
+triangle c69 c70 c67 c nudge 20 -4
+triangle c70 c71 c67 c nudge 20 -4
+triangle c71 c72 c67 c nudge 20 -4
+triangle c72 c73 c67 c nudge 20 -4
+triangle c73 c65 c67 c nudge 20 -4
+triangle c65 c66 c68 c nudge 20 -4
+triangle c65 c68 c69 c nudge 20 -4
+triangle c65 c69 c70 c nudge 20 -4
+triangle c65 c70 c71 c nudge 20 -4
+triangle c65 c71 c72 c nudge 20 -4
+triangle c65 c72 c73 c nudge 20 -4
+triangle c74 c75 c76 K
+triangle c74 c76 c77 K
+triangle c74 c77 c78 K
+triangle c74 c78 c75 K
+triangle c75 c76 c79 K
+triangle c76 c77 c79 K
+triangle c77 c78 c79 K
+triangle c78 c75 c79 K
+triangle c80 c81 c82 K
+triangle c80 c82 c83 K
+triangle c80 c83 c84 K
+triangle c80 c84 c81 K
+triangle c81 c82 c85 K
+triangle c82 c83 c85 K
+triangle c83 c84 c85 K
+triangle c84 c81 c85 K
+triangle c86 c87 c88 i
+triangle c89 c90 c91 h
+triangle c92 c93 c94 i
+triangle c95 c96 c97 h
+triangle c98 c99 c100 i
+triangle c101 c102 c103 h
+
+# A drifter's front flipper for +y, at (5, 6, -0.6).
+solid drifter_fore
+corner c0 1.8 0 0.35
+corner c1 1.8 0 -0.35
+corner c2 1.08 4.75 -0.25
+corner c3 1.08 4.75 0.25
+corner c4 -1.8 0 -0.35
+corner c5 -2.16 4.75 -0.25
+corner c6 -1.8 0 0.35
+corner c7 -2.16 4.75 0.25
+corner c8 -2.52 9.5 0
+triangle c0 c1 c2 c nudge 20 -4
+triangle c0 c2 c3 c nudge 20 -4
+triangle c1 c4 c2 c nudge 20 -4
+triangle c4 c5 c2 c nudge 20 -4
+triangle c4 c6 c7 c nudge 20 -4
+triangle c4 c7 c5 c nudge 20 -4
+triangle c6 c0 c3 c nudge 20 -4
+triangle c6 c3 c7 c nudge 20 -4
+triangle c3 c2 c8 b nudge 20 -4
+triangle c2 c5 c8 b nudge 20 -4
+triangle c5 c7 c8 b nudge 20 -4
+triangle c7 c3 c8 b nudge 20 -4
+triangle c0 c1 c4 c nudge 20 -4
+triangle c0 c4 c6 c nudge 20 -4
+
+# A drifter's front flipper for +y, for the other side.
+solid drifter_fore_l
+corner c0 1.8 0 0.35
+corner c1 1.8 0 -0.35
+corner c2 1.08 -4.75 -0.25
+corner c3 1.08 -4.75 0.25
+corner c4 -1.8 0 -0.35
+corner c5 -2.16 -4.75 -0.25
+corner c6 -1.8 0 0.35
+corner c7 -2.16 -4.75 0.25
+corner c8 -2.52 -9.5 0
+triangle c0 c1 c2 c nudge 20 -4
+triangle c0 c2 c3 c nudge 20 -4
+triangle c1 c4 c2 c nudge 20 -4
+triangle c4 c5 c2 c nudge 20 -4
+triangle c4 c6 c7 c nudge 20 -4
+triangle c4 c7 c5 c nudge 20 -4
+triangle c6 c0 c3 c nudge 20 -4
+triangle c6 c3 c7 c nudge 20 -4
+triangle c3 c2 c8 b nudge 20 -4
+triangle c2 c5 c8 b nudge 20 -4
+triangle c5 c7 c8 b nudge 20 -4
+triangle c7 c3 c8 b nudge 20 -4
+triangle c0 c1 c4 c nudge 20 -4
+triangle c0 c4 c6 c nudge 20 -4
+
+# A drifter's hind flipper for +y, at (-6, 5, -0.8).
+solid drifter_hind
+corner c0 1.4 0 0.35
+corner c1 1.4 0 -0.35
+corner c2 0.84 2.5 -0.25
+corner c3 0.84 2.5 0.25
+corner c4 -1.4 0 -0.35
+corner c5 -1.68 2.5 -0.25
+corner c6 -1.4 0 0.35
+corner c7 -1.68 2.5 0.25
+corner c8 -1.96 5 0
+triangle c0 c1 c2 c nudge 20 -4
+triangle c0 c2 c3 c nudge 20 -4
+triangle c1 c4 c2 c nudge 20 -4
+triangle c4 c5 c2 c nudge 20 -4
+triangle c4 c6 c7 c nudge 20 -4
+triangle c4 c7 c5 c nudge 20 -4
+triangle c6 c0 c3 c nudge 20 -4
+triangle c6 c3 c7 c nudge 20 -4
+triangle c3 c2 c8 b nudge 20 -4
+triangle c2 c5 c8 b nudge 20 -4
+triangle c5 c7 c8 b nudge 20 -4
+triangle c7 c3 c8 b nudge 20 -4
+triangle c0 c1 c4 c nudge 20 -4
+triangle c0 c4 c6 c nudge 20 -4
+
+# A drifter's hind flipper for +y, for the other side.
+solid drifter_hind_l
+corner c0 1.4 0 0.35
+corner c1 1.4 0 -0.35
+corner c2 0.84 -2.5 -0.25
+corner c3 0.84 -2.5 0.25
+corner c4 -1.4 0 -0.35
+corner c5 -1.68 -2.5 -0.25
+corner c6 -1.4 0 0.35
+corner c7 -1.68 -2.5 0.25
+corner c8 -1.96 -5 0
+triangle c0 c1 c2 c nudge 20 -4
+triangle c0 c2 c3 c nudge 20 -4
+triangle c1 c4 c2 c nudge 20 -4
+triangle c4 c5 c2 c nudge 20 -4
+triangle c4 c6 c7 c nudge 20 -4
+triangle c4 c7 c5 c nudge 20 -4
+triangle c6 c0 c3 c nudge 20 -4
+triangle c6 c3 c7 c nudge 20 -4
+triangle c3 c2 c8 b nudge 20 -4
+triangle c2 c5 c8 b nudge 20 -4
+triangle c5 c7 c8 b nudge 20 -4
+triangle c7 c3 c8 b nudge 20 -4
+triangle c0 c1 c4 c nudge 20 -4
+triangle c0 c4 c6 c nudge 20 -4
+
+# A squid the length of a hand that jets backward: its mantle at +x, its arms behind.
+solid squidlet
+corner c0 4.6 0 0
+corner c1 2.6 0.9 0
+corner c2 2.6 0.45 0.78
+corner c3 2.6 -0.45 0.78
+corner c4 2.6 -0.9 0
+corner c5 2.6 -0.45 -0.78
+corner c6 2.6 0.45 -0.78
+corner c7 -0.6 0.6 1.04
+corner c8 -0.6 1.2 0
+corner c9 -0.6 -0.6 1.04
+corner c10 -0.6 -1.2 0
+corner c11 -0.6 -0.6 -1.04
+corner c12 -0.6 0.6 -1.04
+corner c13 -1.8 0.4 0.69
+corner c14 -1.8 0.8 0
+corner c15 -1.8 -0.4 0.69
+corner c16 -1.8 -0.8 0
+corner c17 -1.8 -0.4 -0.69
+corner c18 -1.8 0.4 -0.69
+corner c19 4.2 0 0
+corner c20 2 -2.2 0
+corner c21 1.4 0 0
+corner c22 -1.6 -0.8 -0.2
+corner c23 -1.2 -0.8 0.2
+corner c24 -1.6 -0.4 0.2
+corner c25 -2 -0.8 0.2
+corner c26 -1.6 -1.2 0.2
+corner c27 -1.6 -0.8 0.6
+corner c28 2 2.2 0
+corner c29 -1.6 0.8 -0.2
+corner c30 -1.2 0.8 0.2
+corner c31 -1.6 1.2 0.2
+corner c32 -2 0.8 0.2
+corner c33 -1.6 0.4 0.2
+corner c34 -1.6 0.8 0.6
+corner c35 -1.8 0.25 0
+corner c36 -1.8 0.75 0
+corner c37 -5.6 1.2 0
+corner c38 -1.8 -0.1 0.48
+corner c39 -1.8 0.4 0.48
+corner c40 -5.6 0.37 1.14
+corner c41 -1.8 -0.65 0.29
+corner c42 -1.8 -0.15 0.29
+corner c43 -5.6 -0.97 0.71
+corner c44 -1.8 -0.65 -0.29
+corner c45 -1.8 -0.15 -0.29
+corner c46 -5.6 -0.97 -0.71
+corner c47 -1.8 -0.1 -0.48
+corner c48 -1.8 0.4 -0.48
+corner c49 -5.6 0.37 -1.14
+triangle c0 c1 c2 x nudge -10 0
+triangle c0 c2 c3 w nudge -20 4
+triangle c0 c3 c4 x nudge -10 0
+triangle c0 c4 c5 w nudge -20 4
+triangle c0 c5 c6 x nudge -10 0
+triangle c0 c6 c1 w nudge -20 4
+triangle c1 c2 c7 x nudge -10 0
+triangle c1 c7 c8 x nudge -10 0
+triangle c2 c3 c9 w nudge -20 4
+triangle c2 c9 c7 w nudge -20 4
+triangle c3 c4 c10 x nudge -10 0
+triangle c3 c10 c9 x nudge -10 0
+triangle c4 c5 c11 w nudge -20 4
+triangle c4 c11 c10 w nudge -20 4
+triangle c5 c6 c12 x nudge -10 0
+triangle c5 c12 c11 x nudge -10 0
+triangle c6 c1 c8 w nudge -20 4
+triangle c6 c8 c12 w nudge -20 4
+triangle c8 c7 c13 x nudge -10 0
+triangle c8 c13 c14 x nudge -10 0
+triangle c7 c9 c15 w nudge -20 4
+triangle c7 c15 c13 w nudge -20 4
+triangle c9 c10 c16 x nudge -10 0
+triangle c9 c16 c15 x nudge -10 0
+triangle c10 c11 c17 w nudge -20 4
+triangle c10 c17 c16 w nudge -20 4
+triangle c11 c12 c18 x nudge -10 0
+triangle c11 c18 c17 x nudge -10 0
+triangle c12 c8 c14 w nudge -20 4
+triangle c12 c14 c18 w nudge -20 4
+triangle c14 c13 c15 w nudge -20 4
+triangle c14 c15 c16 x nudge -10 0
+triangle c14 c16 c17 w nudge -20 4
+triangle c14 c17 c18 x nudge -10 0
+triangle c19 c20 c21 w nudge -20 4
+triangle c22 c23 c24 K
+triangle c22 c24 c25 K
+triangle c22 c25 c26 K
+triangle c22 c26 c23 K
+triangle c23 c24 c27 K
+triangle c24 c25 c27 K
+triangle c25 c26 c27 K
+triangle c26 c23 c27 K
+triangle c19 c28 c21 w nudge -20 4
+triangle c29 c30 c31 K
+triangle c29 c31 c32 K
+triangle c29 c32 c33 K
+triangle c29 c33 c30 K
+triangle c30 c31 c34 K
+triangle c31 c32 c34 K
+triangle c32 c33 c34 K
+triangle c33 c30 c34 K
+triangle c35 c36 c37 x nudge -10 0
+triangle c38 c39 c40 x nudge -10 0
+triangle c41 c42 c43 x nudge -10 0
+triangle c44 c45 c46 x nudge -10 0
+triangle c47 c48 c49 x nudge -10 0
+
+# A star that lies on the floor.
+solid sea_star
+corner c0 0 0.9 0
+corner c1 0 0 1.1
+corner c2 1.6 0 0.8
+corner c3 1.6 0.8 0
+corner c4 0 -0.9 0
+corner c5 1.6 -0.8 0
+corner c6 4 0 0.1
+corner c7 -0.86 0.28 0
+corner c8 0.49 1.52 0.8
+corner c9 -0.27 1.77 0
+corner c10 0.86 -0.28 0
+corner c11 1.26 1.27 0
+corner c12 1.24 3.8 0.1
+corner c13 -0.53 -0.73 0
+corner c14 -1.29 0.94 0.8
+corner c15 -1.76 0.29 0
+corner c16 0.53 0.73 0
+corner c17 -0.82 1.59 0
+corner c18 -3.24 2.35 0.1
+corner c19 0.53 -0.73 0
+corner c20 -1.29 -0.94 0.8
+corner c21 -0.82 -1.59 0
+corner c22 -0.53 0.73 0
+corner c23 -1.76 -0.29 0
+corner c24 -3.24 -2.35 0.1
+corner c25 0.86 0.28 0
+corner c26 0.49 -1.52 0.8
+corner c27 1.26 -1.27 0
+corner c28 -0.86 -0.28 0
+corner c29 -0.27 -1.77 0
+corner c30 1.24 -3.8 0.1
+triangle c0 c1 c2 v nudge 24 4
+triangle c0 c2 c3 v nudge 24 4
+triangle c1 c4 c2 w nudge 18 0
+triangle c4 c5 c2 w nudge 18 0
+triangle c4 c0 c3 w nudge 18 0
+triangle c4 c3 c5 w nudge 18 0
+triangle c3 c2 c6 v nudge 24 4
+triangle c2 c5 c6 w nudge 18 0
+triangle c5 c3 c6 w nudge 18 0
+triangle c0 c1 c4 w nudge 18 0
+triangle c7 c1 c8 v nudge 24 4
+triangle c7 c8 c9 v nudge 24 4
+triangle c1 c10 c8 w nudge 18 0
+triangle c10 c11 c8 w nudge 18 0
+triangle c10 c7 c9 w nudge 18 0
+triangle c10 c9 c11 w nudge 18 0
+triangle c9 c8 c12 v nudge 24 4
+triangle c8 c11 c12 w nudge 18 0
+triangle c11 c9 c12 w nudge 18 0
+triangle c7 c1 c10 w nudge 18 0
+triangle c13 c1 c14 v nudge 24 4
+triangle c13 c14 c15 v nudge 24 4
+triangle c1 c16 c14 w nudge 18 0
+triangle c16 c17 c14 w nudge 18 0
+triangle c16 c13 c15 w nudge 18 0
+triangle c16 c15 c17 w nudge 18 0
+triangle c15 c14 c18 v nudge 24 4
+triangle c14 c17 c18 w nudge 18 0
+triangle c17 c15 c18 w nudge 18 0
+triangle c13 c1 c16 w nudge 18 0
+triangle c19 c1 c20 v nudge 24 4
+triangle c19 c20 c21 v nudge 24 4
+triangle c1 c22 c20 w nudge 18 0
+triangle c22 c23 c20 w nudge 18 0
+triangle c22 c19 c21 w nudge 18 0
+triangle c22 c21 c23 w nudge 18 0
+triangle c21 c20 c24 v nudge 24 4
+triangle c20 c23 c24 w nudge 18 0
+triangle c23 c21 c24 w nudge 18 0
+triangle c19 c1 c22 w nudge 18 0
+triangle c25 c1 c26 v nudge 24 4
+triangle c25 c26 c27 v nudge 24 4
+triangle c1 c28 c26 w nudge 18 0
+triangle c28 c29 c26 w nudge 18 0
+triangle c28 c25 c27 w nudge 18 0
+triangle c28 c27 c29 w nudge 18 0
+triangle c27 c26 c30 v nudge 24 4
+triangle c26 c29 c30 w nudge 18 0
+triangle c29 c27 c30 w nudge 18 0
+triangle c25 c1 c28 w nudge 18 0
+
+# An urchin of long spines.
+solid urchin
+corner c0 0 0 0.1
+corner c1 1.13 0 0.65
+corner c2 0.56 0.97 0.65
+corner c3 -0.56 0.97 0.65
+corner c4 -1.13 0 0.65
+corner c5 -0.56 -0.97 0.65
+corner c6 0.56 -0.97 0.65
+corner c7 0.56 0.97 1.75
+corner c8 1.13 0 1.75
+corner c9 -0.56 0.98 1.75
+corner c10 -1.13 0 1.75
+corner c11 -0.56 -0.97 1.75
+corner c12 0.56 -0.97 1.75
+corner c13 0 0 2.3
+corner c14 0.89 0.16 1.33
+corner c15 0.89 -0.16 1.33
+corner c16 3.36 0 1.71
+corner c17 -0.67 0.4 1.67
+corner c18 -0.46 0.64 1.67
+corner c19 -2.14 1.96 2.98
+corner c20 0.21 -0.51 1.93
+corner c21 -0.11 -0.54 1.93
+corner c22 0.17 -1.97 3.97
+corner c23 -0.01 0.25 2.08
+corner c24 0.25 0.06 2.08
+corner c25 0.45 0.59 4.52
+corner c26 -0.85 -0.31 1.33
+corner c27 -0.9 0 1.33
+corner c28 -3.31 -0.59 1.71
+corner c29 0.73 -0.28 1.67
+corner c30 0.56 -0.55 1.67
+corner c31 2.45 -1.55 2.98
+corner c32 -0.29 0.46 1.93
+corner c33 0.02 0.55 1.93
+corner c34 -0.52 1.91 3.97
+corner c35 0.05 -0.25 2.08
+corner c36 -0.23 -0.1 2.08
+corner c37 -0.34 -0.66 4.52
+corner c38 0.78 0.46 1.33
+corner c39 3.16 1.16 1.71
+corner c40 -0.77 0.14 1.67
+corner c41 -0.65 0.44 1.67
+corner c42 -2.68 1.1 2.98
+corner c43 0.37 -0.41 1.93
+corner c44 0.08 -0.54 1.93
+corner c45 0.84 -1.79 3.97
+corner c46 -0.09 0.24 2.08
+corner c47 0.21 0.14 2.08
+corner c48 0.22 0.71 4.52
+corner c49 -0.69 -0.59 1.33
+corner c50 -2.9 -1.69 1.71
+corner c51 0.78 -0.01 1.67
+corner c52 0.72 -0.32 1.67
+corner c53 2.83 -0.61 2.98
+corner c54 -0.43 0.33 1.93
+corner c55 -0.17 0.52 1.93
+corner c56 -1.14 1.61 3.97
+corner c57 0.13 -0.22 2.08
+corner c58 -0.18 -0.18 2.08
+corner c59 -0.09 -0.74 4.52
+triangle c0 c1 c2 1 nudge 30 0
+triangle c0 c2 c3 1 nudge 30 0
+triangle c0 c3 c4 1 nudge 30 0
+triangle c0 c4 c5 1 nudge 30 0
+triangle c0 c5 c6 1 nudge 30 0
+triangle c0 c6 c1 1 nudge 30 0
+triangle c1 c2 c7 1 nudge 30 0
+triangle c1 c7 c8 1 nudge 30 0
+triangle c2 c3 c9 1 nudge 30 0
+triangle c2 c9 c7 1 nudge 30 0
+triangle c3 c4 c10 1 nudge 30 0
+triangle c3 c10 c9 1 nudge 30 0
+triangle c4 c5 c11 1 nudge 30 0
+triangle c4 c11 c10 1 nudge 30 0
+triangle c5 c6 c12 1 nudge 30 0
+triangle c5 c12 c11 1 nudge 30 0
+triangle c6 c1 c8 1 nudge 30 0
+triangle c6 c8 c12 1 nudge 30 0
+triangle c8 c7 c13 1 nudge 30 0
+triangle c7 c9 c13 1 nudge 30 0
+triangle c9 c10 c13 1 nudge 30 0
+triangle c10 c11 c13 1 nudge 30 0
+triangle c11 c12 c13 1 nudge 30 0
+triangle c12 c8 c13 1 nudge 30 0
+triangle c14 c15 c16 2 nudge 20 0
+triangle c17 c18 c19 2 nudge 20 0
+triangle c20 c21 c22 2 nudge 20 0
+triangle c23 c24 c25 2 nudge 20 0
+triangle c26 c27 c28 2 nudge 20 0
+triangle c29 c30 c31 2 nudge 20 0
+triangle c32 c33 c34 2 nudge 20 0
+triangle c35 c36 c37 2 nudge 20 0
+triangle c38 c14 c39 2 nudge 20 0
+triangle c40 c41 c42 2 nudge 20 0
+triangle c43 c44 c45 2 nudge 20 0
+triangle c46 c47 c48 2 nudge 20 0
+triangle c49 c26 c50 2 nudge 20 0
+triangle c51 c52 c53 2 nudge 20 0
+triangle c54 c55 c56 2 nudge 20 0
+triangle c57 c58 c59 2 nudge 20 0

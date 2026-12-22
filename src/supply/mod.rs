@@ -1,0 +1,643 @@
+//! Supply: what the crew gathers, makes, sends up and has dropped, and what
+//! each diver carries and wears.
+//!
+//! [`Supply`] is the crew's: one purse, one set of stores, one list of
+//! contracts, and the drops on their way. [`Kit`] is one diver's: a pack,
+//! what is worn, and the screen they have open. Everything a player does with
+//! either is a [`Command`], so a screen, a test and a bot act alike, and
+//! several players may act in one step. The design is `docs/supply.md`.
+//!
+//! - [`goods`]: the list of goods. [`stock`]: goods counted.
+//! - [`contracts`]: the tiers, what each contract wants and opens.
+//! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
+//! - [`gear`]: what a diver wears and what it comes to.
+//! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
+
+pub mod contracts;
+pub mod craft;
+pub mod drops;
+pub mod gear;
+pub mod goods;
+pub mod pages;
+pub mod screens;
+pub mod stock;
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use contracts::{ContractId, Contracts};
+use drops::{Drop, DropTuning, Lift, Phase};
+use gear::{GearTuning, Slot, Stats, Worn};
+use goods::{Class, Good};
+use screens::Screen;
+use stock::Stock;
+
+/// The numbers of supply, `[supply]` of `tuning.toml`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SupplyTuning {
+    /// The credits the crew begins with.
+    pub credits: u32,
+    /// The most makings one diver may have waiting.
+    pub queue: usize,
+    /// The canvas pixels a page's pointer moves for one count of the mouse.
+    pub cursor: f32,
+    pub drop: DropTuning,
+    pub gear: GearTuning,
+}
+
+/// A fact about supply.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum SupplyEvent {
+    /// Goods were ordered, to come in this many drops.
+    Ordered { by: u32, cost: u32, drops: u32 },
+    /// A drop is seen, high up; it hit the water.
+    DropSeen { drop: u32 },
+    DropLanded { drop: u32, x: f32, y: f32 },
+    /// A diver took goods from a pod, or the boat hauled it in, and it is
+    /// empty.
+    PodOpened { drop: u32, by: u32, pieces: u32 },
+    PodHauled { drop: u32, pieces: u32 },
+    /// A vessel came down here and floats free.
+    Arrived { good: Good, x: f32, y: f32 },
+    Sold { by: u32, credits: u32 },
+    /// Goods were sent up for a contract.
+    Sent { by: u32, contract: ContractId, pieces: u32 },
+    ContractMet { contract: ContractId, credits: u32 },
+    TierOpened { tier: u32 },
+    /// A making is done.
+    Made { by: u32, good: Good, count: u32 },
+    Wore { by: u32, good: Good },
+    /// A diver used a field good up: the diver's module does what it does.
+    Used { by: u32, good: Good },
+    /// A diver's pack was emptied in the stores.
+    Stowed { by: u32, pieces: u32 },
+}
+
+/// What a player asks of supply.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Command {
+    /// Have these dropped by the boat.
+    Order(Stock),
+    /// Send up what the stores have of what a contract wants.
+    Send(ContractId),
+    Sell(Good, u32),
+    /// Make one making of a good, its short parts with it.
+    Make(Good),
+    /// Put gear on, from the pack or the stores.
+    Wear(Good),
+    TakeOff(Slot),
+    /// Between the stores and the pack.
+    Take(Good, u32),
+    Stow(Good, u32),
+    /// Let go of goods in the pack, for good.
+    Discard(Good, u32),
+    /// Use one of the pack's field goods up.
+    Use(Good),
+}
+
+/// Why a command was not done. Its text is what the player reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Refusal {
+    NotHere,
+    NotOpen,
+    NotSold,
+    Credits,
+    Goods,
+    PackFull,
+    TooBig,
+    DropsFull,
+    QueueFull,
+    Nothing,
+}
+
+impl Refusal {
+    pub const fn text(self) -> &'static str {
+        match self {
+            Refusal::NotHere => "Only aboard, or at a base",
+            Refusal::NotOpen => "Meet its contract first",
+            Refusal::NotSold => "Orbit does not trade in that",
+            Refusal::Credits => "Not enough credits",
+            Refusal::Goods => "Not enough goods",
+            Refusal::PackFull => "Your pack is full",
+            Refusal::TooBig => "Too big to carry: bring the boat to it",
+            Refusal::DropsFull => "Fetch the drops on the water first",
+            Refusal::QueueFull => "The workshop is busy",
+            Refusal::Nothing => "Nothing to do",
+        }
+    }
+}
+
+/// Where a player is, for what they may do there.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Place {
+    /// At the crew's stores, and at the uplink to orbit, and at a workshop.
+    pub stores: bool,
+    pub uplink: bool,
+    pub workshop: bool,
+    /// Where the boat is, which drops land round.
+    pub boat: Vec2,
+}
+
+/// A making at a workshop.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Job {
+    pub by: u32,
+    pub good: Good,
+    /// The steps left, and of how many. A diver's jobs are done in turn.
+    pub left: u32,
+    pub steps: u32,
+}
+
+/// The crew's part.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Supply {
+    pub credits: u32,
+    /// All the credits ever earned.
+    pub earned: u32,
+    pub stores: Stock,
+    pub contracts: Contracts,
+    pub jobs: Vec<Job>,
+    pub drops: Vec<Drop>,
+    pub lifts: Vec<Lift>,
+}
+
+/// One diver's part.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Kit {
+    pub pack: Stock,
+    pub worn: Worn,
+    /// The page they have open, if any, and what is in their basket.
+    pub screen: Screen,
+}
+
+impl Kit {
+    pub fn stats(&self, tuning: &SupplyTuning) -> Stats {
+        self.worn.stats(&tuning.gear)
+    }
+
+    /// The places free in the pack.
+    pub fn room(&self, tuning: &SupplyTuning) -> u32 {
+        self.stats(tuning).pack.saturating_sub(self.pack.bulk())
+    }
+
+    /// Put gathered goods in the pack: how many fitted.
+    pub fn gather(&mut self, good: Good, count: u32, tuning: &SupplyTuning) -> u32 {
+        let fits = match good.bulk() {
+            0 => 0,
+            bulk => count.min(self.room(tuning) / bulk),
+        };
+        self.pack.add(good, fits);
+        fits
+    }
+}
+
+/// What the crew's part needs of the world to do a command.
+pub struct Asked<'a> {
+    pub tick: u32,
+    pub rng: &'a mut Rng,
+    pub ids: &'a mut Ids,
+    pub tuning: &'a SupplyTuning,
+    pub events: &'a mut Vec<SupplyEvent>,
+}
+
+impl Supply {
+    pub fn new(tuning: &SupplyTuning) -> Supply {
+        Supply {
+            credits: tuning.credits,
+            earned: 0,
+            stores: Stock::new(),
+            contracts: Contracts::default(),
+            jobs: Vec::new(),
+            drops: Vec::new(),
+            lifts: Vec::new(),
+        }
+    }
+
+    /// Whether orbit sells a good to the crew now.
+    pub fn sells(&self, good: Good) -> bool {
+        good.about().price > 0 && self.contracts.opened(good)
+    }
+
+    /// What an order costs, the pods' fee with it, and its drops.
+    pub fn cost(&self, order: &Stock, tuning: &SupplyTuning) -> (u32, u32) {
+        let (pods, vessels) = drops::packed(order, tuning.drop.load);
+        let goods: u32 = order.lines().map(|(good, count)| good.about().price * count).sum();
+        let fee = pods.len() as u32 * tuning.drop.fee;
+        (goods + fee, (pods.len() + vessels.len()) as u32)
+    }
+
+    fn earn(&mut self, credits: u32) {
+        self.credits = self.credits.saturating_add(credits);
+        self.earned = self.earned.saturating_add(credits);
+    }
+
+    fn lift(&mut self, at: Vec2, tick: u32) {
+        // One a second is enough to see.
+        if self.lifts.last().is_none_or(|lift| tick.wrapping_sub(lift.born) >= 60) {
+            self.lifts.push(Lift {
+                at: at.at_height(12.0),
+                born: tick,
+            });
+        }
+    }
+
+    /// Do what member `by` asks, or say why not. `open` says where on the
+    /// water a drop may land.
+    pub fn act(
+        &mut self,
+        by: u32,
+        command: &Command,
+        kit: &mut Kit,
+        place: &Place,
+        asked: &mut Asked,
+        open: &impl Fn(Vec2) -> bool,
+    ) -> Result<(), Refusal> {
+        let need = |there: bool| if there { Ok(()) } else { Err(Refusal::NotHere) };
+        match command {
+            Command::Order(order) => {
+                need(place.uplink)?;
+                self.order(by, order, place.boat, asked, open)
+            }
+            Command::Send(id) => {
+                need(place.uplink)?;
+                self.send(by, *id, place.boat, asked)
+            }
+            Command::Sell(good, count) => {
+                need(place.uplink)?;
+                let count = (*count).min(self.stores.count(*good));
+                let credits = good.about().worth * count;
+                if good.about().worth == 0 {
+                    return Err(Refusal::NotSold);
+                }
+                if count == 0 || !self.stores.take(*good, count) {
+                    return Err(Refusal::Goods);
+                }
+                self.earn(credits);
+                self.lift(place.boat, asked.tick);
+                asked.events.push(SupplyEvent::Sold { by, credits });
+                Ok(())
+            }
+            Command::Make(good) => self.make(by, *good, kit, place, asked),
+            Command::Wear(good) => {
+                if kit.worn.at(Slot::of(*good).ok_or(Refusal::Nothing)?) == Some(*good) {
+                    return Err(Refusal::Nothing);
+                }
+                let from_stores = place.stores && kit.pack.count(*good) == 0;
+                let from = if from_stores { &mut self.stores } else { &mut kit.pack };
+                if !from.take(*good, 1) {
+                    return Err(Refusal::Goods);
+                }
+                let off = kit.worn.wear(*good);
+                // Narrower straps may leave a pack too small for what is in
+                // it: then nothing changes.
+                let off_bulk = if place.stores { 0 } else { off.map_or(0, Good::bulk) };
+                if kit.pack.bulk() + off_bulk > kit.stats(asked.tuning).pack {
+                    kit.worn.take_off(Slot::of(*good).ok_or(Refusal::Nothing)?);
+                    if let Some(off) = off {
+                        kit.worn.wear(off);
+                    }
+                    let back = if from_stores { &mut self.stores } else { &mut kit.pack };
+                    back.add(*good, 1);
+                    return Err(Refusal::PackFull);
+                }
+                if let Some(off) = off {
+                    let to = if place.stores { &mut self.stores } else { &mut kit.pack };
+                    to.add(off, 1);
+                }
+                asked.events.push(SupplyEvent::Wore { by, good: *good });
+                Ok(())
+            }
+            Command::TakeOff(slot) => {
+                need(place.stores)?;
+                let off = kit.worn.take_off(*slot).ok_or(Refusal::Nothing)?;
+                if kit.pack.bulk() > kit.stats(asked.tuning).pack {
+                    kit.worn.wear(off);
+                    return Err(Refusal::PackFull);
+                }
+                self.stores.add(off, 1);
+                Ok(())
+            }
+            Command::Take(good, count) => {
+                need(place.stores)?;
+                if !good.carried() {
+                    return Err(Refusal::Nothing);
+                }
+                let have = self.stores.count(*good).min(*count);
+                if have == 0 {
+                    return Err(Refusal::Goods);
+                }
+                let took = kit.gather(*good, have, asked.tuning);
+                if took == 0 {
+                    return Err(Refusal::PackFull);
+                }
+                self.stores.take(*good, took);
+                Ok(())
+            }
+            Command::Stow(good, count) => {
+                need(place.stores)?;
+                let count = (*count).min(kit.pack.count(*good));
+                if count == 0 || !kit.pack.take(*good, count) {
+                    return Err(Refusal::Goods);
+                }
+                self.stores.add(*good, count);
+                Ok(())
+            }
+            Command::Use(good) => {
+                if good.class() != Class::Field || *good == Good::Torpedo {
+                    return Err(Refusal::Nothing);
+                }
+                if !kit.pack.take(*good, 1) {
+                    return Err(Refusal::Goods);
+                }
+                asked.events.push(SupplyEvent::Used { by, good: *good });
+                Ok(())
+            }
+            Command::Discard(good, count) => {
+                let count = (*count).min(kit.pack.count(*good));
+                if count == 0 || !kit.pack.take(*good, count) {
+                    return Err(Refusal::Goods);
+                }
+                Ok(())
+            }
+        }
+    }
+
+    fn order(
+        &mut self,
+        by: u32,
+        order: &Stock,
+        boat: Vec2,
+        asked: &mut Asked,
+        open: &impl Fn(Vec2) -> bool,
+    ) -> Result<(), Refusal> {
+        if order.is_empty() {
+            return Err(Refusal::Nothing);
+        }
+        if let Some((good, _)) = order.lines().find(|(good, _)| !self.sells(*good)) {
+            let sold = good.about().price > 0;
+            return Err(if sold { Refusal::NotOpen } else { Refusal::NotSold });
+        }
+        let (cost, count) = self.cost(order, asked.tuning);
+        if self.credits < cost {
+            return Err(Refusal::Credits);
+        }
+        let tuning = &asked.tuning.drop;
+        if self.drops.len() + count as usize > tuning.most {
+            return Err(Refusal::DropsFull);
+        }
+        self.credits -= cost;
+        let (pods, vessels) = drops::packed(order, tuning.load);
+        let loads = (pods.into_iter().map(|goods| (goods, None)))
+            .chain(vessels.into_iter().map(|good| (Stock::new(), Some(good))));
+        for (index, (goods, vessel)) in loads.enumerate() {
+            let taken: Vec<Vec2> = self.drops.iter().map(|drop| drop.at).collect();
+            let at = drops::landing(asked.rng, boat, vessel.is_some(), &taken, tuning, open);
+            let wait = if vessel.is_some() { tuning.wait_vessel } else { tuning.wait };
+            let seen = asked.tick + wait + index as u32 * tuning.apart;
+            self.drops.push(Drop {
+                id: asked.ids.next_id(),
+                by,
+                at,
+                seen,
+                lands: seen + tuning.fall,
+                goods,
+                vessel,
+                hauled: 0,
+            });
+        }
+        asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
+        Ok(())
+    }
+
+    fn send(
+        &mut self,
+        by: u32,
+        contract: ContractId,
+        boat: Vec2,
+        asked: &mut Asked,
+    ) -> Result<(), Refusal> {
+        if !self.contracts.is_open(contract) {
+            return Err(Refusal::NotOpen);
+        }
+        let tier = self.contracts.tier();
+        let (pieces, met) = self.contracts.give(contract, &mut self.stores);
+        if pieces == 0 {
+            return Err(Refusal::Goods);
+        }
+        self.lift(boat, asked.tick);
+        asked.events.push(SupplyEvent::Sent { by, contract, pieces });
+        if met {
+            let credits = contract.contract().pays;
+            self.earn(credits);
+            asked.events.push(SupplyEvent::ContractMet { contract, credits });
+            if self.contracts.tier() > tier {
+                let tier = self.contracts.tier();
+                asked.events.push(SupplyEvent::TierOpened { tier });
+            }
+        }
+        Ok(())
+    }
+
+    /// The plan of a making where a player is: from the stores at a
+    /// workshop, from the pack alone away from one.
+    pub fn plan(&self, good: Good, kit: &Kit, place: &Place) -> Result<craft::Plan, Refusal> {
+        let recipe = craft::recipe_of(good).ok_or(Refusal::Nothing)?;
+        if !self.contracts.opened(good) {
+            return Err(Refusal::NotOpen);
+        }
+        if place.workshop {
+            let may = |part: Good| self.contracts.opened(part);
+            return craft::plan(good, &self.stores, &may).ok_or(Refusal::Goods);
+        }
+        if !recipe.by_hand {
+            return Err(Refusal::NotHere);
+        }
+        craft::plan(good, &kit.pack, &|_| false).ok_or(Refusal::Goods)
+    }
+
+    fn make(
+        &mut self,
+        by: u32,
+        good: Good,
+        kit: &mut Kit,
+        place: &Place,
+        asked: &mut Asked,
+    ) -> Result<(), Refusal> {
+        let plan = self.plan(good, kit, place)?;
+        let count = craft::recipe_of(good).map_or(0, |recipe| recipe.count);
+        let lines: Vec<(Good, u32)> = plan.takes.lines().collect();
+        if !place.workshop {
+            // By hand, at once: what it takes is never less than what it
+            // gives in places, which a test holds.
+            kit.pack.take_all(&lines);
+            kit.pack.add(good, count);
+            asked.events.push(SupplyEvent::Made { by, good, count });
+            return Ok(());
+        }
+        if self.jobs.iter().filter(|job| job.by == by).count() >= asked.tuning.queue {
+            return Err(Refusal::QueueFull);
+        }
+        self.stores.take_all(&lines);
+        for (over, count) in plan.over.lines() {
+            self.stores.add(over, count);
+        }
+        self.jobs.push(Job {
+            by,
+            good,
+            left: plan.steps.max(1),
+            steps: plan.steps.max(1),
+        });
+        Ok(())
+    }
+
+    /// Put what a diver gathered in the stores as they come to them: raw
+    /// goods and parts, and never what they carry to use.
+    pub fn stow(&mut self, by: u32, kit: &mut Kit, events: &mut Vec<SupplyEvent>) {
+        let mut pieces = 0;
+        for (good, count) in kit.pack.lines().collect::<Vec<_>>() {
+            if matches!(good.class(), Class::Raw | Class::Part) && kit.pack.take(good, count) {
+                self.stores.add(good, count);
+                pieces += count;
+            }
+        }
+        if pieces > 0 {
+            events.push(SupplyEvent::Stowed { by, pieces });
+        }
+    }
+
+    /// The pod a diver at `pos` may open now, the nearest.
+    pub fn pod_near(&self, pos: Vec3, tick: u32, tuning: &SupplyTuning) -> Option<&Drop> {
+        let far = |drop: &Drop| {
+            drop.pos(tick, &tuning.drop)
+                .map_or(f32::MAX, |at| (at - pos).length())
+        };
+        (self.drops.iter())
+            .filter(|drop| drop.vessel.is_none())
+            .filter(|drop| drop.phase(tick, &tuning.drop) == Phase::Down)
+            .filter(|drop| far(drop) <= tuning.drop.reach)
+            .min_by(|a, b| far(a).total_cmp(&far(b)).then(a.id.cmp(&b.id)))
+    }
+
+    /// A diver takes what fits their pack from the pod beside them.
+    pub fn open_pod(
+        &mut self,
+        by: u32,
+        pos: Vec3,
+        kit: &mut Kit,
+        tick: u32,
+        tuning: &SupplyTuning,
+        events: &mut Vec<SupplyEvent>,
+    ) -> Result<(), Refusal> {
+        let id = self.pod_near(pos, tick, tuning).ok_or(Refusal::Nothing)?.id;
+        let room = kit.room(tuning);
+        let Some(pod) = self.drops.iter_mut().find(|drop| drop.id == id) else {
+            return Err(Refusal::Nothing);
+        };
+        let pieces = kit.pack.fill_from(&mut pod.goods, room);
+        if pieces == 0 {
+            let carried = pod.goods.lines().any(|(good, _)| good.carried());
+            return Err(if carried { Refusal::PackFull } else { Refusal::TooBig });
+        }
+        events.push(SupplyEvent::PodOpened { drop: id, by, pieces });
+        self.drops.retain(|drop| drop.vessel.is_some() || !drop.goods.is_empty());
+        Ok(())
+    }
+
+    /// One step of what goes on by itself: makings, drops, and the boats at
+    /// `boats` hauling in the pods they lie beside.
+    pub fn step(
+        &mut self,
+        tick: u32,
+        boats: &[Vec2],
+        tuning: &SupplyTuning,
+        events: &mut Vec<SupplyEvent>,
+    ) {
+        // The first job of each diver is the one being done.
+        let mut busy: Vec<u32> = Vec::new();
+        for job in &mut self.jobs {
+            if !busy.contains(&job.by) {
+                busy.push(job.by);
+                job.left -= 1;
+            }
+        }
+        for job in self.jobs.iter().filter(|job| job.left == 0) {
+            let count = craft::recipe_of(job.good).map_or(0, |recipe| recipe.count);
+            self.stores.add(job.good, count);
+            events.push(SupplyEvent::Made {
+                by: job.by,
+                good: job.good,
+                count,
+            });
+        }
+        self.jobs.retain(|job| job.left > 0);
+
+        for drop in &mut self.drops {
+            if tick == drop.seen {
+                events.push(SupplyEvent::DropSeen { drop: drop.id });
+            }
+            if tick == drop.lands {
+                let (x, y) = (drop.at.x, drop.at.y);
+                events.push(SupplyEvent::DropLanded { drop: drop.id, x, y });
+                if let Some(good) = drop.vessel {
+                    events.push(SupplyEvent::Arrived { good, x, y });
+                }
+            }
+            let down = drop.phase(tick, &tuning.drop) == Phase::Down && drop.vessel.is_none();
+            let beside = |boat: &Vec2| (*boat - drop.at).length() <= tuning.drop.haul_reach;
+            if down && boats.iter().any(beside) {
+                drop.hauled += 1;
+            } else {
+                drop.hauled = 0;
+            }
+            if drop.hauled >= tuning.drop.haul.max(1) {
+                let goods = std::mem::take(&mut drop.goods);
+                let mut pieces = 0;
+                for (good, count) in goods.lines() {
+                    self.stores.add(good, count);
+                    pieces += count;
+                }
+                events.push(SupplyEvent::PodHauled { drop: drop.id, pieces });
+            }
+        }
+        self.drops.retain(|drop| match drop.vessel {
+            Some(_) => tick < drop.lands + drops::CRADLE_STEPS,
+            None => !drop.goods.is_empty(),
+        });
+        self.lifts.retain(|lift| tick.wrapping_sub(lift.born) < drops::LIFT_STEPS);
+    }
+
+    /// What must never be true of the crew's part, or of a diver's kit.
+    pub fn check(&self, kits: &[&Kit], tick: u32, tuning: &SupplyTuning) -> Result<(), String> {
+        if self.drops.len() > tuning.drop.most {
+            return Err(format!("{} drops, more than {}", self.drops.len(), tuning.drop.most));
+        }
+        for drop in &self.drops {
+            if !(drop.at.x.is_finite() && drop.at.y.is_finite()) || drop.lands <= drop.seen {
+                return Err(format!("drop {} is nowhere, or lands before it is seen", drop.id));
+            }
+            if drop.goods.is_empty() == drop.vessel.is_none() {
+                return Err(format!("drop {} has goods and a vessel, or neither", drop.id));
+            }
+        }
+        if self.jobs.iter().any(|job| job.left == 0 || job.left > job.steps) {
+            return Err("a making that is done, or longer than it takes, is waiting".to_string());
+        }
+        if (self.lifts.iter()).any(|lift| tick.wrapping_sub(lift.born) > drops::LIFT_STEPS) {
+            return Err("a lifter that is gone is still in the state".to_string());
+        }
+        for (index, kit) in kits.iter().enumerate() {
+            let (holds, room) = (kit.pack.bulk(), kit.stats(tuning).pack);
+            if holds > room {
+                return Err(format!("kit {index} holds {holds} in a pack of {room}"));
+            }
+            if kit.pack.lines().any(|(good, _)| !good.carried()) {
+                return Err(format!("kit {index} holds what no diver can carry"));
+            }
+        }
+        Ok(())
+    }
+}

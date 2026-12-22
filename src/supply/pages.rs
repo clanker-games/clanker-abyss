@@ -1,0 +1,521 @@
+//! The drawing of the pages: every widget of [`super::screens`], what stands
+//! round them, the foot that says what is under the pointer, and the pointer.
+
+use engine::prelude::*;
+
+use super::contracts::{ContractId, TIERS, opened_by};
+use super::craft::recipe_of;
+use super::gear::Slot;
+use super::goods::{Class, GOODS, Good};
+use super::screens::{
+    BODY, CELLS_ACROSS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RIGHT, STORE_CELLS,
+    STORES_AT, Screen, Shelf, View, Widget, contract_card, contracts_of, on_the_way, under, widgets,
+};
+
+const INK: Color = Color::hex(0xe6_f4_f1);
+const DIM: Color = Color::hex(0x86_a9_b5);
+const FAINT: Color = Color::hex(0x68_88_96);
+const GOLD: Color = Color::hex(0xff_c8_5a);
+const GOOD: Color = Color::hex(0x7f_e3_a0);
+const BAD: Color = Color::hex(0xff_7a_66);
+const SHEET: Color = Color::rgba(7, 20, 32, 236);
+const PANEL: Color = Color::hex(0x10_2a_3c);
+const CARD: Color = Color::hex(0x17_3a_50);
+const CARD_LIT: Color = Color::hex(0x23_57_74);
+const CARD_OFF: Color = Color::hex(0x12_2b_3b);
+const PRESS: Color = Color::hex(0xd9_8a_1f);
+const PRESS_LIT: Color = Color::hex(0xf5_ae_3c);
+
+/// The signs that follow the goods in the icons.
+const LOCK: usize = GOODS.len();
+const TICK: usize = GOODS.len() + 1;
+const COIN: usize = GOODS.len() + 2;
+
+/// How many icons the sheet has.
+pub const ICONS: usize = GOODS.len() + 3;
+
+/// A pencil on the list: everything it draws is the hud's.
+struct Pencil<'a> {
+    d: &'a mut DrawList,
+}
+
+impl Pencil<'_> {
+    fn text(&mut self, x: f32, y: f32, text: &str, color: Color) {
+        self.d.text(vec2(x, y), text, color).tag("page", 0);
+    }
+
+    /// Text that ends at `right`.
+    fn ends(&mut self, right: f32, y: f32, text: &str, color: Color) {
+        self.text(right - text.len() as f32 * 8.0, y, text, color);
+    }
+
+    fn middle(&mut self, rect: Rect, text: &str, color: Color) {
+        let x = (rect.center().x - text.len() as f32 * 4.0).round();
+        self.text(x, (rect.center().y - 4.0).round(), text, color);
+    }
+
+    fn panel(&mut self, rect: Rect, radius: f32, color: Color) {
+        self.d.round_rect(rect, radius, color).tag("page", 0);
+    }
+
+    fn icon(&mut self, x: f32, y: f32, frame: usize) {
+        self.d.sprite("icon", vec2(x, y)).frame(frame as u32).tag("page", 0);
+    }
+
+    fn good(&mut self, x: f32, y: f32, good: Good) {
+        self.icon(x, y, good as usize);
+    }
+
+    /// A thin bar with a share filled, and more of it that could be.
+    fn bar(&mut self, rect: Rect, share: f32, ready: f32, color: Color) {
+        self.d.rect(rect, CARD_OFF).tag("page", 0);
+        for (share, color) in [(ready, GOLD), (share, color)] {
+            let wide = (rect.w * share.clamp(0.0, 1.0)).round();
+            if wide > 0.0 {
+                let part = Rect::new(rect.x, rect.y, wide, rect.h);
+                self.d.rect(part, color).tag("page", 0);
+            }
+        }
+    }
+
+    /// Text in lines of at most `wide` glyphs, broken at spaces: how many.
+    fn wrapped(&mut self, x: f32, y: f32, wide: usize, text: &str, color: Color) -> usize {
+        let mut lines = vec![String::new()];
+        for word in text.split(' ') {
+            let last = lines.last_mut().expect("there is always a line");
+            if last.is_empty() {
+                last.push_str(word);
+            } else if last.len() + 1 + word.len() <= wide {
+                last.push(' ');
+                last.push_str(word);
+            } else {
+                lines.push(word.to_string());
+            }
+        }
+        for (place, line) in lines.iter().enumerate() {
+            self.text(x, y + place as f32 * 10.0, line, color);
+        }
+        lines.len()
+    }
+}
+
+/// The page a player has open, over the whole canvas; nothing for none.
+pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
+    let screen = &view.kit.screen;
+    let Some(page) = screen.page else {
+        return;
+    };
+    let all = widgets(screen, view);
+    let hovered = under(&all, screen.cursor).copied();
+    let mut p = Pencil { d };
+    p.panel(Rect::new(2.0, 1.0, 636.0, 347.0), 6.0, SHEET);
+    p.panel(HEAD, 4.0, PANEL);
+    p.panel(BODY, 4.0, PANEL);
+    p.panel(FOOT, 4.0, PANEL);
+    p.icon(HEAD.right() - 20.0, HEAD.y + 4.0, COIN);
+    let credits = view.supply.credits.to_string();
+    p.ends(HEAD.right() - 24.0, HEAD.y + 8.0, &credits, GOLD);
+
+    match page {
+        Page::Contracts => contracts(&mut p, view, screen),
+        Page::Orders => orders(&mut p, view, screen, tick),
+        Page::Workshop => workshop(&mut p, view),
+        Page::Pack => pack(&mut p, view),
+    }
+    for widget in &all {
+        let lit = hovered.is_some_and(|over| over.press == widget.press);
+        draw_widget(&mut p, view, screen, page, widget, lit);
+    }
+    foot(&mut p, view, hovered.as_ref());
+    pointer(&mut p, screen.cursor);
+}
+
+fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Widget, lit: bool) {
+    let (rect, supply) = (w.rect, view.supply);
+    let back = match (w.live, lit) {
+        (true, true) => CARD_LIT,
+        (true, false) => CARD,
+        (false, true) => CARD,
+        (false, false) => CARD_OFF,
+    };
+    let ink = if w.live { INK } else { FAINT };
+    // A row of text on a card, in its middle.
+    let line = (rect.center().y - 4.0).round();
+    let button = |p: &mut Pencil, text: &str| {
+        let color = match (w.live, lit) {
+            (true, true) => PRESS_LIT,
+            (true, false) => PRESS,
+            _ => CARD_OFF,
+        };
+        p.panel(rect, 4.0, color);
+        p.middle(rect, text, if w.live { Color::hex(0x0c_18_22) } else { FAINT });
+    };
+    match w.press {
+        Press::Page(tab) => {
+            let on = tab == page;
+            if on || lit {
+                p.panel(rect, 4.0, if on { PRESS } else { CARD_LIT });
+            }
+            let color = if on { Color::hex(0x0c_18_22) } else { ink };
+            p.middle(rect, tab.title(), color);
+        }
+        Press::Shelf(shelf) => {
+            let on = shelf == screen.shelf;
+            p.panel(rect, 4.0, if on { PRESS } else { back });
+            let color = if on { Color::hex(0x0c_18_22) } else { INK };
+            p.text(rect.x + 5.0, line, shelf.title(), color);
+        }
+        Press::Tier(tier) => {
+            let on = tier == screen.tier;
+            let open = tier <= supply.contracts.tier();
+            p.panel(rect, 4.0, if on { PRESS } else { back });
+            let color = match (on, open) {
+                (true, _) => Color::hex(0x0c_18_22),
+                (false, true) => INK,
+                (false, false) => FAINT,
+            };
+            let name = format!("{tier} {}", TIERS[tier as usize - 1]);
+            p.text(rect.x + 6.0, line, &name, color);
+            let met = contracts_of(tier).all(|id| supply.contracts.is_met(id));
+            if met {
+                p.icon(rect.right() - 18.0, rect.y + 1.0, TICK);
+            } else if !open {
+                p.icon(rect.right() - 18.0, rect.y + 1.0, LOCK);
+            }
+        }
+        Press::Buy(good) => {
+            p.panel(rect, 4.0, back);
+            p.good(rect.x + 4.0, rect.y + 4.0, good);
+            p.text(rect.x + 24.0, line, good.title(), ink);
+            if w.live {
+                let price = good.about().price;
+                let enough = price <= supply.credits;
+                let color = if enough { GOLD } else { BAD };
+                p.ends(rect.right() - 5.0, line, &price.to_string(), color);
+            } else {
+                p.icon(rect.right() - 20.0, rect.y + 4.0, LOCK);
+            }
+        }
+        Press::Unbuy(good) => {
+            if lit {
+                p.panel(rect, 3.0, CARD_LIT);
+            }
+            p.good(rect.x + 2.0, rect.y, good);
+            let count = screen.basket.count(good);
+            let name: String = good.title().chars().take(11).collect();
+            p.text(rect.x + 20.0, line, &name, INK);
+            p.ends(rect.right() - 4.0, line, &format!("x{count}"), GOLD);
+        }
+        Press::Launch => {
+            let (cost, _) = supply.cost(&screen.basket, view.tuning);
+            let text = if screen.basket.is_empty() {
+                "ORDER".to_string()
+            } else {
+                format!("ORDER {cost}")
+            };
+            button(p, &text);
+        }
+        Press::Sell(good) => {
+            p.panel(rect, 4.0, back);
+            p.good(rect.x + 4.0, rect.y + 4.0, good);
+            let text = format!("{} {}", supply.stores.count(good), good.title());
+            p.text(rect.x + 24.0, line, &text, ink);
+            let worth = format!("+{}", good.about().worth);
+            p.ends(rect.right() - 5.0, line, &worth, GOOD);
+        }
+        Press::Send(id) => {
+            let owed = supply.contracts.owed(id);
+            let ready: u32 = (owed.iter())
+                .map(|&(good, count)| count.min(supply.stores.count(good)))
+                .sum();
+            let whole = owed.iter().all(|&(good, count)| supply.stores.count(good) >= count);
+            let text = match (ready, whole) {
+                _ if !supply.contracts.is_open(id) => "LOCKED".to_string(),
+                (0, _) => "NOTHING TO SEND".to_string(),
+                (_, true) => "SEND UP AND FINISH".to_string(),
+                (ready, false) => format!("SEND UP {ready}"),
+            };
+            button(p, &text);
+        }
+        Press::Make(good) => {
+            p.panel(rect, 4.0, back);
+            p.good(rect.x + 4.0, rect.y + 4.0, good);
+            p.text(rect.x + 24.0, line, good.title(), ink);
+            if supply.contracts.opened(good) {
+                let have = supply.stores.count(good) + view.kit.pack.count(good);
+                if have > 0 {
+                    p.ends(rect.right() - 5.0, line, &have.to_string(), DIM);
+                }
+            } else {
+                p.icon(rect.right() - 20.0, rect.y + 4.0, LOCK);
+            }
+        }
+        Press::TakeOff(slot) => {
+            p.panel(rect, 4.0, if lit { CARD_LIT } else { CARD });
+            let worn = view.kit.worn.at(slot);
+            if let Some(good) = worn {
+                p.good(rect.x + 5.0, rect.y + 6.0, good);
+            }
+            p.text(rect.x + 26.0, rect.y + 4.0, slot.title(), DIM);
+            let name = worn.map_or(slot.bare(), Good::title);
+            p.text(rect.x + 26.0, rect.y + 15.0, name, if worn.is_some() { INK } else { FAINT });
+        }
+        Press::Packed(good) | Press::Stored(good) => {
+            let of = match w.press {
+                Press::Packed(_) => &view.kit.pack,
+                _ => &supply.stores,
+            };
+            p.panel(rect, 3.0, back);
+            p.good(rect.x + 1.0, rect.y + 1.0, good);
+            let count = of.count(good);
+            if count > 1 {
+                let count = if count > 999 { "999".to_string() } else { count.to_string() };
+                p.ends(rect.right() - 1.0, rect.bottom() - 9.0, &count, GOLD);
+            }
+        }
+    }
+}
+
+fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
+    let supply = view.supply;
+    for (place, id) in contracts_of(screen.tier).enumerate() {
+        let on = contract_card(place);
+        let (contract, met) = (id.contract(), supply.contracts.is_met(id));
+        let open = supply.contracts.is_open(id);
+        p.panel(on, 5.0, if met || open { CARD } else { CARD_OFF });
+        let (x, right) = (on.x + 8.0, on.right() - 8.0);
+        let title = if met || open { INK } else { DIM };
+        p.text(x, on.y + 7.0, contract.title, title);
+        if met {
+            p.icon(right - 14.0, on.y + 3.0, TICK);
+        }
+        let lines = p.wrapped(x, on.y + 19.0, 23, contract.note, DIM);
+        let mut y = on.y + 23.0 + lines as f32 * 10.0;
+        for &(good, wants) in contract.wants {
+            let given = if met { wants } else { supply.contracts.given(id, good) };
+            let ready = given + supply.stores.count(good).min(wants - given);
+            p.good(x, y, good);
+            p.text(x + 20.0, y + 2.0, good.title(), title);
+            let count = format!("{given}/{wants}");
+            p.ends(right, y + 2.0, &count, if given == wants { GOOD } else { INK });
+            let share = |count: u32| count as f32 / wants as f32;
+            let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
+            p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);
+            y += 18.0;
+        }
+        y += 3.0;
+        p.text(x, y + 4.0, "PAYS", DIM);
+        p.icon(right - 16.0, y, COIN);
+        p.ends(right - 18.0, y + 4.0, &contract.pays.to_string(), GOLD);
+        y += 18.0;
+        opens(p, id, x, y, right, title);
+    }
+}
+
+/// The goods a contract opens: their icons, and the names of a few.
+fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color) {
+    let goods = id.contract().opens;
+    if goods.is_empty() {
+        return;
+    }
+    p.text(x, y + 4.0, "OPENS", DIM);
+    let mut at = right - goods.len() as f32 * 20.0 + 4.0;
+    for good in goods {
+        p.good(at, y, *good);
+        at += 20.0;
+    }
+    let names: Vec<&str> = goods.iter().map(|good| good.title()).collect();
+    p.wrapped(x, y + 20.0, 23, &names.join(", "), ink);
+}
+
+fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
+    p.panel(RIGHT, 4.0, CARD_OFF);
+    if screen.shelf == Shelf::Sell && view.supply.stores.is_empty() {
+        p.text(112.0, 45.0, "The stores are empty.", DIM);
+        p.text(112.0, 57.0, "Bring ore aboard to sell it.", DIM);
+    }
+    p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
+    if screen.basket.is_empty() {
+        p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, "Pick goods to add them here.", FAINT);
+    } else {
+        let fee = view.supply.cost(&screen.basket, view.tuning).0
+            - (screen.basket.lines())
+                .map(|(good, count)| good.about().price * count)
+                .sum::<u32>();
+        let y = RIGHT.bottom() - 38.0;
+        p.text(RIGHT.x + 5.0, y, "Pod fee", DIM);
+        p.ends(RIGHT.right() - 5.0, y, &fee.to_string(), DIM);
+    }
+    // What is on its way, under the shelves.
+    let y = LEFT.y + 190.0;
+    let coming = on_the_way(view.supply, tick);
+    let floating = view.supply.drops.len() - coming.len();
+    if !coming.is_empty() || floating > 0 {
+        p.text(LEFT.x + 2.0, y, "DROPS", DIM);
+    }
+    for (place, drop) in coming.iter().take(4).enumerate() {
+        let text = format!("in {} s", drop.seconds(tick));
+        p.text(LEFT.x + 2.0, y + 12.0 + place as f32 * 11.0, &text, INK);
+    }
+    if floating > 0 {
+        let text = format!("{floating} afloat");
+        p.text(LEFT.x + 2.0, y + 12.0 + coming.len().min(4) as f32 * 11.0, &text, GOLD);
+    }
+}
+
+fn workshop(p: &mut Pencil, view: &View) {
+    // The stores' raw goods and parts, down the left.
+    let stock = if view.place.workshop { &view.supply.stores } else { &view.kit.pack };
+    p.panel(LEFT, 4.0, CARD_OFF);
+    let shown = Good::all().filter(|good| matches!(good.class(), Class::Raw | Class::Part));
+    for (place, good) in shown.enumerate() {
+        let y = LEFT.y + 2.0 + place as f32 * 17.0;
+        let count = stock.count(good);
+        p.good(LEFT.x + 6.0, y, good);
+        let color = if count > 0 { INK } else { FAINT };
+        p.ends(LEFT.right() - 8.0, y + 4.0, &count.to_string(), color);
+    }
+    p.panel(RIGHT, 4.0, CARD_OFF);
+    let (x, y) = (RIGHT.x + 5.0, RIGHT.y + 5.0);
+    p.text(x, y, if view.place.workshop { "BEING MADE" } else { "BY HAND" }, DIM);
+    if !view.place.workshop {
+        let text = "Away from a workshop you can make a few things from your pack.";
+        p.wrapped(x, y + 15.0, 17, text, DIM);
+        return;
+    }
+    if view.supply.jobs.is_empty() {
+        p.wrapped(x, y + 15.0, 17, "Pick something to make it.", FAINT);
+    }
+    for (place, job) in view.supply.jobs.iter().take(12).enumerate() {
+        let y = y + 14.0 + place as f32 * 20.0;
+        p.good(x, y, job.good);
+        let name: String = job.good.title().chars().take(14).collect();
+        p.text(x + 20.0, y + 2.0, &name, INK);
+        let done = 1.0 - job.left as f32 / job.steps as f32;
+        p.bar(Rect::new(x + 20.0, y + 12.0, 118.0, 2.0), done, 0.0, GOOD);
+    }
+}
+
+fn pack(p: &mut Pencil, view: &View) {
+    let (kit, stats) = (view.kit, view.kit.stats(view.tuning));
+    p.text(LEFT.x + 2.0, LEFT.y + 3.0, "WORN", DIM);
+    let wide = CELLS_ACROSS as f32 * 31.0;
+    p.text(PACK_AT.x, PACK_AT.y - 11.0, "PACK", DIM);
+    let (holds, room) = (kit.pack.bulk(), stats.pack);
+    let full = if holds >= room { GOLD } else { INK };
+    p.ends(PACK_AT.x + wide - 1.0, PACK_AT.y - 11.0, &format!("{holds}/{room}"), full);
+    if kit.pack.is_empty() {
+        p.text(PACK_AT.x, PACK_AT.y + 6.0, "Empty.", FAINT);
+    }
+    p.text(STORES_AT.x, STORES_AT.y - 11.0, "THE CREW'S STORES", DIM);
+    if !view.place.stores {
+        p.wrapped(STORES_AT.x, STORES_AT.y + 6.0, 26, "Come aboard to reach them.", FAINT);
+    } else if view.supply.stores.is_empty() {
+        p.text(STORES_AT.x, STORES_AT.y + 6.0, "Empty.", FAINT);
+    } else if view.supply.stores.lines().count() > STORE_CELLS {
+        p.ends(STORES_AT.x + wide - 1.0, STORES_AT.y - 11.0, "AND MORE", FAINT);
+    }
+    // What the gear comes to, under the pack.
+    let y = 190.0;
+    p.panel(Rect::new(PACK_AT.x, y, wide - 1.0, 107.0), 4.0, CARD_OFF);
+    let lines = [
+        ("AIR", format!("{} s", stats.air / 60)),
+        ("DEPTH", format!("{:.0}", stats.depth)),
+        ("SPEED", format!("{:.0}%", stats.speed * 100.0)),
+        ("CUTTING", format!("x{}", stats.cut)),
+        ("LIGHT", if stats.lamp > 0.0 { format!("{:.0}", stats.lamp) } else { "none".into() }),
+        ("BITES STOPPED", format!("{:.0}%", stats.armor * 100.0)),
+        ("COLD STOPPED", format!("{:.0}%", stats.warmth * 100.0)),
+    ];
+    for (place, (name, value)) in lines.iter().enumerate() {
+        let y = y + 7.0 + place as f32 * 14.0;
+        p.text(PACK_AT.x + 8.0, y, name, DIM);
+        p.ends(PACK_AT.x + wide - 9.0, y, value, INK);
+    }
+}
+
+/// The foot: the good under the pointer, or what the page is for.
+fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
+    let screen = &view.kit.screen;
+    let (x, y) = (FOOT.x + 6.0, FOOT.y + 6.0);
+    let good = over.and_then(|widget| widget.press.good(view.kit));
+    if let Some(good) = good {
+        let sprite = p.d.sprite("icon_big", vec2(x, FOOT.y + 4.0));
+        sprite.frame(good as u32).tag("page", 0);
+        p.text(x + 38.0, y, good.title(), INK);
+        p.text(x + 38.0, y + 11.0, good.about().note, DIM);
+        third_line(p, view, over.map(|widget| widget.press), good, x + 38.0, y + 22.0);
+    } else {
+        let text = match screen.page {
+            Some(Page::Contracts) => {
+                "Send up what a contract wants. Meet every contract of a tier to open the next."
+            }
+            Some(Page::Orders) => {
+                "Order goods and they drop by the boat. A pod costs the same full or not."
+            }
+            Some(Page::Workshop) => "Parts that are short are made on the way, if you have the ore.",
+            _ => "Pick gear to wear it, and goods to move them.",
+        };
+        p.wrapped(x, y + 2.0, 76, text, DIM);
+    }
+    if let Some(said) = &screen.said {
+        let wide = said.text.len() as f32 * 8.0 + 14.0;
+        let rect = Rect::new(FOOT.right() - wide - 5.0, FOOT.y + 5.0, wide, 16.0);
+        p.panel(rect, 4.0, if said.good { GOOD } else { BAD });
+        p.middle(rect, &said.text, Color::hex(0x0c_18_22));
+    }
+}
+
+/// What matters most of a good on this page: what opens it, what it is made
+/// of, or how many there are.
+fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: f32, y: f32) {
+    let supply = view.supply;
+    let making = matches!(press, Some(Press::Make(_)));
+    if let Some(id) = opened_by(good).filter(|_| !supply.contracts.opened(good)) {
+        let contract = id.contract();
+        let tier = TIERS[contract.tier as usize - 1];
+        p.text(x, y, &format!("Opened by {} ({tier})", contract.title), GOLD);
+        return;
+    }
+    if let Some(recipe) = recipe_of(good).filter(|_| making) {
+        let stock = if view.place.workshop { &supply.stores } else { &view.kit.pack };
+        let mut x = x;
+        for &(part, count) in recipe.from {
+            let have = stock.count(part);
+            let text = format!("{} {have}/{count}", part.title());
+            p.text(x, y, &text, if have >= count { GOOD } else { BAD });
+            x += (text.len() + 2) as f32 * 8.0;
+        }
+        if recipe.count > 1 {
+            p.text(x, y, &format!("makes {}", recipe.count), DIM);
+        }
+        return;
+    }
+    let mut parts = Vec::new();
+    let stored = supply.stores.count(good);
+    if stored > 0 {
+        parts.push(format!("{stored} in the stores"));
+    }
+    match Slot::of(good) {
+        Some(slot) if view.kit.worn.at(slot) == Some(good) => parts.push("you wear it".to_string()),
+        Some(slot) => {
+            let worn = view.kit.worn.at(slot).map_or(slot.bare(), Good::title);
+            parts.push(format!("in place of: {worn}"));
+        }
+        None => {}
+    }
+    if parts.is_empty() && recipe_of(good).is_some() && matches!(press, Some(Press::Buy(_))) {
+        parts.push("you can make this at the workshop too".to_string());
+    }
+    p.text(x, y, &parts.join("  "), DIM);
+}
+
+/// The pointer: an arrow with a dark edge.
+fn pointer(p: &mut Pencil, at: Vec2) {
+    let shape = [(0.0, 0.0), (0.0, 13.0), (3.4, 10.0), (5.6, 15.0), (8.2, 13.8), (6.0, 9.0), (10.0, 9.0)];
+    let points = shape.map(|(x, y)| at + vec2(x, y));
+    p.d.stroke(&points, 2.0, Color::hex(0x06_10_18)).closed().tag("page", 1);
+    p.d.polygon(&points, Color::hex(0xff_ff_ff)).tag("page", 1);
+}
+
+

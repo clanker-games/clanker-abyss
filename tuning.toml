@@ -113,3 +113,166 @@ damage = 24
 sight = 190.0
 radius = 17.0
 count = 5
+
+[supply]
+credits = 0               # what the crew begins with
+queue = 6                 # the makings one diver may have waiting
+cursor = 0.6              # pixels a page's pointer moves for one count of the mouse
+
+[supply.drop]
+fee = 20                  # credits a pod costs to send, whatever is in it
+load = 16                 # the load one pod takes: a pack's places, and 4 for a fitting or a base part
+wait = 480                # steps from the order to the first sight of a pod
+wait_vessel = 900         # the same for a vessel in its cradle
+apart = 90                # steps between two drops of one order
+fall = 540                # steps it falls for
+height = 1500.0           # how high over the water it is first seen
+chute_at = 0.45           # the share of the fall after which its chute opens
+chute_height = 230.0      # the height it opens at
+near = 110.0              # how near the boat a drop lands, and how far
+far = 230.0
+reach = 26.0              # how near a diver opens a pod
+haul_reach = 70.0         # how near the boat hauls one in
+haul = 90                 # the steps that takes
+most = 16                 # the most drops on their way or on the water
+
+[supply.gear]             # a list a slot, from nothing worn to the best
+air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
+depth = [110.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
+armor = [0.0, 0.2, 0.4, 0.45, 0.55]             # the share of a bite it stops
+warmth = [0.0, 0.15, 0.35, 0.95, 1.0]           # the share of the cold it stops
+speed = [1.0, 1.25, 1.55]
+lamp = [0.0, 170.0, 320.0]                      # how far it lights
+pack = [12, 20, 32]                             # places
+cut = [1.0, 2.5, 5.0]                           # times faster than the hand pick
+cold_from = 240.0         # the water is cold from here down
+cold_over = 260.0         # and wholly so this much deeper
+cold_air = 2.5            # how many times faster air goes in wholly cold water
+crush = 6.0               # health a second, for each 10 units past the suit
+
+[vessels.hull]            # a craft's hull and a base's, docs/vessels.md
+breach_every = 40         # damage that opens one more breach
+breach_most = 6           # breaches open at once, at most
+leak = 1500.0             # cubic units of water a second through a breach at the surface
+leak_depth = 300.0        # units of depth that let in as much again
+pump = 2200.0             # cubic units a second the pumps drain, all rooms together
+pump_uses = 2.0           # power a second the pumps take
+level = 0.6               # share of the difference between two rooms an open door lets through a second
+weld = 90                 # steps of welding a breach takes
+crush_every = 90          # steps between two hits of the crush
+crush_depth = 40.0        # units under the rating that make each hit one worse
+swamped = 0.45            # share of water past which a craft sinks
+lamp_uses = 0.3           # power a second the lamps take
+mend_every = 6            # steps a point of hull takes to mend at a dock
+patch_every = 12          # steps a point takes from the damage panel
+patch_uses = 0.5          # power each of those takes
+
+[vessels.drive]           # how the large sub handles
+response = 0.012          # share of the speed asked for she gains a step
+lift_response = 0.02      # the same up and down
+turn_response = 0.03      # and turning
+turn_still = 0.06         # radians a second she turns at a stand
+turn_speed = 0.22         # and more at full speed
+bump_free = 8.0           # units a second she may touch at unhurt
+bump_hurt = 1.2           # hull each unit past that takes
+draught = 20.0            # how deep her middle floats
+sinks = 40.0              # units a second she sinks full of water
+
+[vessels.gear]            # sonar, arc ring and decoys
+ping_speed = 420.0        # units a second a ping runs out
+ping_shows = 420          # steps its marks show for after it has passed them
+ping_wait = 300           # steps between two
+ping_uses = 5.0           # power each takes
+ping_heard = 0.45         # share of its reach it is heard within
+arc_reach = 46.0          # units from the hull the shock reaches
+arc_damage = 4            # hits it takes from each
+arc_wait = 360            # steps between two
+arc_uses = 30.0           # power each takes
+decoy_life = 1200         # steps a decoy calls for
+decoy_most = 3            # out at once
+decoy_hp = 60             # damage it takes
+decoy_heard = 480.0       # how far it is heard
+decoy_wait = 300          # steps between two
+
+[vessels.pike]            # the small sub's own numbers, before fittings
+speed = 85.0              # units per second ahead
+lift = 55.0               # up and down
+hull = 100                # points
+rated = 320.0             # units deep it is rated for
+power = 120.0             # power it keeps
+makes = 0.25              # power a second it makes by itself
+uses = 0.9                # power a second at full speed
+noise = 1.0               # how loud it runs
+lamp = 160.0              # how far its lamps reach
+sonar = 0.0               # how far its ping reaches
+hold = 10                 # pieces of cargo
+torpedoes = 12            # torpedoes in the racks
+
+[vessels.grampus]         # the large sub's
+speed = 62.0
+lift = 26.0
+hull = 600
+rated = 380.0
+power = 400.0
+makes = 0.8
+uses = 2.6
+noise = 1.8
+lamp = 260.0
+sonar = 0.0
+hold = 40
+torpedoes = 0
+
+[vessels.fitting]         # what each fitting changes: *_by multiplies, the rest adds
+plating_1 = { hull = 150, rated = 180.0 }
+plating_2 = { hull = 250, rated = 320.0 }
+plating_3 = { hull = 400, rated = 760.0 }
+pike_plating = { hull = 40, rated = 380.0 }
+pike_ribs = { hull = 80, rated = 820.0 }
+twin_screws = { speed_by = 1.35, uses_by = 1.6, noise_by = 1.5 }
+silent_drive = { speed_by = 0.92, noise_by = 0.35 }
+cell_bank = { power_by = 2.0 }
+reactor = { makes = 3.0 }
+floodlights = { lamp_by = 1.8 }
+sonar = { sonar = 900.0 }
+tubes = { torpedoes = 12 }
+arc_ring = {}
+decoys = {}
+hold = { hold = 30 }
+pike_hold = { hold = 10 }
+workshop = {}
+medbay = {}
+docking_bay = {}
+
+[base]
+reach = 170.0             # how far a builder reaches
+apart = 420.0             # how near another base no new one starts
+most = 4                  # bases
+pieces = 60               # pieces of one base
+wide = 6                  # cells from the first a base goes, on the ground
+tall = 3                  # and up
+legs = 90.0               # units over the ground a piece may stand
+points = 200              # a sound base's points
+bears = 4.0               # what a base bears before its parts
+keeps = 60.0              # power it keeps with no cells
+makes = 0.4               # power a second it makes with no turbine
+air_room = 240.0          # seconds one room's air lasts one diver
+air_makes = 0.05          # share of all the air a powered base makes a second
+moor = 170.0              # how near a pool room the large sub is moored
+
+[base.part]               # load: how hard the depth presses; bears: what it holds against that
+foundation = { bears = 3.0 }
+room = { load = 1.0, bears = 0.4, takes = 0.1 }
+tube = { load = 0.3, bears = 0.2, takes = 0.03 }
+shaft = { load = 0.4, bears = 0.2, takes = 0.03 }
+dome = { load = 1.8, takes = 0.1 }
+dock_pool = { load = 3.0, bears = 1.0, takes = 0.4 }
+hatch = { load = 0.3 }
+window = { load = 0.4 }
+brace = { bears = 2.5 }
+locker = {}
+fabricator = { takes = 0.1 }
+bunk = {}
+cells = { keeps = 150.0 }
+turbine = { makes = 1.0 }
+heat_tap = { makes = 5.0 }
+lamp = { takes = 0.05 }

@@ -1,0 +1,147 @@
+//! What a base is built of: the parts, where each goes, and its numbers.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// A part, bought as a kit and set in place by hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Part {
+    /// A platform on legs: bears the base, and holds what stands outside.
+    Foundation,
+    Room,
+    /// A passage that joins whatever is beside it, on any side.
+    Tube,
+    /// A passage with a ladder, joined to the shaft over or under it.
+    Shaft,
+    /// A room with walls of glass.
+    Dome,
+    /// A pool room, two cells a side, that takes a sub from below.
+    DockPool,
+    /// The way in and out, in a room's wall.
+    Hatch,
+    Window,
+    /// Ribs on a room's wall, which bear the depth.
+    Brace,
+    Locker,
+    Fabricator,
+    Bunk,
+    /// Cells that keep power.
+    Cells,
+    /// Outside, on a cell of its own: power from the current.
+    Turbine,
+    /// Power from hot ground.
+    HeatTap,
+    Lamp,
+}
+
+/// Where a part goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Goes {
+    /// It fills a cell of the lattice, with air inside.
+    Cell,
+    /// It fills a cell, outside in the water.
+    Yard,
+    /// In a wall of a room that joins nothing.
+    Wall,
+    /// In a corner of a room.
+    Corner,
+}
+
+impl Part {
+    pub const ALL: [Part; 16] = [
+        Part::Foundation,
+        Part::Room,
+        Part::Tube,
+        Part::Shaft,
+        Part::Dome,
+        Part::DockPool,
+        Part::Hatch,
+        Part::Window,
+        Part::Brace,
+        Part::Locker,
+        Part::Fabricator,
+        Part::Bunk,
+        Part::Cells,
+        Part::Turbine,
+        Part::HeatTap,
+        Part::Lamp,
+    ];
+
+    pub const fn goes(self) -> Goes {
+        match self {
+            Part::Room | Part::Tube | Part::Shaft | Part::Dome | Part::DockPool => Goes::Cell,
+            Part::Foundation | Part::Turbine | Part::HeatTap | Part::Lamp => Goes::Yard,
+            Part::Hatch | Part::Window | Part::Brace => Goes::Wall,
+            Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => Goes::Corner,
+        }
+    }
+
+    /// The cells a side it fills.
+    pub const fn across(self) -> i8 {
+        match self {
+            Part::DockPool => 2,
+            _ => 1,
+        }
+    }
+
+    /// Its name, the same as the good Supply sells.
+    pub const fn title(self) -> &'static str {
+        match self {
+            Part::Foundation => "FOUNDATION",
+            Part::Room => "ROOM",
+            Part::Tube => "TUBE",
+            Part::Shaft => "SHAFT",
+            Part::Dome => "DOME",
+            Part::DockPool => "DOCK POOL",
+            Part::Hatch => "HATCH",
+            Part::Window => "WINDOW",
+            Part::Brace => "BRACE",
+            Part::Locker => "LOCKER",
+            Part::Fabricator => "FABRICATOR",
+            Part::Bunk => "BUNK",
+            Part::Cells => "POWER CELLS",
+            Part::Turbine => "TURBINE",
+            Part::HeatTap => "HEAT TAP",
+            Part::Lamp => "LAMP",
+        }
+    }
+
+    /// What it is for, in a line.
+    pub const fn note(self) -> &'static str {
+        match self {
+            Part::Foundation => "bears the base; things stand on it",
+            Part::Room => "four walls to fit out",
+            Part::Tube => "joins whatever is beside it",
+            Part::Shaft => "a ladder to the shaft above",
+            Part::Dome => "glass all round, weak in the deep",
+            Part::DockPool => "takes a sub from below, feeds and mends it",
+            Part::Hatch => "the way in and out",
+            Part::Window => "a view, for some strength",
+            Part::Brace => "strength against the depth",
+            Part::Locker => "the crew's stores",
+            Part::Fabricator => "crafting",
+            Part::Bunk => "wake here after a loss",
+            Part::Cells => "keeps more power",
+            Part::Turbine => "power from the current",
+            Part::HeatTap => "much power, on hot ground only",
+            Part::Lamp => "light round the base",
+        }
+    }
+}
+
+/// A part's numbers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct PartTuning {
+    /// How hard the depth presses on it, and how much it bears.
+    pub load: f32,
+    pub bears: f32,
+    /// The power a second it makes and takes, and what it keeps.
+    pub makes: f32,
+    pub takes: f32,
+    pub keeps: f32,
+}
+
+pub type PartTunings = BTreeMap<Part, PartTuning>;

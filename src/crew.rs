@@ -21,8 +21,9 @@ use serde::{Deserialize, Serialize};
 use crate::craft::{Craft, Crafts, Does, Figure};
 use crate::screens::Screen;
 use crate::seabed::{self, floor_height};
-use crate::ways::{aside, between, facing, heading_tilt, pointing, wrapped};
-use crate::{World, boat, sub};
+use crate::figure::{self, Pose, Stance, Tool};
+use crate::ways::{aside, between, facing, pointing, wrapped};
+use crate::{MINE, World, boat, sub};
 
 /// The players at once, and the members a shared world may have.
 pub const SEATS: usize = 4;
@@ -154,8 +155,22 @@ pub enum Prompt {
     Board { craft: u32 },
     Store,
     Orders,
+    Bench,
     Revive { member: u8 },
 }
+
+/// Each member's color, that of the paint their suit's yoke has: the mark on
+/// the others' screens.
+pub const COLORS: [Color; MEMBERS] = [
+    Color::hex(0xff_c0_3a),
+    Color::hex(0xf2_7a_5a),
+    Color::hex(0xf0_7a_a8),
+    Color::hex(0xb0_80_f0),
+    Color::hex(0x5a_9a_f0),
+    Color::hex(0x49_e0_d0),
+    Color::hex(0x72_c8_6a),
+    Color::hex(0xf2_f0_e6),
+];
 
 impl Prompt {
     pub const fn words(self) -> &'static str {
@@ -166,6 +181,7 @@ impl Prompt {
             Prompt::Board { .. } => "board",
             Prompt::Store => "stow your ore",
             Prompt::Orders => "order from orbit",
+            Prompt::Bench => "craft at the bench",
             Prompt::Revive { .. } => "revive",
         }
     }
@@ -571,7 +587,8 @@ impl World {
                     Does::Helm => self.crew.pilot(id).is_none().then_some(Prompt::Helm { craft: id }),
                     Does::Store => Some(Prompt::Store),
                     Does::Orders => Some(Prompt::Orders),
-                    Does::Ladder => None,
+                    // The bench is Supply's to open.
+                    Does::Bench | Does::Ladder => None,
                 }
             }
             At::Water => {
@@ -653,7 +670,7 @@ impl World {
                 diver.pos = Vec3::ZERO;
                 diver.vel = Vec3::ZERO;
             }
-            Prompt::Store => {}
+            Prompt::Store | Prompt::Bench => {}
             Prompt::Orders => {
                 self.crew.get_mut(member).screen = Some(Screen::Orders { row: 0 });
             }
@@ -788,77 +805,44 @@ impl World {
             if craft.is_some_and(|craft| !craft.kind.walked()) {
                 continue;
             }
-            let id = u32::from(diver.member);
-            let (heading, tilt) = self.view_of(diver.member);
-            // Upright on a deck, laid along the way of the swim in water, and
-            // limp out cold.
-            let moving = (diver.vel.length() / 40.0).clamp(0.0, 1.0);
-            let turn = match diver.at {
-                At::Water if diver.out > 0 => pointing(heading, 0.3) * Turn3::about(X, 1.3),
-                At::Water => {
-                    let up = 0.95 * (1.0 - moving * 0.95);
-                    let along = heading_tilt(facing(heading, tilt)).1 * moving;
-                    pointing(heading, along) * Turn3::about(Y, -up)
-                }
-                _ => craft.map_or(Turn3::NONE, |craft| craft.pose(self.tick).turn)
-                    * Turn3::about_z(diver.heading)
-                    * Turn3::about(Y, -std::f32::consts::FRAC_PI_2),
+            let gear = figure::Gear {
+                paint: usize::from(diver.member) - 1,
+                skin: usize::from(diver.member) % 4,
+                ..figure::Gear::default()
             };
-            draw_figure(d, self.body(diver.member), turn, diver, id);
+            let (heading, tilt) = self.view_of(diver.member);
+            let mut stance = Stance::new(Pose::Stand, diver.stride);
+            stance.aim = tilt.clamp(-0.6, 0.6);
+            let (at, turn) = match (diver.at, craft) {
+                (At::Deck { .. } | At::Helm { .. }, Some(craft)) => {
+                    stance.pose = match diver.at {
+                        At::Helm { .. } => Pose::Helm,
+                        _ if diver.vel.ground().length() > 1.0 => Pose::Walk,
+                        _ => Pose::Stand,
+                    };
+                    let pose = craft.pose(self.tick);
+                    let own = if diver.helm().is_some() { 0.0 } else { diver.heading };
+                    (pose.to_world(diver.pos), pose.turn * Turn3::about_z(own))
+                }
+                _ if diver.out > 0 => {
+                    // Limp, face up, turning slowly.
+                    stance.pose = Pose::Tread;
+                    let drift = Turn3::about_z(heading + diver.out as f32 * 0.002);
+                    (diver.pos, drift * Turn3::about(vec3(0.0, 1.0, 0.0), -1.1))
+                }
+                _ => {
+                    let mines = diver.input.held(MINE) && diver.free();
+                    stance.tool = Some(if mines { Tool::Cutter } else { Tool::Speargun });
+                    if diver.vel.length() > 9.0 {
+                        stance.pose = Pose::Swim;
+                        (diver.pos, pointing(heading, tilt))
+                    } else {
+                        stance.pose = Pose::Tread;
+                        (diver.pos, Turn3::about_z(heading))
+                    }
+                }
+            };
+            figure::draw(d, at, turn, &gear, &stance, ("diver", u32::from(diver.member)));
         }
-    }
-}
-
-const X: Vec3 = vec3(1.0, 0.0, 0.0);
-const Y: Vec3 = vec3(0.0, 1.0, 0.0);
-
-/// Each member's color: the stripe of the suit, the name's tag, the mark on
-/// the others' screens.
-pub const COLORS: [Color; MEMBERS] = [
-    Color::hex(0xe3_ad_27),
-    Color::hex(0x49_e0_d0),
-    Color::hex(0xe8_70_8a),
-    Color::hex(0x62_b5_74),
-    Color::hex(0xb0_6f_d0),
-    Color::hex(0xf2_f0_e6),
-    Color::hex(0xc2_48_6a),
-    Color::hex(0xaa_b1_bf),
-];
-
-/// A diver of rigid parts about the body's middle: +x is from the feet to the
-/// head, +z out of the back.
-fn draw_figure(d: &mut DrawList, at: Vec3, turn: Turn3, diver: &Diver, id: u32) {
-    let suit = Color::hex(0x43_4a_5c);
-    let stripe = COLORS[usize::from(diver.member) - 1];
-    let phase = diver.stride as f32 / 256.0 * std::f32::consts::TAU;
-    let (kick, _) = trig::sin_cos(phase);
-    let walks = diver.at != At::Water;
-    let swing = if walks {
-        kick * 0.55 * (diver.vel.ground().length() / 30.0).min(1.0)
-    } else {
-        kick * 0.35
-    };
-    let mut part = |off: Vec3, size: Vec3, own: Turn3, color: Color| {
-        d.block(at + turn.apply(off), size, color).orient(turn * own).tag("diver", id);
-    };
-    part(vec3(1.2, 0.0, 0.0), vec3(5.4, 4.2, 2.6), Turn3::NONE, suit);
-    part(vec3(2.2, 0.0, 0.0), vec3(1.1, 4.4, 2.8), Turn3::NONE, stripe);
-    part(vec3(5.6, 0.0, 0.0), vec3(2.9, 2.6, 2.8), Turn3::NONE, stripe);
-    part(vec3(5.8, 0.0, -1.3), vec3(1.6, 2.2, 0.9), Turn3::NONE, Color::hex(0xb8_ff_f2));
-    part(vec3(1.4, 0.0, 2.1), vec3(4.8, 1.9, 1.8), Turn3::NONE, Color::hex(0x83_8b_9c));
-    for side in [-1.0, 1.0] {
-        let leg = Turn3::about(Y, swing * side);
-        let hip = vec3(-1.4, side * 1.15, 0.0);
-        part(hip + leg.apply(vec3(-2.7, 0.0, 0.0)), vec3(5.4, 1.7, 1.8), leg, suit);
-        // Fins trail in the water and are flat to the deck.
-        let foot = hip + leg.apply(vec3(-5.4, 0.0, 0.0));
-        if walks {
-            part(foot + vec3(0.2, 0.0, -0.9), vec3(0.8, 1.8, 3.4), Turn3::NONE, stripe);
-        } else {
-            part(foot + leg.apply(vec3(-1.6, 0.0, 0.0)), vec3(3.8, 2.2, 0.5), leg, stripe);
-        }
-        let arm = Turn3::about(Y, if walks { -swing * side } else { 0.5 + swing * side * 0.4 });
-        let shoulder = vec3(3.2, side * 2.7, -0.2);
-        part(shoulder + arm.apply(vec3(-2.2, 0.0, 0.0)), vec3(4.6, 1.3, 1.4), arm, suit);
     }
 }

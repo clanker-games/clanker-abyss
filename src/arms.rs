@@ -111,22 +111,17 @@ impl Arms {
         }
     }
 
-    /// Send a shot off from `from` along `way`. Whether it may be fired is the
-    /// caller's to say.
-    pub fn fire(&mut self, ids: &mut Ids, shot: Shot, by: u8, from: Vec3, way: Vec3, life: u32, events: &mut Vec<Event>) {
-        let id = ids.next_id();
-        self.torpedoes.push(Torpedo {
-            id,
-            shot,
-            by,
-            pos: from,
-            way: unit(way),
-            left: life,
-        });
+    /// Send a shot off. Whether it may be fired is the caller's to say, and
+    /// its id is given here.
+    pub fn fire(&mut self, ids: &mut Ids, shot: Torpedo, events: &mut Vec<Event>) {
         events.push(Event::Fired {
-            shot,
-            member: by,
-            at: from.into(),
+            shot: shot.shot,
+            member: shot.by,
+            at: shot.pos.into(),
+        });
+        self.torpedoes.push(Torpedo {
+            id: ids.next_id(),
+            ..shot
         });
     }
 

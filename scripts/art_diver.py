@@ -1,0 +1,346 @@
+"""A diver, in parts that `src/figure.rs` puts together: `assets/diver.mesh`.
+
+Standing, a diver is 14 units tall. Every part has its origin at the joint it
+turns on and hangs down -z from it, facing +x: the hips are 6.8 over the
+ground, the shoulders 4.5 over the hips and 2.1 to a side, the neck 5.1 over
+the hips. An upper arm is 2.7 long, a thigh 3.2; a forearm ends at the grip,
+2.9 on; a shin ends at the ankle, 3.0 on, with a foot under it.
+"""
+
+from colors import *
+from mesh import Solid, TAU, cut_rect, shifted
+
+SKINS = [("c", (-8, 2)), ("b", (-10, -4)), ("a", (-14, -6)), ("a", (-16, -18))]
+
+NEOPRENE = ("K", (-6, 2))
+NEOPRENE_LIGHT = ("L", (-6, 0))
+PLATE = "N"
+PLATE_LIGHT = "O"
+QUILT = ("v", (28, -2))
+QUILT_LIGHT = ("w", (24, 0))
+SHELL = ("L", (0, 2))
+SHELL_LIGHT = ("N", (0, 4))
+
+# For each suit: the main color, its lighter one, its joints, how bulky.
+SUITS = [
+    ("SHORTY", NEOPRENE_LIGHT, "5", NEOPRENE, 1.0),
+    ("RIBBED", NEOPRENE, NEOPRENE_LIGHT, "L", 1.06),
+    ("PLATED", PLATE, PLATE_LIGHT, NEOPRENE, 1.16),
+    ("THERMAL", QUILT, QUILT_LIGHT, NEOPRENE, 1.3),
+    ("ABYSSAL", SHELL, SHELL_LIGHT, BLACK, 1.48),
+]
+
+
+def body(tier):
+    title, main, light, joint, bulk = SUITS[tier]
+    s = Solid(f"diver_body_{tier}", f"A diver's trunk in the {title} suit, its origin at the hips.")
+    b = bulk
+
+    def key(span, side):
+        if tier == 1:
+            return light if span % 2 else main
+        if tier == 3:
+            return light if span % 2 == 0 else main
+        return main
+
+    rings = [(-0.9, 1.0 * b, 1.35 * b), (0.3, 1.05 * b, 1.5 * b), (1.6, 0.95 * b, 1.35 * b), (3.0, 1.2 * b, 1.75 * b), (4.3, 1.2 * b, 1.95 * b), (5.0, 0.85 * b, 1.15 * b), (5.3, 0.6 * b, 0.6 * b)]
+    s.lathe(rings, 8, key, axis="z", phase=TAU / 16)
+    # The belt.
+    s.lathe([(-0.1, 1.2 * b, 1.62 * b), (0.6, 1.2 * b, 1.62 * b)], 8, joint, axis="z", phase=TAU / 16)
+    s.box((1.2 * b, 0, 0.25), (0.4, 0.9, 0.7), STEEL_LIGHT)
+    if tier == 0:
+        s.box((1.06, 0, 3.2), (0.4, 0.35, 2.6), "7")
+    if tier == 2:
+        s.prism([(-1.7, 1.7), (1.7, 1.7), (1.9, 4.5), (0.8, 4.9), (-0.8, 4.9), (-1.9, 4.5)], 1.15, 1.75, light, axis="x")
+        s.prism([(-1.4, 0.8), (1.4, 0.8), (1.6, 1.6), (-1.6, 1.6)], 1.05, 1.5, main, axis="x")
+    if tier == 3:
+        s.box((1.55, 0, 3.4), (0.5, 1.8, 1.6), IRON, top=STEEL)
+        s.gem((1.9, 0, 3.4), (0.3, 0.45, 0.45), AMBER)
+    if tier == 4:
+        s.lathe([(4.6, 2.0, 2.2), (5.5, 1.9, 2.0)], 8, STEEL_LIGHT, axis="z", phase=TAU / 16)
+        s.prism([(-1.9, 1.4), (1.9, 1.4), (2.5, 3.9), (1.6, 4.7), (-1.6, 4.7), (-2.5, 3.9)], 1.5, 2.1, light, axis="x")
+        s.gem((2.1, 0, 3.2), (0.4, 0.7, 0.7), "7")
+        for y in (-1.5, 1.5):
+            s.box((2.1, y, 2.0), (0.3, 0.5, 0.5), "6")
+    return s
+
+
+def band(name, note, color):
+    s = Solid(name, note)
+    # A yoke over both shoulders, wide enough for any suit's chest.
+    for side in (-1, 1):
+        s.box((0, side * 1.85, 5.0), (2.3, 1.5, 0.7), color("r"), top=color("s"), taper=(0.75, 0.7))
+    s.quad((-1.9, -1.0, 4.9), (-1.9, 1.0, 4.9), (-1.9, 0.7, 2.6), (-1.9, -0.7, 2.6), color("r"))
+    return s
+
+
+def arm(tier):
+    title, main, light, joint, bulk = SUITS[tier]
+    s = Solid(f"diver_arm_{tier}", f"An upper arm of the {title} suit, from the shoulder.")
+    r = 0.62 * bulk
+    s.lathe([(-2.9, r * 0.8, r * 0.8), (-1.4, r * 0.95, r * 0.95), (-0.1, r * 1.25, r * 1.25), (0.6, r * 0.8, r * 0.8)], 6, lambda span, _side: light if tier in (1, 3) and span == 1 else main, axis="z")
+    if tier >= 2:
+        s.lathe([(-1.0, r * 1.5, r * 1.5), (0.2, r * 1.5, r * 1.5), (0.95, r * 0.8, r * 0.8)], 6, light, axis="z", phase=TAU / 12)
+    return s
+
+
+def fore(tier, skin=None):
+    title, main, light, joint, bulk = SUITS[tier]
+    ending = f"_{skin}" if skin is not None else ""
+    s = Solid(f"diver_fore_{tier}{ending}", f"A forearm of the {title} suit with its hand, from the elbow; the grip is at (0, 0, -2.9).")
+    r = 0.56 * bulk
+    cover = SKINS[skin] if skin is not None else main
+    glove = SKINS[skin] if skin is not None else joint
+    s.lathe([(-2.3, r * 0.72, r * 0.72), (-0.8, r * 1.02, r * 1.02), (0.4, r * 0.75, r * 0.75)], 6, cover, axis="z")
+    if tier >= 1:
+        s.lathe([(-2.35, r * 1.1, r * 1.1), (-1.7, r * 1.15, r * 1.15)], 6, light, axis="z")
+    if tier == 0:
+        s.lathe([(-2.0, 0.55, 0.55), (-1.5, 0.6, 0.6)], 6, NEOPRENE, axis="z")
+        s.box((0, -0.62, -1.75), (0.7, 0.2, 0.6), "6")
+    if tier == 4:
+        # The deep suit's claw.
+        s.ball((0, 0, -2.6), (0.75, 0.75, 0.6), joint, sides=6, levels=2)
+        for a in (-1, 1):
+            s.prism([(-0.4, -2.7), (0.5, -2.7), (0.7, -3.6), (0.1, -4.2)], a * 0.55 - 0.18, a * 0.55 + 0.18, STEEL_LIGHT)
+    else:
+        s.box((0.08, 0, -2.95), (0.95 * min(bulk, 1.2), 0.75 * min(bulk, 1.2), 1.2), glove, taper=(0.9, 0.85))
+        s.box((0.55, 0.0, -2.6), (0.4, 0.35, 0.7), glove)
+    return s
+
+
+def thigh(tier):
+    title, main, light, joint, bulk = SUITS[tier]
+    s = Solid(f"diver_thigh_{tier}", f"A thigh of the {title} suit, from the hip.")
+    r = 0.82 * bulk
+    s.lathe([(-3.3, r * 0.75, r * 0.75), (-1.6, r * 0.95, r * 0.95), (0.3, r * 1.05, r * 1.05), (0.7, r * 0.6, r * 0.6)], 6, lambda span, _side: light if tier in (1, 3) and span == 0 else main, axis="z")
+    if tier in (2, 4):
+        s.prism([(-0.75 * bulk, -2.6), (0.75 * bulk, -2.6), (0.85 * bulk, -0.5), (-0.85 * bulk, -0.5)], r * 0.8, r * 1.2, light, axis="x")
+    return s
+
+
+def shin(tier, skin=None):
+    title, main, light, joint, bulk = SUITS[tier]
+    ending = f"_{skin}" if skin is not None else ""
+    s = Solid(f"diver_shin_{tier}{ending}", f"A shin of the {title} suit with its foot, from the knee; the ankle is at (0, 0, -3).")
+    r = 0.7 * bulk
+    cover = SKINS[skin] if skin is not None else main
+    s.lathe([(-3.0, r * 0.62, r * 0.62), (-1.0, r * 1.0, r * 1.0), (0.5, r * 0.85, r * 0.85)], 6, cover, axis="z")
+    if tier >= 1:
+        s.lathe([(-3.0, r * 0.95, r * 0.95), (-2.0, r * 1.05, r * 1.05)], 6, joint, axis="z")
+    if tier in (2, 4):
+        s.box((r * 0.9, 0, -0.1), (0.5, 1.3 * bulk, 1.4), light, taper=(1.0, 0.7))
+    f = min(bulk, 1.35)
+    s.box((0.45, 0, -3.3), (2.3 * f, 1.0 * f, 0.9), joint, taper=(0.75, 0.85), lean=(-0.25, 0))
+    return s
+
+
+def head(tier, skin):
+    """Suits 0 and 1 show the face: one a skin."""
+    title, main, light, joint, bulk = SUITS[tier]
+    s = Solid(f"diver_head_{tier}_{skin}", f"A diver's head in the {title} suit's hood and mask, from the neck.")
+    tone = SKINS[skin]
+    s.lathe([(-0.3, 0.55, 0.55), (0.5, 0.6, 0.6)], 6, tone if tier == 0 else main, axis="z")
+    hood = main if tier == 1 else [("a", (-16, -20)), ("q", (-8, -8)), BLACK, BLACK][skin]
+    s.ball((0.0, 0, 1.75), (1.15, 1.1, 1.35), lambda span, side: tone if side in (0, 7) and span < 2 else hood, sides=8, levels=3, phase=TAU / 16)
+    # The mask, its strap, and the regulator with its hose.
+    s.soft_box((1.05, 0, 1.95), (0.8, 1.9, 1.05), BLACK if tier else ("s", None), cut=0.25)
+    s.quad((1.5, -0.72, 1.6), (1.5, 0.72, 1.6), (1.5, 0.78, 2.3), (1.5, -0.78, 2.3), "6")
+    s.quad((1.52, 0.1, 1.6), (1.52, 0.35, 1.6), (1.52, 0.7, 2.3), (1.52, 0.45, 2.3), "7")
+    s.lathe([(1.7, 1.2, 1.16), (2.1, 1.2, 1.16)], 8, BLACK, axis="z", phase=TAU / 16)
+    s.box((1.25, 0, 0.95), (0.8, 0.9, 0.7), STEEL)
+    s.tube([(1.2, 0.4, 0.95), (0.9, 1.5, 0.7), (-0.6, 1.5, 0.1), (-1.4, 0.7, -0.4)], 0.2, 4, BLACK)
+    return s
+
+
+def helmet(tier):
+    title, main, light, joint, bulk = SUITS[tier]
+    s = Solid(f"diver_head_{tier}", f"The {title} suit's helmet, from the neck.")
+    if tier == 2:
+        s.lathe([(-0.4, 0.85, 0.95), (0.4, 0.95, 1.05)], 8, joint, axis="z", phase=TAU / 16)
+        s.ball((-0.05, 0, 1.75), (1.45, 1.4, 1.6), lambda span, side: main if span < 2 else light, sides=8, levels=3, phase=TAU / 16)
+        s.prism([(-1.05, 1.0), (1.05, 1.0), (1.25, 1.7), (0.95, 2.5), (-0.95, 2.5), (-1.25, 1.7)], 0.9, 1.55, "6", axis="x", ends=(None, "6"))
+        s.quad((1.57, 0.1, 1.0), (1.57, 0.4, 1.0), (1.57, 0.8, 2.5), (1.57, 0.5, 2.5), "7")
+        for side in (-1, 1):
+            s.box((0.4, side * 1.35, 0.9), (1.0, 0.5, 0.9), IRON)
+    elif tier == 3:
+        s.lathe([(-0.4, 1.3, 1.4), (0.5, 1.45, 1.55), (0.9, 1.2, 1.3)], 8, STEEL, axis="z", phase=TAU / 16)
+        s.ball((-0.1, 0, 1.95), (1.65, 1.6, 1.65), lambda span, side: main if span % 2 == 0 else light, sides=8, levels=3, phase=TAU / 16)
+        with s.at(1.25, 0, 1.95):
+            s.lathe([(-0.4, 1.15, 1.15), (0.35, 1.05, 1.05), (0.55, 0.7, 0.7)], 8, lambda span, _side: STEEL_LIGHT if span == 0 else GLASS_LIGHT, phase=TAU / 16, ends=(None, GLASS_LIGHT))
+        for side in (-1, 1):
+            with s.at(0, side * 1.45, 1.9):
+                s.lathe([(-0.35, 0.65, 0.65), (0.35, 0.65, 0.65)], 6, STEEL, axis="y")
+    else:
+        # A dome of glass in a cage of the shell.
+        s.lathe([(-0.2, 1.85, 1.95), (0.7, 2.0, 2.1), (1.0, 1.7, 1.8)], 8, light, axis="z", phase=TAU / 16)
+        s.ball((0, 0, 1.75), (1.75, 1.75, 1.85), lambda span, side: GLASS_LIGHT if side in (0, 7, 1, 6) and span < 3 else main, sides=8, levels=3, phase=TAU / 16)
+        s.hoop((0, 0, 1.75), 1.85, 0.16, 8, light, axis="y")
+        for side in (-1, 1):
+            s.gem((0.7, side * 1.85, 2.3), (0.6, 0.45, 0.45), LAMP)
+    return s
+
+
+def tank(tier):
+    s = Solid(f"diver_tank_{tier}", ["One small bottle of air.", "One tall bottle.", "Two bottles.", "Two wide bottles and a manifold.", "A rebreather's shell with its lamps."][tier] + " Its origin is at the hips; it rides the back.")
+
+    def bottle(y, r, low, high, key, x):
+        s.lathe([(low, r * 0.7, r * 0.7, x, y), (low + 0.4, r, r, x, y), (high, r, r, x, y), (high + 0.6, r * 0.5, r * 0.5, x, y), (high + 1.1, r * 0.4, r * 0.4, x, y)], 6, lambda span, _side: STEEL_DARK if span == 3 else (key if span < 2 else STEEL_LIGHT), axis="z")
+
+    back = [-1.9, -2.0, -2.1, -2.45, -2.6][tier]
+    if tier == 0:
+        bottle(0, 0.8, 1.2, 4.0, HAZARD, back)
+    elif tier == 1:
+        bottle(0, 0.95, 0.3, 4.4, ORANGE, back)
+    elif tier == 2:
+        for y in (-0.95, 0.95):
+            bottle(y, 0.85, 0.3, 4.4, STEEL, back)
+    elif tier == 3:
+        for y in (-1.15, 1.15):
+            bottle(y, 1.05, 0.0, 4.6, CREAM, back)
+        s.box((back, 0, 5.2), (0.7, 2.8, 0.6), IRON)
+    else:
+        s.soft_box((back, 0, 2.6), (1.9, 3.8, 5.6), SHELL_LIGHT, cut=0.8, axis="z", ends=(None, STEEL_LIGHT))
+        for y in (-1.0, 1.0):
+            s.box((back - 1.0, y, 2.6), (0.25, 0.5, 3.4), "6")
+    s.box((back + 0.95, 0, 2.4), (0.6, 1.9, 2.6), BLACK)
+    return s
+
+
+def fin(tier):
+    s = Solid(f"diver_fin_{tier}", ["A short fin.", "A long fin with ribs.", "A split fin that glows at its edge."][tier] + " Its origin is at the ankle and it runs along +x, ahead of the foot.")
+    long, wide = [(4.4, 1.0), (6.2, 1.15), (6.8, 1.35)][tier]
+    key, edge = [(("5", None), "6"), (HAZARD, "r"), (BLACK, "6")][tier]
+    s.box((0.9, 0, -0.3), (2.3, 1.5, 0.9), edge if tier < 2 else IRON, taper=(0.7, 0.8))
+    blade = [(1.6, -0.55), (long, -wide), (long + 0.5, -wide * 0.4), (long + 0.5, wide * 0.4), (long, wide), (1.6, 0.55)]
+    if tier < 2:
+        s.prism(blade, -0.55, -0.35, key, axis="z")
+        for y in (-0.45, 0.45):
+            s.box((long / 2 + 0.6, y, -0.32), (long - 1.4, 0.16, 0.3), edge)
+    else:
+        for side in (-1, 1):
+            s.prism([(1.6, side * 0.1), (long + 0.6, side * 0.35), (long, side * wide), (1.6, side * 0.6)], -0.55, -0.35, key, axis="z")
+            s.quad((1.8, side * 0.62, -0.3), (long, side * wide * 1.02, -0.3), (long, side * wide * 0.84, -0.3), (1.8, side * 0.46, -0.3), edge)
+    return s
+
+
+def lamp(tier):
+    s = Solid(f"diver_lamp_{tier}", ["A small lamp on the shoulder.", "A brighter lamp.", "A pair of lamps in one housing."][tier] + " Its origin is on top of the shoulder.")
+    if tier == 0:
+        s.lathe([(-0.7, 0.4, 0.4, 0, 0.5), (0.7, 0.55, 0.55, 0, 0.5)], 6, IRON, ends=(None, LAMP))
+    elif tier == 1:
+        s.lathe([(-0.9, 0.5, 0.5, 0, 0.65), (0.3, 0.6, 0.6, 0, 0.65), (1.0, 0.85, 0.85, 0, 0.65)], 6, HAZARD, ends=(None, LAMP))
+    else:
+        s.box((0, 0, 0.7), (1.5, 1.7, 1.1), IRON)
+        for y in (-0.42, 0.42):
+            s.quad((0.77, y - 0.33, 0.35), (0.77, y + 0.33, 0.35), (0.77, y + 0.33, 1.05), (0.77, y - 0.33, 1.05), LAMP)
+    return s
+
+
+# What a hand holds: the grip is at the origin, and it points along +x.
+
+
+def cutter():
+    s = Solid("tool_cutter", "The hand cutter: a laser that cuts ore. Its muzzle is at (6.4, 0, 0.6).")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.8), BLACK, lean=(0.3, 0))
+    s.soft_box((1.6, 0, 0.8), (4.6, 1.3, 1.5), HAZARD, cut=0.35)
+    s.box((-1.3, 0, 0.8), (1.4, 1.0, 1.1), IRON)
+    s.lathe([(3.9, 0.55, 0.55, 0, 0.7), (5.4, 0.45, 0.45, 0, 0.7), (6.2, 0.7, 0.7, 0, 0.7)], 6, STEEL, ends=(None, LAMP))
+    s.box((1.6, 0, 1.75), (2.4, 0.5, 0.4), "6")
+    return s
+
+
+def knife():
+    s = Solid("tool_knife", "A dive knife.")
+    s.box((0, 0, 0), (2.0, 0.55, 0.7), BLACK)
+    s.box((1.1, 0, 0), (0.3, 0.8, 1.3), STEEL)
+    s.prism([(1.2, -0.45), (3.4, -0.4), (4.4, 0.35), (1.2, 0.4)], -0.1, 0.1, STEEL_LIGHT)
+    return s
+
+
+def scanner():
+    s = Solid("tool_scanner", "A hand scanner with a screen and a dish.")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.7), BLACK)
+    s.soft_box((0.6, 0, 0.9), (2.8, 1.8, 1.0), CREAM, cut=0.3)
+    s.quad((-0.6, -0.65, 1.43), (1.2, -0.65, 1.43), (1.2, 0.65, 1.43), (-0.6, 0.65, 1.43), SCREEN)
+    s.lathe([(2.0, 0.35, 0.35, 0, 0.9), (2.6, 1.2, 1.2, 0, 0.9)], 8, TEAL_LIGHT, ends=(None, GLASS))
+    return s
+
+
+TEAL_LIGHT = "6"
+
+
+def welder():
+    s = Solid("tool_welder", "The mender: a torch that puts a hull right. Its tip is at (5.2, 0, 0.9).")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.7), BLACK)
+    s.soft_box((0.5, 0, 0.8), (2.9, 1.2, 1.2), ORANGE, cut=0.3)
+    s.tube([(1.9, 0, 0.8), (3.8, 0, 1.3), (5.2, 0, 0.9)], [0.3, 0.25, 0.15], 4, STEEL)
+    s.gem((5.2, 0, 0.9), 0.35, LAMP)
+    return s
+
+
+def torch():
+    s = Solid("tool_torch", "A hand lamp.")
+    s.lathe([(-1.8, 0.45, 0.45), (1.2, 0.45, 0.45), (2.0, 0.95, 0.95), (2.8, 0.95, 0.95)], 6, lambda span, _side: BLACK if span == 0 else HAZARD, ends=(None, LAMP))
+    return s
+
+
+def builder():
+    s = Solid("tool_builder", "The builder, which sets base parts: a frame round a lit coil.")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.7), BLACK)
+    s.soft_box((0.3, 0, 0.8), (2.6, 1.5, 1.2), STEEL_LIGHT, cut=0.3)
+    for y in (-0.85, 0.85):
+        s.prism([(1.4, 0.4), (4.4, 0.2), (4.4, 0.8), (1.4, 1.4)], y - 0.2, y + 0.2, HAZARD)
+    s.gem((2.9, 0, 0.8), (1.2, 0.5, 0.5), LAMP)
+    return s
+
+
+def speargun():
+    s = Solid("tool_speargun", "A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8).")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.8), BLACK, lean=(0.3, 0))
+    s.box((1.6, 0, 0.7), (7.4, 0.7, 0.8), IRON)
+    s.box((-1.7, 0, 0.4), (1.8, 0.8, 1.4), HAZARD)
+    for side in (-1, 1):
+        s.flat((5.0, 0, 0.8), (4.2, side * 2.0, 0.8), (3.6, side * 0.3, 0.8), STEEL)
+    s.tube([(1.0, 0, 1.3), (7.4, 0, 1.3)], 0.18, 4, STEEL_LIGHT)
+    with s.at(0, 0, 1.3):
+        s.lathe([(7.0, 0.5, 0.5), (8.4, 0, 0)], 4, RED)
+    return s
+
+
+def dart():
+    s = Solid("dart", "The dart gun's dart.")
+    s.lathe([(-3, 0.16, 0.16), (2, 0.16, 0.16)], 4, STEEL_LIGHT)
+    s.lathe([(1.8, 0.5, 0.5), (3.4, 0, 0)], 4, RED)
+    s.flat((-1.6, 0, 0), (-3.2, 0.8, 0), (-3.2, -0.8, 0), HAZARD)
+    s.flat((-1.6, 0, 0), (-3.2, 0, 0.8), (-3.2, 0, -0.8), HAZARD)
+    return s
+
+
+def scooter():
+    s = Solid("tool_scooter", "A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0).")
+    s.lathe([(5.6, 0, 0), (4.6, 1.1, 1.1), (1.6, 1.8, 1.8), (-1.2, 1.5, 1.5), (-2.6, 0.8, 0.8)], 8, lambda span, _side: "7" if span == 0 else (HAZARD if span < 2 else IRON), phase=TAU / 16)
+    s.hoop((-2.4, 0, 0), 2.0, 0.35, 8, HAZARD)
+    for side in (-1, 1):
+        s.tube([(0.8, side * 1.4, 0), (0, side * 2.6, 0), (-0.8, side * 2.6, 0)], 0.3, 4, BLACK)
+    for k in range(3):
+        with s.at(-2.4, 0, 0, rx=120 * k):
+            s.quad((0.2, -0.2, 0.3), (-0.2, 0.2, 0.3), (-0.5, 0.6, 1.7), (0.4, -0.5, 1.7), STEEL_LIGHT)
+    return s
+
+
+SOLIDS = (
+    [body(t) for t in range(5)]
+    + paints("diver_band", "The yoke over a diver's shoulders, in a crew member's color.", band)
+    + [arm(t) for t in range(5)]
+    + [fore(0, k) for k in range(4)]
+    + [fore(t) for t in range(1, 5)]
+    + [thigh(t) for t in range(5)]
+    + [shin(0, k) for k in range(4)]
+    + [shin(t) for t in range(1, 5)]
+    + [head(t, k) for t in range(2) for k in range(4)]
+    + [helmet(t) for t in range(2, 5)]
+    + [tank(t) for t in range(5)]
+    + [fin(t) for t in range(3)]
+    + [lamp(t) for t in range(3)]
+    + [cutter(), knife(), scanner(), welder(), torch(), builder(), speargun(), dart(), scooter()]
+)

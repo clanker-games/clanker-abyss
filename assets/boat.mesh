@@ -1,287 +1,3535 @@
-# The TENDER, the crew's first boat, written by `python scripts/boat.py`.
+# Abyss Miner's boat, the TENDER, written by `python scripts/models.py`.
 # Change that script, not this file.
 
-# The boat's hull under the water.
-solid tender_under
-corner c0 -70 -17 -8
-corner c1 -30 -19 -10
-corner c2 -30 -23 0.6
-corner c3 -70 -22.5 0.6
-corner c4 10 -18 -10
-corner c5 10 -22.5 0.6
-corner c6 40 -12 -9
-corner c7 40 -17.5 0.6
-corner c8 60 -4.5 -7.5
-corner c9 60 -8 0.6
-corner c10 -70 17 -8
-corner c11 -30 19 -10
-corner c12 -30 23 0.6
-corner c13 -70 22.5 0.6
-corner c14 10 18 -10
-corner c15 10 22.5 0.6
-corner c16 40 12 -9
-corner c17 40 17.5 0.6
-corner c18 60 4.5 -7.5
-corner c19 60 8 0.6
-corner c20 -70 0 -9.5
-corner c21 -30 0 -11.5
-corner c22 10 0 -11.5
-corner c23 40 0 -10.5
-corner c24 60 0 -9
-corner c25 73 0 0.6
-corner c26 66 0 -6.5
-corner c27 -74 -10 -3
-corner c28 -79 -10 -3
-corner c29 -80 -10 -12
-corner c30 -75 -10 -12
-corner c31 -74 10 -3
-corner c32 -79 10 -3
-corner c33 -80 10 -12
-corner c34 -75 10 -12
-corner c35 -86 -4.6 2
-corner c36 -84.6 -4.6 2
-corner c37 -84.6 -3.4 2
-corner c38 -86 -3.4 2
-corner c39 -86 -4.6 -14
-corner c40 -86 -3.4 -14
-corner c41 -84.6 -3.4 -14
-corner c42 -84.6 -4.6 -14
-corner c43 -86 3.4 2
-corner c44 -84.6 3.4 2
-corner c45 -84.6 4.6 2
-corner c46 -86 4.6 2
-corner c47 -86 3.4 -14
-corner c48 -86 4.6 -14
-corner c49 -84.6 4.6 -14
-corner c50 -84.6 3.4 -14
-corner c51 -85.8 -4 -11
-corner c52 -84.8 -4 -11
-corner c53 -84.8 4 -11
-corner c54 -85.8 4 -11
-corner c55 -85.8 -4 -12
-corner c56 -85.8 4 -12
-corner c57 -84.8 4 -12
-corner c58 -84.8 -4 -12
-corner c59 -85.8 -4 -7
-corner c60 -84.8 -4 -7
-corner c61 -84.8 4 -7
-corner c62 -85.8 4 -7
-corner c63 -85.8 -4 -8
-corner c64 -85.8 4 -8
-corner c65 -84.8 4 -8
-corner c66 -84.8 -4 -8
-corner c67 -85.8 -4 -3
-corner c68 -84.8 -4 -3
-corner c69 -84.8 4 -3
-corner c70 -85.8 4 -3
-corner c71 -85.8 -4 -4
-corner c72 -85.8 4 -4
-corner c73 -84.8 4 -4
-corner c74 -84.8 -4 -4
-triangle c0 c1 c2 u
-triangle c0 c2 c3 u
-triangle c1 c4 c5 u
-triangle c1 c5 c2 u
-triangle c4 c6 c7 u
-triangle c4 c7 c5 u
-triangle c6 c8 c9 u
-triangle c6 c9 c7 u
-triangle c10 c11 c12 u
-triangle c10 c12 c13 u
-triangle c11 c14 c15 u
-triangle c11 c15 c12 u
-triangle c14 c16 c17 u
-triangle c14 c17 c15 u
-triangle c16 c18 c19 u
-triangle c16 c19 c17 u
-triangle c20 c21 c1 u
-triangle c20 c1 c0 u
-triangle c21 c22 c4 u
-triangle c21 c4 c1 u
-triangle c22 c23 c6 u
-triangle c22 c6 c4 u
-triangle c23 c24 c8 u
-triangle c23 c8 c6 u
-triangle c20 c21 c11 u
-triangle c20 c11 c10 u
-triangle c21 c22 c14 u
-triangle c21 c14 c11 u
-triangle c22 c23 c16 u
-triangle c22 c16 c14 u
-triangle c23 c24 c18 u
-triangle c23 c18 c16 u
-triangle c9 c25 c26 u
-triangle c9 c26 c8 u
-triangle c8 c26 c24 u
-triangle c19 c25 c26 u
-triangle c19 c26 c18 u
-triangle c18 c26 c24 u
-triangle c3 c13 c10 u
-triangle c3 c10 c0 u
-triangle c0 c10 c20 u
-triangle c27 c28 c29 M
-triangle c27 c29 c30 M
-triangle c31 c32 c33 M
-triangle c31 c33 c34 M
-triangle c35 c36 c37 N
-triangle c35 c37 c38 N
-triangle c39 c40 c41 N
-triangle c39 c41 c42 N
-triangle c39 c42 c36 N
-triangle c39 c36 c35 N
-triangle c40 c38 c37 N
-triangle c40 c37 c41 N
-triangle c39 c35 c38 N
-triangle c39 c38 c40 N
-triangle c42 c41 c37 N
-triangle c42 c37 c36 N
-triangle c43 c44 c45 N
-triangle c43 c45 c46 N
-triangle c47 c48 c49 N
-triangle c47 c49 c50 N
-triangle c47 c50 c44 N
-triangle c47 c44 c43 N
-triangle c48 c46 c45 N
-triangle c48 c45 c49 N
-triangle c47 c43 c46 N
-triangle c47 c46 c48 N
-triangle c50 c49 c45 N
-triangle c50 c45 c44 N
-triangle c51 c52 c53 O
-triangle c51 c53 c54 O
-triangle c55 c56 c57 O
-triangle c55 c57 c58 O
-triangle c55 c58 c52 O
-triangle c55 c52 c51 O
-triangle c56 c54 c53 O
-triangle c56 c53 c57 O
-triangle c55 c51 c54 O
-triangle c55 c54 c56 O
-triangle c58 c57 c53 O
-triangle c58 c53 c52 O
-triangle c59 c60 c61 O
-triangle c59 c61 c62 O
-triangle c63 c64 c65 O
-triangle c63 c65 c66 O
-triangle c63 c66 c60 O
-triangle c63 c60 c59 O
-triangle c64 c62 c61 O
-triangle c64 c61 c65 O
-triangle c63 c59 c62 O
-triangle c63 c62 c64 O
-triangle c66 c65 c61 O
-triangle c66 c61 c60 O
-triangle c67 c68 c69 O
-triangle c67 c69 c70 O
-triangle c71 c72 c73 O
-triangle c71 c73 c74 O
-triangle c71 c74 c68 O
-triangle c71 c68 c67 O
-triangle c72 c70 c69 O
-triangle c72 c69 c73 O
-triangle c71 c67 c70 O
-triangle c71 c70 c72 O
-triangle c74 c73 c69 O
-triangle c74 c69 c68 O
+# The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform.
+solid boat_hull
+corner c0 -72 -23.64 3.5
+corner c1 -72 -22.32 -1
+corner c2 -40 -24.18 -1
+corner c3 -40 -25.61 3.5
+corner c4 -72 22.32 -1
+corner c5 -72 23.64 3.5
+corner c6 -40 24.18 -1
+corner c7 -40 25.61 3.5
+corner c8 -72 24 14
+corner c9 -72 22.2 14
+corner c10 -40 24.2 14
+corner c11 -40 26 14
+corner c12 -72 22.2 9
+corner c13 -40 24.2 9
+corner c14 -72 -22.2 9
+corner c15 -40 -24.2 9
+corner c16 -72 -22.2 14
+corner c17 -40 -24.2 14
+corner c18 -72 -24 14
+corner c19 -40 -26 14
+corner c20 0 -24.18 -1
+corner c21 0 -25.61 3.5
+corner c22 0 25.61 3.5
+corner c23 0 24.18 -1
+corner c24 0 24.2 14.5
+corner c25 0 26 14.5
+corner c26 0 24.2 9
+corner c27 0 -24.2 9
+corner c28 0 -24.2 14.5
+corner c29 0 -26 14.5
+corner c30 42 -21.28 3.5
+corner c31 42 -18.08 -1
+corner c32 42 21.28 3.5
+corner c33 42 18.08 -1
+corner c34 42 24 17
+corner c35 42 22.2 17
+corner c36 42 22.2 9
+corner c37 42 -22.2 9
+corner c38 42 -22.2 17
+corner c39 42 -24 17
+corner c40 42.1 -18.08 -1
+corner c41 42.1 -21.28 3.5
+corner c42 42.1 21.28 3.5
+corner c43 42.1 18.08 -1
+corner c44 42.1 22.2 17
+corner c45 42.1 24 17
+corner c46 42.1 22.2 15
+corner c47 42.1 -22.2 15
+corner c48 42.1 -22.2 17
+corner c49 42.1 -24 17
+corner c50 58 -15.51 3.5
+corner c51 58 -13.18 -1
+corner c52 58 15.51 3.5
+corner c53 58 13.18 -1
+corner c54 58 17.5 20
+corner c55 58 15.7 20
+corner c56 58 15.7 15
+corner c57 58 -15.7 15
+corner c58 58 -15.7 20
+corner c59 58 -17.5 20
+corner c60 70 -7.98 3.5
+corner c61 70 -6.78 -1
+corner c62 70 7.98 3.5
+corner c63 70 6.78 -1
+corner c64 70 9 22.5
+corner c65 70 7.2 22.5
+corner c66 70 7.2 15
+corner c67 70 -7.2 15
+corner c68 70 -7.2 22.5
+corner c69 70 -9 22.5
+corner c70 78 -1.21 3.5
+corner c71 78 -1.42 7
+corner c72 78 1.21 3.5
+corner c73 78 1.42 7
+corner c74 78 1.6 24.5
+corner c75 78 0.5 24.5
+corner c76 78 0.5 24
+corner c77 78 -0.5 24
+corner c78 78 -0.5 24.5
+corner c79 78 -1.6 24.5
+corner c80 -72 -23.76 9
+corner c81 -72 23.76 9
+corner c82 -72 -23.8 9
+corner c83 -70.2 -23.8 9
+corner c84 -70.2 -23.8 14
+corner c85 -72 -23.8 14
+corner c86 -70.2 -6.6 9
+corner c87 -70.2 -6.6 14
+corner c88 -72 -6.6 9
+corner c89 -72 -6.6 14
+corner c90 -72 6.6 9
+corner c91 -70.2 6.6 9
+corner c92 -70.2 6.6 14
+corner c93 -72 6.6 14
+corner c94 -70.2 23.8 9
+corner c95 -70.2 23.8 14
+corner c96 -72 23.8 9
+corner c97 -72 23.8 14
+corner c98 -84.25 -16.5 0.4
+corner c99 -71.75 -16.5 0.4
+corner c100 -71.75 -16.5 2.2
+corner c101 -84.25 -16.5 2.2
+corner c102 -71.75 16.5 0.4
+corner c103 -71.75 16.5 2.2
+corner c104 -84.25 16.5 0.4
+corner c105 -84.25 16.5 2.2
+corner c106 -84.2 -16.5 2.15
+corner c107 -83 -16.5 2.15
+corner c108 -83 -16.5 2.85
+corner c109 -84.2 -16.5 2.85
+corner c110 -83 -4.5 2.15
+corner c111 -83 -4.5 2.85
+corner c112 -84.2 -4.5 2.15
+corner c113 -84.2 -4.5 2.85
+corner c114 -81.5 -11.75 -2.9
+corner c115 -72.5 -11.75 -2.9
+corner c116 -71.15 -11.75 0.5
+corner c117 -82.85 -11.75 0.5
+corner c118 -72.5 -10.25 -2.9
+corner c119 -71.15 -10.25 0.5
+corner c120 -81.5 -10.25 -2.9
+corner c121 -82.85 -10.25 0.5
+corner c122 -84.2 4.5 2.15
+corner c123 -83 4.5 2.15
+corner c124 -83 4.5 2.85
+corner c125 -84.2 4.5 2.85
+corner c126 -83 16.5 2.15
+corner c127 -83 16.5 2.85
+corner c128 -84.2 16.5 2.15
+corner c129 -84.2 16.5 2.85
+corner c130 -81.5 10.25 -2.9
+corner c131 -72.5 10.25 -2.9
+corner c132 -71.15 10.25 0.5
+corner c133 -82.85 10.25 0.5
+corner c134 -72.5 11.75 -2.9
+corner c135 -71.15 11.75 0.5
+corner c136 -81.5 11.75 -2.9
+corner c137 -82.85 11.75 0.5
+corner c138 -75.7 -6 2.2
+corner c139 -71.5 -6 2.2
+corner c140 -71.5 -6 5.6
+corner c141 -75.7 -6 5.6
+corner c142 -71.5 6 2.2
+corner c143 -71.5 6 5.6
+corner c144 -75.7 6 2.2
+corner c145 -75.7 6 5.6
+corner c146 -73.9 -6 5.6
+corner c147 -71.5 -6 8.4
+corner c148 -73.9 -6 8.4
+corner c149 -71.5 6 8.4
+corner c150 -73.9 6 5.6
+corner c151 -73.9 6 8.4
+corner c152 -71.96 -23.76 4.84
+corner c153 -72.04 -25.04 4.84
+corner c154 -39.98 -25.66 4.84
+corner c155 -40.02 -26.94 4.84
+corner c156 -72.04 -25.04 3.56
+corner c157 -40.02 -26.94 3.56
+corner c158 -71.96 -23.76 3.56
+corner c159 -39.98 -25.66 3.56
+corner c160 -0.02 -25.66 4.84
+corner c161 0.01 -26.94 4.84
+corner c162 0.02 -26.94 3.56
+corner c163 -0.01 -25.66 3.56
+corner c164 41.87 -23.37 5.63
+corner c165 42.08 -24.63 5.64
+corner c166 42.13 -24.63 4.37
+corner c167 41.92 -23.37 4.36
+corner c168 58.24 -16.96 7.16
+corner c169 57.62 -15.85 7.11
+corner c170 58.38 -16.95 5.89
+corner c171 57.76 -15.84 5.84
+corner c172 70.27 -8.95 8.86
+corner c173 69.57 -7.88 8.8
+corner c174 70.43 -8.92 7.6
+corner c175 69.73 -7.85 7.54
+corner c176 -72.04 25.04 4.84
+corner c177 -71.96 23.76 4.84
+corner c178 -39.98 25.66 4.84
+corner c179 -40.02 26.94 4.84
+corner c180 -71.96 23.76 3.56
+corner c181 -39.98 25.66 3.56
+corner c182 -72.04 25.04 3.56
+corner c183 -40.02 26.94 3.56
+corner c184 -0.02 25.66 4.84
+corner c185 0.01 26.94 4.84
+corner c186 -0.01 25.66 3.56
+corner c187 0.02 26.94 3.56
+corner c188 41.87 23.37 5.63
+corner c189 42.08 24.63 5.64
+corner c190 41.92 23.37 4.36
+corner c191 42.13 24.63 4.37
+corner c192 58.24 16.96 7.16
+corner c193 57.62 15.85 7.11
+corner c194 57.76 15.84 5.84
+corner c195 58.38 16.95 5.89
+corner c196 70.27 8.95 8.86
+corner c197 69.57 7.88 8.8
+corner c198 69.73 7.85 7.54
+corner c199 70.43 8.92 7.6
+triangle c0 c1 c2 O nudge -170 16
+triangle c0 c2 c3 O nudge -170 16
+triangle c4 c5 c6 O nudge -170 16
+triangle c5 c7 c6 O nudge -170 16
+triangle c8 c9 c10 N
+triangle c8 c10 c11 N
+triangle c9 c12 c13 N nudge -170 16
+triangle c9 c13 c10 N nudge -170 16
+triangle c12 c14 c15 M nudge -10 4
+triangle c12 c15 c13 M nudge -10 4
+triangle c14 c16 c17 N nudge -170 16
+triangle c14 c17 c15 N nudge -170 16
+triangle c16 c18 c17 N
+triangle c18 c19 c17 N
+triangle c3 c2 c20 O nudge -170 16
+triangle c3 c20 c21 O nudge -170 16
+triangle c6 c7 c22 O nudge -170 16
+triangle c6 c22 c23 O nudge -170 16
+triangle c11 c10 c24 N
+triangle c11 c24 c25 N
+triangle c10 c13 c26 N nudge -170 16
+triangle c10 c26 c24 N nudge -170 16
+triangle c13 c15 c27 M nudge -10 4
+triangle c13 c27 c26 M nudge -10 4
+triangle c15 c17 c27 N nudge -170 16
+triangle c17 c28 c27 N nudge -170 16
+triangle c17 c19 c29 N
+triangle c17 c29 c28 N
+triangle c21 c20 c30 O nudge -170 16
+triangle c20 c31 c30 O nudge -170 16
+triangle c23 c22 c32 O nudge -170 16
+triangle c23 c32 c33 O nudge -170 16
+triangle c25 c24 c34 N
+triangle c24 c35 c34 N
+triangle c24 c26 c36 N nudge -170 16
+triangle c24 c36 c35 N nudge -170 16
+triangle c26 c27 c37 M nudge -10 4
+triangle c26 c37 c36 M nudge -10 4
+triangle c27 c28 c37 N nudge -170 16
+triangle c28 c38 c37 N nudge -170 16
+triangle c28 c29 c39 N
+triangle c28 c39 c38 N
+triangle c30 c31 c40 O nudge -170 16
+triangle c30 c40 c41 O nudge -170 16
+triangle c33 c32 c42 O nudge -170 16
+triangle c33 c42 c43 O nudge -170 16
+triangle c34 c35 c44 N
+triangle c34 c44 c45 N
+triangle c35 c36 c46 N nudge -170 16
+triangle c35 c46 c44 N nudge -170 16
+triangle c36 c37 c47 M
+triangle c36 c47 c46 M
+triangle c37 c38 c47 N nudge -170 16
+triangle c38 c48 c47 N nudge -170 16
+triangle c38 c39 c49 N
+triangle c38 c49 c48 N
+triangle c41 c40 c50 O nudge -170 16
+triangle c40 c51 c50 O nudge -170 16
+triangle c43 c42 c52 O nudge -170 16
+triangle c43 c52 c53 O nudge -170 16
+triangle c45 c44 c54 N
+triangle c44 c55 c54 N
+triangle c44 c46 c56 N nudge -170 16
+triangle c44 c56 c55 N nudge -170 16
+triangle c46 c47 c57 M nudge -10 4
+triangle c46 c57 c56 M nudge -10 4
+triangle c47 c48 c57 N nudge -170 16
+triangle c48 c58 c57 N nudge -170 16
+triangle c48 c49 c59 N
+triangle c48 c59 c58 N
+triangle c50 c51 c60 O nudge -170 16
+triangle c51 c61 c60 O nudge -170 16
+triangle c53 c52 c62 O nudge -170 16
+triangle c53 c62 c63 O nudge -170 16
+triangle c54 c55 c64 N
+triangle c55 c65 c64 N
+triangle c55 c56 c66 N nudge -170 16
+triangle c55 c66 c65 N nudge -170 16
+triangle c56 c57 c67 M nudge -10 4
+triangle c56 c67 c66 M nudge -10 4
+triangle c57 c58 c67 N nudge -170 16
+triangle c58 c68 c67 N nudge -170 16
+triangle c58 c59 c69 N
+triangle c58 c69 c68 N
+triangle c60 c61 c70 O nudge -170 16
+triangle c60 c70 c71 O nudge -170 16
+triangle c63 c62 c72 O nudge -170 16
+triangle c62 c73 c72 O nudge -170 16
+triangle c64 c65 c74 N
+triangle c65 c75 c74 N
+triangle c65 c66 c76 N nudge -170 16
+triangle c65 c76 c75 N nudge -170 16
+triangle c66 c67 c77 M nudge -10 4
+triangle c66 c77 c76 M nudge -10 4
+triangle c67 c68 c77 N nudge -170 16
+triangle c68 c78 c77 N nudge -170 16
+triangle c68 c69 c79 N
+triangle c68 c79 c78 N
+triangle c1 c0 c80 O nudge -170 16
+triangle c1 c80 c81 O nudge -170 16
+triangle c1 c81 c5 O nudge -170 16
+triangle c1 c5 c4 O nudge -170 16
+triangle c82 c83 c84 N nudge -170 16
+triangle c82 c84 c85 N nudge -170 16
+triangle c83 c86 c87 N nudge -170 16
+triangle c83 c87 c84 N nudge -170 16
+triangle c86 c88 c89 N nudge -170 16
+triangle c86 c89 c87 N nudge -170 16
+triangle c88 c82 c85 N nudge -170 16
+triangle c88 c85 c89 N nudge -170 16
+triangle c82 c83 c86 N nudge -170 16
+triangle c82 c86 c88 N nudge -170 16
+triangle c85 c84 c87 N
+triangle c85 c87 c89 N
+triangle c90 c91 c92 N nudge -170 16
+triangle c90 c92 c93 N nudge -170 16
+triangle c91 c94 c95 N nudge -170 16
+triangle c91 c95 c92 N nudge -170 16
+triangle c94 c96 c97 N nudge -170 16
+triangle c94 c97 c95 N nudge -170 16
+triangle c96 c90 c93 N nudge -170 16
+triangle c96 c93 c97 N nudge -170 16
+triangle c90 c91 c94 N nudge -170 16
+triangle c90 c94 c96 N nudge -170 16
+triangle c93 c92 c95 N
+triangle c93 c95 c97 N
+triangle c98 c99 c100 M nudge -10 4
+triangle c98 c100 c101 M nudge -10 4
+triangle c99 c102 c103 M nudge -10 4
+triangle c99 c103 c100 M nudge -10 4
+triangle c102 c104 c105 M nudge -10 4
+triangle c102 c105 c103 M nudge -10 4
+triangle c104 c98 c101 M nudge -10 4
+triangle c104 c101 c105 M nudge -10 4
+triangle c98 c99 c102 L
+triangle c98 c102 c104 L
+triangle c101 c100 c103 M nudge -10 4
+triangle c101 c103 c105 M nudge -10 4
+triangle c106 c107 c108 s
+triangle c106 c108 c109 s
+triangle c107 c110 c111 s
+triangle c107 c111 c108 s
+triangle c110 c112 c113 s
+triangle c110 c113 c111 s
+triangle c112 c106 c109 s
+triangle c112 c109 c113 s
+triangle c106 c107 c110 s
+triangle c106 c110 c112 s
+triangle c109 c108 c111 s
+triangle c109 c111 c113 s
+triangle c114 c115 c116 L
+triangle c114 c116 c117 L
+triangle c115 c118 c119 L
+triangle c115 c119 c116 L
+triangle c118 c120 c121 L
+triangle c118 c121 c119 L
+triangle c120 c114 c117 L
+triangle c120 c117 c121 L
+triangle c114 c115 c118 L
+triangle c114 c118 c120 L
+triangle c117 c116 c119 L
+triangle c117 c119 c121 L
+triangle c122 c123 c124 s
+triangle c122 c124 c125 s
+triangle c123 c126 c127 s
+triangle c123 c127 c124 s
+triangle c126 c128 c129 s
+triangle c126 c129 c127 s
+triangle c128 c122 c125 s
+triangle c128 c125 c129 s
+triangle c122 c123 c126 s
+triangle c122 c126 c128 s
+triangle c125 c124 c127 s
+triangle c125 c127 c129 s
+triangle c130 c131 c132 L
+triangle c130 c132 c133 L
+triangle c131 c134 c135 L
+triangle c131 c135 c132 L
+triangle c134 c136 c137 L
+triangle c134 c137 c135 L
+triangle c136 c130 c133 L
+triangle c136 c133 c137 L
+triangle c130 c131 c134 L
+triangle c130 c134 c136 L
+triangle c133 c132 c135 L
+triangle c133 c135 c137 L
+triangle c138 c139 c140 N nudge -170 16
+triangle c138 c140 c141 N nudge -170 16
+triangle c139 c142 c143 N nudge -170 16
+triangle c139 c143 c140 N nudge -170 16
+triangle c142 c144 c145 N nudge -170 16
+triangle c142 c145 c143 N nudge -170 16
+triangle c144 c138 c141 N nudge -170 16
+triangle c144 c141 c145 N nudge -170 16
+triangle c138 c139 c142 N nudge -170 16
+triangle c138 c142 c144 N nudge -170 16
+triangle c141 c140 c143 N
+triangle c141 c143 c145 N
+triangle c146 c140 c147 N nudge -170 16
+triangle c146 c147 c148 N nudge -170 16
+triangle c140 c143 c149 N nudge -170 16
+triangle c140 c149 c147 N nudge -170 16
+triangle c143 c150 c151 N nudge -170 16
+triangle c143 c151 c149 N nudge -170 16
+triangle c150 c146 c148 N nudge -170 16
+triangle c150 c148 c151 N nudge -170 16
+triangle c146 c140 c143 N nudge -170 16
+triangle c146 c143 c150 N nudge -170 16
+triangle c148 c147 c149 N
+triangle c148 c149 c151 N
+triangle c152 c153 c154 K nudge 0 -5
+triangle c153 c155 c154 K nudge 0 -5
+triangle c153 c156 c157 K nudge 0 -5
+triangle c153 c157 c155 K nudge 0 -5
+triangle c156 c158 c159 K nudge 0 -5
+triangle c156 c159 c157 K nudge 0 -5
+triangle c158 c152 c154 K nudge 0 -5
+triangle c158 c154 c159 K nudge 0 -5
+triangle c154 c155 c160 K nudge 0 -5
+triangle c155 c161 c160 K nudge 0 -5
+triangle c155 c157 c161 K nudge 0 -5
+triangle c157 c162 c161 K nudge 0 -5
+triangle c157 c159 c163 K nudge 0 -5
+triangle c157 c163 c162 K nudge 0 -5
+triangle c159 c154 c160 K nudge 0 -5
+triangle c159 c160 c163 K nudge 0 -5
+triangle c160 c161 c164 K nudge 0 -5
+triangle c161 c165 c164 K nudge 0 -5
+triangle c161 c162 c165 K nudge 0 -5
+triangle c162 c166 c165 K nudge 0 -5
+triangle c162 c163 c167 K nudge 0 -5
+triangle c162 c167 c166 K nudge 0 -5
+triangle c163 c160 c164 K nudge 0 -5
+triangle c163 c164 c167 K nudge 0 -5
+triangle c164 c165 c168 K nudge 0 -5
+triangle c164 c168 c169 K nudge 0 -5
+triangle c165 c166 c170 K nudge 0 -5
+triangle c165 c170 c168 K nudge 0 -5
+triangle c166 c167 c170 K nudge 0 -5
+triangle c167 c171 c170 K nudge 0 -5
+triangle c167 c164 c171 K nudge 0 -5
+triangle c164 c169 c171 K nudge 0 -5
+triangle c169 c168 c172 K nudge 0 -5
+triangle c169 c172 c173 K nudge 0 -5
+triangle c168 c170 c174 K nudge 0 -5
+triangle c168 c174 c172 K nudge 0 -5
+triangle c170 c171 c174 K nudge 0 -5
+triangle c171 c175 c174 K nudge 0 -5
+triangle c171 c169 c175 K nudge 0 -5
+triangle c169 c173 c175 K nudge 0 -5
+triangle c152 c153 c156 K nudge 0 -5
+triangle c152 c156 c158 K nudge 0 -5
+triangle c173 c172 c174 K nudge 0 -5
+triangle c173 c174 c175 K nudge 0 -5
+triangle c176 c177 c178 K nudge 0 -5
+triangle c176 c178 c179 K nudge 0 -5
+triangle c177 c180 c181 K nudge 0 -5
+triangle c177 c181 c178 K nudge 0 -5
+triangle c180 c182 c181 K nudge 0 -5
+triangle c182 c183 c181 K nudge 0 -5
+triangle c182 c176 c179 K nudge 0 -5
+triangle c182 c179 c183 K nudge 0 -5
+triangle c179 c178 c184 K nudge 0 -5
+triangle c179 c184 c185 K nudge 0 -5
+triangle c178 c181 c184 K nudge 0 -5
+triangle c181 c186 c184 K nudge 0 -5
+triangle c181 c183 c186 K nudge 0 -5
+triangle c183 c187 c186 K nudge 0 -5
+triangle c183 c179 c185 K nudge 0 -5
+triangle c183 c185 c187 K nudge 0 -5
+triangle c185 c184 c188 K nudge 0 -5
+triangle c185 c188 c189 K nudge 0 -5
+triangle c184 c186 c188 K nudge 0 -5
+triangle c186 c190 c188 K nudge 0 -5
+triangle c186 c187 c190 K nudge 0 -5
+triangle c187 c191 c190 K nudge 0 -5
+triangle c187 c185 c189 K nudge 0 -5
+triangle c187 c189 c191 K nudge 0 -5
+triangle c189 c188 c192 K nudge 0 -5
+triangle c188 c193 c192 K nudge 0 -5
+triangle c188 c190 c194 K nudge 0 -5
+triangle c188 c194 c193 K nudge 0 -5
+triangle c190 c191 c195 K nudge 0 -5
+triangle c190 c195 c194 K nudge 0 -5
+triangle c191 c189 c195 K nudge 0 -5
+triangle c189 c192 c195 K nudge 0 -5
+triangle c192 c193 c196 K nudge 0 -5
+triangle c193 c197 c196 K nudge 0 -5
+triangle c193 c194 c198 K nudge 0 -5
+triangle c193 c198 c197 K nudge 0 -5
+triangle c194 c195 c199 K nudge 0 -5
+triangle c194 c199 c198 K nudge 0 -5
+triangle c195 c192 c199 K nudge 0 -5
+triangle c192 c196 c199 K nudge 0 -5
+triangle c176 c177 c180 K nudge 0 -5
+triangle c176 c180 c182 K nudge 0 -5
+triangle c196 c197 c198 K nudge 0 -5
+triangle c196 c198 c199 K nudge 0 -5
 
-# The boat's sides over the water, its bow and its stern platform.
-solid tender_hull
-corner c0 -70 -22.5 -0.4
-corner c1 -30 -23 -0.4
-corner c2 -30 -23.55 5
-corner c3 -70 -23.32 5
-corner c4 10 -22.5 -0.4
-corner c5 10 -23.32 5
-corner c6 40 -17.5 -0.4
-corner c7 40 -19.15 5
-corner c8 60 -8 -0.4
-corner c9 60 -9.93 5
-corner c10 -70 22.5 -0.4
-corner c11 -30 23 -0.4
-corner c12 -30 23.55 5
-corner c13 -70 23.32 5
-corner c14 10 22.5 -0.4
-corner c15 10 23.32 5
-corner c16 40 17.5 -0.4
-corner c17 40 19.15 5
-corner c18 60 8 -0.4
-corner c19 60 9.93 5
-corner c20 -30 -24 11
-corner c21 -70 -24 11
-corner c22 10 -24 11
-corner c23 40 -20.5 11
-corner c24 60 -11.5 11
-corner c25 -30 24 11
-corner c26 -70 24 11
-corner c27 10 24 11
-corner c28 40 20.5 11
-corner c29 60 11.5 11
-corner c30 -30 -23.8 18
-corner c31 -70 -23.8 18
-corner c32 10 -23.8 18
-corner c33 40 -20.3 18
-corner c34 60 -11.3 18
-corner c35 -30 23.8 18
-corner c36 -70 23.8 18
-corner c37 10 23.8 18
-corner c38 40 20.3 18
-corner c39 60 11.3 18
-corner c40 73 0 -0.4
-corner c41 75 0 5
-corner c42 78 0 12
-corner c43 79.5 0 19.5
-corner c44 60 -9.7 18
-corner c45 -30 -22.1 18
-corner c46 -70 -22.1 18
-corner c47 -30 -22.1 11
-corner c48 -70 -22.1 11
-corner c49 10 -22.1 18
-corner c50 10 -22.1 11
-corner c51 40 -18.6 18
-corner c52 40 -18.6 11
-corner c53 60 -9.6 18
-corner c54 60 -9.6 11
-corner c55 -70 -24 18
-corner c56 -68.5 -24 18
-corner c57 -68.5 -9 18
-corner c58 -70 -9 18
-corner c59 -70 -9 11
-corner c60 -68.5 -9 11
-corner c61 -68.5 -24 11
-corner c62 60 9.7 18
-corner c63 -30 22.1 18
-corner c64 -70 22.1 18
-corner c65 -30 22.1 11
-corner c66 -70 22.1 11
-corner c67 10 22.1 18
-corner c68 10 22.1 11
-corner c69 40 18.6 18
-corner c70 40 18.6 11
-corner c71 60 9.6 18
-corner c72 60 9.6 11
-corner c73 -70 9 18
-corner c74 -68.5 9 18
-corner c75 -68.5 24 18
-corner c76 -70 24 18
-corner c77 -70 9 11
-corner c78 -68.5 24 11
-corner c79 -68.5 9 11
-corner c80 -84 -18 2
-corner c81 -70 -18 2
-corner c82 -70 18 2
-corner c83 -84 18 2
-corner c84 -84 -18 -1.5
-corner c85 -84 18 -1.5
-corner c86 -70 18 -1.5
-corner c87 -70 -18 -1.5
-corner c88 -76 -8 6.5
-corner c89 -70 -8 6.5
-corner c90 -70 8 6.5
-corner c91 -76 8 6.5
-corner c92 -76 -8 2
-corner c93 -76 8 2
-corner c94 -70 8 2
-corner c95 -70 -8 2
+# The TENDER's hull under the water.
+solid boat_keel
+corner c0 -72 -22.32 -1
+corner c1 -72 -14.88 -7.2
+corner c2 -40 -16.12 -9.36
+corner c3 -40 -24.18 -1
+corner c4 -72 0 -10
+corner c5 -40 0 -13
+corner c6 -72 14.88 -7.2
+corner c7 -40 16.12 -9.36
+corner c8 -72 22.32 -1
+corner c9 -40 24.18 -1
+corner c10 0 -24.18 -1
+corner c11 0 -16.12 -10.08
+corner c12 0 0 -14
+corner c13 0 16.12 -10.08
+corner c14 0 24.18 -1
+corner c15 42 -18.08 -1
+corner c16 42 -12.05 -10.08
+corner c17 42 0 -14
+corner c18 42 12.05 -10.08
+corner c19 42 18.08 -1
+corner c20 42.1 -12.05 -10.08
+corner c21 42.1 -18.08 -1
+corner c22 42.1 0 -14
+corner c23 42.1 12.05 -10.08
+corner c24 42.1 18.08 -1
+corner c25 58 -13.18 -1
+corner c26 58 -8.79 -9.36
+corner c27 58 0 -13
+corner c28 58 8.79 -9.36
+corner c29 58 13.18 -1
+corner c30 70 -6.78 -1
+corner c31 70 -4.52 -6.48
+corner c32 70 0 -9
+corner c33 70 4.52 -6.48
+corner c34 70 6.78 -1
+corner c35 78 -0.8 1.44
+corner c36 78 -1.21 3.5
+corner c37 78 0 2
+corner c38 78 0.8 1.44
+corner c39 78 1.21 3.5
+triangle c0 c1 c2 u nudge 8 0
+triangle c0 c2 c3 u nudge 8 0
+triangle c1 c4 c5 u nudge 8 0
+triangle c1 c5 c2 u nudge 8 0
+triangle c4 c6 c5 u nudge 8 0
+triangle c6 c7 c5 u nudge 8 0
+triangle c6 c8 c7 u nudge 8 0
+triangle c8 c9 c7 u nudge 8 0
+triangle c3 c2 c10 u nudge 8 0
+triangle c2 c11 c10 u nudge 8 0
+triangle c2 c5 c11 u nudge 8 0
+triangle c5 c12 c11 u nudge 8 0
+triangle c5 c7 c13 u nudge 8 0
+triangle c5 c13 c12 u nudge 8 0
+triangle c7 c9 c14 u nudge 8 0
+triangle c7 c14 c13 u nudge 8 0
+triangle c10 c11 c15 u nudge 8 0
+triangle c11 c16 c15 u nudge 8 0
+triangle c11 c12 c16 u nudge 8 0
+triangle c12 c17 c16 u nudge 8 0
+triangle c12 c13 c18 u nudge 8 0
+triangle c12 c18 c17 u nudge 8 0
+triangle c13 c14 c19 u nudge 8 0
+triangle c13 c19 c18 u nudge 8 0
+triangle c15 c16 c20 u nudge 8 0
+triangle c15 c20 c21 u nudge 8 0
+triangle c16 c17 c22 u nudge 8 0
+triangle c16 c22 c20 u nudge 8 0
+triangle c17 c18 c23 u nudge 8 0
+triangle c17 c23 c22 u nudge 8 0
+triangle c18 c19 c24 u nudge 8 0
+triangle c18 c24 c23 u nudge 8 0
+triangle c21 c20 c25 u nudge 8 0
+triangle c20 c26 c25 u nudge 8 0
+triangle c20 c22 c26 u nudge 8 0
+triangle c22 c27 c26 u nudge 8 0
+triangle c22 c23 c28 u nudge 8 0
+triangle c22 c28 c27 u nudge 8 0
+triangle c23 c24 c29 u nudge 8 0
+triangle c23 c29 c28 u nudge 8 0
+triangle c25 c26 c30 u nudge 8 0
+triangle c26 c31 c30 u nudge 8 0
+triangle c26 c27 c31 u nudge 8 0
+triangle c27 c32 c31 u nudge 8 0
+triangle c27 c28 c33 u nudge 8 0
+triangle c27 c33 c32 u nudge 8 0
+triangle c28 c29 c34 u nudge 8 0
+triangle c28 c34 c33 u nudge 8 0
+triangle c30 c31 c35 u nudge 8 0
+triangle c30 c35 c36 u nudge 8 0
+triangle c31 c32 c37 u nudge 8 0
+triangle c31 c37 c35 u nudge 8 0
+triangle c32 c33 c37 u nudge 8 0
+triangle c33 c38 c37 u nudge 8 0
+triangle c33 c34 c38 u nudge 8 0
+triangle c34 c39 c38 u nudge 8 0
+triangle c0 c1 c4 u nudge 8 0
+triangle c0 c4 c6 u nudge 8 0
+triangle c0 c6 c8 u nudge 8 0
+
+# The TENDER's painted sides and roof. In amber.
+solid boat_paint_0
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 r
+triangle c0 c2 c3 r
+triangle c4 c5 c6 r
+triangle c5 c7 c6 r
+triangle c3 c2 c8 r
+triangle c3 c8 c9 r
+triangle c6 c7 c10 r
+triangle c7 c11 c10 r
+triangle c9 c8 c12 r
+triangle c9 c12 c13 r
+triangle c10 c11 c14 r
+triangle c11 c15 c14 r
+triangle c13 c12 c16 r
+triangle c13 c16 c17 r
+triangle c14 c15 c18 r
+triangle c14 c18 c19 r
+triangle c17 c16 c20 r
+triangle c17 c20 c21 r
+triangle c19 c18 c22 r
+triangle c18 c23 c22 r
+triangle c21 c20 c24 r
+triangle c21 c24 c25 r
+triangle c22 c23 c26 r
+triangle c23 c27 c26 r
+triangle c25 c24 c28 r
+triangle c25 c28 c29 r
+triangle c26 c27 c30 r
+triangle c27 c31 c30 r
+triangle c32 c33 c34 t
+triangle c33 c35 c34 t
+triangle c36 c37 c38 t
+triangle c37 c39 c38 t
+triangle c40 c41 c42 t
+triangle c41 c43 c42 t
+triangle c44 c45 c46 t
+triangle c45 c47 c46 t
+triangle c48 c49 c50 r
+triangle c48 c50 c51 r
+triangle c49 c52 c53 r
+triangle c49 c53 c50 r
+triangle c52 c54 c55 r
+triangle c52 c55 c53 r
+triangle c54 c56 c57 r
+triangle c54 c57 c55 r
+triangle c56 c58 c59 r
+triangle c56 c59 c57 r
+triangle c58 c60 c61 r
+triangle c58 c61 c59 r
+triangle c60 c62 c63 r
+triangle c60 c63 c61 r
+triangle c62 c48 c51 r
+triangle c62 c51 c63 r
+triangle c48 c49 c52 r
+triangle c48 c52 c54 r
+triangle c48 c54 c56 r
+triangle c48 c56 c58 r
+triangle c48 c58 c60 r
+triangle c48 c60 c62 r
+triangle c51 c50 c53 r
+triangle c51 c53 c55 r
+triangle c51 c55 c57 r
+triangle c51 c57 c59 r
+triangle c51 c59 c61 r
+triangle c51 c61 c63 r
+
+# The TENDER's painted sides and roof. In coral.
+solid boat_paint_1
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 r nudge -28 4
+triangle c0 c2 c3 r nudge -28 4
+triangle c4 c5 c6 r nudge -28 4
+triangle c5 c7 c6 r nudge -28 4
+triangle c3 c2 c8 r nudge -28 4
+triangle c3 c8 c9 r nudge -28 4
+triangle c6 c7 c10 r nudge -28 4
+triangle c7 c11 c10 r nudge -28 4
+triangle c9 c8 c12 r nudge -28 4
+triangle c9 c12 c13 r nudge -28 4
+triangle c10 c11 c14 r nudge -28 4
+triangle c11 c15 c14 r nudge -28 4
+triangle c13 c12 c16 r nudge -28 4
+triangle c13 c16 c17 r nudge -28 4
+triangle c14 c15 c18 r nudge -28 4
+triangle c14 c18 c19 r nudge -28 4
+triangle c17 c16 c20 r nudge -28 4
+triangle c17 c20 c21 r nudge -28 4
+triangle c19 c18 c22 r nudge -28 4
+triangle c18 c23 c22 r nudge -28 4
+triangle c21 c20 c24 r nudge -28 4
+triangle c21 c24 c25 r nudge -28 4
+triangle c22 c23 c26 r nudge -28 4
+triangle c23 c27 c26 r nudge -28 4
+triangle c25 c24 c28 r nudge -28 4
+triangle c25 c28 c29 r nudge -28 4
+triangle c26 c27 c30 r nudge -28 4
+triangle c27 c31 c30 r nudge -28 4
+triangle c32 c33 c34 s nudge -24 8
+triangle c33 c35 c34 s nudge -24 8
+triangle c36 c37 c38 s nudge -24 8
+triangle c37 c39 c38 s nudge -24 8
+triangle c40 c41 c42 s nudge -24 8
+triangle c41 c43 c42 s nudge -24 8
+triangle c44 c45 c46 s nudge -24 8
+triangle c45 c47 c46 s nudge -24 8
+triangle c48 c49 c50 r nudge -28 4
+triangle c48 c50 c51 r nudge -28 4
+triangle c49 c52 c53 r nudge -28 4
+triangle c49 c53 c50 r nudge -28 4
+triangle c52 c54 c55 r nudge -28 4
+triangle c52 c55 c53 r nudge -28 4
+triangle c54 c56 c57 r nudge -28 4
+triangle c54 c57 c55 r nudge -28 4
+triangle c56 c58 c59 r nudge -28 4
+triangle c56 c59 c57 r nudge -28 4
+triangle c58 c60 c61 r nudge -28 4
+triangle c58 c61 c59 r nudge -28 4
+triangle c60 c62 c63 r nudge -28 4
+triangle c60 c63 c61 r nudge -28 4
+triangle c62 c48 c51 r nudge -28 4
+triangle c62 c51 c63 r nudge -28 4
+triangle c48 c49 c52 r nudge -28 4
+triangle c48 c52 c54 r nudge -28 4
+triangle c48 c54 c56 r nudge -28 4
+triangle c48 c56 c58 r nudge -28 4
+triangle c48 c58 c60 r nudge -28 4
+triangle c48 c60 c62 r nudge -28 4
+triangle c51 c50 c53 r nudge -28 4
+triangle c51 c53 c55 r nudge -28 4
+triangle c51 c55 c57 r nudge -28 4
+triangle c51 c57 c59 r nudge -28 4
+triangle c51 c59 c61 r nudge -28 4
+triangle c51 c61 c63 r nudge -28 4
+
+# The TENDER's painted sides and roof. In rose.
+solid boat_paint_2
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 v nudge 0 8
+triangle c0 c2 c3 v nudge 0 8
+triangle c4 c5 c6 v nudge 0 8
+triangle c5 c7 c6 v nudge 0 8
+triangle c3 c2 c8 v nudge 0 8
+triangle c3 c8 c9 v nudge 0 8
+triangle c6 c7 c10 v nudge 0 8
+triangle c7 c11 c10 v nudge 0 8
+triangle c9 c8 c12 v nudge 0 8
+triangle c9 c12 c13 v nudge 0 8
+triangle c10 c11 c14 v nudge 0 8
+triangle c11 c15 c14 v nudge 0 8
+triangle c13 c12 c16 v nudge 0 8
+triangle c13 c16 c17 v nudge 0 8
+triangle c14 c15 c18 v nudge 0 8
+triangle c14 c18 c19 v nudge 0 8
+triangle c17 c16 c20 v nudge 0 8
+triangle c17 c20 c21 v nudge 0 8
+triangle c19 c18 c22 v nudge 0 8
+triangle c18 c23 c22 v nudge 0 8
+triangle c21 c20 c24 v nudge 0 8
+triangle c21 c24 c25 v nudge 0 8
+triangle c22 c23 c26 v nudge 0 8
+triangle c23 c27 c26 v nudge 0 8
+triangle c25 c24 c28 v nudge 0 8
+triangle c25 c28 c29 v nudge 0 8
+triangle c26 c27 c30 v nudge 0 8
+triangle c27 c31 c30 v nudge 0 8
+triangle c32 c33 c34 x
+triangle c33 c35 c34 x
+triangle c36 c37 c38 x
+triangle c37 c39 c38 x
+triangle c40 c41 c42 x
+triangle c41 c43 c42 x
+triangle c44 c45 c46 x
+triangle c45 c47 c46 x
+triangle c48 c49 c50 v nudge 0 8
+triangle c48 c50 c51 v nudge 0 8
+triangle c49 c52 c53 v nudge 0 8
+triangle c49 c53 c50 v nudge 0 8
+triangle c52 c54 c55 v nudge 0 8
+triangle c52 c55 c53 v nudge 0 8
+triangle c54 c56 c57 v nudge 0 8
+triangle c54 c57 c55 v nudge 0 8
+triangle c56 c58 c59 v nudge 0 8
+triangle c56 c59 c57 v nudge 0 8
+triangle c58 c60 c61 v nudge 0 8
+triangle c58 c61 c59 v nudge 0 8
+triangle c60 c62 c63 v nudge 0 8
+triangle c60 c63 c61 v nudge 0 8
+triangle c62 c48 c51 v nudge 0 8
+triangle c62 c51 c63 v nudge 0 8
+triangle c48 c49 c52 v nudge 0 8
+triangle c48 c52 c54 v nudge 0 8
+triangle c48 c54 c56 v nudge 0 8
+triangle c48 c56 c58 v nudge 0 8
+triangle c48 c58 c60 v nudge 0 8
+triangle c48 c60 c62 v nudge 0 8
+triangle c51 c50 c53 v nudge 0 8
+triangle c51 c53 c55 v nudge 0 8
+triangle c51 c55 c57 v nudge 0 8
+triangle c51 c57 c59 v nudge 0 8
+triangle c51 c59 c61 v nudge 0 8
+triangle c51 c61 c63 v nudge 0 8
+
+# The TENDER's painted sides and roof. In violet.
+solid boat_paint_3
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 3
+triangle c0 c2 c3 3
+triangle c4 c5 c6 3
+triangle c5 c7 c6 3
+triangle c3 c2 c8 3
+triangle c3 c8 c9 3
+triangle c6 c7 c10 3
+triangle c7 c11 c10 3
+triangle c9 c8 c12 3
+triangle c9 c12 c13 3
+triangle c10 c11 c14 3
+triangle c11 c15 c14 3
+triangle c13 c12 c16 3
+triangle c13 c16 c17 3
+triangle c14 c15 c18 3
+triangle c14 c18 c19 3
+triangle c17 c16 c20 3
+triangle c17 c20 c21 3
+triangle c19 c18 c22 3
+triangle c18 c23 c22 3
+triangle c21 c20 c24 3
+triangle c21 c24 c25 3
+triangle c22 c23 c26 3
+triangle c23 c27 c26 3
+triangle c25 c24 c28 3
+triangle c25 c28 c29 3
+triangle c26 c27 c30 3
+triangle c27 c31 c30 3
+triangle c32 c33 c34 4 nudge 0 14
+triangle c33 c35 c34 4 nudge 0 14
+triangle c36 c37 c38 4 nudge 0 14
+triangle c37 c39 c38 4 nudge 0 14
+triangle c40 c41 c42 4 nudge 0 14
+triangle c41 c43 c42 4 nudge 0 14
+triangle c44 c45 c46 4 nudge 0 14
+triangle c45 c47 c46 4 nudge 0 14
+triangle c48 c49 c50 3
+triangle c48 c50 c51 3
+triangle c49 c52 c53 3
+triangle c49 c53 c50 3
+triangle c52 c54 c55 3
+triangle c52 c55 c53 3
+triangle c54 c56 c57 3
+triangle c54 c57 c55 3
+triangle c56 c58 c59 3
+triangle c56 c59 c57 3
+triangle c58 c60 c61 3
+triangle c58 c61 c59 3
+triangle c60 c62 c63 3
+triangle c60 c63 c61 3
+triangle c62 c48 c51 3
+triangle c62 c51 c63 3
+triangle c48 c49 c52 3
+triangle c48 c52 c54 3
+triangle c48 c54 c56 3
+triangle c48 c56 c58 3
+triangle c48 c58 c60 3
+triangle c48 c60 c62 3
+triangle c51 c50 c53 3
+triangle c51 c53 c55 3
+triangle c51 c55 c57 3
+triangle c51 c57 c59 3
+triangle c51 c59 c61 3
+triangle c51 c61 c63 3
+
+# The TENDER's painted sides and roof. In blue.
+solid boat_paint_4
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 5 nudge 38 0
+triangle c0 c2 c3 5 nudge 38 0
+triangle c4 c5 c6 5 nudge 38 0
+triangle c5 c7 c6 5 nudge 38 0
+triangle c3 c2 c8 5 nudge 38 0
+triangle c3 c8 c9 5 nudge 38 0
+triangle c6 c7 c10 5 nudge 38 0
+triangle c7 c11 c10 5 nudge 38 0
+triangle c9 c8 c12 5 nudge 38 0
+triangle c9 c12 c13 5 nudge 38 0
+triangle c10 c11 c14 5 nudge 38 0
+triangle c11 c15 c14 5 nudge 38 0
+triangle c13 c12 c16 5 nudge 38 0
+triangle c13 c16 c17 5 nudge 38 0
+triangle c14 c15 c18 5 nudge 38 0
+triangle c14 c18 c19 5 nudge 38 0
+triangle c17 c16 c20 5 nudge 38 0
+triangle c17 c20 c21 5 nudge 38 0
+triangle c19 c18 c22 5 nudge 38 0
+triangle c18 c23 c22 5 nudge 38 0
+triangle c21 c20 c24 5 nudge 38 0
+triangle c21 c24 c25 5 nudge 38 0
+triangle c22 c23 c26 5 nudge 38 0
+triangle c23 c27 c26 5 nudge 38 0
+triangle c25 c24 c28 5 nudge 38 0
+triangle c25 c28 c29 5 nudge 38 0
+triangle c26 c27 c30 5 nudge 38 0
+triangle c27 c31 c30 5 nudge 38 0
+triangle c32 c33 c34 6 nudge 30 2
+triangle c33 c35 c34 6 nudge 30 2
+triangle c36 c37 c38 6 nudge 30 2
+triangle c37 c39 c38 6 nudge 30 2
+triangle c40 c41 c42 6 nudge 30 2
+triangle c41 c43 c42 6 nudge 30 2
+triangle c44 c45 c46 6 nudge 30 2
+triangle c45 c47 c46 6 nudge 30 2
+triangle c48 c49 c50 5 nudge 38 0
+triangle c48 c50 c51 5 nudge 38 0
+triangle c49 c52 c53 5 nudge 38 0
+triangle c49 c53 c50 5 nudge 38 0
+triangle c52 c54 c55 5 nudge 38 0
+triangle c52 c55 c53 5 nudge 38 0
+triangle c54 c56 c57 5 nudge 38 0
+triangle c54 c57 c55 5 nudge 38 0
+triangle c56 c58 c59 5 nudge 38 0
+triangle c56 c59 c57 5 nudge 38 0
+triangle c58 c60 c61 5 nudge 38 0
+triangle c58 c61 c59 5 nudge 38 0
+triangle c60 c62 c63 5 nudge 38 0
+triangle c60 c63 c61 5 nudge 38 0
+triangle c62 c48 c51 5 nudge 38 0
+triangle c62 c51 c63 5 nudge 38 0
+triangle c48 c49 c52 5 nudge 38 0
+triangle c48 c52 c54 5 nudge 38 0
+triangle c48 c54 c56 5 nudge 38 0
+triangle c48 c56 c58 5 nudge 38 0
+triangle c48 c58 c60 5 nudge 38 0
+triangle c48 c60 c62 5 nudge 38 0
+triangle c51 c50 c53 5 nudge 38 0
+triangle c51 c53 c55 5 nudge 38 0
+triangle c51 c55 c57 5 nudge 38 0
+triangle c51 c57 c59 5 nudge 38 0
+triangle c51 c59 c61 5 nudge 38 0
+triangle c51 c61 c63 5 nudge 38 0
+
+# The TENDER's painted sides and roof. In teal.
+solid boat_paint_5
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 5
+triangle c0 c2 c3 5
+triangle c4 c5 c6 5
+triangle c5 c7 c6 5
+triangle c3 c2 c8 5
+triangle c3 c8 c9 5
+triangle c6 c7 c10 5
+triangle c7 c11 c10 5
+triangle c9 c8 c12 5
+triangle c9 c12 c13 5
+triangle c10 c11 c14 5
+triangle c11 c15 c14 5
+triangle c13 c12 c16 5
+triangle c13 c16 c17 5
+triangle c14 c15 c18 5
+triangle c14 c18 c19 5
+triangle c17 c16 c20 5
+triangle c17 c20 c21 5
+triangle c19 c18 c22 5
+triangle c18 c23 c22 5
+triangle c21 c20 c24 5
+triangle c21 c24 c25 5
+triangle c22 c23 c26 5
+triangle c23 c27 c26 5
+triangle c25 c24 c28 5
+triangle c25 c28 c29 5
+triangle c26 c27 c30 5
+triangle c27 c31 c30 5
+triangle c32 c33 c34 6
+triangle c33 c35 c34 6
+triangle c36 c37 c38 6
+triangle c37 c39 c38 6
+triangle c40 c41 c42 6
+triangle c41 c43 c42 6
+triangle c44 c45 c46 6
+triangle c45 c47 c46 6
+triangle c48 c49 c50 5
+triangle c48 c50 c51 5
+triangle c49 c52 c53 5
+triangle c49 c53 c50 5
+triangle c52 c54 c55 5
+triangle c52 c55 c53 5
+triangle c54 c56 c57 5
+triangle c54 c57 c55 5
+triangle c56 c58 c59 5
+triangle c56 c59 c57 5
+triangle c58 c60 c61 5
+triangle c58 c61 c59 5
+triangle c60 c62 c63 5
+triangle c60 c63 c61 5
+triangle c62 c48 c51 5
+triangle c62 c51 c63 5
+triangle c48 c49 c52 5
+triangle c48 c52 c54 5
+triangle c48 c54 c56 5
+triangle c48 c56 c58 5
+triangle c48 c58 c60 5
+triangle c48 c60 c62 5
+triangle c51 c50 c53 5
+triangle c51 c53 c55 5
+triangle c51 c55 c57 5
+triangle c51 c57 c59 5
+triangle c51 c59 c61 5
+triangle c51 c61 c63 5
+
+# The TENDER's painted sides and roof. In green.
+solid boat_paint_6
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 h
+triangle c0 c2 c3 h
+triangle c4 c5 c6 h
+triangle c5 c7 c6 h
+triangle c3 c2 c8 h
+triangle c3 c8 c9 h
+triangle c6 c7 c10 h
+triangle c7 c11 c10 h
+triangle c9 c8 c12 h
+triangle c9 c12 c13 h
+triangle c10 c11 c14 h
+triangle c11 c15 c14 h
+triangle c13 c12 c16 h
+triangle c13 c16 c17 h
+triangle c14 c15 c18 h
+triangle c14 c18 c19 h
+triangle c17 c16 c20 h
+triangle c17 c20 c21 h
+triangle c19 c18 c22 h
+triangle c18 c23 c22 h
+triangle c21 c20 c24 h
+triangle c21 c24 c25 h
+triangle c22 c23 c26 h
+triangle c23 c27 c26 h
+triangle c25 c24 c28 h
+triangle c25 c28 c29 h
+triangle c26 c27 c30 h
+triangle c27 c31 c30 h
+triangle c32 c33 c34 i nudge 0 14
+triangle c33 c35 c34 i nudge 0 14
+triangle c36 c37 c38 i nudge 0 14
+triangle c37 c39 c38 i nudge 0 14
+triangle c40 c41 c42 i nudge 0 14
+triangle c41 c43 c42 i nudge 0 14
+triangle c44 c45 c46 i nudge 0 14
+triangle c45 c47 c46 i nudge 0 14
+triangle c48 c49 c50 h
+triangle c48 c50 c51 h
+triangle c49 c52 c53 h
+triangle c49 c53 c50 h
+triangle c52 c54 c55 h
+triangle c52 c55 c53 h
+triangle c54 c56 c57 h
+triangle c54 c57 c55 h
+triangle c56 c58 c59 h
+triangle c56 c59 c57 h
+triangle c58 c60 c61 h
+triangle c58 c61 c59 h
+triangle c60 c62 c63 h
+triangle c60 c63 c61 h
+triangle c62 c48 c51 h
+triangle c62 c51 c63 h
+triangle c48 c49 c52 h
+triangle c48 c52 c54 h
+triangle c48 c54 c56 h
+triangle c48 c56 c58 h
+triangle c48 c58 c60 h
+triangle c48 c60 c62 h
+triangle c51 c50 c53 h
+triangle c51 c53 c55 h
+triangle c51 c55 c57 h
+triangle c51 c57 c59 h
+triangle c51 c59 c61 h
+triangle c51 c61 c63 h
+
+# The TENDER's painted sides and roof. In white.
+solid boat_paint_7
+corner c0 -72 -24 14
+corner c1 -72 -23.64 3.5
+corner c2 -40 -25.61 3.5
+corner c3 -40 -26 14
+corner c4 -72 23.64 3.5
+corner c5 -72 24 14
+corner c6 -40 25.61 3.5
+corner c7 -40 26 14
+corner c8 0 -25.61 3.5
+corner c9 0 -26 14.5
+corner c10 0 25.61 3.5
+corner c11 0 26 14.5
+corner c12 42 -21.28 3.5
+corner c13 42 -24 17
+corner c14 42 21.28 3.5
+corner c15 42 24 17
+corner c16 42.1 -21.28 3.5
+corner c17 42.1 -24 17
+corner c18 42.1 24 17
+corner c19 42.1 21.28 3.5
+corner c20 58 -15.51 3.5
+corner c21 58 -17.5 20
+corner c22 58 15.51 3.5
+corner c23 58 17.5 20
+corner c24 70 -7.98 3.5
+corner c25 70 -9 22.5
+corner c26 70 7.98 3.5
+corner c27 70 9 22.5
+corner c28 78 -1.42 7
+corner c29 78 -1.6 24.5
+corner c30 78 1.42 7
+corner c31 78 1.6 24.5
+corner c32 10 -26.12 5.4
+corner c33 16 -25.9 5.4
+corner c34 18 -25.95 13.6
+corner c35 24 -25.75 13.6
+corner c36 19 -25.75 5.4
+corner c37 22 -25.6 5.4
+corner c38 27 -25.6 13.8
+corner c39 30 -25.45 13.8
+corner c40 10 26.12 5.4
+corner c41 16 25.9 5.4
+corner c42 18 25.95 13.6
+corner c43 24 25.75 13.6
+corner c44 19 25.75 5.4
+corner c45 22 25.6 5.4
+corner c46 27 25.6 13.8
+corner c47 30 25.45 13.8
+corner c48 44.5 -15.5 32.8
+corner c49 44.5 15.5 32.8
+corner c50 44.5 15.5 34.4
+corner c51 44.5 -15.5 34.4
+corner c52 41.5 18.5 32.8
+corner c53 41.5 18.5 34.4
+corner c54 4.5 18.5 32.8
+corner c55 4.5 18.5 34.4
+corner c56 1.5 15.5 32.8
+corner c57 1.5 15.5 34.4
+corner c58 1.5 -15.5 32.8
+corner c59 1.5 -15.5 34.4
+corner c60 4.5 -18.5 32.8
+corner c61 4.5 -18.5 34.4
+corner c62 41.5 -18.5 32.8
+corner c63 41.5 -18.5 34.4
+triangle c0 c1 c2 O nudge -170 15
+triangle c0 c2 c3 O nudge -170 15
+triangle c4 c5 c6 O nudge -170 15
+triangle c5 c7 c6 O nudge -170 15
+triangle c3 c2 c8 O nudge -170 15
+triangle c3 c8 c9 O nudge -170 15
+triangle c6 c7 c10 O nudge -170 15
+triangle c7 c11 c10 O nudge -170 15
+triangle c9 c8 c12 O nudge -170 15
+triangle c9 c12 c13 O nudge -170 15
+triangle c10 c11 c14 O nudge -170 15
+triangle c11 c15 c14 O nudge -170 15
+triangle c13 c12 c16 O nudge -170 15
+triangle c13 c16 c17 O nudge -170 15
+triangle c14 c15 c18 O nudge -170 15
+triangle c14 c18 c19 O nudge -170 15
+triangle c17 c16 c20 O nudge -170 15
+triangle c17 c20 c21 O nudge -170 15
+triangle c19 c18 c22 O nudge -170 15
+triangle c18 c23 c22 O nudge -170 15
+triangle c21 c20 c24 O nudge -170 15
+triangle c21 c24 c25 O nudge -170 15
+triangle c22 c23 c26 O nudge -170 15
+triangle c23 c27 c26 O nudge -170 15
+triangle c25 c24 c28 O nudge -170 15
+triangle c25 c28 c29 O nudge -170 15
+triangle c26 c27 c30 O nudge -170 15
+triangle c27 c31 c30 O nudge -170 15
+triangle c32 c33 c34 8
+triangle c33 c35 c34 8
+triangle c36 c37 c38 8
+triangle c37 c39 c38 8
+triangle c40 c41 c42 8
+triangle c41 c43 c42 8
+triangle c44 c45 c46 8
+triangle c45 c47 c46 8
+triangle c48 c49 c50 O nudge -170 15
+triangle c48 c50 c51 O nudge -170 15
+triangle c49 c52 c53 O nudge -170 15
+triangle c49 c53 c50 O nudge -170 15
+triangle c52 c54 c55 O nudge -170 15
+triangle c52 c55 c53 O nudge -170 15
+triangle c54 c56 c57 O nudge -170 15
+triangle c54 c57 c55 O nudge -170 15
+triangle c56 c58 c59 O nudge -170 15
+triangle c56 c59 c57 O nudge -170 15
+triangle c58 c60 c61 O nudge -170 15
+triangle c58 c61 c59 O nudge -170 15
+triangle c60 c62 c63 O nudge -170 15
+triangle c60 c63 c61 O nudge -170 15
+triangle c62 c48 c51 O nudge -170 15
+triangle c62 c51 c63 O nudge -170 15
+triangle c48 c49 c52 O nudge -170 15
+triangle c48 c52 c54 O nudge -170 15
+triangle c48 c54 c56 O nudge -170 15
+triangle c48 c56 c58 O nudge -170 15
+triangle c48 c58 c60 O nudge -170 15
+triangle c48 c60 c62 O nudge -170 15
+triangle c51 c50 c53 O nudge -170 15
+triangle c51 c53 c55 O nudge -170 15
+triangle c51 c55 c57 O nudge -170 15
+triangle c51 c57 c59 O nudge -170 15
+triangle c51 c59 c61 O nudge -170 15
+triangle c51 c61 c63 O nudge -170 15
+
+# The wheelhouse, open inside: walls with their windows cut, the roof, and the helm's desk.
+solid boat_house
+corner c0 4 -16 9
+corner c1 42 -16 9
+corner c2 42 -16 18
+corner c3 4 -16 18
+corner c4 42 -14.8 9
+corner c5 42 -14.8 18
+corner c6 4 -14.8 9
+corner c7 4 -14.8 18
+corner c8 4 -16 27
+corner c9 42 -16 27
+corner c10 42 -16 31
+corner c11 4 -16 31
+corner c12 42 -14.8 27
+corner c13 42 -14.8 31
+corner c14 4 -14.8 27
+corner c15 4 -14.8 31
+corner c16 11 -16 18
+corner c17 11 -16 27
+corner c18 11 -14.8 18
+corner c19 11 -14.8 27
+corner c20 21.5 -16 18
+corner c21 23.5 -16 18
+corner c22 23.5 -16 27
+corner c23 21.5 -16 27
+corner c24 23.5 -14.8 18
+corner c25 23.5 -14.8 27
+corner c26 21.5 -14.8 18
+corner c27 21.5 -14.8 27
+corner c28 40 -16 18
+corner c29 40 -16 27
+corner c30 40 -14.8 18
+corner c31 40 -14.8 27
+corner c32 4 14.8 9
+corner c33 42 14.8 9
+corner c34 42 14.8 18
+corner c35 4 14.8 18
+corner c36 42 16 9
+corner c37 42 16 18
+corner c38 4 16 9
+corner c39 4 16 18
+corner c40 4 14.8 27
+corner c41 42 14.8 27
+corner c42 42 14.8 31
+corner c43 4 14.8 31
+corner c44 42 16 27
+corner c45 42 16 31
+corner c46 4 16 27
+corner c47 4 16 31
+corner c48 11 14.8 18
+corner c49 11 14.8 27
+corner c50 11 16 18
+corner c51 11 16 27
+corner c52 21.5 14.8 18
+corner c53 23.5 14.8 18
+corner c54 23.5 14.8 27
+corner c55 21.5 14.8 27
+corner c56 23.5 16 18
+corner c57 23.5 16 27
+corner c58 21.5 16 18
+corner c59 21.5 16 27
+corner c60 40 14.8 18
+corner c61 40 14.8 27
+corner c62 40 16 18
+corner c63 40 16 27
+corner c64 40.8 -14.8 9
+corner c65 40.8 -14.8 18
+corner c66 40.8 14.8 9
+corner c67 40.8 14.8 18
+corner c68 40.8 -14.8 27
+corner c69 40.8 -14.8 31
+corner c70 40.8 14.8 27
+corner c71 40.8 14.8 31
+corner c72 40.8 -14.9 18
+corner c73 42 -14.9 18
+corner c74 42 -14.9 27
+corner c75 40.8 -14.9 27
+corner c76 42 -13.7 18
+corner c77 42 -13.7 27
+corner c78 40.8 -13.7 18
+corner c79 40.8 -13.7 27
+corner c80 40.8 -5.6 18
+corner c81 42 -5.6 18
+corner c82 42 -5.6 27
+corner c83 40.8 -5.6 27
+corner c84 42 -4.4 18
+corner c85 42 -4.4 27
+corner c86 40.8 -4.4 18
+corner c87 40.8 -4.4 27
+corner c88 40.8 4.4 18
+corner c89 42 4.4 18
+corner c90 42 4.4 27
+corner c91 40.8 4.4 27
+corner c92 42 5.6 18
+corner c93 42 5.6 27
+corner c94 40.8 5.6 18
+corner c95 40.8 5.6 27
+corner c96 40.8 13.7 18
+corner c97 42 13.7 18
+corner c98 42 13.7 27
+corner c99 40.8 13.7 27
+corner c100 42 14.9 18
+corner c101 42 14.9 27
+corner c102 40.8 14.9 18
+corner c103 40.8 14.9 27
+corner c104 5.2 -16 9
+corner c105 5.2 -16 31
+corner c106 5.2 -5 9
+corner c107 5.2 -5 31
+corner c108 4 -5 9
+corner c109 4 -5 31
+corner c110 3.3 -5.75 9
+corner c111 4.3 -5.75 9
+corner c112 4.3 -5.75 26.6
+corner c113 3.3 -5.75 26.6
+corner c114 4.3 -4.85 9
+corner c115 4.3 -4.85 26.6
+corner c116 3.3 -4.85 9
+corner c117 3.3 -4.85 26.6
+corner c118 4 5 9
+corner c119 5.2 5 9
+corner c120 5.2 5 31
+corner c121 4 5 31
+corner c122 5.2 16 9
+corner c123 5.2 16 31
+corner c124 3.3 4.85 9
+corner c125 4.3 4.85 9
+corner c126 4.3 4.85 26.6
+corner c127 3.3 4.85 26.6
+corner c128 4.3 5.75 9
+corner c129 4.3 5.75 26.6
+corner c130 3.3 5.75 9
+corner c131 3.3 5.75 26.6
+corner c132 4 -5 26
+corner c133 5.2 -5 26
+corner c134 5.2 5 26
+corner c135 4 5 26
+corner c136 3.3 -5.7 26
+corner c137 4.3 -5.7 26
+corner c138 4.3 -5.7 27
+corner c139 3.3 -5.7 27
+corner c140 4.3 5.7 26
+corner c141 4.3 5.7 27
+corner c142 3.3 5.7 26
+corner c143 3.3 5.7 27
+corner c144 5.2 -14.8 8.9
+corner c145 40.8 -14.8 8.9
+corner c146 40.8 -14.8 9.3
+corner c147 5.2 -14.8 9.3
+corner c148 40.8 14.8 8.9
+corner c149 40.8 14.8 9.3
+corner c150 5.2 14.8 8.9
+corner c151 5.2 14.8 9.3
+corner c152 45.5 -16 31.1
+corner c153 45.5 16 31.1
+corner c154 45.5 16 32.9
+corner c155 45.5 -16 32.9
+corner c156 42.5 19 31.1
+corner c157 42.5 19 32.9
+corner c158 3.5 19 31.1
+corner c159 3.5 19 32.9
+corner c160 0.5 16 31.1
+corner c161 0.5 16 32.9
+corner c162 0.5 -16 31.1
+corner c163 0.5 -16 32.9
+corner c164 3.5 -19 31.1
+corner c165 3.5 -19 32.9
+corner c166 42.5 -19 31.1
+corner c167 42.5 -19 32.9
+corner c168 36 -11 9
+corner c169 40.8 -11 9
+corner c170 40.8 -11 17.8
+corner c171 36 -11 17.8
+corner c172 40.8 11 9
+corner c173 40.8 11 17.8
+corner c174 36 11 9
+corner c175 36 11 17.8
+corner c176 35.4 -11 17.6
+corner c177 41 -11 17.6
+corner c178 41 11 17.6
+corner c179 35.4 11 17.6
+corner c180 41 -11 20.2
+corner c181 41 11 20.2
+corner c182 36.2 -10 18.2
+corner c183 36.2 -4.8 18.2
+corner c184 39.6 -4.8 19.8
+corner c185 39.6 -10 19.8
+corner c186 36.2 4.8 18.2
+corner c187 36.2 10 18.2
+corner c188 39.6 10 19.8
+corner c189 39.6 4.8 19.8
+corner c190 5.5 -14.5 9
+corner c191 13.5 -14.5 9
+corner c192 13.5 -14.5 16
+corner c193 5.5 -14.5 16
+corner c194 13.5 -9.5 9
+corner c195 13.5 -9.5 16
+corner c196 5.5 -9.5 9
+corner c197 5.5 -9.5 16
+corner c198 5 10.6 9
+corner c199 14 10.6 9
+corner c200 14 10.6 13
+corner c201 5 10.6 13
+corner c202 14 14.6 9
+corner c203 14 14.6 13
+corner c204 5 14.6 9
+corner c205 5 14.6 13
+corner c206 5 13.85 12.6
+corner c207 14 13.85 12.6
+corner c208 14 13.85 16.6
+corner c209 5 13.85 16.6
+corner c210 14 14.75 12.6
+corner c211 14 14.75 16.6
+corner c212 5 14.75 12.6
+corner c213 5 14.75 16.6
+triangle c0 c1 c2 O nudge -170 16
+triangle c0 c2 c3 O nudge -170 16
+triangle c1 c4 c5 O nudge -170 16
+triangle c1 c5 c2 O nudge -170 16
+triangle c4 c6 c7 O nudge -170 16
+triangle c4 c7 c5 O nudge -170 16
+triangle c6 c0 c3 O nudge -170 16
+triangle c6 c3 c7 O nudge -170 16
+triangle c0 c1 c4 O nudge -170 16
+triangle c0 c4 c6 O nudge -170 16
+triangle c3 c2 c5 O nudge -170 16
+triangle c3 c5 c7 O nudge -170 16
+triangle c8 c9 c10 O nudge -170 16
+triangle c8 c10 c11 O nudge -170 16
+triangle c9 c12 c13 O nudge -170 16
+triangle c9 c13 c10 O nudge -170 16
+triangle c12 c14 c15 O nudge -170 16
+triangle c12 c15 c13 O nudge -170 16
+triangle c14 c8 c11 O nudge -170 16
+triangle c14 c11 c15 O nudge -170 16
+triangle c8 c9 c12 O nudge -170 16
+triangle c8 c12 c14 O nudge -170 16
+triangle c11 c10 c13 O nudge -170 16
+triangle c11 c13 c15 O nudge -170 16
+triangle c3 c16 c17 O nudge -170 16
+triangle c3 c17 c8 O nudge -170 16
+triangle c16 c18 c19 O nudge -170 16
+triangle c16 c19 c17 O nudge -170 16
+triangle c18 c7 c14 O nudge -170 16
+triangle c18 c14 c19 O nudge -170 16
+triangle c7 c3 c8 O nudge -170 16
+triangle c7 c8 c14 O nudge -170 16
+triangle c3 c16 c18 O nudge -170 16
+triangle c3 c18 c7 O nudge -170 16
+triangle c8 c17 c19 O nudge -170 16
+triangle c8 c19 c14 O nudge -170 16
+triangle c20 c21 c22 O nudge -170 16
+triangle c20 c22 c23 O nudge -170 16
+triangle c21 c24 c25 O nudge -170 16
+triangle c21 c25 c22 O nudge -170 16
+triangle c24 c26 c27 O nudge -170 16
+triangle c24 c27 c25 O nudge -170 16
+triangle c26 c20 c23 O nudge -170 16
+triangle c26 c23 c27 O nudge -170 16
+triangle c20 c21 c24 O nudge -170 16
+triangle c20 c24 c26 O nudge -170 16
+triangle c23 c22 c25 O nudge -170 16
+triangle c23 c25 c27 O nudge -170 16
+triangle c28 c2 c9 O nudge -170 16
+triangle c28 c9 c29 O nudge -170 16
+triangle c2 c5 c12 O nudge -170 16
+triangle c2 c12 c9 O nudge -170 16
+triangle c5 c30 c31 O nudge -170 16
+triangle c5 c31 c12 O nudge -170 16
+triangle c30 c28 c29 O nudge -170 16
+triangle c30 c29 c31 O nudge -170 16
+triangle c28 c2 c5 O nudge -170 16
+triangle c28 c5 c30 O nudge -170 16
+triangle c29 c9 c12 O nudge -170 16
+triangle c29 c12 c31 O nudge -170 16
+triangle c32 c33 c34 O nudge -170 16
+triangle c32 c34 c35 O nudge -170 16
+triangle c33 c36 c37 O nudge -170 16
+triangle c33 c37 c34 O nudge -170 16
+triangle c36 c38 c39 O nudge -170 16
+triangle c36 c39 c37 O nudge -170 16
+triangle c38 c32 c35 O nudge -170 16
+triangle c38 c35 c39 O nudge -170 16
+triangle c32 c33 c36 O nudge -170 16
+triangle c32 c36 c38 O nudge -170 16
+triangle c35 c34 c37 O nudge -170 16
+triangle c35 c37 c39 O nudge -170 16
+triangle c40 c41 c42 O nudge -170 16
+triangle c40 c42 c43 O nudge -170 16
+triangle c41 c44 c45 O nudge -170 16
+triangle c41 c45 c42 O nudge -170 16
+triangle c44 c46 c47 O nudge -170 16
+triangle c44 c47 c45 O nudge -170 16
+triangle c46 c40 c43 O nudge -170 16
+triangle c46 c43 c47 O nudge -170 16
+triangle c40 c41 c44 O nudge -170 16
+triangle c40 c44 c46 O nudge -170 16
+triangle c43 c42 c45 O nudge -170 16
+triangle c43 c45 c47 O nudge -170 16
+triangle c35 c48 c49 O nudge -170 16
+triangle c35 c49 c40 O nudge -170 16
+triangle c48 c50 c51 O nudge -170 16
+triangle c48 c51 c49 O nudge -170 16
+triangle c50 c39 c46 O nudge -170 16
+triangle c50 c46 c51 O nudge -170 16
+triangle c39 c35 c40 O nudge -170 16
+triangle c39 c40 c46 O nudge -170 16
+triangle c35 c48 c50 O nudge -170 16
+triangle c35 c50 c39 O nudge -170 16
+triangle c40 c49 c51 O nudge -170 16
+triangle c40 c51 c46 O nudge -170 16
+triangle c52 c53 c54 O nudge -170 16
+triangle c52 c54 c55 O nudge -170 16
+triangle c53 c56 c57 O nudge -170 16
+triangle c53 c57 c54 O nudge -170 16
+triangle c56 c58 c59 O nudge -170 16
+triangle c56 c59 c57 O nudge -170 16
+triangle c58 c52 c55 O nudge -170 16
+triangle c58 c55 c59 O nudge -170 16
+triangle c52 c53 c56 O nudge -170 16
+triangle c52 c56 c58 O nudge -170 16
+triangle c55 c54 c57 O nudge -170 16
+triangle c55 c57 c59 O nudge -170 16
+triangle c60 c34 c41 O nudge -170 16
+triangle c60 c41 c61 O nudge -170 16
+triangle c34 c37 c44 O nudge -170 16
+triangle c34 c44 c41 O nudge -170 16
+triangle c37 c62 c63 O nudge -170 16
+triangle c37 c63 c44 O nudge -170 16
+triangle c62 c60 c61 O nudge -170 16
+triangle c62 c61 c63 O nudge -170 16
+triangle c60 c34 c37 O nudge -170 16
+triangle c60 c37 c62 O nudge -170 16
+triangle c61 c41 c44 O nudge -170 16
+triangle c61 c44 c63 O nudge -170 16
+triangle c64 c4 c5 O nudge -170 16
+triangle c64 c5 c65 O nudge -170 16
+triangle c4 c33 c34 O nudge -170 16
+triangle c4 c34 c5 O nudge -170 16
+triangle c33 c66 c67 O nudge -170 16
+triangle c33 c67 c34 O nudge -170 16
+triangle c66 c64 c65 O nudge -170 16
+triangle c66 c65 c67 O nudge -170 16
+triangle c64 c4 c33 O nudge -170 16
+triangle c64 c33 c66 O nudge -170 16
+triangle c65 c5 c34 O nudge -170 16
+triangle c65 c34 c67 O nudge -170 16
+triangle c68 c12 c13 O nudge -170 16
+triangle c68 c13 c69 O nudge -170 16
+triangle c12 c41 c42 O nudge -170 16
+triangle c12 c42 c13 O nudge -170 16
+triangle c41 c70 c71 O nudge -170 16
+triangle c41 c71 c42 O nudge -170 16
+triangle c70 c68 c69 O nudge -170 16
+triangle c70 c69 c71 O nudge -170 16
+triangle c68 c12 c41 O nudge -170 16
+triangle c68 c41 c70 O nudge -170 16
+triangle c69 c13 c42 O nudge -170 16
+triangle c69 c42 c71 O nudge -170 16
+triangle c72 c73 c74 O nudge -170 16
+triangle c72 c74 c75 O nudge -170 16
+triangle c73 c76 c77 O nudge -170 16
+triangle c73 c77 c74 O nudge -170 16
+triangle c76 c78 c79 O nudge -170 16
+triangle c76 c79 c77 O nudge -170 16
+triangle c78 c72 c75 O nudge -170 16
+triangle c78 c75 c79 O nudge -170 16
+triangle c72 c73 c76 O nudge -170 16
+triangle c72 c76 c78 O nudge -170 16
+triangle c75 c74 c77 O nudge -170 16
+triangle c75 c77 c79 O nudge -170 16
+triangle c80 c81 c82 O nudge -170 16
+triangle c80 c82 c83 O nudge -170 16
+triangle c81 c84 c85 O nudge -170 16
+triangle c81 c85 c82 O nudge -170 16
+triangle c84 c86 c87 O nudge -170 16
+triangle c84 c87 c85 O nudge -170 16
+triangle c86 c80 c83 O nudge -170 16
+triangle c86 c83 c87 O nudge -170 16
+triangle c80 c81 c84 O nudge -170 16
+triangle c80 c84 c86 O nudge -170 16
+triangle c83 c82 c85 O nudge -170 16
+triangle c83 c85 c87 O nudge -170 16
+triangle c88 c89 c90 O nudge -170 16
+triangle c88 c90 c91 O nudge -170 16
+triangle c89 c92 c93 O nudge -170 16
+triangle c89 c93 c90 O nudge -170 16
+triangle c92 c94 c95 O nudge -170 16
+triangle c92 c95 c93 O nudge -170 16
+triangle c94 c88 c91 O nudge -170 16
+triangle c94 c91 c95 O nudge -170 16
+triangle c88 c89 c92 O nudge -170 16
+triangle c88 c92 c94 O nudge -170 16
+triangle c91 c90 c93 O nudge -170 16
+triangle c91 c93 c95 O nudge -170 16
+triangle c96 c97 c98 O nudge -170 16
+triangle c96 c98 c99 O nudge -170 16
+triangle c97 c100 c101 O nudge -170 16
+triangle c97 c101 c98 O nudge -170 16
+triangle c100 c102 c103 O nudge -170 16
+triangle c100 c103 c101 O nudge -170 16
+triangle c102 c96 c99 O nudge -170 16
+triangle c102 c99 c103 O nudge -170 16
+triangle c96 c97 c100 O nudge -170 16
+triangle c96 c100 c102 O nudge -170 16
+triangle c99 c98 c101 O nudge -170 16
+triangle c99 c101 c103 O nudge -170 16
+triangle c0 c104 c105 O nudge -170 16
+triangle c0 c105 c11 O nudge -170 16
+triangle c104 c106 c107 O nudge -170 16
+triangle c104 c107 c105 O nudge -170 16
+triangle c106 c108 c109 O nudge -170 16
+triangle c106 c109 c107 O nudge -170 16
+triangle c108 c0 c11 O nudge -170 16
+triangle c108 c11 c109 O nudge -170 16
+triangle c0 c104 c106 O nudge -170 16
+triangle c0 c106 c108 O nudge -170 16
+triangle c11 c105 c107 O nudge -170 16
+triangle c11 c107 c109 O nudge -170 16
+triangle c110 c111 c112 M
+triangle c110 c112 c113 M
+triangle c111 c114 c115 M
+triangle c111 c115 c112 M
+triangle c114 c116 c117 M
+triangle c114 c117 c115 M
+triangle c116 c110 c113 M
+triangle c116 c113 c117 M
+triangle c110 c111 c114 M
+triangle c110 c114 c116 M
+triangle c113 c112 c115 M
+triangle c113 c115 c117 M
+triangle c118 c119 c120 O nudge -170 16
+triangle c118 c120 c121 O nudge -170 16
+triangle c119 c122 c123 O nudge -170 16
+triangle c119 c123 c120 O nudge -170 16
+triangle c122 c38 c47 O nudge -170 16
+triangle c122 c47 c123 O nudge -170 16
+triangle c38 c118 c121 O nudge -170 16
+triangle c38 c121 c47 O nudge -170 16
+triangle c118 c119 c122 O nudge -170 16
+triangle c118 c122 c38 O nudge -170 16
+triangle c121 c120 c123 O nudge -170 16
+triangle c121 c123 c47 O nudge -170 16
+triangle c124 c125 c126 M
+triangle c124 c126 c127 M
+triangle c125 c128 c129 M
+triangle c125 c129 c126 M
+triangle c128 c130 c131 M
+triangle c128 c131 c129 M
+triangle c130 c124 c127 M
+triangle c130 c127 c131 M
+triangle c124 c125 c128 M
+triangle c124 c128 c130 M
+triangle c127 c126 c129 M
+triangle c127 c129 c131 M
+triangle c132 c133 c107 O nudge -170 16
+triangle c132 c107 c109 O nudge -170 16
+triangle c133 c134 c120 O nudge -170 16
+triangle c133 c120 c107 O nudge -170 16
+triangle c134 c135 c121 O nudge -170 16
+triangle c134 c121 c120 O nudge -170 16
+triangle c135 c132 c109 O nudge -170 16
+triangle c135 c109 c121 O nudge -170 16
+triangle c132 c133 c134 O nudge -170 16
+triangle c132 c134 c135 O nudge -170 16
+triangle c109 c107 c120 O nudge -170 16
+triangle c109 c120 c121 O nudge -170 16
+triangle c136 c137 c138 M
+triangle c136 c138 c139 M
+triangle c137 c140 c141 M
+triangle c137 c141 c138 M
+triangle c140 c142 c143 M
+triangle c140 c143 c141 M
+triangle c142 c136 c139 M
+triangle c142 c139 c143 M
+triangle c136 c137 c140 M
+triangle c136 c140 c142 M
+triangle c139 c138 c141 M
+triangle c139 c141 c143 M
+triangle c144 c145 c146 L
+triangle c144 c146 c147 L
+triangle c145 c148 c149 L
+triangle c145 c149 c146 L
+triangle c148 c150 c151 L
+triangle c148 c151 c149 L
+triangle c150 c144 c147 L
+triangle c150 c147 c151 L
+triangle c144 c145 c148 L
+triangle c144 c148 c150 L
+triangle c147 c146 c149 L
+triangle c147 c149 c151 L
+triangle c152 c153 c154 N nudge -170 16
+triangle c152 c154 c155 N nudge -170 16
+triangle c153 c156 c157 N nudge -170 16
+triangle c153 c157 c154 N nudge -170 16
+triangle c156 c158 c159 N nudge -170 16
+triangle c156 c159 c157 N nudge -170 16
+triangle c158 c160 c161 N nudge -170 16
+triangle c158 c161 c159 N nudge -170 16
+triangle c160 c162 c163 N nudge -170 16
+triangle c160 c163 c161 N nudge -170 16
+triangle c162 c164 c165 N nudge -170 16
+triangle c162 c165 c163 N nudge -170 16
+triangle c164 c166 c167 N nudge -170 16
+triangle c164 c167 c165 N nudge -170 16
+triangle c166 c152 c155 N nudge -170 16
+triangle c166 c155 c167 N nudge -170 16
+triangle c152 c153 c156 N nudge -170 16
+triangle c152 c156 c158 N nudge -170 16
+triangle c152 c158 c160 N nudge -170 16
+triangle c152 c160 c162 N nudge -170 16
+triangle c152 c162 c164 N nudge -170 16
+triangle c152 c164 c166 N nudge -170 16
+triangle c155 c154 c157 N nudge -170 16
+triangle c155 c157 c159 N nudge -170 16
+triangle c155 c159 c161 N nudge -170 16
+triangle c155 c161 c163 N nudge -170 16
+triangle c155 c163 c165 N nudge -170 16
+triangle c155 c165 c167 N nudge -170 16
+triangle c168 c169 c170 L
+triangle c168 c170 c171 L
+triangle c169 c172 c173 L
+triangle c169 c173 c170 L
+triangle c172 c174 c175 L
+triangle c172 c175 c173 L
+triangle c174 c168 c171 L
+triangle c174 c171 c175 L
+triangle c168 c169 c172 L
+triangle c168 c172 c174 L
+triangle c171 c170 c173 L
+triangle c171 c173 c175 L
+triangle c176 c177 c178 M
+triangle c176 c178 c179 M
+triangle c177 c180 c181 M
+triangle c177 c181 c178 M
+triangle c180 c176 c179 M
+triangle c180 c179 c181 M
+triangle c176 c177 c180 M
+triangle c179 c178 c181 M
+triangle c182 c183 c184 6
+triangle c182 c184 c185 6
+triangle c186 c187 c188 6
+triangle c186 c188 c189 6
+triangle c190 c191 c192 b nudge -10 -8
+triangle c190 c192 c193 b nudge -10 -8
+triangle c191 c194 c195 b nudge -10 -8
+triangle c191 c195 c192 b nudge -10 -8
+triangle c194 c196 c197 b nudge -10 -8
+triangle c194 c197 c195 b nudge -10 -8
+triangle c196 c190 c193 b nudge -10 -8
+triangle c196 c193 c197 b nudge -10 -8
+triangle c190 c191 c194 b nudge -10 -8
+triangle c190 c194 c196 b nudge -10 -8
+triangle c193 c192 c195 c nudge -10 0
+triangle c193 c195 c197 c nudge -10 0
+triangle c198 c199 c200 h nudge 40 -8
+triangle c198 c200 c201 h nudge 40 -8
+triangle c199 c202 c203 h nudge 40 -8
+triangle c199 c203 c200 h nudge 40 -8
+triangle c202 c204 c205 h nudge 40 -8
+triangle c202 c205 c203 h nudge 40 -8
+triangle c204 c198 c201 h nudge 40 -8
+triangle c204 c201 c205 h nudge 40 -8
+triangle c198 c199 c202 h nudge 40 -8
+triangle c198 c202 c204 h nudge 40 -8
+triangle c201 c200 c203 h nudge 40 -8
+triangle c201 c203 c205 h nudge 40 -8
+triangle c206 c207 c208 h nudge 40 -8
+triangle c206 c208 c209 h nudge 40 -8
+triangle c207 c210 c211 h nudge 40 -8
+triangle c207 c211 c208 h nudge 40 -8
+triangle c210 c212 c213 h nudge 40 -8
+triangle c210 c213 c211 h nudge 40 -8
+triangle c212 c206 c209 h nudge 40 -8
+triangle c212 c209 c213 h nudge 40 -8
+triangle c206 c207 c210 h nudge 40 -8
+triangle c206 c210 c212 h nudge 40 -8
+triangle c209 c208 c211 h nudge 40 -8
+triangle c209 c211 c213 h nudge 40 -8
+
+# The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass.
+solid boat_glass
+corner c0 11 -15.7 18
+corner c1 17.51 -15.7 18
+corner c2 11 -15.7 27
+corner c3 20.51 -15.7 27
+corner c4 21.5 -15.7 18
+corner c5 21.5 -15.7 27
+corner c6 23.5 -15.7 18
+corner c7 33.73 -15.7 18
+corner c8 23.5 -15.7 27
+corner c9 36.73 -15.7 27
+corner c10 40 -15.7 18
+corner c11 40 -15.7 27
+corner c12 11 15.7 18
+corner c13 17.51 15.7 18
+corner c14 11 15.7 27
+corner c15 20.51 15.7 27
+corner c16 21.5 15.7 18
+corner c17 21.5 15.7 27
+corner c18 23.5 15.7 18
+corner c19 33.73 15.7 18
+corner c20 23.5 15.7 27
+corner c21 36.73 15.7 27
+corner c22 40 15.7 18
+corner c23 40 15.7 27
+corner c24 41.7 -13.7 18
+corner c25 41.7 -9.24 18
+corner c26 41.7 -13.7 27
+corner c27 41.7 -7.24 27
+corner c28 41.7 -5.6 18
+corner c29 41.7 -5.6 27
+corner c30 41.7 -4.4 18
+corner c31 41.7 0.44 18
+corner c32 41.7 -4.4 27
+corner c33 41.7 2.44 27
+corner c34 41.7 4.4 18
+corner c35 41.7 4.4 27
+corner c36 41.7 5.6 18
+corner c37 41.7 10.05 18
+corner c38 41.7 5.6 27
+corner c39 41.7 12.05 27
+corner c40 41.7 13.7 18
+corner c41 41.7 13.7 27
+triangle c0 c1 c2 5
+triangle c1 c3 c2 5
+triangle c1 c4 c3 6
+triangle c4 c5 c3 6
+triangle c6 c7 c8 5
+triangle c7 c9 c8 5
+triangle c7 c10 c9 6
+triangle c10 c11 c9 6
+triangle c12 c13 c14 5
+triangle c13 c15 c14 5
+triangle c13 c16 c15 6
+triangle c16 c17 c15 6
+triangle c18 c19 c20 5
+triangle c19 c21 c20 5
+triangle c19 c22 c21 6
+triangle c22 c23 c21 6
+triangle c24 c25 c26 5
+triangle c25 c27 c26 5
+triangle c25 c28 c27 6
+triangle c28 c29 c27 6
+triangle c30 c31 c32 5
+triangle c31 c33 c32 5
+triangle c31 c34 c33 6
+triangle c34 c35 c33 6
+triangle c36 c37 c38 5
+triangle c37 c39 c38 5
+triangle c37 c40 c39 6
+triangle c40 c41 c39 6
+
+# The TENDER's rails: round the bow, along the roof's ladder and the stern's ladder down into the water.
+solid boat_rails
+corner c0 43.78 -22.7 23.95
+corner c1 44.01 -23.45 24.49
+corner c2 57.73 -16.32 26.94
+corner c3 58.03 -17.04 27.49
+corner c4 44.21 -23.45 23.56
+corner c5 58.23 -17.04 26.56
+corner c6 68.63 -8.2 29.32
+corner c7 69.09 -8.8 29.91
+corner c8 69.29 -8.8 28.97
+corner c9 75.12 -0.16 31.11
+corner c10 74.56 0.32 30.51
+corner c11 75.32 -0.16 30.18
+corner c12 44 -22.65 17
+corner c13 43.52 -23.47 17
+corner c14 43.52 -23.47 24
+corner c15 44 -22.65 24
+corner c16 44.48 -23.47 17
+corner c17 44.48 -23.47 24
+corner c18 58 -16.25 20
+corner c19 57.52 -17.07 20
+corner c20 57.52 -17.07 27
+corner c21 58 -16.25 27
+corner c22 58.48 -17.07 20
+corner c23 58.48 -17.07 27
+corner c24 69 -8.05 22.4
+corner c25 68.52 -8.88 22.4
+corner c26 68.52 -8.88 29.4
+corner c27 69 -8.05 29.4
+corner c28 69.48 -8.88 22.4
+corner c29 69.48 -8.88 29.4
+corner c30 44.22 23.7 24.05
+corner c31 43.79 22.95 24.44
+corner c32 57.77 16.56 27.44
+corner c33 58.27 17.28 27.06
+corner c34 43.99 22.95 23.51
+corner c35 57.97 16.56 26.51
+corner c36 68.71 8.4 29.83
+corner c37 69.37 9 29.48
+corner c38 68.91 8.4 28.89
+corner c39 75.44 0.32 30.69
+corner c40 74.68 -0.16 31.02
+corner c41 74.88 -0.16 30.09
+corner c42 44 23.75 17
+corner c43 43.52 22.93 17
+corner c44 43.52 22.93 24
+corner c45 44 23.75 24
+corner c46 44.48 22.93 17
+corner c47 44.48 22.93 24
+corner c48 58 17.35 20
+corner c49 57.52 16.53 20
+corner c50 57.52 16.53 27
+corner c51 58 17.35 27
+corner c52 58.48 16.53 20
+corner c53 58.48 16.53 27
+corner c54 69 9.15 22.4
+corner c55 68.52 8.32 22.4
+corner c56 68.52 8.32 29.4
+corner c57 69 9.15 29.4
+corner c58 69.48 8.32 22.4
+corner c59 69.48 8.32 29.4
+corner c60 75 0.55 24
+corner c61 74.52 -0.27 24
+corner c62 74.52 -0.27 30.6
+corner c63 75 0.55 30.6
+corner c64 75.48 -0.28 24
+corner c65 75.48 -0.28 30.6
+corner c66 -71.2 -6.45 9
+corner c67 -71.68 -7.28 9
+corner c68 -71.68 -7.15 18.77
+corner c69 -71.2 -6.7 19.46
+corner c70 -70.72 -7.28 9
+corner c71 -70.72 -7.15 18.77
+corner c72 -71.2 -22.77 19.52
+corner c73 -71.68 -22.52 18.74
+corner c74 -70.72 -22.52 18.74
+corner c75 -71.2 -23.15 14
+corner c76 -71.68 -22.33 14
+corner c77 -70.72 -22.33 14
+corner c78 -82 -3.05 2
+corner c79 -82.48 -3.88 2
+corner c80 -82.45 -3.88 8.83
+corner c81 -82 -3.05 9
+corner c82 -81.52 -3.88 2
+corner c83 -81.55 -3.88 9.17
+corner c84 -84.13 -3.88 8.95
+corner c85 -84.6 -3.05 9
+corner c86 -85.07 -3.88 9.05
+corner c87 -84.6 -3.05 -16
+corner c88 -84.12 -3.88 -16
+corner c89 -85.08 -3.88 -16
+corner c90 -71.2 7.55 9
+corner c91 -71.68 6.72 9
+corner c92 -71.2 7.3 18.54
+corner c93 -71.68 6.85 19.23
+corner c94 -70.72 6.72 9
+corner c95 -70.72 6.85 19.23
+corner c96 -71.68 22.68 19.26
+corner c97 -71.2 22.43 18.48
+corner c98 -70.72 22.68 19.26
+corner c99 -71.68 22.88 14
+corner c100 -71.2 22.05 14
+corner c101 -70.72 22.88 14
+corner c102 -82 4.15 2
+corner c103 -82.48 3.33 2
+corner c104 -82.45 3.33 8.83
+corner c105 -82 4.15 9
+corner c106 -81.52 3.32 2
+corner c107 -81.55 3.32 9.17
+corner c108 -84.13 3.33 8.95
+corner c109 -84.6 4.15 9
+corner c110 -85.07 3.32 9.05
+corner c111 -84.6 4.15 -16
+corner c112 -84.12 3.33 -16
+corner c113 -85.08 3.32 -16
+corner c114 -85.2 -3.6 -14.45
+corner c115 -84 -3.6 -14.45
+corner c116 -84 -3.6 -13.55
+corner c117 -85.2 -3.6 -13.55
+corner c118 -84 3.6 -14.45
+corner c119 -84 3.6 -13.55
+corner c120 -85.2 3.6 -14.45
+corner c121 -85.2 3.6 -13.55
+corner c122 -85.2 -3.6 -10.65
+corner c123 -84 -3.6 -10.65
+corner c124 -84 -3.6 -9.75
+corner c125 -85.2 -3.6 -9.75
+corner c126 -84 3.6 -10.65
+corner c127 -84 3.6 -9.75
+corner c128 -85.2 3.6 -10.65
+corner c129 -85.2 3.6 -9.75
+corner c130 -85.2 -3.6 -6.85
+corner c131 -84 -3.6 -6.85
+corner c132 -84 -3.6 -5.95
+corner c133 -85.2 -3.6 -5.95
+corner c134 -84 3.6 -6.85
+corner c135 -84 3.6 -5.95
+corner c136 -85.2 3.6 -6.85
+corner c137 -85.2 3.6 -5.95
+corner c138 -85.2 -3.6 -3.05
+corner c139 -84 -3.6 -3.05
+corner c140 -84 -3.6 -2.15
+corner c141 -85.2 -3.6 -2.15
+corner c142 -84 3.6 -3.05
+corner c143 -84 3.6 -2.15
+corner c144 -85.2 3.6 -3.05
+corner c145 -85.2 3.6 -2.15
+corner c146 -85.2 -3.6 0.75
+corner c147 -84 -3.6 0.75
+corner c148 -84 -3.6 1.65
+corner c149 -85.2 -3.6 1.65
+corner c150 -84 3.6 0.75
+corner c151 -84 3.6 1.65
+corner c152 -85.2 3.6 0.75
+corner c153 -85.2 3.6 1.65
+corner c154 2.15 9 12.6
+corner c155 3.05 9 12.6
+corner c156 3.05 9 13.4
+corner c157 2.15 9 13.4
+corner c158 3.05 14 12.6
+corner c159 3.05 14 13.4
+corner c160 2.15 14 12.6
+corner c161 2.15 14 13.4
+corner c162 2.15 9 16.2
+corner c163 3.05 9 16.2
+corner c164 3.05 9 17
+corner c165 2.15 9 17
+corner c166 3.05 14 16.2
+corner c167 3.05 14 17
+corner c168 2.15 14 16.2
+corner c169 2.15 14 17
+corner c170 2.15 9 19.8
+corner c171 3.05 9 19.8
+corner c172 3.05 9 20.6
+corner c173 2.15 9 20.6
+corner c174 3.05 14 19.8
+corner c175 3.05 14 20.6
+corner c176 2.15 14 19.8
+corner c177 2.15 14 20.6
+corner c178 2.15 9 23.4
+corner c179 3.05 9 23.4
+corner c180 3.05 9 24.2
+corner c181 2.15 9 24.2
+corner c182 3.05 14 23.4
+corner c183 3.05 14 24.2
+corner c184 2.15 14 23.4
+corner c185 2.15 14 24.2
+corner c186 2.15 9 27
+corner c187 3.05 9 27
+corner c188 3.05 9 27.8
+corner c189 2.15 9 27.8
+corner c190 3.05 14 27
+corner c191 3.05 14 27.8
+corner c192 2.15 14 27
+corner c193 2.15 14 27.8
+corner c194 2.15 9 30.6
+corner c195 3.05 9 30.6
+corner c196 3.05 9 31.4
+corner c197 2.15 9 31.4
+corner c198 3.05 14 30.6
+corner c199 3.05 14 31.4
+corner c200 2.15 14 30.6
+corner c201 2.15 14 31.4
+corner c202 2.6 9.45 10
+corner c203 2.21 8.78 10
+corner c204 2.6 9.45 36.5
+corner c205 2.21 8.78 36.54
+corner c206 2.99 8.78 10
+corner c207 2.99 8.78 36.46
+corner c208 5.7 8.78 36.74
+corner c209 5.4 9.45 36.5
+corner c210 5.1 8.78 36.26
+corner c211 5.79 8.78 33
+corner c212 5.4 9.45 33
+corner c213 5.01 8.78 33
+corner c214 2.6 14.45 10
+corner c215 2.21 13.78 10
+corner c216 2.6 14.45 36.5
+corner c217 2.21 13.78 36.54
+corner c218 2.99 13.78 10
+corner c219 2.99 13.78 36.46
+corner c220 5.7 13.78 36.74
+corner c221 5.4 14.45 36.5
+corner c222 5.1 13.78 36.26
+corner c223 5.79 13.78 33
+corner c224 5.4 14.45 33
+corner c225 5.01 13.78 33
+triangle c0 c1 c2 O
+triangle c1 c3 c2 O
+triangle c1 c4 c3 O
+triangle c4 c5 c3 O
+triangle c4 c0 c2 O
+triangle c4 c2 c5 O
+triangle c2 c3 c6 O
+triangle c3 c7 c6 O
+triangle c3 c5 c8 O
+triangle c3 c8 c7 O
+triangle c5 c2 c6 O
+triangle c5 c6 c8 O
+triangle c6 c7 c9 O
+triangle c6 c9 c10 O
+triangle c7 c8 c9 O
+triangle c8 c11 c9 O
+triangle c8 c6 c11 O
+triangle c6 c10 c11 O
+triangle c0 c1 c4 O
+triangle c10 c9 c11 O
+triangle c12 c13 c14 O
+triangle c12 c14 c15 O
+triangle c13 c16 c17 O
+triangle c13 c17 c14 O
+triangle c16 c12 c15 O
+triangle c16 c15 c17 O
+triangle c12 c13 c16 O
+triangle c15 c14 c17 O
+triangle c18 c19 c20 O
+triangle c18 c20 c21 O
+triangle c19 c22 c23 O
+triangle c19 c23 c20 O
+triangle c22 c18 c21 O
+triangle c22 c21 c23 O
+triangle c18 c19 c22 O
+triangle c21 c20 c23 O
+triangle c24 c25 c26 O
+triangle c24 c26 c27 O
+triangle c25 c28 c29 O
+triangle c25 c29 c26 O
+triangle c28 c24 c27 O
+triangle c28 c27 c29 O
+triangle c24 c25 c28 O
+triangle c27 c26 c29 O
+triangle c30 c31 c32 O
+triangle c30 c32 c33 O
+triangle c31 c34 c32 O
+triangle c34 c35 c32 O
+triangle c34 c30 c35 O
+triangle c30 c33 c35 O
+triangle c33 c32 c36 O
+triangle c33 c36 c37 O
+triangle c32 c35 c38 O
+triangle c32 c38 c36 O
+triangle c35 c33 c38 O
+triangle c33 c37 c38 O
+triangle c37 c36 c39 O
+triangle c36 c40 c39 O
+triangle c36 c38 c40 O
+triangle c38 c41 c40 O
+triangle c38 c37 c39 O
+triangle c38 c39 c41 O
+triangle c30 c31 c34 O
+triangle c39 c40 c41 O
+triangle c42 c43 c44 O
+triangle c42 c44 c45 O
+triangle c43 c46 c47 O
+triangle c43 c47 c44 O
+triangle c46 c42 c45 O
+triangle c46 c45 c47 O
+triangle c42 c43 c46 O
+triangle c45 c44 c47 O
+triangle c48 c49 c50 O
+triangle c48 c50 c51 O
+triangle c49 c52 c53 O
+triangle c49 c53 c50 O
+triangle c52 c48 c51 O
+triangle c52 c51 c53 O
+triangle c48 c49 c52 O
+triangle c51 c50 c53 O
+triangle c54 c55 c56 O
+triangle c54 c56 c57 O
+triangle c55 c58 c59 O
+triangle c55 c59 c56 O
+triangle c58 c54 c57 O
+triangle c58 c57 c59 O
+triangle c54 c55 c58 O
+triangle c57 c56 c59 O
+triangle c60 c61 c62 O
+triangle c60 c62 c63 O
+triangle c61 c64 c65 O
+triangle c61 c65 c62 O
+triangle c64 c60 c63 O
+triangle c64 c63 c65 O
+triangle c60 c61 c64 O
+triangle c63 c62 c65 O
+triangle c66 c67 c68 O
+triangle c66 c68 c69 O
+triangle c67 c70 c71 O
+triangle c67 c71 c68 O
+triangle c70 c66 c71 O
+triangle c66 c69 c71 O
+triangle c69 c68 c72 O
+triangle c68 c73 c72 O
+triangle c68 c71 c74 O
+triangle c68 c74 c73 O
+triangle c71 c69 c72 O
+triangle c71 c72 c74 O
+triangle c72 c73 c75 O
+triangle c73 c76 c75 O
+triangle c73 c74 c77 O
+triangle c73 c77 c76 O
+triangle c74 c72 c75 O
+triangle c74 c75 c77 O
+triangle c66 c67 c70 O
+triangle c75 c76 c77 O
+triangle c78 c79 c80 s
+triangle c78 c80 c81 s
+triangle c79 c82 c80 s
+triangle c82 c83 c80 s
+triangle c82 c78 c81 s
+triangle c82 c81 c83 s
+triangle c81 c80 c84 s
+triangle c81 c84 c85 s
+triangle c80 c83 c84 s
+triangle c83 c86 c84 s
+triangle c83 c81 c85 s
+triangle c83 c85 c86 s
+triangle c85 c84 c87 s
+triangle c84 c88 c87 s
+triangle c84 c86 c89 s
+triangle c84 c89 c88 s
+triangle c86 c85 c89 s
+triangle c85 c87 c89 s
+triangle c78 c79 c82 s
+triangle c87 c88 c89 s
+triangle c90 c91 c92 O
+triangle c91 c93 c92 O
+triangle c91 c94 c95 O
+triangle c91 c95 c93 O
+triangle c94 c90 c92 O
+triangle c94 c92 c95 O
+triangle c92 c93 c96 O
+triangle c92 c96 c97 O
+triangle c93 c95 c98 O
+triangle c93 c98 c96 O
+triangle c95 c92 c98 O
+triangle c92 c97 c98 O
+triangle c97 c96 c99 O
+triangle c97 c99 c100 O
+triangle c96 c98 c101 O
+triangle c96 c101 c99 O
+triangle c98 c97 c101 O
+triangle c97 c100 c101 O
+triangle c90 c91 c94 O
+triangle c100 c99 c101 O
+triangle c102 c103 c104 s
+triangle c102 c104 c105 s
+triangle c103 c106 c104 s
+triangle c106 c107 c104 s
+triangle c106 c102 c105 s
+triangle c106 c105 c107 s
+triangle c105 c104 c108 s
+triangle c105 c108 c109 s
+triangle c104 c107 c108 s
+triangle c107 c110 c108 s
+triangle c107 c105 c109 s
+triangle c107 c109 c110 s
+triangle c109 c108 c111 s
+triangle c108 c112 c111 s
+triangle c108 c110 c113 s
+triangle c108 c113 c112 s
+triangle c110 c109 c113 s
+triangle c109 c111 c113 s
+triangle c102 c103 c106 s
+triangle c111 c112 c113 s
+triangle c114 c115 c116 O
+triangle c114 c116 c117 O
+triangle c115 c118 c119 O
+triangle c115 c119 c116 O
+triangle c118 c120 c121 O
+triangle c118 c121 c119 O
+triangle c120 c114 c117 O
+triangle c120 c117 c121 O
+triangle c114 c115 c118 O
+triangle c114 c118 c120 O
+triangle c117 c116 c119 O
+triangle c117 c119 c121 O
+triangle c122 c123 c124 O
+triangle c122 c124 c125 O
+triangle c123 c126 c127 O
+triangle c123 c127 c124 O
+triangle c126 c128 c129 O
+triangle c126 c129 c127 O
+triangle c128 c122 c125 O
+triangle c128 c125 c129 O
+triangle c122 c123 c126 O
+triangle c122 c126 c128 O
+triangle c125 c124 c127 O
+triangle c125 c127 c129 O
+triangle c130 c131 c132 O
+triangle c130 c132 c133 O
+triangle c131 c134 c135 O
+triangle c131 c135 c132 O
+triangle c134 c136 c137 O
+triangle c134 c137 c135 O
+triangle c136 c130 c133 O
+triangle c136 c133 c137 O
+triangle c130 c131 c134 O
+triangle c130 c134 c136 O
+triangle c133 c132 c135 O
+triangle c133 c135 c137 O
+triangle c138 c139 c140 O
+triangle c138 c140 c141 O
+triangle c139 c142 c143 O
+triangle c139 c143 c140 O
+triangle c142 c144 c145 O
+triangle c142 c145 c143 O
+triangle c144 c138 c141 O
+triangle c144 c141 c145 O
+triangle c138 c139 c142 O
+triangle c138 c142 c144 O
+triangle c141 c140 c143 O
+triangle c141 c143 c145 O
+triangle c146 c147 c148 O
+triangle c146 c148 c149 O
+triangle c147 c150 c151 O
+triangle c147 c151 c148 O
+triangle c150 c152 c153 O
+triangle c150 c153 c151 O
+triangle c152 c146 c149 O
+triangle c152 c149 c153 O
+triangle c146 c147 c150 O
+triangle c146 c150 c152 O
+triangle c149 c148 c151 O
+triangle c149 c151 c153 O
+triangle c154 c155 c156 O
+triangle c154 c156 c157 O
+triangle c155 c158 c159 O
+triangle c155 c159 c156 O
+triangle c158 c160 c161 O
+triangle c158 c161 c159 O
+triangle c160 c154 c157 O
+triangle c160 c157 c161 O
+triangle c154 c155 c158 O
+triangle c154 c158 c160 O
+triangle c157 c156 c159 O
+triangle c157 c159 c161 O
+triangle c162 c163 c164 O
+triangle c162 c164 c165 O
+triangle c163 c166 c167 O
+triangle c163 c167 c164 O
+triangle c166 c168 c169 O
+triangle c166 c169 c167 O
+triangle c168 c162 c165 O
+triangle c168 c165 c169 O
+triangle c162 c163 c166 O
+triangle c162 c166 c168 O
+triangle c165 c164 c167 O
+triangle c165 c167 c169 O
+triangle c170 c171 c172 O
+triangle c170 c172 c173 O
+triangle c171 c174 c175 O
+triangle c171 c175 c172 O
+triangle c174 c176 c177 O
+triangle c174 c177 c175 O
+triangle c176 c170 c173 O
+triangle c176 c173 c177 O
+triangle c170 c171 c174 O
+triangle c170 c174 c176 O
+triangle c173 c172 c175 O
+triangle c173 c175 c177 O
+triangle c178 c179 c180 O
+triangle c178 c180 c181 O
+triangle c179 c182 c183 O
+triangle c179 c183 c180 O
+triangle c182 c184 c185 O
+triangle c182 c185 c183 O
+triangle c184 c178 c181 O
+triangle c184 c181 c185 O
+triangle c178 c179 c182 O
+triangle c178 c182 c184 O
+triangle c181 c180 c183 O
+triangle c181 c183 c185 O
+triangle c186 c187 c188 O
+triangle c186 c188 c189 O
+triangle c187 c190 c191 O
+triangle c187 c191 c188 O
+triangle c190 c192 c193 O
+triangle c190 c193 c191 O
+triangle c192 c186 c189 O
+triangle c192 c189 c193 O
+triangle c186 c187 c190 O
+triangle c186 c190 c192 O
+triangle c189 c188 c191 O
+triangle c189 c191 c193 O
+triangle c194 c195 c196 O
+triangle c194 c196 c197 O
+triangle c195 c198 c199 O
+triangle c195 c199 c196 O
+triangle c198 c200 c201 O
+triangle c198 c201 c199 O
+triangle c200 c194 c197 O
+triangle c200 c197 c201 O
+triangle c194 c195 c198 O
+triangle c194 c198 c200 O
+triangle c197 c196 c199 O
+triangle c197 c199 c201 O
+triangle c202 c203 c204 O
+triangle c203 c205 c204 O
+triangle c203 c206 c207 O
+triangle c203 c207 c205 O
+triangle c206 c202 c207 O
+triangle c202 c204 c207 O
+triangle c204 c205 c208 O
+triangle c204 c208 c209 O
+triangle c205 c207 c208 O
+triangle c207 c210 c208 O
+triangle c207 c204 c209 O
+triangle c207 c209 c210 O
+triangle c209 c208 c211 O
+triangle c209 c211 c212 O
+triangle c208 c210 c211 O
+triangle c210 c213 c211 O
+triangle c210 c209 c212 O
+triangle c210 c212 c213 O
+triangle c202 c203 c206 O
+triangle c212 c211 c213 O
+triangle c214 c215 c216 O
+triangle c215 c217 c216 O
+triangle c215 c218 c219 O
+triangle c215 c219 c217 O
+triangle c218 c214 c219 O
+triangle c214 c216 c219 O
+triangle c216 c217 c220 O
+triangle c216 c220 c221 O
+triangle c217 c219 c220 O
+triangle c219 c222 c220 O
+triangle c219 c216 c221 O
+triangle c219 c221 c222 O
+triangle c221 c220 c223 O
+triangle c221 c223 c224 O
+triangle c220 c222 c223 O
+triangle c222 c225 c223 O
+triangle c222 c221 c224 O
+triangle c222 c224 c225 O
+triangle c214 c215 c218 O
+triangle c224 c223 c225 O
+
+# What is fixed to the TENDER's roof and foredeck: mast, lamps, panels, hatch and winch.
+solid boat_gear
+corner c0 10 -1.3 34
+corner c1 17 -1.3 34
+corner c2 17 1.3 34
+corner c3 10 1.3 34
+corner c4 14.4 -1.3 50
+corner c5 14.4 1.3 50
+corner c6 12.4 -1.3 50
+corner c7 12.4 1.3 50
+corner c8 12.8 -8 44.5
+corner c9 14 -8 44.5
+corner c10 14 -8 45.5
+corner c11 12.8 -8 45.5
+corner c12 14 8 44.5
+corner c13 14 8 45.5
+corner c14 12.8 8 44.5
+corner c15 12.8 8 45.5
+corner c16 13.4 6.95 44.99
+corner c17 13.01 6.28 45.01
+corner c18 13.23 6.9 61
+corner c19 13.4 7.2 60.99
+corner c20 13.79 6.28 45.01
+corner c21 13.57 6.9 61
+corner c22 13.4 -7.4 45.1
+corner c23 14.7 -7.4 46.4
+corner c24 13.4 -6.1 46.4
+corner c25 12.1 -7.4 46.4
+corner c26 13.4 -8.7 46.4
+corner c27 13.4 -7.4 47.7
+corner c28 13.4 0 49.9
+corner c29 14.9 0 51.4
+corner c30 13.4 1.5 51.4
+corner c31 11.9 0 51.4
+corner c32 13.4 -1.5 51.4
+corner c33 13.4 0 52.9
+corner c34 39.5 -11.4 36.6
+corner c35 39.5 -12.2 37.99
+corner c36 43.9 -11.75 38.77
+corner c37 43.9 -10.5 36.6
+corner c38 39.5 -13.8 37.99
+corner c39 43.9 -14.25 38.77
+corner c40 39.5 -14.6 36.6
+corner c41 43.9 -15.5 36.6
+corner c42 39.5 -13.8 35.21
+corner c43 43.9 -14.25 34.43
+corner c44 39.5 -12.2 35.21
+corner c45 43.9 -11.75 34.43
+corner c46 40.9 -13.6 33.2
+corner c47 42.1 -13.6 33.2
+corner c48 42.1 -13.6 35.2
+corner c49 40.9 -13.6 35.2
+corner c50 42.1 -12.4 33.2
+corner c51 42.1 -12.4 35.2
+corner c52 40.9 -12.4 33.2
+corner c53 40.9 -12.4 35.2
+corner c54 39.5 14.6 36.6
+corner c55 39.5 13.8 37.99
+corner c56 43.9 14.25 38.77
+corner c57 43.9 15.5 36.6
+corner c58 39.5 12.2 37.99
+corner c59 43.9 11.75 38.77
+corner c60 39.5 11.4 36.6
+corner c61 43.9 10.5 36.6
+corner c62 39.5 12.2 35.21
+corner c63 43.9 11.75 34.43
+corner c64 39.5 13.8 35.21
+corner c65 43.9 14.25 34.43
+corner c66 40.9 12.4 33.2
+corner c67 42.1 12.4 33.2
+corner c68 42.1 12.4 35.2
+corner c69 40.9 12.4 35.2
+corner c70 42.1 13.6 33.2
+corner c71 42.1 13.6 35.2
+corner c72 40.9 13.6 33.2
+corner c73 40.9 13.6 35.2
+corner c74 20.7 -9.5 34.8
+corner c75 28.3 -9.5 34.8
+corner c76 28.3 -9.5 35.6
+corner c77 20.7 -9.5 35.6
+corner c78 28.3 9.5 34.8
+corner c79 28.3 9.5 35.6
+corner c80 20.7 9.5 34.8
+corner c81 20.7 9.5 35.6
+corner c82 29.7 -9.5 34.8
+corner c83 37.3 -9.5 34.8
+corner c84 37.3 -9.5 35.6
+corner c85 29.7 -9.5 35.6
+corner c86 37.3 9.5 34.8
+corner c87 37.3 9.5 35.6
+corner c88 29.7 9.5 34.8
+corner c89 29.7 9.5 35.6
+corner c90 10 9.8 34.2
+corner c91 10 12.2 34.2
+corner c92 10 12.2 38.2
+corner c93 10 9.8 38.2
+corner c94 9.2 13 34.2
+corner c95 9.2 13 38.2
+corner c96 6.8 13 34.2
+corner c97 6.8 13 38.2
+corner c98 6 12.2 34.2
+corner c99 6 12.2 38.2
+corner c100 6 9.8 34.2
+corner c101 6 9.8 38.2
+corner c102 6.8 9 34.2
+corner c103 6.8 9 38.2
+corner c104 9.2 9 34.2
+corner c105 9.2 9 38.2
+corner c106 58.4 0 15
+corner c107 56.82 3.82 15
+corner c108 56.54 3.54 16.6
+corner c109 58 0 16.6
+corner c110 53 5.4 15
+corner c111 53 5 16.6
+corner c112 49.18 3.82 15
+corner c113 49.46 3.54 16.6
+corner c114 47.6 0 15
+corner c115 48 0 16.6
+corner c116 49.18 -3.82 15
+corner c117 49.46 -3.54 16.6
+corner c118 53 -5.4 15
+corner c119 53 -5 16.6
+corner c120 56.82 -3.82 15
+corner c121 56.54 -3.54 16.6
+corner c122 50 -0.6 16.6
+corner c123 56 -0.6 16.6
+corner c124 56 -0.6 17.4
+corner c125 50 -0.6 17.4
+corner c126 56 0.6 16.6
+corner c127 56 0.6 17.4
+corner c128 50 0.6 16.6
+corner c129 50 0.6 17.4
+corner c130 67.1 -3.4 17.2
+corner c131 65.8 -3.4 19.45
+corner c132 65.25 -2.8 18.5
+corner c133 66 -2.8 17.2
+corner c134 63.2 -3.4 19.45
+corner c135 63.75 -2.8 18.5
+corner c136 61.9 -3.4 17.2
+corner c137 63 -2.8 17.2
+corner c138 63.2 -3.4 14.95
+corner c139 63.75 -2.8 15.9
+corner c140 65.8 -3.4 14.95
+corner c141 65.25 -2.8 15.9
+corner c142 65.25 2.8 18.5
+corner c143 66 2.8 17.2
+corner c144 63.75 2.8 18.5
+corner c145 63 2.8 17.2
+corner c146 63.75 2.8 15.9
+corner c147 65.25 2.8 15.9
+corner c148 65.8 3.4 19.45
+corner c149 67.1 3.4 17.2
+corner c150 63.2 3.4 19.45
+corner c151 61.9 3.4 17.2
+corner c152 63.2 3.4 14.95
+corner c153 65.8 3.4 14.95
+triangle c0 c1 c2 M
+triangle c0 c2 c3 M
+triangle c1 c4 c5 M
+triangle c1 c5 c2 M
+triangle c4 c6 c7 M
+triangle c4 c7 c5 M
+triangle c6 c0 c3 M
+triangle c6 c3 c7 M
+triangle c0 c1 c4 M
+triangle c0 c4 c6 M
+triangle c3 c2 c5 M
+triangle c3 c5 c7 M
+triangle c8 c9 c10 N
+triangle c8 c10 c11 N
+triangle c9 c12 c13 N
+triangle c9 c13 c10 N
+triangle c12 c14 c15 N
+triangle c12 c15 c13 N
+triangle c14 c8 c11 N
+triangle c14 c11 c15 N
+triangle c8 c9 c12 N
+triangle c8 c12 c14 N
+triangle c11 c10 c13 N
+triangle c11 c13 c15 N
+triangle c16 c17 c18 O
+triangle c16 c18 c19 O
+triangle c17 c20 c21 O
+triangle c17 c21 c18 O
+triangle c20 c16 c19 O
+triangle c20 c19 c21 O
+triangle c16 c17 c20 O
+triangle c19 c18 c21 O
+triangle c22 c23 c24 v nudge 12 0
+triangle c22 c24 c25 v nudge 12 0
+triangle c22 c25 c26 v nudge 12 0
+triangle c22 c26 c23 v nudge 12 0
+triangle c23 c24 c27 v nudge 12 0
+triangle c24 c25 c27 v nudge 12 0
+triangle c25 c26 c27 v nudge 12 0
+triangle c26 c23 c27 v nudge 12 0
+triangle c28 c29 c30 7
+triangle c28 c30 c31 7
+triangle c28 c31 c32 7
+triangle c28 c32 c29 7
+triangle c29 c30 c33 7
+triangle c30 c31 c33 7
+triangle c31 c32 c33 7
+triangle c32 c29 c33 7
+triangle c34 c35 c36 M
+triangle c34 c36 c37 M
+triangle c35 c38 c39 M
+triangle c35 c39 c36 M
+triangle c38 c40 c41 M
+triangle c38 c41 c39 M
+triangle c40 c42 c43 M
+triangle c40 c43 c41 M
+triangle c42 c44 c45 M
+triangle c42 c45 c43 M
+triangle c44 c34 c37 M
+triangle c44 c37 c45 M
+triangle c34 c35 c38 M
+triangle c34 c38 c40 M
+triangle c34 c40 c42 M
+triangle c34 c42 c44 M
+triangle c37 c36 c39 7
+triangle c37 c39 c41 7
+triangle c37 c41 c43 7
+triangle c37 c43 c45 7
+triangle c46 c47 c48 L
+triangle c46 c48 c49 L
+triangle c47 c50 c51 L
+triangle c47 c51 c48 L
+triangle c50 c52 c53 L
+triangle c50 c53 c51 L
+triangle c52 c46 c49 L
+triangle c52 c49 c53 L
+triangle c46 c47 c50 L
+triangle c46 c50 c52 L
+triangle c49 c48 c51 L
+triangle c49 c51 c53 L
+triangle c54 c55 c56 M
+triangle c54 c56 c57 M
+triangle c55 c58 c59 M
+triangle c55 c59 c56 M
+triangle c58 c60 c61 M
+triangle c58 c61 c59 M
+triangle c60 c62 c63 M
+triangle c60 c63 c61 M
+triangle c62 c64 c65 M
+triangle c62 c65 c63 M
+triangle c64 c54 c57 M
+triangle c64 c57 c65 M
+triangle c54 c55 c58 M
+triangle c54 c58 c60 M
+triangle c54 c60 c62 M
+triangle c54 c62 c64 M
+triangle c57 c56 c59 7
+triangle c57 c59 c61 7
+triangle c57 c61 c63 7
+triangle c57 c63 c65 7
+triangle c66 c67 c68 L
+triangle c66 c68 c69 L
+triangle c67 c70 c71 L
+triangle c67 c71 c68 L
+triangle c70 c72 c73 L
+triangle c70 c73 c71 L
+triangle c72 c66 c69 L
+triangle c72 c69 c73 L
+triangle c66 c67 c70 L
+triangle c66 c70 c72 L
+triangle c69 c68 c71 L
+triangle c69 c71 c73 L
+triangle c74 c75 c76 K
+triangle c74 c76 c77 K
+triangle c75 c78 c79 K
+triangle c75 c79 c76 K
+triangle c78 c80 c81 K
+triangle c78 c81 c79 K
+triangle c80 c74 c77 K
+triangle c80 c77 c81 K
+triangle c74 c75 c78 K
+triangle c74 c78 c80 K
+triangle c77 c76 c79 5 nudge 60 -26
+triangle c77 c79 c81 5 nudge 60 -26
+triangle c82 c83 c84 K
+triangle c82 c84 c85 K
+triangle c83 c86 c87 K
+triangle c83 c87 c84 K
+triangle c86 c88 c89 K
+triangle c86 c89 c87 K
+triangle c88 c82 c85 K
+triangle c88 c85 c89 K
+triangle c82 c83 c86 K
+triangle c82 c86 c88 K
+triangle c85 c84 c87 5 nudge 60 -26
+triangle c85 c87 c89 5 nudge 60 -26
+triangle c90 c91 c92 N nudge -170 16
+triangle c90 c92 c93 N nudge -170 16
+triangle c91 c94 c95 N nudge -170 16
+triangle c91 c95 c92 N nudge -170 16
+triangle c94 c96 c97 N nudge -170 16
+triangle c94 c97 c95 N nudge -170 16
+triangle c96 c98 c99 N nudge -170 16
+triangle c96 c99 c97 N nudge -170 16
+triangle c98 c100 c101 N nudge -170 16
+triangle c98 c101 c99 N nudge -170 16
+triangle c100 c102 c103 N nudge -170 16
+triangle c100 c103 c101 N nudge -170 16
+triangle c102 c104 c105 N nudge -170 16
+triangle c102 c105 c103 N nudge -170 16
+triangle c104 c90 c93 N nudge -170 16
+triangle c104 c93 c105 N nudge -170 16
+triangle c90 c91 c94 N nudge -170 16
+triangle c90 c94 c96 N nudge -170 16
+triangle c90 c96 c98 N nudge -170 16
+triangle c90 c98 c100 N nudge -170 16
+triangle c90 c100 c102 N nudge -170 16
+triangle c90 c102 c104 N nudge -170 16
+triangle c93 c92 c95 N nudge -170 16
+triangle c93 c95 c97 N nudge -170 16
+triangle c93 c97 c99 N nudge -170 16
+triangle c93 c99 c101 N nudge -170 16
+triangle c93 c101 c103 N nudge -170 16
+triangle c93 c103 c105 N nudge -170 16
+triangle c106 c107 c108 N
+triangle c106 c108 c109 N
+triangle c107 c110 c111 N
+triangle c107 c111 c108 N
+triangle c110 c112 c113 N
+triangle c110 c113 c111 N
+triangle c112 c114 c115 N
+triangle c112 c115 c113 N
+triangle c114 c116 c117 N
+triangle c114 c117 c115 N
+triangle c116 c118 c119 N
+triangle c116 c119 c117 N
+triangle c118 c120 c121 N
+triangle c118 c121 c119 N
+triangle c120 c106 c109 N
+triangle c120 c109 c121 N
+triangle c106 c107 c110 N
+triangle c106 c110 c112 N
+triangle c106 c112 c114 N
+triangle c106 c114 c116 N
+triangle c106 c116 c118 N
+triangle c106 c118 c120 N
+triangle c109 c108 c111 O
+triangle c109 c111 c113 O
+triangle c109 c113 c115 O
+triangle c109 c115 c117 O
+triangle c109 c117 c119 O
+triangle c109 c119 c121 O
+triangle c122 c123 c124 s
+triangle c122 c124 c125 s
+triangle c123 c126 c127 s
+triangle c123 c127 c124 s
+triangle c126 c128 c129 s
+triangle c126 c129 c127 s
+triangle c128 c122 c125 s
+triangle c128 c125 c129 s
+triangle c122 c123 c126 s
+triangle c122 c126 c128 s
+triangle c125 c124 c127 s
+triangle c125 c127 c129 s
+triangle c130 c131 c132 L
+triangle c130 c132 c133 L
+triangle c131 c134 c135 L
+triangle c131 c135 c132 L
+triangle c134 c136 c137 L
+triangle c134 c137 c135 L
+triangle c136 c138 c139 L
+triangle c136 c139 c137 L
+triangle c138 c140 c141 L
+triangle c138 c141 c139 L
+triangle c140 c130 c133 L
+triangle c140 c133 c141 L
+triangle c133 c132 c142 L
+triangle c133 c142 c143 L
+triangle c132 c135 c144 L
+triangle c132 c144 c142 L
+triangle c135 c137 c145 L
+triangle c135 c145 c144 L
+triangle c137 c139 c146 L
+triangle c137 c146 c145 L
+triangle c139 c141 c147 L
+triangle c139 c147 c146 L
+triangle c141 c133 c143 L
+triangle c141 c143 c147 L
+triangle c143 c142 c148 L
+triangle c143 c148 c149 L
+triangle c142 c144 c150 L
+triangle c142 c150 c148 L
+triangle c144 c145 c151 L
+triangle c144 c151 c150 L
+triangle c145 c146 c152 L
+triangle c145 c152 c151 L
+triangle c146 c147 c153 L
+triangle c146 c153 c152 L
+triangle c147 c143 c149 L
+triangle c147 c149 c153 L
+triangle c130 c131 c134 L
+triangle c130 c134 c136 L
+triangle c130 c136 c138 L
+triangle c130 c138 c140 L
+triangle c149 c148 c150 L
+triangle c149 c150 c151 L
+triangle c149 c151 c152 L
+triangle c149 c152 c153 L
+
+# What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land.
+solid boat_stores
+corner c0 -64.8 21 9
+corner c1 -65.63 22.14 9
+corner c2 -65.63 22.14 11.4
+corner c3 -64.8 21 11.4
+corner c4 -66.97 21.71 9
+corner c5 -66.97 21.71 11.4
+corner c6 -66.97 20.29 9
+corner c7 -66.97 20.29 11.4
+corner c8 -65.63 19.86 9
+corner c9 -65.63 19.86 11.4
+corner c10 -65.41 22.81 11.6
+corner c11 -64.1 21 11.6
+corner c12 -67.54 22.12 11.6
+corner c13 -67.54 19.88 11.6
+corner c14 -65.41 19.19 11.6
+corner c15 -65.47 22.62 12.6
+corner c16 -64.3 21 12.6
+corner c17 -67.38 22 12.6
+corner c18 -67.38 20 12.6
+corner c19 -65.47 19.38 12.6
+corner c20 -64.8 -21 9
+corner c21 -65.63 -19.86 9
+corner c22 -65.63 -19.86 11.4
+corner c23 -64.8 -21 11.4
+corner c24 -66.97 -20.29 9
+corner c25 -66.97 -20.29 11.4
+corner c26 -66.97 -21.71 9
+corner c27 -66.97 -21.71 11.4
+corner c28 -65.63 -22.14 9
+corner c29 -65.63 -22.14 11.4
+corner c30 -65.41 -19.19 11.6
+corner c31 -64.1 -21 11.6
+corner c32 -67.54 -19.88 11.6
+corner c33 -67.54 -22.12 11.6
+corner c34 -65.41 -22.81 11.6
+corner c35 -65.47 -19.38 12.6
+corner c36 -64.3 -21 12.6
+corner c37 -67.38 -20 12.6
+corner c38 -67.38 -22 12.6
+corner c39 -65.47 -22.62 12.6
+corner c40 48.2 17 15
+corner c41 47.37 18.14 15
+corner c42 47.37 18.14 17.4
+corner c43 48.2 17 17.4
+corner c44 46.03 17.71 15
+corner c45 46.03 17.71 17.4
+corner c46 46.03 16.29 15
+corner c47 46.03 16.29 17.4
+corner c48 47.37 15.86 15
+corner c49 47.37 15.86 17.4
+corner c50 47.59 18.81 17.6
+corner c51 48.9 17 17.6
+corner c52 45.46 18.12 17.6
+corner c53 45.46 15.88 17.6
+corner c54 47.59 15.19 17.6
+corner c55 47.53 18.62 18.6
+corner c56 48.7 17 18.6
+corner c57 45.62 18 18.6
+corner c58 45.62 16 18.6
+corner c59 47.53 15.38 18.6
+corner c60 48.2 -17 15
+corner c61 47.37 -15.86 15
+corner c62 47.37 -15.86 17.4
+corner c63 48.2 -17 17.4
+corner c64 46.03 -16.29 15
+corner c65 46.03 -16.29 17.4
+corner c66 46.03 -17.71 15
+corner c67 46.03 -17.71 17.4
+corner c68 47.37 -18.14 15
+corner c69 47.37 -18.14 17.4
+corner c70 47.59 -15.19 17.6
+corner c71 48.9 -17 17.6
+corner c72 45.46 -15.88 17.6
+corner c73 45.46 -18.12 17.6
+corner c74 47.59 -18.81 17.6
+corner c75 47.53 -15.38 18.6
+corner c76 48.7 -17 18.6
+corner c77 45.62 -16 18.6
+corner c78 45.62 -18 18.6
+corner c79 47.53 -18.62 18.6
+corner c80 -24.2 -21 9
+corner c81 -25.1 -19.44 9
+corner c82 -25.1 -19.44 17
+corner c83 -24.2 -21 17
+corner c84 -26.9 -19.44 9
+corner c85 -26.9 -19.44 17
+corner c86 -27.8 -21 9
+corner c87 -27.8 -21 17
+corner c88 -26.9 -22.56 9
+corner c89 -26.9 -22.56 17
+corner c90 -25.1 -22.56 9
+corner c91 -25.1 -22.56 17
+corner c92 -25.55 -20.22 18.6
+corner c93 -25.1 -21 18.6
+corner c94 -26.45 -20.22 18.6
+corner c95 -26.9 -21 18.6
+corner c96 -26.45 -21.78 18.6
+corner c97 -25.55 -21.78 18.6
+corner c98 -25.55 -20.22 20
+corner c99 -25.1 -21 20
+corner c100 -26.45 -20.22 20
+corner c101 -26.9 -21 20
+corner c102 -26.45 -21.78 20
+corner c103 -25.55 -21.78 20
+corner c104 -28.6 -21 9
+corner c105 -29.5 -19.44 9
+corner c106 -29.5 -19.44 17
+corner c107 -28.6 -21 17
+corner c108 -31.3 -19.44 9
+corner c109 -31.3 -19.44 17
+corner c110 -32.2 -21 9
+corner c111 -32.2 -21 17
+corner c112 -31.3 -22.56 9
+corner c113 -31.3 -22.56 17
+corner c114 -29.5 -22.56 9
+corner c115 -29.5 -22.56 17
+corner c116 -29.95 -20.22 18.6
+corner c117 -29.5 -21 18.6
+corner c118 -30.85 -20.22 18.6
+corner c119 -31.3 -21 18.6
+corner c120 -30.85 -21.78 18.6
+corner c121 -29.95 -21.78 18.6
+corner c122 -29.95 -20.22 20
+corner c123 -29.5 -21 20
+corner c124 -30.85 -20.22 20
+corner c125 -31.3 -21 20
+corner c126 -30.85 -21.78 20
+corner c127 -29.95 -21.78 20
+corner c128 -33 -21 9
+corner c129 -33.9 -19.44 9
+corner c130 -33.9 -19.44 17
+corner c131 -33 -21 17
+corner c132 -35.7 -19.44 9
+corner c133 -35.7 -19.44 17
+corner c134 -36.6 -21 9
+corner c135 -36.6 -21 17
+corner c136 -35.7 -22.56 9
+corner c137 -35.7 -22.56 17
+corner c138 -33.9 -22.56 9
+corner c139 -33.9 -22.56 17
+corner c140 -34.35 -20.22 18.6
+corner c141 -33.9 -21 18.6
+corner c142 -35.25 -20.22 18.6
+corner c143 -35.7 -21 18.6
+corner c144 -35.25 -21.78 18.6
+corner c145 -34.35 -21.78 18.6
+corner c146 -34.35 -20.22 20
+corner c147 -33.9 -21 20
+corner c148 -35.25 -20.22 20
+corner c149 -35.7 -21 20
+corner c150 -35.25 -21.78 20
+corner c151 -34.35 -21.78 20
+corner c152 -37.4 -21 9
+corner c153 -38.3 -19.44 9
+corner c154 -38.3 -19.44 17
+corner c155 -37.4 -21 17
+corner c156 -40.1 -19.44 9
+corner c157 -40.1 -19.44 17
+corner c158 -41 -21 9
+corner c159 -41 -21 17
+corner c160 -40.1 -22.56 9
+corner c161 -40.1 -22.56 17
+corner c162 -38.3 -22.56 9
+corner c163 -38.3 -22.56 17
+corner c164 -38.75 -20.22 18.6
+corner c165 -38.3 -21 18.6
+corner c166 -39.65 -20.22 18.6
+corner c167 -40.1 -21 18.6
+corner c168 -39.65 -21.78 18.6
+corner c169 -38.75 -21.78 18.6
+corner c170 -38.75 -20.22 20
+corner c171 -38.3 -21 20
+corner c172 -39.65 -20.22 20
+corner c173 -40.1 -21 20
+corner c174 -39.65 -21.78 20
+corner c175 -38.75 -21.78 20
+corner c176 -41.9 -23.3 14.55
+corner c177 -23.3 -23.3 14.55
+corner c178 -23.3 -23.3 15.45
+corner c179 -41.9 -23.3 15.45
+corner c180 -23.3 -18.7 14.55
+corner c181 -23.3 -18.7 15.45
+corner c182 -41.9 -18.7 14.55
+corner c183 -41.9 -18.7 15.45
+corner c184 -63 -22.5 9
+corner c185 -53 -22.5 9
+corner c186 -53 -22.5 16
+corner c187 -63 -22.5 16
+corner c188 -53 -14.5 9
+corner c189 -53 -14.5 16
+corner c190 -63 -14.5 9
+corner c191 -63 -14.5 16
+corner c192 -59 -22.7 9.3
+corner c193 -57 -22.7 9.3
+corner c194 -57 -22.7 16.7
+corner c195 -59 -22.7 16.7
+corner c196 -57 -14.3 9.3
+corner c197 -57 -14.3 16.7
+corner c198 -59 -14.3 9.3
+corner c199 -59 -14.3 16.7
+corner c200 -52 -23 9
+corner c201 -46 -23 9
+corner c202 -46 -23 14
+corner c203 -52 -23 14
+corner c204 -46 -17 9
+corner c205 -46 -17 14
+corner c206 -52 -17 9
+corner c207 -52 -17 14
+corner c208 -56 -9.6 8.95
+corner c209 -20 -9.6 8.95
+corner c210 -20 -9.6 9.25
+corner c211 -56 -9.6 9.25
+corner c212 -20 -8.4 8.95
+corner c213 -20 -8.4 9.25
+corner c214 -56 -8.4 8.95
+corner c215 -56 -8.4 9.25
+corner c216 -56 8.4 8.95
+corner c217 -20 8.4 8.95
+corner c218 -20 8.4 9.25
+corner c219 -56 8.4 9.25
+corner c220 -20 9.6 8.95
+corner c221 -20 9.6 9.25
+corner c222 -56 9.6 8.95
+corner c223 -56 9.6 9.25
+corner c224 -56.6 -9.6 8.95
+corner c225 -55.4 -9.6 8.95
+corner c226 -55.4 -9.6 9.25
+corner c227 -56.6 -9.6 9.25
+corner c228 -55.4 9.6 8.95
+corner c229 -55.4 9.6 9.25
+corner c230 -56.6 9.6 8.95
+corner c231 -56.6 9.6 9.25
+corner c232 -20.6 -9.6 8.95
+corner c233 -19.4 -9.6 8.95
+corner c234 -19.4 -9.6 9.25
+corner c235 -20.6 -9.6 9.25
+corner c236 -19.4 9.6 8.95
+corner c237 -19.4 9.6 9.25
+corner c238 -20.6 9.6 8.95
+corner c239 -20.6 9.6 9.25
 triangle c0 c1 c2 K
 triangle c0 c2 c3 K
 triangle c1 c4 c5 K
@@ -290,1177 +3538,1024 @@ triangle c4 c6 c7 K
 triangle c4 c7 c5 K
 triangle c6 c8 c9 K
 triangle c6 c9 c7 K
-triangle c10 c11 c12 K
-triangle c10 c12 c13 K
-triangle c11 c14 c15 K
-triangle c11 c15 c12 K
-triangle c14 c16 c17 K
-triangle c14 c17 c15 K
+triangle c8 c0 c3 K
+triangle c8 c3 c9 K
+triangle c3 c2 c10 K
+triangle c3 c10 c11 K
+triangle c2 c5 c12 K
+triangle c2 c12 c10 K
+triangle c5 c7 c13 K
+triangle c5 c13 c12 K
+triangle c7 c9 c14 K
+triangle c7 c14 c13 K
+triangle c9 c3 c11 K
+triangle c9 c11 c14 K
+triangle c11 c10 c15 K
+triangle c11 c15 c16 K
+triangle c10 c12 c17 K
+triangle c10 c17 c15 K
+triangle c12 c13 c18 K
+triangle c12 c18 c17 K
+triangle c13 c14 c19 K
+triangle c13 c19 c18 K
+triangle c14 c11 c16 K
+triangle c14 c16 c19 K
+triangle c0 c1 c4 K
+triangle c0 c4 c6 K
+triangle c0 c6 c8 K
+triangle c16 c15 c17 K
+triangle c16 c17 c18 K
 triangle c16 c18 c19 K
-triangle c16 c19 c17 K
-triangle c3 c2 c20 8
-triangle c3 c20 c21 8
-triangle c2 c5 c22 8
-triangle c2 c22 c20 8
-triangle c5 c7 c23 8
-triangle c5 c23 c22 8
-triangle c7 c9 c24 8
-triangle c7 c24 c23 8
-triangle c13 c12 c25 8
-triangle c13 c25 c26 8
-triangle c12 c15 c27 8
-triangle c12 c27 c25 8
-triangle c15 c17 c28 8
-triangle c15 c28 c27 8
-triangle c17 c19 c29 8
-triangle c17 c29 c28 8
-triangle c21 c20 c30 r
-triangle c21 c30 c31 r
-triangle c20 c22 c32 r
-triangle c20 c32 c30 r
-triangle c22 c23 c33 r
-triangle c22 c33 c32 r
-triangle c23 c24 c34 r
-triangle c23 c34 c33 r
-triangle c26 c25 c35 r
-triangle c26 c35 c36 r
-triangle c25 c27 c37 r
-triangle c25 c37 c35 r
-triangle c27 c28 c38 r
-triangle c27 c38 c37 r
-triangle c28 c29 c39 r
-triangle c28 c39 c38 r
-triangle c8 c40 c41 K
-triangle c8 c41 c9 K
-triangle c9 c41 c42 8
-triangle c9 c42 c24 8
-triangle c24 c42 c43 r
-triangle c24 c43 c34 r
-triangle c34 c43 c44 s
-triangle c31 c30 c45 s
-triangle c31 c45 c46 s
-triangle c46 c45 c47 q
-triangle c46 c47 c48 q
-triangle c30 c32 c49 s
-triangle c30 c49 c45 s
-triangle c45 c49 c50 q
-triangle c45 c50 c47 q
-triangle c32 c33 c51 s
-triangle c32 c51 c49 s
-triangle c49 c51 c52 q
-triangle c49 c52 c50 q
-triangle c33 c34 c53 s
-triangle c33 c53 c51 s
-triangle c51 c53 c54 q
-triangle c51 c54 c52 q
-triangle c55 c56 c57 s
-triangle c55 c57 c58 s
-triangle c21 c59 c60 r
-triangle c21 c60 c61 r
-triangle c21 c61 c56 r
-triangle c21 c56 c55 r
-triangle c59 c58 c57 r
-triangle c59 c57 c60 r
-triangle c21 c55 c58 r
-triangle c21 c58 c59 r
-triangle c61 c60 c57 r
-triangle c61 c57 c56 r
-triangle c18 c40 c41 K
-triangle c18 c41 c19 K
-triangle c19 c41 c42 8
-triangle c19 c42 c29 8
-triangle c29 c42 c43 r
-triangle c29 c43 c39 r
-triangle c39 c43 c62 s
-triangle c36 c35 c63 s
-triangle c36 c63 c64 s
-triangle c64 c63 c65 q
-triangle c64 c65 c66 q
-triangle c35 c37 c67 s
-triangle c35 c67 c63 s
-triangle c63 c67 c68 q
-triangle c63 c68 c65 q
-triangle c37 c38 c69 s
-triangle c37 c69 c67 s
-triangle c67 c69 c70 q
-triangle c67 c70 c68 q
-triangle c38 c39 c71 s
-triangle c38 c71 c69 s
-triangle c69 c71 c72 q
-triangle c69 c72 c70 q
-triangle c73 c74 c75 s
-triangle c73 c75 c76 s
-triangle c77 c26 c78 r
-triangle c77 c78 c79 r
-triangle c77 c79 c74 r
-triangle c77 c74 c73 r
-triangle c26 c76 c75 r
-triangle c26 c75 c78 r
-triangle c77 c73 c76 r
-triangle c77 c76 c26 r
-triangle c79 c78 c75 r
-triangle c79 c75 c74 r
-triangle c0 c10 c26 8
-triangle c0 c26 c21 8
-triangle c80 c81 c82 M
-triangle c80 c82 c83 M
-triangle c84 c85 c86 N
-triangle c84 c86 c87 N
-triangle c84 c87 c81 N
-triangle c84 c81 c80 N
-triangle c85 c83 c82 N
-triangle c85 c82 c86 N
-triangle c84 c80 c83 N
-triangle c84 c83 c85 N
-triangle c87 c86 c82 N
-triangle c87 c82 c81 N
-triangle c88 c89 c90 O
-triangle c88 c90 c91 O
-triangle c92 c93 c94 N
-triangle c92 c94 c95 N
-triangle c92 c95 c89 N
-triangle c92 c89 c88 N
-triangle c93 c91 c90 N
-triangle c93 c90 c94 N
-triangle c92 c88 c91 N
-triangle c92 c91 c93 N
-triangle c95 c94 c90 N
-triangle c95 c90 c89 N
+triangle c20 c21 c22 K
+triangle c20 c22 c23 K
+triangle c21 c24 c25 K
+triangle c21 c25 c22 K
+triangle c24 c26 c27 K
+triangle c24 c27 c25 K
+triangle c26 c28 c29 K
+triangle c26 c29 c27 K
+triangle c28 c20 c23 K
+triangle c28 c23 c29 K
+triangle c23 c22 c30 K
+triangle c23 c30 c31 K
+triangle c22 c25 c32 K
+triangle c22 c32 c30 K
+triangle c25 c27 c33 K
+triangle c25 c33 c32 K
+triangle c27 c29 c34 K
+triangle c27 c34 c33 K
+triangle c29 c23 c31 K
+triangle c29 c31 c34 K
+triangle c31 c30 c35 K
+triangle c31 c35 c36 K
+triangle c30 c32 c37 K
+triangle c30 c37 c35 K
+triangle c32 c33 c38 K
+triangle c32 c38 c37 K
+triangle c33 c34 c39 K
+triangle c33 c39 c38 K
+triangle c34 c31 c36 K
+triangle c34 c36 c39 K
+triangle c20 c21 c24 K
+triangle c20 c24 c26 K
+triangle c20 c26 c28 K
+triangle c36 c35 c37 K
+triangle c36 c37 c38 K
+triangle c36 c38 c39 K
+triangle c40 c41 c42 K
+triangle c40 c42 c43 K
+triangle c41 c44 c45 K
+triangle c41 c45 c42 K
+triangle c44 c46 c47 K
+triangle c44 c47 c45 K
+triangle c46 c48 c49 K
+triangle c46 c49 c47 K
+triangle c48 c40 c43 K
+triangle c48 c43 c49 K
+triangle c43 c42 c50 K
+triangle c43 c50 c51 K
+triangle c42 c45 c52 K
+triangle c42 c52 c50 K
+triangle c45 c47 c53 K
+triangle c45 c53 c52 K
+triangle c47 c49 c54 K
+triangle c47 c54 c53 K
+triangle c49 c43 c51 K
+triangle c49 c51 c54 K
+triangle c51 c50 c55 K
+triangle c51 c55 c56 K
+triangle c50 c52 c57 K
+triangle c50 c57 c55 K
+triangle c52 c53 c58 K
+triangle c52 c58 c57 K
+triangle c53 c54 c59 K
+triangle c53 c59 c58 K
+triangle c54 c51 c56 K
+triangle c54 c56 c59 K
+triangle c40 c41 c44 K
+triangle c40 c44 c46 K
+triangle c40 c46 c48 K
+triangle c56 c55 c57 K
+triangle c56 c57 c58 K
+triangle c56 c58 c59 K
+triangle c60 c61 c62 K
+triangle c60 c62 c63 K
+triangle c61 c64 c65 K
+triangle c61 c65 c62 K
+triangle c64 c66 c67 K
+triangle c64 c67 c65 K
+triangle c66 c68 c69 K
+triangle c66 c69 c67 K
+triangle c68 c60 c63 K
+triangle c68 c63 c69 K
+triangle c63 c62 c70 K
+triangle c63 c70 c71 K
+triangle c62 c65 c72 K
+triangle c62 c72 c70 K
+triangle c65 c67 c73 K
+triangle c65 c73 c72 K
+triangle c67 c69 c74 K
+triangle c67 c74 c73 K
+triangle c69 c63 c71 K
+triangle c69 c71 c74 K
+triangle c71 c70 c75 K
+triangle c71 c75 c76 K
+triangle c70 c72 c77 K
+triangle c70 c77 c75 K
+triangle c72 c73 c78 K
+triangle c72 c78 c77 K
+triangle c73 c74 c79 K
+triangle c73 c79 c78 K
+triangle c74 c71 c76 K
+triangle c74 c76 c79 K
+triangle c60 c61 c64 K
+triangle c60 c64 c66 K
+triangle c60 c66 c68 K
+triangle c76 c75 c77 K
+triangle c76 c77 c78 K
+triangle c76 c78 c79 K
+triangle c80 c81 c82 s
+triangle c80 c82 c83 s
+triangle c81 c84 c85 s
+triangle c81 c85 c82 s
+triangle c84 c86 c87 s
+triangle c84 c87 c85 s
+triangle c86 c88 c89 s
+triangle c86 c89 c87 s
+triangle c88 c90 c91 s
+triangle c88 c91 c89 s
+triangle c90 c80 c83 s
+triangle c90 c83 c91 s
+triangle c83 c82 c92 s
+triangle c83 c92 c93 s
+triangle c82 c85 c94 s
+triangle c82 c94 c92 s
+triangle c85 c87 c95 s
+triangle c85 c95 c94 s
+triangle c87 c89 c96 s
+triangle c87 c96 c95 s
+triangle c89 c91 c97 s
+triangle c89 c97 c96 s
+triangle c91 c83 c93 s
+triangle c91 c93 c97 s
+triangle c93 c92 c98 s
+triangle c93 c98 c99 s
+triangle c92 c94 c100 s
+triangle c92 c100 c98 s
+triangle c94 c95 c101 s
+triangle c94 c101 c100 s
+triangle c95 c96 c102 s
+triangle c95 c102 c101 s
+triangle c96 c97 c103 s
+triangle c96 c103 c102 s
+triangle c97 c93 c99 s
+triangle c97 c99 c103 s
+triangle c80 c81 c84 s
+triangle c80 c84 c86 s
+triangle c80 c86 c88 s
+triangle c80 c88 c90 s
+triangle c99 c98 c100 s
+triangle c99 c100 c101 s
+triangle c99 c101 c102 s
+triangle c99 c102 c103 s
+triangle c104 c105 c106 r nudge -20 2
+triangle c104 c106 c107 r nudge -20 2
+triangle c105 c108 c109 r nudge -20 2
+triangle c105 c109 c106 r nudge -20 2
+triangle c108 c110 c111 r nudge -20 2
+triangle c108 c111 c109 r nudge -20 2
+triangle c110 c112 c113 r nudge -20 2
+triangle c110 c113 c111 r nudge -20 2
+triangle c112 c114 c115 r nudge -20 2
+triangle c112 c115 c113 r nudge -20 2
+triangle c114 c104 c107 r nudge -20 2
+triangle c114 c107 c115 r nudge -20 2
+triangle c107 c106 c116 r nudge -20 2
+triangle c107 c116 c117 r nudge -20 2
+triangle c106 c109 c118 r nudge -20 2
+triangle c106 c118 c116 r nudge -20 2
+triangle c109 c111 c119 r nudge -20 2
+triangle c109 c119 c118 r nudge -20 2
+triangle c111 c113 c120 r nudge -20 2
+triangle c111 c120 c119 r nudge -20 2
+triangle c113 c115 c121 r nudge -20 2
+triangle c113 c121 c120 r nudge -20 2
+triangle c115 c107 c117 r nudge -20 2
+triangle c115 c117 c121 r nudge -20 2
+triangle c117 c116 c122 r nudge -20 2
+triangle c117 c122 c123 r nudge -20 2
+triangle c116 c118 c124 r nudge -20 2
+triangle c116 c124 c122 r nudge -20 2
+triangle c118 c119 c125 r nudge -20 2
+triangle c118 c125 c124 r nudge -20 2
+triangle c119 c120 c126 r nudge -20 2
+triangle c119 c126 c125 r nudge -20 2
+triangle c120 c121 c127 r nudge -20 2
+triangle c120 c127 c126 r nudge -20 2
+triangle c121 c117 c123 r nudge -20 2
+triangle c121 c123 c127 r nudge -20 2
+triangle c104 c105 c108 r nudge -20 2
+triangle c104 c108 c110 r nudge -20 2
+triangle c104 c110 c112 r nudge -20 2
+triangle c104 c112 c114 r nudge -20 2
+triangle c123 c122 c124 r nudge -20 2
+triangle c123 c124 c125 r nudge -20 2
+triangle c123 c125 c126 r nudge -20 2
+triangle c123 c126 c127 r nudge -20 2
+triangle c128 c129 c130 s
+triangle c128 c130 c131 s
+triangle c129 c132 c133 s
+triangle c129 c133 c130 s
+triangle c132 c134 c135 s
+triangle c132 c135 c133 s
+triangle c134 c136 c137 s
+triangle c134 c137 c135 s
+triangle c136 c138 c139 s
+triangle c136 c139 c137 s
+triangle c138 c128 c131 s
+triangle c138 c131 c139 s
+triangle c131 c130 c140 s
+triangle c131 c140 c141 s
+triangle c130 c133 c142 s
+triangle c130 c142 c140 s
+triangle c133 c135 c143 s
+triangle c133 c143 c142 s
+triangle c135 c137 c144 s
+triangle c135 c144 c143 s
+triangle c137 c139 c145 s
+triangle c137 c145 c144 s
+triangle c139 c131 c141 s
+triangle c139 c141 c145 s
+triangle c141 c140 c146 s
+triangle c141 c146 c147 s
+triangle c140 c142 c148 s
+triangle c140 c148 c146 s
+triangle c142 c143 c149 s
+triangle c142 c149 c148 s
+triangle c143 c144 c150 s
+triangle c143 c150 c149 s
+triangle c144 c145 c151 s
+triangle c144 c151 c150 s
+triangle c145 c141 c147 s
+triangle c145 c147 c151 s
+triangle c128 c129 c132 s
+triangle c128 c132 c134 s
+triangle c128 c134 c136 s
+triangle c128 c136 c138 s
+triangle c147 c146 c148 s
+triangle c147 c148 c149 s
+triangle c147 c149 c150 s
+triangle c147 c150 c151 s
+triangle c152 c153 c154 r nudge -20 2
+triangle c152 c154 c155 r nudge -20 2
+triangle c153 c156 c157 r nudge -20 2
+triangle c153 c157 c154 r nudge -20 2
+triangle c156 c158 c159 r nudge -20 2
+triangle c156 c159 c157 r nudge -20 2
+triangle c158 c160 c161 r nudge -20 2
+triangle c158 c161 c159 r nudge -20 2
+triangle c160 c162 c163 r nudge -20 2
+triangle c160 c163 c161 r nudge -20 2
+triangle c162 c152 c155 r nudge -20 2
+triangle c162 c155 c163 r nudge -20 2
+triangle c155 c154 c164 r nudge -20 2
+triangle c155 c164 c165 r nudge -20 2
+triangle c154 c157 c166 r nudge -20 2
+triangle c154 c166 c164 r nudge -20 2
+triangle c157 c159 c167 r nudge -20 2
+triangle c157 c167 c166 r nudge -20 2
+triangle c159 c161 c168 r nudge -20 2
+triangle c159 c168 c167 r nudge -20 2
+triangle c161 c163 c169 r nudge -20 2
+triangle c161 c169 c168 r nudge -20 2
+triangle c163 c155 c165 r nudge -20 2
+triangle c163 c165 c169 r nudge -20 2
+triangle c165 c164 c170 r nudge -20 2
+triangle c165 c170 c171 r nudge -20 2
+triangle c164 c166 c172 r nudge -20 2
+triangle c164 c172 c170 r nudge -20 2
+triangle c166 c167 c173 r nudge -20 2
+triangle c166 c173 c172 r nudge -20 2
+triangle c167 c168 c174 r nudge -20 2
+triangle c167 c174 c173 r nudge -20 2
+triangle c168 c169 c175 r nudge -20 2
+triangle c168 c175 c174 r nudge -20 2
+triangle c169 c165 c171 r nudge -20 2
+triangle c169 c171 c175 r nudge -20 2
+triangle c152 c153 c156 r nudge -20 2
+triangle c152 c156 c158 r nudge -20 2
+triangle c152 c158 c160 r nudge -20 2
+triangle c152 c160 c162 r nudge -20 2
+triangle c171 c170 c172 r nudge -20 2
+triangle c171 c172 c173 r nudge -20 2
+triangle c171 c173 c174 r nudge -20 2
+triangle c171 c174 c175 r nudge -20 2
+triangle c176 c177 c178 L
+triangle c176 c178 c179 L
+triangle c177 c180 c181 L
+triangle c177 c181 c178 L
+triangle c180 c182 c183 L
+triangle c180 c183 c181 L
+triangle c182 c176 c179 L
+triangle c182 c179 c183 L
+triangle c176 c177 c180 L
+triangle c176 c180 c182 L
+triangle c179 c178 c181 L
+triangle c179 c181 c183 L
+triangle c184 c185 c186 i nudge 40 -10
+triangle c184 c186 c187 i nudge 40 -10
+triangle c185 c188 c189 i nudge 40 -10
+triangle c185 c189 c186 i nudge 40 -10
+triangle c188 c190 c191 i nudge 40 -10
+triangle c188 c191 c189 i nudge 40 -10
+triangle c190 c184 c187 i nudge 40 -10
+triangle c190 c187 c191 i nudge 40 -10
+triangle c184 c185 c188 i nudge 40 -10
+triangle c184 c188 c190 i nudge 40 -10
+triangle c187 c186 c189 i nudge 40 0
+triangle c187 c189 c191 i nudge 40 0
+triangle c192 c193 c194 L
+triangle c192 c194 c195 L
+triangle c193 c196 c197 L
+triangle c193 c197 c194 L
+triangle c196 c198 c199 L
+triangle c196 c199 c197 L
+triangle c198 c192 c195 L
+triangle c198 c195 c199 L
+triangle c192 c193 c196 L
+triangle c192 c196 c198 L
+triangle c195 c194 c197 L
+triangle c195 c197 c199 L
+triangle c200 c201 c202 b nudge -10 -8
+triangle c200 c202 c203 b nudge -10 -8
+triangle c201 c204 c205 b nudge -10 -8
+triangle c201 c205 c202 b nudge -10 -8
+triangle c204 c206 c207 b nudge -10 -8
+triangle c204 c207 c205 b nudge -10 -8
+triangle c206 c200 c203 b nudge -10 -8
+triangle c206 c203 c207 b nudge -10 -8
+triangle c200 c201 c204 b nudge -10 -8
+triangle c200 c204 c206 b nudge -10 -8
+triangle c203 c202 c205 c nudge -10 0
+triangle c203 c205 c207 c nudge -10 0
+triangle c208 c209 c210 s
+triangle c208 c210 c211 s
+triangle c209 c212 c213 s
+triangle c209 c213 c210 s
+triangle c212 c214 c215 s
+triangle c212 c215 c213 s
+triangle c214 c208 c211 s
+triangle c214 c211 c215 s
+triangle c208 c209 c212 s
+triangle c208 c212 c214 s
+triangle c211 c210 c213 s
+triangle c211 c213 c215 s
+triangle c216 c217 c218 s
+triangle c216 c218 c219 s
+triangle c217 c220 c221 s
+triangle c217 c221 c218 s
+triangle c220 c222 c223 s
+triangle c220 c223 c221 s
+triangle c222 c216 c219 s
+triangle c222 c219 c223 s
+triangle c216 c217 c220 s
+triangle c216 c220 c222 s
+triangle c219 c218 c221 s
+triangle c219 c221 c223 s
+triangle c224 c225 c226 s
+triangle c224 c226 c227 s
+triangle c225 c228 c229 s
+triangle c225 c229 c226 s
+triangle c228 c230 c231 s
+triangle c228 c231 c229 s
+triangle c230 c224 c227 s
+triangle c230 c227 c231 s
+triangle c224 c225 c228 s
+triangle c224 c228 c230 s
+triangle c227 c226 c229 s
+triangle c227 c229 c231 s
+triangle c232 c233 c234 s
+triangle c232 c234 c235 s
+triangle c233 c236 c237 s
+triangle c233 c237 c234 s
+triangle c236 c238 c239 s
+triangle c236 c239 c237 s
+triangle c238 c232 c235 s
+triangle c238 c235 c239 s
+triangle c232 c233 c236 s
+triangle c232 c236 c238 s
+triangle c235 c234 c237 s
+triangle c235 c237 c239 s
 
-# The boat's deck and what stands on it.
-solid tender_deck
-corner c0 -70 -22 11
-corner c1 -60 -22 11
-corner c2 -60 22 11
-corner c3 -70 22 11
-corner c4 -50 -22 11
-corner c5 -50 22 11
-corner c6 -40 -22 11
-corner c7 -40 22 11
-corner c8 -30 -22 11
-corner c9 -30 22 11
-corner c10 -20 -22 11
-corner c11 -20 22 11
-corner c12 -10 -22 11
-corner c13 -10 22 11
-corner c14 0 -22 11
-corner c15 0 22 11
-corner c16 10 -22 11
-corner c17 10 22 11
-corner c18 20 -20.87 11
-corner c19 20 20.87 11
-corner c20 30 -19.73 11
-corner c21 30 19.73 11
-corner c22 40 -18.6 11
-corner c23 40 18.6 11
-corner c24 50 -14.15 11
-corner c25 50 14.15 11
-corner c26 60 -9.7 11
-corner c27 60 9.7 11
-corner c28 70 -3.99 11
-corner c29 70 3.99 11
-corner c30 76 -0.57 11
-corner c31 76 0.57 11
-corner c32 -24 -21.5 19
-corner c33 -10 -21.5 19
-corner c34 -10 -13 19
-corner c35 -24 -13 19
-corner c36 -24 -21.5 11
-corner c37 -24 -13 11
-corner c38 -10 -13 11
-corner c39 -10 -21.5 11
-corner c40 -24.6 -22 20
-corner c41 -9.4 -22 20
-corner c42 -9.4 -12.5 20
-corner c43 -24.6 -12.5 20
-corner c44 -24.6 -22 19
-corner c45 -24.6 -12.5 19
-corner c46 -9.4 -12.5 19
-corner c47 -9.4 -22 19
-corner c48 -18.5 -13 18
-corner c49 -15.5 -13 18
-corner c50 -15.5 -12.4 18
-corner c51 -18.5 -12.4 18
-corner c52 -18.5 -13 15
-corner c53 -18.5 -12.4 15
-corner c54 -15.5 -12.4 15
-corner c55 -15.5 -13 15
-corner c56 -52 -21 19
-corner c57 -43 -21 19
-corner c58 -43 -13 19
-corner c59 -52 -13 19
-corner c60 -52 -21 11
-corner c61 -52 -13 11
-corner c62 -43 -13 11
-corner c63 -43 -21 11
-corner c64 -50 -20 24
-corner c65 -44 -20 24
-corner c66 -44 -14 24
-corner c67 -50 -14 24
-corner c68 -50 -20 19
-corner c69 -50 -14 19
-corner c70 -44 -14 19
-corner c71 -44 -20 19
-corner c72 -20 15 23
-corner c73 -11 15 23
-corner c74 -11 21.5 23
-corner c75 -20 21.5 23
-corner c76 -20 15 11
-corner c77 -20 21.5 11
-corner c78 -11 21.5 11
-corner c79 -11 15 11
-corner c80 -20 13 17
-corner c81 -11 13 17
-corner c82 -11 16 22
-corner c83 -20 16 22
-corner c84 -11 16 17
-corner c85 -20 16 17
-corner c86 -20 13 11
-corner c87 -20 16 11
-corner c88 -11 16 11
-corner c89 -11 13 11
-corner c90 -58 17 36
-corner c91 -54 17 36
-corner c92 -54 21 36
-corner c93 -58 21 36
-corner c94 -58 17 11
-corner c95 -58 21 11
-corner c96 -54 21 11
-corner c97 -54 17 11
-corner c98 -82 17.8 37
-corner c99 -53 17.8 37
-corner c100 -53 20.2 37
-corner c101 -82 20.2 37
-corner c102 -82 17.8 34
-corner c103 -82 20.2 34
-corner c104 -53 20.2 34
-corner c105 -53 17.8 34
-corner c106 -80.4 18.6 34
-corner c107 -79.6 18.6 34
-corner c108 -79.6 19.4 34
-corner c109 -80.4 19.4 34
-corner c110 -80.4 18.6 22
-corner c111 -80.4 19.4 22
-corner c112 -79.6 19.4 22
-corner c113 -79.6 18.6 22
-corner c114 -81.2 18 22.4
-corner c115 -78.8 18 22.4
-corner c116 -78.8 20 22.4
-corner c117 -81.2 20 22.4
-corner c118 -81.2 18 20
-corner c119 -81.2 20 20
-corner c120 -78.8 20 20
-corner c121 -78.8 18 20
-corner c122 -2.4 -10 11
-corner c123 -0.9 -10 11.6
-corner c124 -1.65 -8.7 11.6
-corner c125 -3.15 -8.7 11.6
-corner c126 -3.9 -10 11.6
-corner c127 -3.15 -11.3 11.6
-corner c128 -1.65 -11.3 11.6
-corner c129 -0.9 -10 19.5
-corner c130 -1.65 -8.7 19.5
-corner c131 -3.15 -8.7 19.5
-corner c132 -3.9 -10 19.5
-corner c133 -3.15 -11.3 19.5
-corner c134 -1.65 -11.3 19.5
-corner c135 -2.4 -10 21.5
-corner c136 -2.4 -6.5 11
-corner c137 -0.9 -6.5 11.6
-corner c138 -1.65 -5.2 11.6
-corner c139 -3.15 -5.2 11.6
-corner c140 -3.9 -6.5 11.6
-corner c141 -3.15 -7.8 11.6
-corner c142 -1.65 -7.8 11.6
-corner c143 -0.9 -6.5 19.5
-corner c144 -1.65 -5.2 19.5
-corner c145 -3.15 -5.2 19.5
-corner c146 -3.9 -6.5 19.5
-corner c147 -3.15 -7.8 19.5
-corner c148 -1.65 -7.8 19.5
-corner c149 -2.4 -6.5 21.5
-corner c150 -2.4 6.5 11
-corner c151 -0.9 6.5 11.6
-corner c152 -1.65 7.8 11.6
-corner c153 -3.15 7.8 11.6
-corner c154 -3.9 6.5 11.6
-corner c155 -3.15 5.2 11.6
-corner c156 -1.65 5.2 11.6
-corner c157 -0.9 6.5 19.5
-corner c158 -1.65 7.8 19.5
-corner c159 -3.15 7.8 19.5
-corner c160 -3.9 6.5 19.5
-corner c161 -3.15 5.2 19.5
-corner c162 -1.65 5.2 19.5
-corner c163 -2.4 6.5 21.5
-corner c164 -2.4 10 11
-corner c165 -0.9 10 11.6
-corner c166 -1.65 11.3 11.6
-corner c167 -3.15 11.3 11.6
-corner c168 -3.9 10 11.6
-corner c169 -3.15 8.7 11.6
-corner c170 -1.65 8.7 11.6
-corner c171 -0.9 10 19.5
-corner c172 -1.65 11.3 19.5
-corner c173 -3.15 11.3 19.5
-corner c174 -3.9 10 19.5
-corner c175 -3.15 8.7 19.5
-corner c176 -1.65 8.7 19.5
-corner c177 -2.4 10 21.5
-corner c178 42 -6 13
-corner c179 54 -6 13
-corner c180 54 6 13
-corner c181 42 6 13
-corner c182 42 -6 11
-corner c183 42 6 11
-corner c184 54 6 11
-corner c185 54 -6 11
-corner c186 64 -1.2 13.4
-corner c187 67 -1.2 13.4
-corner c188 67 1.2 13.4
-corner c189 64 1.2 13.4
-corner c190 64 -1.2 11
-corner c191 64 1.2 11
-corner c192 67 1.2 11
-corner c193 67 -1.2 11
-triangle c0 c1 c2 b
-triangle c0 c2 c3 b
-triangle c1 c4 c5 c
-triangle c1 c5 c2 c
-triangle c4 c6 c7 b
-triangle c4 c7 c5 b
-triangle c6 c8 c9 c
-triangle c6 c9 c7 c
-triangle c8 c10 c11 b
-triangle c8 c11 c9 b
-triangle c10 c12 c13 c
-triangle c10 c13 c11 c
-triangle c12 c14 c15 b
-triangle c12 c15 c13 b
-triangle c14 c16 c17 c
-triangle c14 c17 c15 c
-triangle c16 c18 c19 b
-triangle c16 c19 c17 b
-triangle c18 c20 c21 c
-triangle c18 c21 c19 c
-triangle c20 c22 c23 b
-triangle c20 c23 c21 b
-triangle c22 c24 c25 c
-triangle c22 c25 c23 c
-triangle c24 c26 c27 b
-triangle c24 c27 c25 b
-triangle c26 c28 c29 c
-triangle c26 c29 c27 c
-triangle c28 c30 c31 b
-triangle c28 c31 c29 b
-triangle c32 c33 c34 i
-triangle c32 c34 c35 i
-triangle c36 c37 c38 h
-triangle c36 c38 c39 h
-triangle c36 c39 c33 h
-triangle c36 c33 c32 h
-triangle c37 c35 c34 h
-triangle c37 c34 c38 h
-triangle c36 c32 c35 h
-triangle c36 c35 c37 h
-triangle c39 c38 c34 h
-triangle c39 c34 c33 h
-triangle c40 c41 c42 O
-triangle c40 c42 c43 O
-triangle c44 c45 c46 O
-triangle c44 c46 c47 O
-triangle c44 c47 c41 O
-triangle c44 c41 c40 O
-triangle c45 c43 c42 O
-triangle c45 c42 c46 O
-triangle c44 c40 c43 O
-triangle c44 c43 c45 O
-triangle c47 c46 c42 O
-triangle c47 c42 c41 O
-triangle c48 c49 c50 8
-triangle c48 c50 c51 8
-triangle c52 c53 c54 8
-triangle c52 c54 c55 8
-triangle c52 c55 c49 8
-triangle c52 c49 c48 8
-triangle c53 c51 c50 8
-triangle c53 c50 c54 8
-triangle c52 c48 c51 8
-triangle c52 c51 c53 8
-triangle c55 c54 c50 8
-triangle c55 c50 c49 8
-triangle c56 c57 c58 c
-triangle c56 c58 c59 c
-triangle c60 c61 c62 b
-triangle c60 c62 c63 b
-triangle c60 c63 c57 b
-triangle c60 c57 c56 b
-triangle c61 c59 c58 b
-triangle c61 c58 c62 b
-triangle c60 c56 c59 b
-triangle c60 c59 c61 b
-triangle c63 c62 c58 b
-triangle c63 c58 c57 b
-triangle c64 c65 c66 d
-triangle c64 c66 c67 d
-triangle c68 c69 c70 c
-triangle c68 c70 c71 c
-triangle c68 c71 c65 c
-triangle c68 c65 c64 c
-triangle c69 c67 c66 c
-triangle c69 c66 c70 c
-triangle c68 c64 c67 c
-triangle c68 c67 c69 c
-triangle c71 c70 c66 c
-triangle c71 c66 c65 c
-triangle c72 c73 c74 N
-triangle c72 c74 c75 N
-triangle c76 c77 c78 M
-triangle c76 c78 c79 M
-triangle c76 c79 c73 M
-triangle c76 c73 c72 M
-triangle c77 c75 c74 M
-triangle c77 c74 c78 M
-triangle c76 c72 c75 M
-triangle c76 c75 c77 M
-triangle c79 c78 c74 M
-triangle c79 c74 c73 M
-triangle c80 c81 c82 7
-triangle c80 c82 c83 7
-triangle c80 c81 c84 M
-triangle c80 c84 c85 M
-triangle c86 c87 c88 L
-triangle c86 c88 c89 L
-triangle c86 c89 c81 L
-triangle c86 c81 c80 L
-triangle c87 c85 c84 L
-triangle c87 c84 c88 L
-triangle c86 c80 c85 L
-triangle c86 c85 c87 L
-triangle c89 c88 c84 L
-triangle c89 c84 c81 L
-triangle c90 c91 c92 s
-triangle c90 c92 c93 s
-triangle c94 c95 c96 r
-triangle c94 c96 c97 r
-triangle c94 c97 c91 r
-triangle c94 c91 c90 r
-triangle c95 c93 c92 r
-triangle c95 c92 c96 r
-triangle c94 c90 c93 r
-triangle c94 c93 c95 r
-triangle c97 c96 c92 r
-triangle c97 c92 c91 r
-triangle c98 c99 c100 s
-triangle c98 c100 c101 s
-triangle c102 c103 c104 r
-triangle c102 c104 c105 r
-triangle c102 c105 c99 r
-triangle c102 c99 c98 r
-triangle c103 c101 c100 r
-triangle c103 c100 c104 r
-triangle c102 c98 c101 r
-triangle c102 c101 c103 r
-triangle c105 c104 c100 r
-triangle c105 c100 c99 r
-triangle c106 c107 c108 K
-triangle c106 c108 c109 K
-triangle c110 c111 c112 K
-triangle c110 c112 c113 K
-triangle c110 c113 c107 K
-triangle c110 c107 c106 K
-triangle c111 c109 c108 K
-triangle c111 c108 c112 K
-triangle c110 c106 c109 K
-triangle c110 c109 c111 K
-triangle c113 c112 c108 K
-triangle c113 c108 c107 K
-triangle c114 c115 c116 O
-triangle c114 c116 c117 O
-triangle c118 c119 c120 O
-triangle c118 c120 c121 O
-triangle c118 c121 c115 O
-triangle c118 c115 c114 O
-triangle c119 c117 c116 O
-triangle c119 c116 c120 O
-triangle c118 c114 c117 O
-triangle c118 c117 c119 O
-triangle c121 c120 c116 O
-triangle c121 c116 c115 O
-triangle c122 c123 c124 6
-triangle c122 c124 c125 6
-triangle c122 c125 c126 6
-triangle c122 c126 c127 6
-triangle c122 c127 c128 6
-triangle c122 c128 c123 6
-triangle c123 c124 c130 6
-triangle c123 c130 c129 6
-triangle c124 c125 c131 6
-triangle c124 c131 c130 6
-triangle c125 c126 c132 6
-triangle c125 c132 c131 6
-triangle c126 c127 c133 6
-triangle c126 c133 c132 6
-triangle c127 c128 c134 6
-triangle c127 c134 c133 6
-triangle c128 c123 c129 6
-triangle c128 c129 c134 6
-triangle c129 c130 c135 6
-triangle c130 c131 c135 6
-triangle c131 c132 c135 6
-triangle c132 c133 c135 6
-triangle c133 c134 c135 6
-triangle c134 c129 c135 6
-triangle c136 c137 c138 6
-triangle c136 c138 c139 6
-triangle c136 c139 c140 6
-triangle c136 c140 c141 6
-triangle c136 c141 c142 6
-triangle c136 c142 c137 6
-triangle c137 c138 c144 6
-triangle c137 c144 c143 6
-triangle c138 c139 c145 6
-triangle c138 c145 c144 6
-triangle c139 c140 c146 6
-triangle c139 c146 c145 6
-triangle c140 c141 c147 6
-triangle c140 c147 c146 6
-triangle c141 c142 c148 6
-triangle c141 c148 c147 6
-triangle c142 c137 c143 6
-triangle c142 c143 c148 6
-triangle c143 c144 c149 6
-triangle c144 c145 c149 6
-triangle c145 c146 c149 6
-triangle c146 c147 c149 6
-triangle c147 c148 c149 6
-triangle c148 c143 c149 6
-triangle c150 c151 c152 6
-triangle c150 c152 c153 6
-triangle c150 c153 c154 6
-triangle c150 c154 c155 6
-triangle c150 c155 c156 6
-triangle c150 c156 c151 6
-triangle c151 c152 c158 6
-triangle c151 c158 c157 6
-triangle c152 c153 c159 6
-triangle c152 c159 c158 6
-triangle c153 c154 c160 6
-triangle c153 c160 c159 6
-triangle c154 c155 c161 6
-triangle c154 c161 c160 6
-triangle c155 c156 c162 6
-triangle c155 c162 c161 6
-triangle c156 c151 c157 6
-triangle c156 c157 c162 6
-triangle c157 c158 c163 6
-triangle c158 c159 c163 6
-triangle c159 c160 c163 6
-triangle c160 c161 c163 6
-triangle c161 c162 c163 6
-triangle c162 c157 c163 6
-triangle c164 c165 c166 6
-triangle c164 c166 c167 6
-triangle c164 c167 c168 6
-triangle c164 c168 c169 6
-triangle c164 c169 c170 6
-triangle c164 c170 c165 6
-triangle c165 c166 c172 6
-triangle c165 c172 c171 6
-triangle c166 c167 c173 6
-triangle c166 c173 c172 6
-triangle c167 c168 c174 6
-triangle c167 c174 c173 6
-triangle c168 c169 c175 6
-triangle c168 c175 c174 6
-triangle c169 c170 c176 6
-triangle c169 c176 c175 6
-triangle c170 c165 c171 6
-triangle c170 c171 c176 6
-triangle c171 c172 c177 6
-triangle c172 c173 c177 6
-triangle c173 c174 c177 6
-triangle c174 c175 c177 6
-triangle c175 c176 c177 6
-triangle c176 c171 c177 6
-triangle c178 c179 c180 N
-triangle c178 c180 c181 N
-triangle c182 c183 c184 O
-triangle c182 c184 c185 O
-triangle c182 c185 c179 O
-triangle c182 c179 c178 O
-triangle c183 c181 c180 O
-triangle c183 c180 c184 O
-triangle c182 c178 c181 O
-triangle c182 c181 c183 O
-triangle c185 c184 c180 O
-triangle c185 c180 c179 O
-triangle c186 c187 c188 K
-triangle c186 c188 c189 K
-triangle c190 c191 c192 K
-triangle c190 c192 c193 K
-triangle c190 c193 c187 K
-triangle c190 c187 c186 K
-triangle c191 c189 c188 K
-triangle c191 c188 c192 K
-triangle c190 c186 c189 K
-triangle c190 c189 c191 K
-triangle c193 c192 c188 K
-triangle c193 c188 c187 K
+# A life ring, flat to y: two hang on the wheelhouse, at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5).
+solid life_ring
+corner c0 1.95 -0.75 0
+corner c1 3.45 -0.75 0
+corner c2 2.44 -0.75 2.44
+corner c3 1.38 -0.75 1.38
+corner c4 3.45 0.75 0
+corner c5 2.44 0.75 2.44
+corner c6 1.95 0.75 0
+corner c7 1.38 0.75 1.38
+corner c8 0 -0.75 3.45
+corner c9 0 -0.75 1.95
+corner c10 0 0.75 3.45
+corner c11 0 0.75 1.95
+corner c12 -2.44 -0.75 2.44
+corner c13 -1.38 -0.75 1.38
+corner c14 -2.44 0.75 2.44
+corner c15 -1.38 0.75 1.38
+corner c16 -3.45 -0.75 0
+corner c17 -1.95 -0.75 0
+corner c18 -3.45 0.75 0
+corner c19 -1.95 0.75 0
+corner c20 -2.44 -0.75 -2.44
+corner c21 -1.38 -0.75 -1.38
+corner c22 -2.44 0.75 -2.44
+corner c23 -1.38 0.75 -1.38
+corner c24 0 -0.75 -3.45
+corner c25 0 -0.75 -1.95
+corner c26 0 0.75 -3.45
+corner c27 0 0.75 -1.95
+corner c28 2.44 -0.75 -2.44
+corner c29 1.38 -0.75 -1.38
+corner c30 2.44 0.75 -2.44
+corner c31 1.38 0.75 -1.38
+triangle c0 c1 c2 O nudge -170 16
+triangle c0 c2 c3 O nudge -170 16
+triangle c1 c4 c5 O nudge -170 16
+triangle c1 c5 c2 O nudge -170 16
+triangle c4 c6 c7 O nudge -170 16
+triangle c4 c7 c5 O nudge -170 16
+triangle c6 c0 c3 O nudge -170 16
+triangle c6 c3 c7 O nudge -170 16
+triangle c3 c2 c8 v nudge 12 0
+triangle c3 c8 c9 v nudge 12 0
+triangle c2 c5 c10 v nudge 12 0
+triangle c2 c10 c8 v nudge 12 0
+triangle c5 c7 c11 v nudge 12 0
+triangle c5 c11 c10 v nudge 12 0
+triangle c7 c3 c9 v nudge 12 0
+triangle c7 c9 c11 v nudge 12 0
+triangle c9 c8 c12 O nudge -170 16
+triangle c9 c12 c13 O nudge -170 16
+triangle c8 c10 c14 O nudge -170 16
+triangle c8 c14 c12 O nudge -170 16
+triangle c10 c11 c15 O nudge -170 16
+triangle c10 c15 c14 O nudge -170 16
+triangle c11 c9 c13 O nudge -170 16
+triangle c11 c13 c15 O nudge -170 16
+triangle c13 c12 c16 v nudge 12 0
+triangle c13 c16 c17 v nudge 12 0
+triangle c12 c14 c18 v nudge 12 0
+triangle c12 c18 c16 v nudge 12 0
+triangle c14 c15 c19 v nudge 12 0
+triangle c14 c19 c18 v nudge 12 0
+triangle c15 c13 c17 v nudge 12 0
+triangle c15 c17 c19 v nudge 12 0
+triangle c17 c16 c20 O nudge -170 16
+triangle c17 c20 c21 O nudge -170 16
+triangle c16 c18 c22 O nudge -170 16
+triangle c16 c22 c20 O nudge -170 16
+triangle c18 c19 c23 O nudge -170 16
+triangle c18 c23 c22 O nudge -170 16
+triangle c19 c17 c21 O nudge -170 16
+triangle c19 c21 c23 O nudge -170 16
+triangle c21 c20 c24 v nudge 12 0
+triangle c21 c24 c25 v nudge 12 0
+triangle c20 c22 c26 v nudge 12 0
+triangle c20 c26 c24 v nudge 12 0
+triangle c22 c23 c27 v nudge 12 0
+triangle c22 c27 c26 v nudge 12 0
+triangle c23 c21 c25 v nudge 12 0
+triangle c23 c25 c27 v nudge 12 0
+triangle c25 c24 c28 O nudge -170 16
+triangle c25 c28 c29 O nudge -170 16
+triangle c24 c26 c30 O nudge -170 16
+triangle c24 c30 c28 O nudge -170 16
+triangle c26 c27 c31 O nudge -170 16
+triangle c26 c31 c30 O nudge -170 16
+triangle c27 c25 c29 O nudge -170 16
+triangle c27 c29 c31 O nudge -170 16
+triangle c29 c28 c1 v nudge 12 0
+triangle c29 c1 c0 v nudge 12 0
+triangle c28 c30 c4 v nudge 12 0
+triangle c28 c4 c1 v nudge 12 0
+triangle c30 c31 c6 v nudge 12 0
+triangle c30 c6 c4 v nudge 12 0
+triangle c31 c29 c0 v nudge 12 0
+triangle c31 c0 c6 v nudge 12 0
 
-# The wheelhouse: posts, windows, a roof, a mast and the wheel.
-solid tender_house
-corner c0 0 -14 20
-corner c1 34 -14 20
-corner c2 34 -12.5 20
-corner c3 0 -12.5 20
-corner c4 0 -14 11
-corner c5 0 -12.5 11
-corner c6 34 -12.5 11
-corner c7 34 -14 11
-corner c8 0 12.5 20
-corner c9 34 12.5 20
-corner c10 34 14 20
-corner c11 0 14 20
-corner c12 0 12.5 11
-corner c13 0 14 11
-corner c14 34 14 11
-corner c15 34 12.5 11
-corner c16 32.5 -14 20
-corner c17 32.5 14 20
-corner c18 32.5 -14 11
-corner c19 32.5 14 11
-corner c20 0 -14 33
-corner c21 1.5 -14 33
-corner c22 1.5 -6.5 33
-corner c23 0 -6.5 33
-corner c24 0 -6.5 11
-corner c25 1.5 -6.5 11
-corner c26 1.5 -14 11
-corner c27 0 6.5 33
-corner c28 1.5 6.5 33
-corner c29 1.5 14 33
-corner c30 0 14 33
-corner c31 0 6.5 11
-corner c32 1.5 14 11
-corner c33 1.5 6.5 11
-corner c34 10.5 -14 33
-corner c35 12 -14 33
-corner c36 12 -12.5 33
-corner c37 10.5 -12.5 33
-corner c38 10.5 -14 20
-corner c39 10.5 -12.5 20
-corner c40 12 -12.5 20
-corner c41 12 -14 20
-corner c42 10.5 12.5 33
-corner c43 12 12.5 33
-corner c44 12 14 33
-corner c45 10.5 14 33
-corner c46 10.5 12.5 20
-corner c47 10.5 14 20
-corner c48 12 14 20
-corner c49 12 12.5 20
-corner c50 21.5 -14 33
-corner c51 23 -14 33
-corner c52 23 -12.5 33
-corner c53 21.5 -12.5 33
-corner c54 21.5 -14 20
-corner c55 21.5 -12.5 20
-corner c56 23 -12.5 20
-corner c57 23 -14 20
-corner c58 21.5 12.5 33
-corner c59 23 12.5 33
-corner c60 23 14 33
-corner c61 21.5 14 33
-corner c62 21.5 12.5 20
-corner c63 21.5 14 20
-corner c64 23 14 20
-corner c65 23 12.5 20
-corner c66 32.5 -14 33
-corner c67 34 -14 33
-corner c68 34 -12.5 33
-corner c69 32.5 -12.5 33
-corner c70 32.5 -12.5 20
-corner c71 32.5 12.5 33
-corner c72 34 12.5 33
-corner c73 34 14 33
-corner c74 32.5 14 33
-corner c75 32.5 12.5 20
-corner c76 32.5 -5 33
-corner c77 34 -5 33
-corner c78 34 -4 33
-corner c79 32.5 -4 33
-corner c80 32.5 -5 20
-corner c81 32.5 -4 20
-corner c82 34 -4 20
-corner c83 34 -5 20
-corner c84 32.5 4 33
-corner c85 34 4 33
-corner c86 34 5 33
-corner c87 32.5 5 33
-corner c88 32.5 4 20
-corner c89 32.5 5 20
-corner c90 34 5 20
-corner c91 34 4 20
-corner c92 -2 -15.5 35
-corner c93 37 -15.5 35
-corner c94 37 15.5 35
-corner c95 -2 15.5 35
-corner c96 -2 -15.5 33
-corner c97 -2 15.5 33
-corner c98 37 15.5 33
-corner c99 37 -15.5 33
-corner c100 4 -10 36
-corner c101 30 -10 36
-corner c102 30 10 36
-corner c103 4 10 36
-corner c104 4 -10 35
-corner c105 4 10 35
-corner c106 30 10 35
-corner c107 30 -10 35
-corner c108 28 -9 20
-corner c109 32.5 -9 20
-corner c110 32.5 9 20
-corner c111 28 9 20
-corner c112 28 -9 11
-corner c113 28 9 11
-corner c114 32.5 9 11
-corner c115 32.5 -9 11
-corner c116 28 -8 20.1
-corner c117 32.5 -8 21.6
-corner c118 32.5 8 21.6
-corner c119 28 8 20.1
-corner c120 26.4 0 20.5
-corner c121 26.8 3 20.5
-corner c122 26.8 2.12 22.62
-corner c123 26.8 0 23.5
-corner c124 26.8 -2.12 22.62
-corner c125 26.8 -3 20.5
-corner c126 26.8 -2.12 18.38
-corner c127 26.8 0 17.5
-corner c128 26.8 2.12 18.38
-corner c129 27.4 3 20.5
-corner c130 27.4 2.12 22.62
-corner c131 27.4 0 23.5
-corner c132 27.4 -2.12 22.62
-corner c133 27.4 -3 20.5
-corner c134 27.4 -2.12 18.38
-corner c135 27.4 0 17.5
-corner c136 27.4 2.12 18.38
-corner c137 27.8 0 20.5
-corner c138 11.2 -0.8 54
-corner c139 12.8 -0.8 54
-corner c140 12.8 0.8 54
-corner c141 11.2 0.8 54
-corner c142 11.2 -0.8 36
-corner c143 11.2 0.8 36
-corner c144 12.8 0.8 36
-corner c145 12.8 -0.8 36
-corner c146 11.5 -7 48
-corner c147 12.5 -7 48
-corner c148 12.5 7 48
-corner c149 11.5 7 48
-corner c150 11.5 -7 47
-corner c151 11.5 7 47
-corner c152 12.5 7 47
-corner c153 12.5 -7 47
-corner c154 39.1 -9 36.4
-corner c155 35.9 -9 36.4
-corner c156 37.5 -7.4 36.4
-corner c157 37.5 -10.6 36.4
-corner c158 37.5 -9 37.8
-corner c159 37.5 -9 35
-corner c160 39.1 9 36.4
-corner c161 35.9 9 36.4
-corner c162 37.5 10.6 36.4
-corner c163 37.5 7.4 36.4
-corner c164 37.5 9 37.8
-corner c165 37.5 9 35
-triangle c0 c1 c2 O
-triangle c0 c2 c3 O
-triangle c4 c5 c6 8
-triangle c4 c6 c7 8
-triangle c4 c7 c1 8
-triangle c4 c1 c0 8
-triangle c5 c3 c2 8
-triangle c5 c2 c6 8
-triangle c4 c0 c3 8
-triangle c4 c3 c5 8
-triangle c7 c6 c2 8
-triangle c7 c2 c1 8
-triangle c8 c9 c10 O
-triangle c8 c10 c11 O
-triangle c12 c13 c14 8
-triangle c12 c14 c15 8
-triangle c12 c15 c9 8
-triangle c12 c9 c8 8
-triangle c13 c11 c10 8
-triangle c13 c10 c14 8
-triangle c12 c8 c11 8
-triangle c12 c11 c13 8
-triangle c15 c14 c10 8
-triangle c15 c10 c9 8
-triangle c16 c1 c10 O
-triangle c16 c10 c17 O
-triangle c18 c19 c14 8
-triangle c18 c14 c7 8
-triangle c18 c7 c1 8
-triangle c18 c1 c16 8
-triangle c19 c17 c10 8
-triangle c19 c10 c14 8
-triangle c18 c16 c17 8
-triangle c18 c17 c19 8
-triangle c7 c14 c10 8
-triangle c7 c10 c1 8
-triangle c20 c21 c22 8
-triangle c20 c22 c23 8
-triangle c4 c24 c25 8
-triangle c4 c25 c26 8
-triangle c4 c26 c21 8
-triangle c4 c21 c20 8
-triangle c24 c23 c22 8
-triangle c24 c22 c25 8
-triangle c4 c20 c23 8
-triangle c4 c23 c24 8
-triangle c26 c25 c22 8
-triangle c26 c22 c21 8
-triangle c27 c28 c29 8
-triangle c27 c29 c30 8
-triangle c31 c13 c32 8
-triangle c31 c32 c33 8
-triangle c31 c33 c28 8
-triangle c31 c28 c27 8
-triangle c13 c30 c29 8
-triangle c13 c29 c32 8
-triangle c31 c27 c30 8
-triangle c31 c30 c13 8
-triangle c33 c32 c29 8
-triangle c33 c29 c28 8
-triangle c34 c35 c36 8
-triangle c34 c36 c37 8
-triangle c38 c39 c40 8
-triangle c38 c40 c41 8
-triangle c38 c41 c35 8
-triangle c38 c35 c34 8
-triangle c39 c37 c36 8
-triangle c39 c36 c40 8
-triangle c38 c34 c37 8
-triangle c38 c37 c39 8
-triangle c41 c40 c36 8
-triangle c41 c36 c35 8
-triangle c42 c43 c44 8
-triangle c42 c44 c45 8
-triangle c46 c47 c48 8
-triangle c46 c48 c49 8
-triangle c46 c49 c43 8
-triangle c46 c43 c42 8
-triangle c47 c45 c44 8
-triangle c47 c44 c48 8
-triangle c46 c42 c45 8
-triangle c46 c45 c47 8
-triangle c49 c48 c44 8
-triangle c49 c44 c43 8
-triangle c50 c51 c52 8
-triangle c50 c52 c53 8
-triangle c54 c55 c56 8
-triangle c54 c56 c57 8
-triangle c54 c57 c51 8
-triangle c54 c51 c50 8
-triangle c55 c53 c52 8
-triangle c55 c52 c56 8
-triangle c54 c50 c53 8
-triangle c54 c53 c55 8
-triangle c57 c56 c52 8
-triangle c57 c52 c51 8
-triangle c58 c59 c60 8
-triangle c58 c60 c61 8
-triangle c62 c63 c64 8
-triangle c62 c64 c65 8
-triangle c62 c65 c59 8
-triangle c62 c59 c58 8
-triangle c63 c61 c60 8
-triangle c63 c60 c64 8
-triangle c62 c58 c61 8
-triangle c62 c61 c63 8
-triangle c65 c64 c60 8
-triangle c65 c60 c59 8
-triangle c66 c67 c68 8
-triangle c66 c68 c69 8
-triangle c16 c70 c2 8
-triangle c16 c2 c1 8
-triangle c16 c1 c67 8
-triangle c16 c67 c66 8
-triangle c70 c69 c68 8
-triangle c70 c68 c2 8
-triangle c16 c66 c69 8
-triangle c16 c69 c70 8
-triangle c1 c2 c68 8
-triangle c1 c68 c67 8
-triangle c71 c72 c73 8
-triangle c71 c73 c74 8
-triangle c75 c17 c10 8
-triangle c75 c10 c9 8
-triangle c75 c9 c72 8
-triangle c75 c72 c71 8
-triangle c17 c74 c73 8
-triangle c17 c73 c10 8
-triangle c75 c71 c74 8
-triangle c75 c74 c17 8
-triangle c9 c10 c73 8
-triangle c9 c73 c72 8
-triangle c76 c77 c78 8
-triangle c76 c78 c79 8
-triangle c80 c81 c82 8
-triangle c80 c82 c83 8
-triangle c80 c83 c77 8
-triangle c80 c77 c76 8
-triangle c81 c79 c78 8
-triangle c81 c78 c82 8
-triangle c80 c76 c79 8
-triangle c80 c79 c81 8
-triangle c83 c82 c78 8
-triangle c83 c78 c77 8
-triangle c84 c85 c86 8
-triangle c84 c86 c87 8
-triangle c88 c89 c90 8
-triangle c88 c90 c91 8
-triangle c88 c91 c85 8
-triangle c88 c85 c84 8
-triangle c89 c87 c86 8
-triangle c89 c86 c90 8
-triangle c88 c84 c87 8
-triangle c88 c87 c89 8
-triangle c91 c90 c86 8
-triangle c91 c86 c85 8
-triangle c92 c93 c94 s
-triangle c92 c94 c95 s
-triangle c96 c97 c98 r
-triangle c96 c98 c99 r
-triangle c96 c99 c93 r
-triangle c96 c93 c92 r
-triangle c97 c95 c94 r
-triangle c97 c94 c98 r
-triangle c96 c92 c95 r
-triangle c96 c95 c97 r
-triangle c99 c98 c94 r
-triangle c99 c94 c93 r
-triangle c100 c101 c102 r
-triangle c100 c102 c103 r
-triangle c104 c105 c106 q
-triangle c104 c106 c107 q
-triangle c104 c107 c101 q
-triangle c104 c101 c100 q
-triangle c105 c103 c102 q
-triangle c105 c102 c106 q
-triangle c104 c100 c103 q
-triangle c104 c103 c105 q
-triangle c107 c106 c102 q
-triangle c107 c102 c101 q
-triangle c108 c109 c110 M
-triangle c108 c110 c111 M
-triangle c112 c113 c114 L
-triangle c112 c114 c115 L
-triangle c112 c115 c109 L
-triangle c112 c109 c108 L
-triangle c113 c111 c110 L
-triangle c113 c110 c114 L
-triangle c112 c108 c111 L
-triangle c112 c111 c113 L
-triangle c115 c114 c110 L
-triangle c115 c110 c109 L
-triangle c116 c117 c118 6
-triangle c116 c118 c119 6
-triangle c120 c121 c122 K
-triangle c120 c122 c123 K
-triangle c120 c123 c124 K
-triangle c120 c124 c125 K
-triangle c120 c125 c126 K
-triangle c120 c126 c127 K
-triangle c120 c127 c128 K
-triangle c120 c128 c121 K
-triangle c121 c122 c130 K
-triangle c121 c130 c129 K
-triangle c122 c123 c131 K
-triangle c122 c131 c130 K
-triangle c123 c124 c132 K
-triangle c123 c132 c131 K
-triangle c124 c125 c133 K
-triangle c124 c133 c132 K
-triangle c125 c126 c134 K
-triangle c125 c134 c133 K
-triangle c126 c127 c135 K
-triangle c126 c135 c134 K
-triangle c127 c128 c136 K
-triangle c127 c136 c135 K
-triangle c128 c121 c129 K
-triangle c128 c129 c136 K
-triangle c129 c130 c137 K
-triangle c130 c131 c137 K
-triangle c131 c132 c137 K
-triangle c132 c133 c137 K
-triangle c133 c134 c137 K
-triangle c134 c135 c137 K
-triangle c135 c136 c137 K
-triangle c136 c129 c137 K
-triangle c138 c139 c140 N
-triangle c138 c140 c141 N
-triangle c142 c143 c144 N
-triangle c142 c144 c145 N
-triangle c142 c145 c139 N
-triangle c142 c139 c138 N
-triangle c143 c141 c140 N
-triangle c143 c140 c144 N
-triangle c142 c138 c141 N
-triangle c142 c141 c143 N
-triangle c145 c144 c140 N
-triangle c145 c140 c139 N
-triangle c146 c147 c148 N
-triangle c146 c148 c149 N
-triangle c150 c151 c152 N
-triangle c150 c152 c153 N
-triangle c150 c153 c147 N
-triangle c150 c147 c146 N
-triangle c151 c149 c148 N
-triangle c151 c148 c152 N
-triangle c150 c146 c149 N
-triangle c150 c149 c151 N
-triangle c153 c152 c148 N
-triangle c153 c148 c147 N
-triangle c154 c156 c158 t
-triangle c154 c156 c159 t
-triangle c154 c157 c158 t
-triangle c154 c157 c159 t
-triangle c155 c156 c158 t
-triangle c155 c156 c159 t
-triangle c155 c157 c158 t
-triangle c155 c157 c159 t
-triangle c160 c162 c164 t
-triangle c160 c162 c165 t
-triangle c160 c163 c164 t
-triangle c160 c163 c165 t
-triangle c161 c162 c164 t
-triangle c161 c162 c165 t
-triangle c161 c163 c164 t
-triangle c161 c163 c165 t
+# The TENDER's screw, which the game spins about x, at (-66, 0, -8).
+solid boat_screw
+corner c0 -2.4 0 0
+corner c1 -1 1.2 0
+corner c2 -1 0.37 1.14
+corner c3 -1 -0.97 0.71
+corner c4 -1 -0.97 -0.71
+corner c5 -1 0.37 -1.14
+corner c6 1.6 0.37 1.14
+corner c7 1.6 1.2 0
+corner c8 1.6 -0.97 0.71
+corner c9 1.6 -0.97 -0.71
+corner c10 1.6 0.37 -1.14
+corner c11 0.6 -0.4 1
+corner c12 -0.8 0.6 1
+corner c13 -1.4 2.6 5.4
+corner c14 1.2 -1.8 5.8
+corner c15 0.6 -1 -0.4
+corner c16 -0.8 -1 0.6
+corner c17 -1.4 -5.4 2.6
+corner c18 1.2 -5.8 -1.8
+corner c19 0.6 0.4 -1
+corner c20 -0.8 -0.6 -1
+corner c21 -1.4 -2.6 -5.4
+corner c22 1.2 1.8 -5.8
+corner c23 0.6 1 0.4
+corner c24 -0.8 1 -0.6
+corner c25 -1.4 5.4 -2.6
+corner c26 1.2 5.8 1.8
+triangle c0 c1 c2 q nudge -18 2
+triangle c0 c2 c3 q nudge -18 2
+triangle c0 c3 c4 q nudge -18 2
+triangle c0 c4 c5 q nudge -18 2
+triangle c0 c5 c1 q nudge -18 2
+triangle c1 c2 c6 q nudge -18 2
+triangle c1 c6 c7 q nudge -18 2
+triangle c2 c3 c8 q nudge -18 2
+triangle c2 c8 c6 q nudge -18 2
+triangle c3 c4 c9 q nudge -18 2
+triangle c3 c9 c8 q nudge -18 2
+triangle c4 c5 c10 q nudge -18 2
+triangle c4 c10 c9 q nudge -18 2
+triangle c5 c1 c7 q nudge -18 2
+triangle c5 c7 c10 q nudge -18 2
+triangle c7 c6 c8 q nudge -18 2
+triangle c7 c8 c9 q nudge -18 2
+triangle c7 c9 c10 q nudge -18 2
+triangle c11 c12 c13 q nudge -18 2
+triangle c11 c13 c14 q nudge -18 2
+triangle c15 c16 c17 q nudge -18 2
+triangle c15 c17 c18 q nudge -18 2
+triangle c19 c20 c21 q nudge -18 2
+triangle c19 c21 c22 q nudge -18 2
+triangle c23 c24 c25 q nudge -18 2
+triangle c23 c25 c26 q nudge -18 2
 
-# The order console's dish, which the game turns.
-solid tender_dish
-corner c0 -0.6 -0.6 4
-corner c1 0.6 -0.6 4
-corner c2 0.6 0.6 4
-corner c3 -0.6 0.6 4
-corner c4 -0.6 -0.6 0
-corner c5 -0.6 0.6 0
-corner c6 0.6 0.6 0
-corner c7 0.6 -0.6 0
-corner c8 0.4 0 6.5
-corner c9 1.6 3 6.5
-corner c10 1.6 2.12 8.62
-corner c11 1.6 0 9.5
-corner c12 1.6 -2.12 8.62
-corner c13 1.6 -3 6.5
-corner c14 1.6 -2.12 4.38
-corner c15 1.6 0 3.5
-corner c16 1.6 2.12 4.38
-corner c17 3 4.6 6.5
-corner c18 3 3.25 9.75
-corner c19 3 0 11.1
-corner c20 3 -3.25 9.75
-corner c21 3 -4.6 6.5
-corner c22 3 -3.25 3.25
-corner c23 3 0 1.9
-corner c24 3 3.25 3.25
-corner c25 4.2 0 6.5
-corner c26 2.6 0 6.5
-corner c27 3.4 0.8 6.5
-corner c28 3.4 -0.8 6.5
-corner c29 3.4 0 7.3
-corner c30 3.4 0 5.7
-triangle c0 c1 c2 N
-triangle c0 c2 c3 N
-triangle c4 c5 c6 N
-triangle c4 c6 c7 N
-triangle c4 c7 c1 N
-triangle c4 c1 c0 N
-triangle c5 c3 c2 N
-triangle c5 c2 c6 N
-triangle c4 c0 c3 N
-triangle c4 c3 c5 N
-triangle c7 c6 c2 N
-triangle c7 c2 c1 N
-triangle c8 c9 c10 8
-triangle c8 c10 c11 8
-triangle c8 c11 c12 8
-triangle c8 c12 c13 8
-triangle c8 c13 c14 8
-triangle c8 c14 c15 8
-triangle c8 c15 c16 8
-triangle c8 c16 c9 8
-triangle c9 c10 c18 8
-triangle c9 c18 c17 8
-triangle c10 c11 c19 8
-triangle c10 c19 c18 8
-triangle c11 c12 c20 8
-triangle c11 c20 c19 8
-triangle c12 c13 c21 8
-triangle c12 c21 c20 8
-triangle c13 c14 c22 8
-triangle c13 c22 c21 8
-triangle c14 c15 c23 8
-triangle c14 c23 c22 8
-triangle c15 c16 c24 8
-triangle c15 c24 c23 8
-triangle c16 c9 c17 8
-triangle c16 c17 c24 8
-triangle c25 c27 c29 7
-triangle c25 c27 c30 7
-triangle c25 c28 c29 7
-triangle c25 c28 c30 7
-triangle c26 c27 c29 7
-triangle c26 c27 c30 7
-triangle c26 c28 c29 7
-triangle c26 c28 c30 7
+# The mast's radar bar, which the game turns about z, at (13.4, 0, 53.5).
+solid boat_radar
+corner c0 -0.8 -6.5 -0.1
+corner c1 0.8 -6.5 -0.1
+corner c2 0.56 -6.5 1.7
+corner c3 -0.56 -6.5 1.7
+corner c4 0.8 6.5 -0.1
+corner c5 0.56 6.5 1.7
+corner c6 -0.8 6.5 -0.1
+corner c7 -0.56 6.5 1.7
+corner c8 -0.7 -0.7 -1.4
+corner c9 0.7 -0.7 -1.4
+corner c10 0.7 -0.7 0.2
+corner c11 -0.7 -0.7 0.2
+corner c12 0.7 0.7 -1.4
+corner c13 0.7 0.7 0.2
+corner c14 -0.7 0.7 -1.4
+corner c15 -0.7 0.7 0.2
+triangle c0 c1 c2 O nudge -170 16
+triangle c0 c2 c3 O nudge -170 16
+triangle c1 c4 c5 O nudge -170 16
+triangle c1 c5 c2 O nudge -170 16
+triangle c4 c6 c7 O nudge -170 16
+triangle c4 c7 c5 O nudge -170 16
+triangle c6 c0 c3 O nudge -170 16
+triangle c6 c3 c7 O nudge -170 16
+triangle c0 c1 c4 O nudge -170 16
+triangle c0 c4 c6 O nudge -170 16
+triangle c3 c2 c5 O nudge -170 16
+triangle c3 c5 c7 O nudge -170 16
+triangle c8 c9 c10 L
+triangle c8 c10 c11 L
+triangle c9 c12 c13 L
+triangle c9 c13 c10 L
+triangle c12 c14 c15 L
+triangle c12 c15 c13 L
+triangle c14 c8 c11 L
+triangle c14 c11 c15 L
+triangle c8 c9 c12 L
+triangle c8 c12 c14 L
+triangle c11 c10 c13 L
+triangle c11 c13 c15 L
 
-# One of the boat's screws, which the game turns.
-solid tender_screw
-corner c0 1.6 0 0
-corner c1 -1.6 0 0
-corner c2 0 1 0
-corner c3 0 -1 0
-corner c4 0 0 1
-corner c5 0 0 -1
-corner c6 0.6 0 0
-corner c7 -0.6 4 1
-corner c8 0.6 4 -1
-corner c9 -0.6 -2.87 2.98
-corner c10 0.6 -1.13 3.98
-corner c11 -0.6 -1.13 -3.98
-corner c12 0.6 -2.87 -2.98
-triangle c0 c2 c4 O
-triangle c0 c2 c5 O
-triangle c0 c3 c4 O
-triangle c0 c3 c5 O
-triangle c1 c2 c4 O
-triangle c1 c2 c5 O
-triangle c1 c3 c4 O
-triangle c1 c3 c5 O
-triangle c6 c7 c8 r
-triangle c6 c9 c10 r
-triangle c6 c11 c12 r
+# The helm's wheel, which the game turns about x, at (35, 0, 19).
+solid boat_wheel
+corner c0 -0.4 2.2 0
+corner c1 -0.4 3 0
+corner c2 -0.4 2.12 2.12
+corner c3 -0.4 1.56 1.56
+corner c4 0.4 3 0
+corner c5 0.4 2.12 2.12
+corner c6 0.4 2.2 0
+corner c7 0.4 1.56 1.56
+corner c8 -0.4 0 3
+corner c9 -0.4 0 2.2
+corner c10 0.4 0 3
+corner c11 0.4 0 2.2
+corner c12 -0.4 -2.12 2.12
+corner c13 -0.4 -1.56 1.56
+corner c14 0.4 -2.12 2.12
+corner c15 0.4 -1.56 1.56
+corner c16 -0.4 -3 0
+corner c17 -0.4 -2.2 0
+corner c18 0.4 -3 0
+corner c19 0.4 -2.2 0
+corner c20 -0.4 -2.12 -2.12
+corner c21 -0.4 -1.56 -1.56
+corner c22 0.4 -2.12 -2.12
+corner c23 0.4 -1.56 -1.56
+corner c24 -0.4 0 -3
+corner c25 -0.4 0 -2.2
+corner c26 0.4 0 -3
+corner c27 0.4 0 -2.2
+corner c28 -0.4 2.12 -2.12
+corner c29 -0.4 1.56 -1.56
+corner c30 0.4 2.12 -2.12
+corner c31 0.4 1.56 -1.56
+corner c32 -0.3 -0.3 -2.5
+corner c33 0.3 -0.3 -2.5
+corner c34 0.3 -0.3 2.5
+corner c35 -0.3 -0.3 2.5
+corner c36 0.3 0.3 -2.5
+corner c37 0.3 0.3 2.5
+corner c38 -0.3 0.3 -2.5
+corner c39 -0.3 0.3 2.5
+corner c40 -0.3 2.02 -1.51
+corner c41 0.3 2.02 -1.51
+corner c42 0.3 -2.32 0.99
+corner c43 -0.3 -2.32 0.99
+corner c44 0.3 2.32 -0.99
+corner c45 0.3 -2.02 1.51
+corner c46 -0.3 2.32 -0.99
+corner c47 -0.3 -2.02 1.51
+corner c48 -0.3 2.32 0.99
+corner c49 0.3 2.32 0.99
+corner c50 0.3 -2.02 -1.51
+corner c51 -0.3 -2.02 -1.51
+corner c52 0.3 2.02 1.51
+corner c53 0.3 -2.32 -0.99
+corner c54 -0.3 2.02 1.51
+corner c55 -0.3 -2.32 -0.99
+triangle c0 c1 c2 K
+triangle c0 c2 c3 K
+triangle c1 c4 c5 K
+triangle c1 c5 c2 K
+triangle c4 c6 c7 K
+triangle c4 c7 c5 K
+triangle c6 c0 c3 K
+triangle c6 c3 c7 K
+triangle c3 c2 c8 K
+triangle c3 c8 c9 K
+triangle c2 c5 c10 K
+triangle c2 c10 c8 K
+triangle c5 c7 c11 K
+triangle c5 c11 c10 K
+triangle c7 c3 c9 K
+triangle c7 c9 c11 K
+triangle c9 c8 c12 K
+triangle c9 c12 c13 K
+triangle c8 c10 c14 K
+triangle c8 c14 c12 K
+triangle c10 c11 c15 K
+triangle c10 c15 c14 K
+triangle c11 c9 c13 K
+triangle c11 c13 c15 K
+triangle c13 c12 c16 K
+triangle c13 c16 c17 K
+triangle c12 c14 c18 K
+triangle c12 c18 c16 K
+triangle c14 c15 c19 K
+triangle c14 c19 c18 K
+triangle c15 c13 c17 K
+triangle c15 c17 c19 K
+triangle c17 c16 c20 K
+triangle c17 c20 c21 K
+triangle c16 c18 c22 K
+triangle c16 c22 c20 K
+triangle c18 c19 c23 K
+triangle c18 c23 c22 K
+triangle c19 c17 c21 K
+triangle c19 c21 c23 K
+triangle c21 c20 c24 K
+triangle c21 c24 c25 K
+triangle c20 c22 c26 K
+triangle c20 c26 c24 K
+triangle c22 c23 c27 K
+triangle c22 c27 c26 K
+triangle c23 c21 c25 K
+triangle c23 c25 c27 K
+triangle c25 c24 c28 K
+triangle c25 c28 c29 K
+triangle c24 c26 c30 K
+triangle c24 c30 c28 K
+triangle c26 c27 c31 K
+triangle c26 c31 c30 K
+triangle c27 c25 c29 K
+triangle c27 c29 c31 K
+triangle c29 c28 c1 K
+triangle c29 c1 c0 K
+triangle c28 c30 c4 K
+triangle c28 c4 c1 K
+triangle c30 c31 c6 K
+triangle c30 c6 c4 K
+triangle c31 c29 c0 K
+triangle c31 c0 c6 K
+triangle c32 c33 c34 N
+triangle c32 c34 c35 N
+triangle c33 c36 c37 N
+triangle c33 c37 c34 N
+triangle c36 c38 c39 N
+triangle c36 c39 c37 N
+triangle c38 c32 c35 N
+triangle c38 c35 c39 N
+triangle c32 c33 c36 N
+triangle c32 c36 c38 N
+triangle c35 c34 c37 N
+triangle c35 c37 c39 N
+triangle c40 c41 c42 N
+triangle c40 c42 c43 N
+triangle c41 c44 c45 N
+triangle c41 c45 c42 N
+triangle c44 c46 c47 N
+triangle c44 c47 c45 N
+triangle c46 c40 c43 N
+triangle c46 c43 c47 N
+triangle c40 c41 c44 N
+triangle c40 c44 c46 N
+triangle c43 c42 c45 N
+triangle c43 c45 c47 N
+triangle c48 c49 c50 N
+triangle c48 c50 c51 N
+triangle c49 c52 c53 N
+triangle c49 c53 c50 N
+triangle c52 c54 c55 N
+triangle c52 c55 c53 N
+triangle c54 c48 c51 N
+triangle c54 c51 c55 N
+triangle c48 c49 c52 N
+triangle c48 c52 c54 N
+triangle c51 c50 c53 N
+triangle c51 c53 c55 N
 
-# The masthead lamp, lit.
-solid tender_lamp
-corner c0 1.4 0 0
-corner c1 -1.4 0 0
-corner c2 0 1.4 0
-corner c3 0 -1.4 0
-corner c4 0 0 1.6
-corner c5 0 0 -1.6
-triangle c0 c2 c4 t
-triangle c0 c2 c5 t
-triangle c0 c3 c4 t
-triangle c0 c3 c5 t
-triangle c1 c2 c4 t
-triangle c1 c2 c5 t
-triangle c1 c3 c4 t
-triangle c1 c3 c5 t
+# The aft deck's crane, its foot on the deck, its arm along +x: the game turns it about z.
+solid boat_crane
+corner c0 3.4 0 0
+corner c1 1.7 2.94 0
+corner c2 1.5 2.6 1.6
+corner c3 3 0 1.6
+corner c4 -1.7 2.94 0
+corner c5 -1.5 2.6 1.6
+corner c6 -3.4 0 0
+corner c7 -3 0 1.6
+corner c8 -1.7 -2.94 0
+corner c9 -1.5 -2.6 1.6
+corner c10 1.7 -2.94 0
+corner c11 1.5 -2.6 1.6
+corner c12 0.95 1.65 2
+corner c13 1.9 0 2
+corner c14 -0.95 1.65 2
+corner c15 -1.9 0 2
+corner c16 -0.95 -1.65 2
+corner c17 0.95 -1.65 2
+corner c18 0.8 1.39 17
+corner c19 1.6 0 17
+corner c20 -0.8 1.39 17
+corner c21 -1.6 0 17
+corner c22 -0.8 -1.39 17
+corner c23 0.8 -1.39 17
+corner c24 -2.3 -2.3 8
+corner c25 2.3 -2.3 8
+corner c26 2.3 -2.3 11
+corner c27 -2.3 -2.3 11
+corner c28 2.3 2.3 8
+corner c29 2.3 2.3 11
+corner c30 -2.3 2.3 8
+corner c31 -2.3 2.3 11
+corner c32 -4 -1.4 16
+corner c33 1 -1.4 15.4
+corner c34 1 1.4 15.4
+corner c35 -4 1.4 16
+corner c36 30 -1.4 25.4
+corner c37 30 1.4 25.4
+corner c38 30 -1.4 27.2
+corner c39 30 1.4 27.2
+corner c40 -4 -1.4 19
+corner c41 -4 1.4 19
+corner c42 -6.5 -2.5 14.7
+corner c43 -2.5 -2.5 14.7
+corner c44 -2.5 -2.5 19.3
+corner c45 -6.5 -2.5 19.3
+corner c46 -2.5 2.5 14.7
+corner c47 -2.5 2.5 19.3
+corner c48 -6.5 2.5 14.7
+corner c49 -6.5 2.5 19.3
+corner c50 3 0.8 10.5
+corner c51 2.48 0 11.11
+corner c52 13.48 0 20.61
+corner c53 14 0.8 20
+corner c54 3 -0.8 10.5
+corner c55 14 -0.8 20
+corner c56 3.52 0 9.89
+corner c57 14.52 0 19.39
+corner c58 31.2 -1.8 25.6
+corner c59 30.35 -1.8 27.07
+corner c60 30.35 1.8 27.07
+corner c61 31.2 1.8 25.6
+corner c62 28.65 -1.8 27.07
+corner c63 28.65 1.8 27.07
+corner c64 27.8 -1.8 25.6
+corner c65 27.8 1.8 25.6
+corner c66 28.65 -1.8 24.13
+corner c67 28.65 1.8 24.13
+corner c68 30.35 -1.8 24.13
+corner c69 30.35 1.8 24.13
+triangle c0 c1 c2 s
+triangle c0 c2 c3 s
+triangle c1 c4 c5 s
+triangle c1 c5 c2 s
+triangle c4 c6 c7 s
+triangle c4 c7 c5 s
+triangle c6 c8 c9 s
+triangle c6 c9 c7 s
+triangle c8 c10 c11 s
+triangle c8 c11 c9 s
+triangle c10 c0 c3 s
+triangle c10 c3 c11 s
+triangle c3 c2 c12 s
+triangle c3 c12 c13 s
+triangle c2 c5 c14 s
+triangle c2 c14 c12 s
+triangle c5 c7 c15 s
+triangle c5 c15 c14 s
+triangle c7 c9 c16 s
+triangle c7 c16 c15 s
+triangle c9 c11 c17 s
+triangle c9 c17 c16 s
+triangle c11 c3 c13 s
+triangle c11 c13 c17 s
+triangle c13 c12 c18 s
+triangle c13 c18 c19 s
+triangle c12 c14 c20 s
+triangle c12 c20 c18 s
+triangle c14 c15 c21 s
+triangle c14 c21 c20 s
+triangle c15 c16 c22 s
+triangle c15 c22 c21 s
+triangle c16 c17 c23 s
+triangle c16 c23 c22 s
+triangle c17 c13 c19 s
+triangle c17 c19 c23 s
+triangle c0 c1 c4 s
+triangle c0 c4 c6 s
+triangle c0 c6 c8 s
+triangle c0 c8 c10 s
+triangle c19 c18 c20 s
+triangle c19 c20 c21 s
+triangle c19 c21 c22 s
+triangle c19 c22 c23 s
+triangle c24 c25 c26 L
+triangle c24 c26 c27 L
+triangle c25 c28 c29 L
+triangle c25 c29 c26 L
+triangle c28 c30 c31 L
+triangle c28 c31 c29 L
+triangle c30 c24 c27 L
+triangle c30 c27 c31 L
+triangle c24 c25 c28 L
+triangle c24 c28 c30 L
+triangle c27 c26 c29 L
+triangle c27 c29 c31 L
+triangle c32 c33 c34 s
+triangle c32 c34 c35 s
+triangle c33 c36 c37 s
+triangle c33 c37 c34 s
+triangle c36 c38 c39 s
+triangle c36 c39 c37 s
+triangle c38 c40 c41 s
+triangle c38 c41 c39 s
+triangle c40 c32 c35 s
+triangle c40 c35 c41 s
+triangle c32 c33 c36 s
+triangle c32 c36 c38 s
+triangle c32 c38 c40 s
+triangle c35 c34 c37 s
+triangle c35 c37 c39 s
+triangle c35 c39 c41 s
+triangle c42 c43 c44 L
+triangle c42 c44 c45 L
+triangle c43 c46 c47 L
+triangle c43 c47 c44 L
+triangle c46 c48 c49 L
+triangle c46 c49 c47 L
+triangle c48 c42 c45 L
+triangle c48 c45 c49 L
+triangle c42 c43 c46 L
+triangle c42 c46 c48 L
+triangle c45 c44 c47 L
+triangle c45 c47 c49 L
+triangle c50 c51 c52 O
+triangle c50 c52 c53 O
+triangle c51 c54 c55 O
+triangle c51 c55 c52 O
+triangle c54 c56 c57 O
+triangle c54 c57 c55 O
+triangle c56 c50 c53 O
+triangle c56 c53 c57 O
+triangle c50 c51 c54 O
+triangle c50 c54 c56 O
+triangle c53 c52 c55 O
+triangle c53 c55 c57 O
+triangle c58 c59 c60 L
+triangle c58 c60 c61 L
+triangle c59 c62 c63 L
+triangle c59 c63 c60 L
+triangle c62 c64 c65 L
+triangle c62 c65 c63 L
+triangle c64 c66 c67 L
+triangle c64 c67 c65 L
+triangle c66 c68 c69 L
+triangle c66 c69 c67 L
+triangle c68 c58 c61 L
+triangle c68 c61 c69 L
+triangle c58 c59 c62 L
+triangle c58 c62 c64 L
+triangle c58 c64 c66 L
+triangle c58 c66 c68 L
+triangle c61 c60 c63 L
+triangle c61 c63 c65 L
+triangle c61 c65 c67 L
+triangle c61 c67 c69 L
+
+# The crane's hook, its origin where the line holds it.
+solid boat_hook
+corner c0 -1 -0.8 -2.9
+corner c1 1 -0.8 -2.9
+corner c2 1 -0.8 -0.3
+corner c3 -1 -0.8 -0.3
+corner c4 1 0.8 -2.9
+corner c5 1 0.8 -0.3
+corner c6 -1 0.8 -2.9
+corner c7 -1 0.8 -0.3
+corner c8 0 0.5 -2.6
+corner c9 0.5 0 -2.6
+corner c10 0.55 0 -4.16
+corner c11 0 0.6 -4.4
+corner c12 0 -0.5 -2.6
+corner c13 0 -0.6 -4.4
+corner c14 -0.5 0 -2.6
+corner c15 -0.55 0 -4.64
+corner c16 1.44 0 -5.3
+corner c17 1.4 0.5 -5.8
+corner c18 1.4 -0.5 -5.8
+corner c19 1.36 0 -6.3
+corner c20 2.6 0.15 -4.6
+corner c21 2.49 0 -4.49
+corner c22 2.6 -0.15 -4.6
+corner c23 2.71 0 -4.71
+triangle c0 c1 c2 s
+triangle c0 c2 c3 s
+triangle c1 c4 c5 s
+triangle c1 c5 c2 s
+triangle c4 c6 c7 s
+triangle c4 c7 c5 s
+triangle c6 c0 c3 s
+triangle c6 c3 c7 s
+triangle c0 c1 c4 s
+triangle c0 c4 c6 s
+triangle c3 c2 c5 s
+triangle c3 c5 c7 s
+triangle c8 c9 c10 N
+triangle c8 c10 c11 N
+triangle c9 c12 c10 N
+triangle c12 c13 c10 N
+triangle c12 c14 c13 N
+triangle c14 c15 c13 N
+triangle c14 c8 c11 N
+triangle c14 c11 c15 N
+triangle c11 c10 c16 N
+triangle c11 c16 c17 N
+triangle c10 c13 c16 N
+triangle c13 c18 c16 N
+triangle c13 c15 c18 N
+triangle c15 c19 c18 N
+triangle c15 c11 c17 N
+triangle c15 c17 c19 N
+triangle c17 c16 c20 N
+triangle c16 c21 c20 N
+triangle c16 c18 c22 N
+triangle c16 c22 c21 N
+triangle c18 c19 c23 N
+triangle c18 c23 c22 N
+triangle c19 c17 c23 N
+triangle c17 c20 c23 N
+triangle c8 c9 c12 N
+triangle c8 c12 c14 N
+triangle c20 c21 c22 N
+triangle c20 c22 c23 N

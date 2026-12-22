@@ -21,24 +21,11 @@ pub enum Screen {
 }
 
 /// One step of the panel that `member` has open.
-pub fn step(world: &mut World, member: u8, events: &mut Vec<Event>) {
-    let _ = &events;
+pub fn step(world: &mut World, member: u8, _events: &mut Vec<Event>) {
     let diver = world.crew.get_mut(member);
     let pressed = diver.input.newly_pressed(&diver.prev);
     if pressed.held(USE) || pressed.b {
         diver.screen = None;
-        return;
-    }
-    match &mut diver.screen {
-        Some(Screen::Orders { row }) => {
-            if pressed.down {
-                *row = (*row + 1).min(0);
-            }
-            if pressed.up {
-                *row = row.saturating_sub(1);
-            }
-        }
-        None => {}
     }
 }
 
