@@ -44,6 +44,10 @@ A contract that wants parts says on its page what is still to be picked up for t
 
 A new crew always has a line of what is next, with how far it is and a mark at it: `src/lessons.rs` up to the first piece of gear, then `World::next_for` in `src/supply/needs.rs` to the last contract, by way of the PIKE and the GRAMPUS. It is worked out from the stores, the packs and the contract in hand (`gauges::current`: the first that is open, unless another is much nearer to done), so whatever they do first, it says the next thing. `Supply::needs` is a contract's raw goods and parts yet to come. Gear better than what a diver wears, at hand, comes before all of it.
 
+From the first PIKE on, the line knows her too. Her pilot is told what she can cut, by her rating and her hold; a diver whose suit is not good for the ore that is short is sent to take her down or to order the suit. Aboard the boat it asks for torpedoes when her racks are nearly empty, and for a first base once its kits can be paid for. What it says of a base, once one is founded, is said within 27 m of it: the rest of the crew goes on with the contracts.
+
+A PIKE that is lost is replaced for a quarter of her price, `Supply::price`, and with none left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
+
 ## Drops
 
 - An order is paid for as it is sent. Every pod costs a fee, whatever is in it, so it pays to fill one: a pod takes 16 places of goods, a fitting or a base part being 4.
@@ -71,5 +75,6 @@ The purse, the stores, the contracts and the drops are the crew's. The pack and 
 - Torpedoes and patch kits come out of the stores: the boat loads a sub beside it with what there is, and a patch kit used beside a craft mends 60 points of its hull.
 - A lamp lights the dark: with none, what is near grows dim below 170 units and at night. `World::lamp` is the reach of a diver's lamp, of a craft's, or of a flare that burns near.
 - `tests/first_hour.rs` plays the first hour with a player's inputs alone, and orders both subs. `HOUR_SHOTS=out/hour cargo test --test first_hour` draws each part of it. Its hands do in a minute and a half what `tests/supply_balance.rs` gives a crew seven minutes for.
-- `tests/first_sub.rs` plays from the deck to the first PIKE, alone and as four, all by inputs: 9 to 12 and 5 to 9 minutes, by the luck of the game, for hands that never stop to think, where the model says 57 and 52 for people. It holds that no wait is long, that the line of what is next is never empty and that it fits. `cargo test --test first_sub -- --nocapture` prints both evenings (`EVENING=7` is another game), with what each diver's time went to and what they were told.
+- `tests/first_sub.rs` plays from the deck to the first PIKE, alone and as four, all by inputs: 9 to 12 and 5 to 9 minutes, by the luck of the game, for hands that never stop to think, where the model says about an hour for people. It holds that no wait is long, that the line of what is next is never empty and that it fits. `cargo test --test first_sub -- --nocapture` prints both evenings (`EVENING=7` is another game), with what each diver's time went to and what they were told.
+- `tests/whole_game.rs` goes on from there. What it said of the way from the PIKE to the GRAMPUS on 2026-12-22, three seas each: alone 41, 38 and 41 minutes in all, 10 of them saving after the last contract with nothing else to do, before cobalt paid 30 for 22 and the GRAMPUS cost 4,000 for 4,800; 31 each and 4 of saving after. As four 30, 29 and 32, then 24, 27 and 31.
 - To try it: `cargo play` with `start = "shop"` in `tuning.toml`, on the boat with credits, full stores and three tiers met; `dusk` and `deep`, a diver in the gear for the slope and for the trench.

@@ -338,7 +338,7 @@ torpedoes = 0
 [vessels.pike]            # the small sub's
 speed = 85.0              # units per second ahead
 lift = 55.0               # up and down
-hull = 100                # points
+hull = 150                # points
 rated = 320.0             # units deep it is rated for
 power = 240.0             # power it keeps
 makes = 0.25              # power a second it makes by itself
@@ -346,7 +346,7 @@ uses = 0.9                # power a second at full speed
 noise = 1.0               # how loud it runs
 lamp = 160.0              # how far its lamps reach
 sonar = 0.0               # how far its ping reaches
-hold = 10                 # pieces of cargo
+hold = 20                 # pieces of cargo
 torpedoes = 12            # torpedoes in the racks
 
 [vessels.grampus]         # the large sub's
@@ -379,7 +379,7 @@ tubes = { torpedoes = 12 }
 arc_ring = {}
 decoys = {}
 hold = { hold = 30 }
-pike_hold = { hold = 10 }
+pike_hold = { hold = 20 }
 workshop = {}
 medbay = {}
 docking_bay = {}

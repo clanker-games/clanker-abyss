@@ -567,6 +567,22 @@ fn a_contract_says_what_is_to_be_found_and_one_press_makes_its_parts() {
 }
 
 #[test]
+fn one_press_makes_what_can_be_made_though_another_part_is_not_open_yet() {
+    let mut crew = Crew::new();
+    let ids: Vec<ContractId> = ContractId::all().take(6).collect();
+    crew.meet(&ids);
+    // Alloy is what the survey opens; the cells of a refit wait for nothing.
+    let id = ContractId::FleetRefit;
+    assert!(!crew.supply.contracts.opened(Good::Alloy) && crew.supply.contracts.is_open(id));
+    crew.supply.stores.add(Good::Biogel, 30);
+    crew.supply.stores.add(Good::Copper, 60);
+    crew.supply.stores.add(Good::Scrap, 60);
+    crew.supply.stores.add(Good::Silica, 60);
+    assert_eq!(crew.act(Command::MakeFor(id)), Ok(()));
+    assert!(crew.supply.jobs.iter().any(|job| job.good == Good::Cell), "{:?}", crew.supply.jobs);
+}
+
+#[test]
 fn gear_for_a_mate_goes_to_the_stores_as_a_diver_comes_aboard() {
     let mut crew = Crew::new();
     let kit = &mut crew.kits[0];

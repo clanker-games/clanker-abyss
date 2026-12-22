@@ -54,7 +54,7 @@ const FIRST_DAY: Lesson<World> = Lesson::new(
 /// The first sub.
 const FIRST_SUB: Lesson<World> = Lesson::new(
     "first_sub",
-    |w| w.supply.contracts.opened(Good::Pike) && w.supply.sells(Good::Pike) && w.supply.credits >= Good::Pike.about().price,
+    |w| w.supply.contracts.opened(Good::Pike) && w.supply.sells(Good::Pike) && w.supply.credits >= w.supply.price(Good::Pike),
     &[
         Step::new("sub_order", "Order a PIKE, a sub of your own, from orbit", |w| {
             pike(w).is_some() || w.supply.drops.iter().any(|drop| drop.vessel == Some(Good::Pike))
@@ -243,6 +243,14 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
         let next = world.next_for(member).filter(|_| diver.build.is_none())?;
         return Some((next.text, next.at, world.tick));
     };
+    // A base is a matter for those by it: the others go on.
+    let body = world.body(member);
+    let away = |at: Vec3| (at - body).ground().length() > BY_IT;
+    let away = place(world, now.step.name, body).is_some_and(away);
+    if now.step.name.starts_with("base_") && now.step.name != "base_found" && away {
+        let next = world.next_for(member).filter(|_| diver.build.is_none())?;
+        return Some((next.text, next.at, world.tick));
+    }
     // One who can do nothing about the step goes on with the crew's work.
     let Some(text) = said_to(world, member, now.step) else {
         let next = world.next_for(member).filter(|_| diver.build.is_none())?;
@@ -285,6 +293,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
             .tag("lesson", 1);
     }
 }
+
+/// How near a base what to do there is said.
+const BY_IT: f32 = 220.0;
 
 const LINE: Color = Color::hex(0xff_e0_8a);
 const BACK: Color = Color::rgba(4, 16, 30, 190);

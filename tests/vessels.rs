@@ -271,6 +271,57 @@ fn a_small_sub_under_its_rating_is_crushed_and_plates_take_it_deeper() {
 }
 
 #[test]
+fn a_lost_pike_is_replaced_for_a_quarter_and_the_line_says_so() {
+    let mut world = started("ore");
+    world.supply.contracts.met.extend(ContractId::all().take(6));
+    let whole = world.supply.price(Good::Pike);
+    world.tuning.vessels.pike.rated = 0.0;
+    let id = small(&world).id;
+    world.crafts.get_mut(id).expect("the sub").hull.points = 1;
+    let (mut world, events) = played(world, "wait:200");
+    assert!(events.iter().any(|event| matches!(event, Event::CraftLost { .. })));
+    assert_eq!(world.supply.lost_pikes, 1);
+    assert_eq!(world.supply.price(Good::Pike), whole / 4);
+    // Two of them: one is a new one.
+    let two = Stock::of(&[(Good::Pike, 2)]);
+    assert_eq!(world.supply.cost(&two, &world.tuning.supply).0, whole / 4 + whole);
+    // Aboard, with the credits for her, she comes before the contracts.
+    let home = world.crafts.home().id;
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos, diver.out) = (At::Deck { craft: home }, vec3(-20.0, 0.0, 4.0), 0);
+    world.supply.credits = whole / 4;
+    let next = world.next_for(1).expect("a line");
+    assert_eq!(next.text, "Order the PIKE from the console");
+    world.supply.credits = 0;
+    let next = world.next_for(1).expect("a line");
+    assert!(!next.text.contains("Order the PIKE"), "{}", next.text);
+}
+
+#[test]
+fn with_a_pike_the_line_goes_on_to_torpedoes_a_base_and_what_only_she_reaches() {
+    let mut world = started("sub");
+    world.supply.contracts.met = ContractId::all().take(6).collect();
+    world.supply.stores = Stock::new();
+    world.supply.credits = 0;
+    let said = |world: &World| world.next_for(1).map(|next| next.text).unwrap_or_default();
+    // Cobalt lies too deep for a bare diver, and nobody flies the sub.
+    assert!(said(&world).starts_with("Take the PIKE down for") && said(&world).contains("cobalt"), "{}", said(&world));
+    // What a first base takes, once there are the credits for it.
+    world.supply.credits = 1000;
+    assert_eq!(said(&world), "Order a foundation, a room and a hatch for a first base");
+    // Her racks are empty, and there is what a torpedo is made of.
+    let id = small(&world).id;
+    world.crafts.get_mut(id).expect("the sub").torpedoes = 0;
+    world.supply.stores = Stock::of(&[(Good::Plate, 4), (Good::Wire, 4)]);
+    assert_eq!(said(&world), "Make torpedoes for the PIKE at the bench");
+    // The last kit set, and the large sub paid for: she wants deep water.
+    world.supply.contracts.met = ContractId::all().take(9).collect();
+    world.supply.credits = world.supply.price(Good::Grampus);
+    let line = said(&world);
+    assert!(line == "Order the GRAMPUS from the console" || line == "Sail to deep, open water to order a GRAMPUS", "{line}");
+}
+
+#[test]
 fn the_refit_console_fits_from_the_stores_and_paints() {
     let mut world = started("sub");
     let home = world.crafts.home().id;
@@ -654,7 +705,7 @@ fn a_first_base_is_founded_by_hand_as_the_lessons_say() {
     let (mut world, _) = played(world, "fire:1 wait:3");
     assert_eq!(world.crafts.bases[0].pieces.len(), 2, "{:?}", world.ghost(1));
     look_at(&mut world, ground + vec3(0.0, 0.0, 20.0));
-    let (mut world, _) = played(world, "fire:1 wait:3 build:1 wait:2");
+    let (mut world, _) = played(world, "fire:1 wait:3");
     assert_eq!(world.crafts.bases[0].pieces.len(), 3, "{:?}", world.ghost(1));
     assert_eq!(asked(&world), Some("base_enter"));
     let base = &world.crafts.bases[0];
