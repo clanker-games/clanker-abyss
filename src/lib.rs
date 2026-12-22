@@ -658,6 +658,10 @@ impl World {
         water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
+                    // Nothing drifts in a dry room.
+                    if !over && self.crafts.within(eye).is_none() {
+                        water::draw_specks(d, eye, self.tick);
+                    }
                     self.draw_deep(d, eye, reach);
                     self.draw_crafts(d, Part::Under, eye);
                     self.draw_crew(d, eye);
@@ -879,7 +883,10 @@ impl Game for World {
 
         // The creatures, and their bites.
         let prey = self.prey();
-        let bites = self.life.step(&prey, &self.tuning.life, self.tick, &mut self.rng, &mut self.ids, events);
+        let (crafts, tick) = (&self.crafts, self.tick);
+        let walls = |at: Vec3, radius: f32| crafts.walls(at, radius, tick);
+        let life = &self.tuning.life;
+        let bites = self.life.step(&prey, &walls, life, tick, &mut self.rng, &mut self.ids, events);
         self.bitten(&bites, events);
 
         // The shots.

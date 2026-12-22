@@ -209,7 +209,6 @@ pub fn draw_scene(
     things(d, Side::Under, look.full);
     things(d, Side::Over, look.full);
     shoals::draw(d, eye, look.full, tick);
-    draw_specks(d, eye, tick);
     d.end_scene();
 }
 

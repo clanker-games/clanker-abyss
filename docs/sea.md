@@ -35,7 +35,7 @@ Each kind has one way of going about it, `Kind::way`:
 - Cinder: walks, and spits embers from afar. Emberwing: flies over and lets them fall.
 - Jelly and glow: drift, and sting what touches them. Skate and drifter: flee.
 
-The small leave a hull wider than 24 alone. The warden goes for a hull before a diver, and every hunter for a decoy before either. A creature sees nobody through rock, and gives up when it has been held by something for 4 seconds.
+The small leave a hull wider than 24 alone. The warden goes for a hull before a diver, and every hunter for a decoy before either. A creature sees nobody through rock, goes round rock, wrecks, a base and the large sub, and gives up when something has held it for 4 seconds.
 
 Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 660 units of somebody are awake, and a den that was thinned fills again after 5 minutes, unseen.
 
