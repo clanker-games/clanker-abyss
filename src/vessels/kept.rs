@@ -26,6 +26,8 @@ pub struct KeptHull {
     pub shut: Shut,
     pub strain: i32,
     pub pumps: bool,
+    #[serde(default)]
+    pub out: bool,
 }
 
 /// What of a craft is not in `KeptCraft` itself.
@@ -69,6 +71,7 @@ impl KeptHull {
             shut: hull.shut,
             strain: hull.strain,
             pumps: hull.pumps,
+            out: hull.out,
         }
     }
 
@@ -83,6 +86,7 @@ impl KeptHull {
             shut: self.shut,
             strain: self.strain,
             pumps: self.pumps,
+            out: self.out,
         }
     }
 }

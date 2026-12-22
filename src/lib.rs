@@ -644,7 +644,6 @@ impl World {
     /// What is under the water but the sea itself, for a camera at `eye` that
     /// sees `reach`.
     fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
-        seabed::draw_dock(d, self.tick);
         self.mining.draw(d, eye, reach, self.tick, &|at| self.crafts.hides(at));
         self.life.draw(d, eye, reach, self.tick);
         self.arms.draw(d, self.tick);
@@ -676,7 +675,8 @@ impl World {
         let diver = self.crew.get(member);
         let aboard = diver.aboard().and_then(|id| self.crafts.get(id));
         let own = match aboard {
-            Some(craft) => craft.stats(&self.tuning).lamp,
+            Some(craft) if craft.lamps && craft.whole() && !craft.hull.dark() => craft.stats(&self.tuning).lamp,
+            Some(_) => 0.0,
             None if diver.lamp => diver.kit.stats(&self.tuning.supply).lamp,
             None => 0.0,
         };
@@ -866,6 +866,7 @@ impl Game for World {
             list: vec![Craft::new(id, CraftKind::Tender, boat, -PI / 2.0, &tuning)],
             bases: Vec::new(),
             decoys: Vec::new(),
+            bolts: Vec::new(),
         };
         let start = tuning.start.clone();
         let mut world = World {

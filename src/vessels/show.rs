@@ -15,7 +15,10 @@ use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Diver};
 use crate::mining::Node;
 use crate::supply::goods::Good;
-use crate::{CANVAS_SIZE, World};
+use crate::{CANVAS_SIZE, World, seabed};
+
+/// How far off a way in is marked.
+const MARKED: f32 = 420.0;
 
 const INK: Color = Color::hex(0xcf_f6_ee);
 const DIM: Color = Color::hex(0x7f_b8_c0);
@@ -93,6 +96,7 @@ impl World {
     pub(crate) fn draw_vessels(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
         let within = self.crafts.within(eye);
         base::draw::draw(d, &self.crafts.bases, eye, reach, within, self.tick);
+        base::sentry::draw(d, &self.crafts.bases, &self.crafts.bolts, eye, reach, self.tick);
         gear::draw_decoys(d, &self.crafts.decoys, self.tick);
         if let Some(aboard) = within.and_then(|id| self.crafts.aboard(id)) {
             match aboard {
@@ -184,7 +188,7 @@ impl World {
             let found = self.found(ping.at, ping.reach);
             gear::draw_ping(d, &ping, (camera, CANVAS_SIZE), &found, self.tick, tuning);
         }
-        let _ = eye;
+        self.draw_ways_in(member, camera, eye, d);
         if diver.build.is_some() {
             self.draw_builder(member, d);
             return;
@@ -205,6 +209,28 @@ impl World {
         }
         if diver.panel.is_some() {
             return;
+        }
+        // Each breach, through the walls, so that whoever is to weld it finds
+        // the room.
+        if !matches!(diver.at, At::Guns { .. }) {
+            let pose = aboard.pose(self.tick);
+            let weld = self.tuning.vessels.hull.weld.max(1) as f32;
+            let _ = aboard.rooms(|_, _, hull| {
+                for breach in &hull.breaches {
+                    let place = camera.project(pose.to_world(breach.at), CANVAS_SIZE);
+                    let Some(at) = place.filter(|at| at.y > 24.0 && at.y < 280.0) else {
+                        continue;
+                    };
+                    let shown = if self.tick % 40 < 28 { WARN } else { AMBER };
+                    d.triangle(at + vec2(0.0, -7.0), at + vec2(7.0, 6.0), at + vec2(-7.0, 6.0), shown)
+                        .tag("leak", breach.id);
+                    if breach.welded > 0 {
+                        d.rect(Rect::new(at.x - 15.0, at.y + 9.0, 30.0, 4.0), BACK).tag("leak", breach.id);
+                        let done = 30.0 * breach.welded as f32 / weld;
+                        d.rect(Rect::new(at.x - 15.0, at.y + 9.0, done, 4.0), GOOD).tag("leak", breach.id);
+                    }
+                }
+            });
         }
         match aboard {
             Aboard::Craft(craft) => {
@@ -274,6 +300,43 @@ impl World {
             lines.push(("{decoy} DECOY".into(), ready(craft.gear.decoy_wait)));
         }
         lines
+    }
+
+    /// A mark at each way in near a swimmer, and at each free berth near a
+    /// small sub's pilot.
+    fn draw_ways_in(&self, member: u8, camera: &Camera3, eye: Vec3, d: &mut DrawList) {
+        let diver = self.crew.get(member);
+        let mut ways: Vec<(Vec3, &str)> = Vec::new();
+        if diver.at == At::Water && diver.awake() {
+            for craft in self.crafts.list.iter().filter(|craft| craft.kind == CraftKind::Grampus) {
+                let frame = craft.frame();
+                let ways_in = grampus::WAYS_OUT.iter().map(|way| frame.to_world(*way));
+                let nearest = ways_in.min_by(|a, b| (*a - diver.pos).length().total_cmp(&(*b - diver.pos).length()));
+                ways.extend(nearest.map(|at| (at, "HATCH")));
+            }
+            for base in &self.crafts.bases {
+                let hatches = base.pieces.iter().filter(|piece| piece.part == Part::Hatch);
+                ways.extend(hatches.map(|hatch| (base.frame.to_world(base::plan::hatch_out(hatch)), "HATCH")));
+            }
+        } else if diver.helm().and_then(|id| self.crafts.get(id)).is_some_and(|c| c.kind == CraftKind::Pike) {
+            let taken = self.crafts.taken();
+            let free = self.crafts.berths().into_iter().filter(|berth| !taken.contains(&berth.host));
+            ways.extend(free.map(|berth| (berth.drop, "DOCK")));
+        }
+        for (index, (at, name)) in ways.into_iter().enumerate() {
+            let far = (at - self.body(member)).length();
+            if !(20.0..MARKED).contains(&far) || seabed::floor_between(eye, at) {
+                continue;
+            }
+            let on = |at: &Vec2| at.x > 20.0 && at.y > 30.0 && at.x < 620.0 && at.y < 280.0;
+            if let Some(at) = camera.project(at, CANVAS_SIZE).filter(on) {
+                let id = index as u32;
+                d.rect_outline(Rect::centered(at, 9.0, 9.0), GOOD).tag("way", id);
+                d.rect(Rect::centered(at, 3.0, 3.0), GOOD).tag("way", id);
+                let said = format!("{name} {}M", (far / 8.0) as i32);
+                d.text(vec2(at.x + 8.0, at.y - 4.0), said, GOOD).tag("way", id);
+            }
+        }
     }
 
     fn draw_builder(&self, member: u8, d: &mut DrawList) {
@@ -397,7 +460,7 @@ fn power_and_depth(craft: &Craft, stats: &Stats) -> Vec<(String, Color)> {
 fn strip(d: &mut DrawList, lines: &[(String, Color)]) {
     let wide = lines.iter().map(|(line, _)| buttons::shown_len(line)).max().unwrap_or(0) as f32;
     let high = lines.len() as f32 * 12.0 + 6.0;
-    let top = 292.0 - high;
+    let top = 282.0 - high;
     d.rect(Rect::new(6.0, top, wide * 8.0 + 12.0, high), BACK).tag("hud", 0);
     for (at, (line, color)) in lines.iter().enumerate() {
         d.text(vec2(12.0, top + 5.0 + at as f32 * 12.0), line, *color).tag("hud", 0);

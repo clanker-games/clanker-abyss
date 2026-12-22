@@ -21,6 +21,8 @@ use crate::sub::wrapped;
 pub enum Why {
     /// Nothing within reach to build on.
     Nowhere,
+    /// By a base, but not beside a piece of it.
+    TooNear,
     /// In the floor or a rock.
     Ground,
     /// Past what its legs span.
@@ -48,6 +50,7 @@ impl Why {
     pub const fn title(self) -> &'static str {
         match self {
             Why::Nowhere => "nothing to build on here",
+            Why::TooNear => "too near a base to start another",
             Why::Ground => "the ground is in the way",
             Why::TooHigh => "too high for its legs",
             Why::Surface => "too near the surface",
@@ -268,7 +271,7 @@ fn begin(
     ghost.ok = if bases.len() >= tuning.most {
         Err(Why::Full)
     } else if (bases.iter()).any(|base| (base.frame.pos - frame.pos).length() < tuning.apart) {
-        Err(Why::Nowhere)
+        Err(Why::TooNear)
     } else {
         may_place(None, &ghost, tuning, busy, hot)
     };
@@ -417,6 +420,7 @@ pub fn found(id: u32, frame: Frame, tuning: &BaseTuning) -> Base {
             shut: 0,
             strain: 0,
             pumps: true,
+            out: false,
         },
         air: 1.0,
         trim: Paint::Amber,

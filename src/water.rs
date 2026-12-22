@@ -206,8 +206,8 @@ pub fn draw_scene(
     let night = (1.0 - day) * (1.0 + eye.z / 420.0).clamp(0.0, 1.0);
     let gloom = night.max(((-eye.z - GLOOM_FROM) / GLOOM_OVER).clamp(0.0, 1.0));
     let lit_up = (lamp / LAMP_WHOLE).clamp(0.0, 1.0);
-    look.full += lamp * 0.45 * gloom;
-    look.from += lamp * 0.2 * gloom;
+    look.full += lamp * 0.55 * gloom;
+    look.from += lamp * 0.14 * gloom;
     let (lit, shade) = tints(LIT, SHADE, gloom * (0.85 - 0.7 * lit_up));
     d.clear(look.far);
     let scene = d

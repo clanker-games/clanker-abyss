@@ -577,6 +577,15 @@ def heat_tap(p):
     p.box(STEEL[1], 30, 78, 68, 16, 6)
 
 
+def sentry(p):
+    p.poly(DARK[1], (24, 122), (52, 70), (76, 70), (104, 122))
+    p.box(DARK[2], 56, 52, 16, 60, 4)
+    p.box(STEEL[1], 62, 22, 60, 13, 4)
+    p.box(STEEL[2], 62, 42, 60, 9, 4)
+    p.box(GOLD[1], 18, 14, 58, 46, 9)
+    p.disc(RED[1], 38, 36, 10)
+
+
 def lock(p):
     p.arc(STEEL[1], 64, 48, 28, 180, 360, 13)
     p.box(STEEL[1], 36, 46, 13, 24)
@@ -615,7 +624,7 @@ ICONS = [
     fitting(sonar), fitting(bay), fitting(silent), fitting(decoys),
     fitting(screws), fitting(bank), fitting(reactor), fitting(lights), fitting(arcs),
     foundation, room, passage, shaft, hatch, window, brace, locker, bunk,
-    fabricator, power_cells, turbine, flood_lamp, dome, dock_pool, heat_tap,
+    fabricator, power_cells, turbine, flood_lamp, dome, dock_pool, heat_tap, sentry,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

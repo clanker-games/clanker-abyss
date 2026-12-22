@@ -24,7 +24,7 @@ use crate::beasts::{self, Beast, Motion};
 use crate::dens::dens;
 use crate::landmarks::in_landmark;
 use crate::seabed::{
-    CEILING, CELL, LAND, Zone, floor_between, floor_height, in_dock, in_rock, in_roof, roof, solid,
+    CEILING, CELL, LAND, Zone, floor_between, floor_height, in_rock, in_roof, roof, solid,
 };
 use crate::ways::{heading_tilt, pointing, unit, wrapped};
 use crate::wreck::in_wreck;
@@ -414,7 +414,6 @@ fn in_way(at: Vec3, body: f32) -> bool {
     too_thin(at, body)
         || in_roof(at, body * 0.4)
         || in_rock(at, body)
-        || in_dock(at, body)
         || in_wreck(at, body)
         || in_landmark(at, body)
 }

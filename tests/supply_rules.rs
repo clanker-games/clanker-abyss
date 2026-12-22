@@ -103,7 +103,7 @@ fn every_list_is_in_the_order_of_its_names() {
         assert_eq!(contract.id as usize, place, "{:?}", contract.id);
         assert!(contract.note.len() <= 44, "{}: the note is too long", contract.title);
     }
-    assert_eq!(GOODS.len(), Good::HeatTap as usize + 1);
+    assert_eq!(GOODS.len(), Good::Sentry as usize + 1);
 }
 
 #[test]

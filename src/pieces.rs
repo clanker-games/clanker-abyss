@@ -115,6 +115,8 @@ pub const PIECES: &[(&str, &[&str])] = &[
     ("base_room_trim_5", &["base_room_trim_5__1", "base_room_trim_5__2", "base_room_trim_5__3", "base_room_trim_5__4"]),
     ("base_room_trim_6", &["base_room_trim_6__1", "base_room_trim_6__2", "base_room_trim_6__3", "base_room_trim_6__4"]),
     ("base_room_trim_7", &["base_room_trim_7__1", "base_room_trim_7__2", "base_room_trim_7__3", "base_room_trim_7__4"]),
+    ("base_sentry", &["base_sentry__1", "base_sentry__2", "base_sentry__3", "base_sentry__4"]),
+    ("base_sentry_head", &["base_sentry_head__1", "base_sentry_head__2", "base_sentry_head__3", "base_sentry_head__4", "base_sentry_head__5", "base_sentry_head__6", "base_sentry_head__7", "base_sentry_head__8"]),
     ("base_shaft", &["base_shaft__1", "base_shaft__2", "base_shaft__3", "base_shaft__4"]),
     ("base_tap", &["base_tap__1", "base_tap__2", "base_tap__3", "base_tap__4", "base_tap__5", "base_tap__6", "base_tap__7", "base_tap__8"]),
     ("base_tap_trim_0", &["base_tap_trim_0__1", "base_tap_trim_0__2"]),

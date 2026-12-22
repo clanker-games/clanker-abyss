@@ -32,6 +32,7 @@ pub mod station;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::base::sentry::Bolt;
 use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
 use crate::ways::{pointing, wrapped};
@@ -437,6 +438,8 @@ pub struct Crafts {
     /// The bases on the seabed.
     pub bases: Vec<Base>,
     pub decoys: Vec<Decoy>,
+    /// The sentries' shots.
+    pub bolts: Vec<Bolt>,
 }
 
 /// What a diver is aboard.

@@ -7,8 +7,12 @@ use abyss::craft::fit::Fitting;
 use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::crew::{At, Prompt};
 use abyss::life::{Kind, Quarry};
+use abyss::supply::contracts::ContractId;
 use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
+use abyss::supply::{Asked, Command};
 use abyss::vessels::VesselEvent;
+use abyss::ways::heading_tilt;
 use abyss::{Event, Tuning, World};
 use engine::prelude::*;
 
@@ -345,6 +349,97 @@ fn a_diver_goes_out_by_the_hatch_and_in_again() {
     assert!(far.crew.get(1).pos.x > 80.0, "walked to x {}", far.crew.get(1).pos.x);
 }
 
+/// A base with a pool room two levels up, over ground a sub fits under.
+fn with_pool(world: &mut World) -> (u32, u32) {
+    use abyss::base::build::{Ghost, may_place, place};
+    use abyss::craft::deck::Frame;
+    world.crafts.bases.clear();
+    let ground = abyss::seabed::BASE_SITE + vec3(-60.0, -90.0, 5.0);
+    let frame = Frame::new(ground, 0.0);
+    let World { crafts, ids, tuning, .. } = world;
+    for (part, cell, side) in [
+        (Part::Foundation, [0, 0, 0], 0),
+        (Part::Shaft, [0, 0, 1], 0),
+        (Part::Shaft, [0, 0, 2], 0),
+        (Part::Room, [1, 0, 1], 0),
+        (Part::Hatch, [1, 0, 1], 0),
+        (Part::DockPool, [-2, 0, 2], 0),
+    ] {
+        let base = crafts.bases.first().map(|base| base.id);
+        let ghost = Ghost { base, frame, part, cell, side, ok: Ok(()) };
+        let nobody = |_: Vec3, _: Vec3| false;
+        let may = may_place(crafts.bases.first(), &ghost, &tuning.base, &nobody, &|_| false);
+        assert_eq!(may, Ok(()), "{part:?}");
+        place(&mut crafts.bases, &ghost, ids, &tuning.base);
+    }
+    let pool = crafts.bases[0].pieces.last().expect("the pool").id;
+    (crafts.bases[0].id, pool)
+}
+
+#[test]
+fn a_base_s_pool_takes_a_sub_from_below_and_feeds_it() {
+    let mut world = started("sub");
+    let (base, _) = with_pool(&mut world);
+    let sub = small(&world).id;
+    let berth = world.crafts.berths()[0];
+    let at = berth.drop + vec3(0.0, 0.0, -8.0);
+    let craft = world.crafts.get_mut(sub).expect("the sub");
+    (craft.pos, craft.hull.power, craft.hull.points) = (at, 10.0, 40);
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Helm { craft: sub }, Vec3::ZERO);
+    assert_eq!(world.prompt(1), Some(Prompt::Dock { craft: sub }));
+    let (docked, _) = played(world, "use:1 wait:300");
+    assert_eq!(docked.crew.get(1).at, At::Deck { craft: base });
+    let craft = small(&docked);
+    assert!(craft.docked.is_some());
+    assert!(craft.hull.power > 40.0 && craft.hull.points > 80, "{:?}", craft.hull);
+    // The dock's own console refits it, and it goes out as it came.
+    assert_eq!(docked.yard(base), [sub]);
+    let (out, _) = played(saved(&docked), "wait:2 use:1");
+    let _ = out;
+    let (out, _) = played(docked, "use:1 wait:30");
+    assert_eq!(out.crew.get(1).at, At::Helm { craft: sub });
+    assert!(small(&out).docked.is_none());
+}
+
+#[test]
+fn a_large_sub_by_a_pool_is_moored_and_fed() {
+    let mut world = started("grampus");
+    let (base, _) = with_pool(&mut world);
+    let berth = world.crafts.berths().into_iter().find(|berth| {
+        matches!(berth.host, abyss::craft::dock::Host::Pool(_))
+    });
+    let at = berth.expect("the pool").drop;
+    // Somewhere beside it she fits.
+    let beside = [(-40.0, -120.0), (0.0, 125.0), (0.0, -125.0), (40.0, 120.0), (-60.0, 110.0)];
+    let place = (beside.into_iter()).flat_map(|(x, y)| [-40.0, -52.0].map(|z| vec3(at.x + x, at.y + y, z)));
+    let clear = |pos: &Vec3| {
+        let frame = abyss::craft::deck::Frame::new(*pos, 0.0);
+        abyss::craft::drive::touching(&frame, &grampus::BALLS, &world.tuning.vessels.drive).is_none()
+    };
+    let place = place.into_iter().find(clear).expect("room by the pool");
+    let craft = large_mut(&mut world);
+    craft.pos = place;
+    craft.hull.power = 20.0;
+    let craft = large(&world).clone();
+    assert_eq!(world.crafts.moored(&craft, &world.tuning), Some(base));
+    assert!(world.yard(base).contains(&craft.id));
+    let (fed, _) = played(world, "wait:120");
+    assert!(large(&fed).hull.power > 40.0);
+}
+
+#[test]
+fn no_creature_swims_through_a_wall() {
+    let mut world = started("base");
+    let base = &world.crafts.bases[0];
+    let middle = base.frame.to_world(vec3(0.0, 0.0, 40.0));
+    let World { life, ids, tuning, .. } = &mut world;
+    life.loose(ids, &tuning.life, Kind::Snapper, middle);
+    let (after, _) = played(world, "wait:60");
+    let creature = &after.life.creatures[0];
+    assert!(!after.crafts.bases[0].holds(creature.pos, 2.0), "it is in a wall at {:?}", creature.pos);
+}
+
 #[test]
 fn who_sleeps_in_a_bunk_wakes_there_and_a_save_keeps_it() {
     let mut world = started("base");
@@ -421,4 +516,102 @@ fn four_play_her_at_once_and_it_comes_out_the_same_from_any_frame() {
     if let Err(failure) = check_per_step(&run) {
         panic!("{failure}");
     }
+}
+
+/// With no power she goes dark once, crawls, and comes back when there is
+/// some again, not at the first trickle.
+#[test]
+fn a_sub_with_no_power_goes_dark_once_and_crawls() {
+    let mut world = started("grampus");
+    let craft = large_mut(&mut world);
+    craft.hull.power = 1.0;
+    let (after, events) = played(world, "up:1 wait:1 up:1 wait:1 up:1 wait:500");
+    let dark = events.iter().filter(|event| {
+        matches!(event, Event::Vessel(VesselEvent::Dark { .. }))
+    });
+    assert_eq!(dark.count(), 1);
+    let craft = large(&after);
+    let speed = craft.vel.length();
+    assert!(craft.hull.dark() && speed > 5.0 && speed < 25.0, "{speed} at {}", craft.hull.power);
+}
+
+#[test]
+fn a_sentry_shoots_what_hunts_near_the_base_while_it_has_power() {
+    let mut world = started("base");
+    let frame = world.crafts.bases[0].frame;
+    let near = frame.to_world(vec3(60.0, -140.0, 60.0));
+    let World { life, ids, tuning, .. } = &mut world;
+    life.loose(ids, &tuning.life, Kind::Snapper, near);
+    let mut dark = world.clone();
+    let (after, events) = played(world, "wait:600");
+    assert!(events.iter().any(|event| matches!(event, Event::Killed { .. })), "it lives");
+    assert_eq!(after.kills, 1);
+    dark.crafts.bases[0].hull.power = 0.0;
+    dark.tuning.base.makes = 0.0;
+    dark.tuning.base.part.get_mut(&Part::Turbine).expect("its numbers").makes = 0.0;
+    let (_, events) = played(dark, "wait:600");
+    assert!(!events.iter().any(|event| matches!(event, Event::Hit { .. } | Event::Killed { .. })));
+}
+
+/// Order a vessel from the boat as member 1 would, and wait till it floats.
+fn bought(good: Good, credits: u32, boat: Vec2) -> World {
+    let mut world = started("deck");
+    let home = &mut world.crafts.list[0];
+    home.pos = (home.pos.ground() + boat).at_height(home.pos.z);
+    world.supply.credits = credits;
+    world.supply.contracts.met.extend(ContractId::all().take(9));
+    let place = world.supply_place(1);
+    assert!(place.uplink, "the boat calls orbit");
+    let sea = world.clone();
+    let World { supply, crew, rng, ids, tuning, tick, .. } = &mut world;
+    let mut said = Vec::new();
+    let mut asked = Asked { tick: *tick, rng, ids, tuning: &tuning.supply, events: &mut said };
+    let open = |at: Vec2, room: f32| sea.clear_water(at, room);
+    let order = Command::Order(Stock::of(&[(good, 1)]));
+    let kit = &mut crew.get_mut(1).kit;
+    assert_eq!(supply.act(1, &order, kit, &place, &mut asked, &open), Ok(()));
+    assert_eq!(supply.credits, 0);
+    played(world, "wait:1700").0
+}
+
+/// Put member 1 in the water `off` a craft, looking at a place of it.
+fn beside(world: &mut World, id: u32, off: Vec3, at: Vec3) {
+    let frame = world.crafts.aboard(id).expect("it is there").pose(world.tick);
+    let (from, to) = (frame.to_world(off), frame.to_world(at));
+    let (heading, tilt) = heading_tilt(to - from);
+    let diver = world.crew.get_mut(1);
+    diver.at = At::Water;
+    diver.pos = from;
+    diver.vel = Vec3::ZERO;
+    diver.heading = heading;
+    diver.tilt = tilt;
+}
+
+#[test]
+fn a_pike_is_ordered_floats_free_and_is_driven_off() {
+    let mut world = bought(Good::Pike, 1200, Vec2::ZERO);
+    let sub = small(&world);
+    let (id, from) = (sub.id, sub.pos);
+    beside(&mut world, id, vec3(0.0, 24.0, 0.0), Vec3::ZERO);
+    assert_eq!(world.prompt(1), Some(Prompt::Board { craft: id }));
+    let (after, _) = played(world, "use:1 wait:10 up:240");
+    let sub = small(&after);
+    assert_eq!(after.crew.get(1).at, At::Helm { craft: id });
+    assert!((sub.pos - from).length() > 60.0, "it went {}", (sub.pos - from).length());
+    assert!(!sub.dead && sub.hull.points > 0, "it is whole");
+}
+
+#[test]
+fn a_grampus_is_ordered_floats_free_and_is_boarded() {
+    let mut world = bought(Good::Grampus, 5600, vec2(400.0, -1000.0));
+    let sub = large(&world);
+    let id = sub.id;
+    assert!(sub.fits.slots.iter().all(Option::is_none), "she comes bare");
+    let pool = vec3(84.0, 0.0, -30.0);
+    beside(&mut world, id, pool, vec3(84.0, 0.0, 0.0));
+    assert_eq!(world.prompt(1), Some(Prompt::Climb { craft: id }));
+    let (after, _) = played(world, "use:1 wait:10");
+    assert_eq!(after.crew.get(1).at, At::Deck { craft: id });
+    // Her stores are the crew's, and what she is fitted with waits there.
+    assert!(after.supply_place(1).stores);
 }

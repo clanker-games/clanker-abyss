@@ -83,6 +83,7 @@ const BRACE: Shape = shape!("base_brace": "base_brace");
 const TURBINE: Shape = shape!("base_turbine": "base_turbine");
 const HEAT_TAP: Shape = shape!("base_tap": "base_tap");
 const LAMP_POST: Shape = shape!("base_lamp": "base_lamp");
+const SENTRY: Shape = shape!("base_sentry": "base_sentry");
 /// What joins a room, whose shell nearly fills its cell, and what joins a
 /// tube, to the cell's edge.
 const JOIN: Shape = shape!("base_join":);
@@ -215,6 +216,11 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32) {
         Part::Lamp => {
             pen.shape(&LAMP_POST, at, 0);
             pen.cuboid(at + vec3(2.7, 0.0, 25.8), vec3(0.8, 7.0, 5.0), glow);
+            legs(pen, piece, at, 0.0);
+        }
+        // Its head turns: `sentry::draw`.
+        Part::Sentry => {
+            pen.shape(&SENTRY, at, 0);
             legs(pen, piece, at, 0.0);
         }
         Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => {}
