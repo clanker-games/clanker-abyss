@@ -74,9 +74,9 @@ fn main() {
         let way = facing(heading.to_radians(), tilt.to_radians());
         let camera = Camera3::look(eye, eye + way * 100.0).angle(tuning.camera.view_angle);
         let mut list = DrawList::new();
-        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|d, side, reach| {
+        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_| false, &|d, side, reach| {
             if side == Side::Under {
-                Mining::default().draw(d, eye, reach, tick as u32);
+                Mining::default().draw(d, eye, reach, tick as u32, &|_| false);
             }
         });
         // The least of three, so a busy machine says less.

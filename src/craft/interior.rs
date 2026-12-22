@@ -131,6 +131,19 @@ impl Inside<'_> {
         rooms
     }
 
+    /// Whether an eye there sees a window or a pool: with none, nothing of the
+    /// sea can show.
+    pub fn sees_out(&self, eye: Vec3) -> bool {
+        let feet = eye - vec3(0.0, 0.0, DIVER_EYE);
+        let Some(room) = self.deck.room_at(eye).or_else(|| self.deck.room_of(feet)) else {
+            return true;
+        };
+        let rooms = self.seen(room);
+        let pool = (self.deck.stands.iter().zip(self.whats))
+            .any(|(stand, what)| *what == What::Pool && rooms.contains(&stand.room));
+        pool || self.windows.iter().any(|window| rooms.contains(&window.room))
+    }
+
     /// The inside as it is seen by an eye at `eye`, in the craft's own frame.
     pub fn draw(&self, d: &mut DrawList, eye: Vec3) {
         let feet = eye - vec3(0.0, 0.0, DIVER_EYE);

@@ -255,12 +255,12 @@ fn legs(pen: &mut Pen, piece: &Piece, at: Vec3, half: f32) {
     }
 }
 
-/// A base's rooms as an eye inside sees them. `eye` is in the sea.
-pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32) {
+/// Do something with a base's rooms, as they are drawn.
+pub fn with_rooms<T>(base: &Base, tick: u32, work: impl FnOnce(&Inside) -> T) -> T {
     let inside = plan::inside(base);
     let deck = inside.deck();
     let lit = !base.hull.dark();
-    let drawn = Inside {
+    work(&Inside {
         frame: base.frame,
         deck: &deck,
         windows: &inside.windows,
@@ -271,8 +271,12 @@ pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32) {
         skin: skin(base.trim.color(), lit),
         tag: base.id,
         tick,
-    };
-    drawn.draw(d, base.frame.to_local(eye));
+    })
+}
+
+/// A base's rooms as an eye inside sees them. `eye` is in the sea.
+pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32) {
+    with_rooms(base, tick, |inside| inside.draw(d, base.frame.to_local(eye)));
 }
 
 /// The part about to be placed: an open frame of thin bars, green where it
