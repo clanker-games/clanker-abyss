@@ -228,9 +228,247 @@ def vessels():
     FILE.append(screw("grampus_screw", "A screw of the large sub's, one a nacelle.", 6, 9.8, 2.8))
 
 
+# The bases: `src/base/draw.rs` puts these at the middle of a cell, on its
+# floor, a cell 48 a side and 26 high. A part on a wall is made for the wall at
+# +x and turned by quarters. Shells are outside only: inside draws itself.
+
+
+BASE = []
+
+ROOM = 23.5
+ROOM_HIGH = 22.0
+
+
+def cut_square(half, cut):
+    return [(half, -half + cut), (half, half - cut), (half - cut, half), (-half + cut, half), (-half, half - cut), (-half, -half + cut), (-half + cut, -half), (half - cut, -half)]
+
+
+def ring_at(shape, z, grow=1.0):
+    return [(x * grow, y * grow, z) for x, y in shape]
+
+
+def shell(s, half, high, cut, wall):
+    """A room's shell: a skirt, walls, a shoulder and a roof, its corners cut."""
+    shape = cut_square(half, cut)
+    s.loft([ring_at(shape, -2.4, 0.95), ring_at(shape, -1.0, 1.025), ring_at(shape, 1.4, 1.025), ring_at(shape, 1.8)], "trim", ends=(IRON, False))
+    s.loft([ring_at(shape, 1.8), ring_at(shape, high - 2.6)], wall, ends=(False, False))
+    s.loft([ring_at(shape, high - 2.6), ring_at(shape, high - 2.2, 1.02), ring_at(shape, high - 0.2, 1.02), ring_at(shape, high + 2.6, 0.86)], lambda span, side: "trim" if span < 2 else (CREAM_DARK if side % 2 else CREAM), ends=(False, STEEL))
+    # A brace up each cut corner.
+    for x in (-1, 1):
+        for y in (-1, 1):
+            m = half - cut * 0.42
+            s.tube([(x * m, y * m, -1), (x * m, y * m, high - 1)], 1.6, 4, STEEL_DARK)
+
+
+def room():
+    s = Solid("base_room", "A base's room from outside, 47 wide and 26 high.")
+    shell(s, ROOM, ROOM_HIGH, 7, lambda _span, side: CREAM if side % 2 == 0 else CREAM_DARK)
+    # Panel lines on each wall, and what stands on the roof.
+    for quarter in range(4):
+        with s.at(rz=90 * quarter):
+            for y in (-16.2, 16.2):
+                s.box((ROOM + 0.1, y, 10), (0.5, 0.7, 16), STEEL)
+            s.box((ROOM + 0.2, 0, 3.4), (0.6, 30, 0.8), STEEL)
+    s.lathe([(24.0, 9, 9), (26.4, 8, 8)], 8, STEEL_DARK, axis="z", phase=EIGHTH, ends=(False, "trim"))
+    s.box((12, 12, 25.6), (7, 5, 3.4), STEEL_LIGHT, top=STEEL)
+    s.tube([(-13, 13, 24), (-13, 13, 29), (-13, 8, 29), (-13, 8, 24)], 1.0, 5, STEEL)
+    return s
+
+
+def dome():
+    s = Solid("base_dome", "A base's room of glass from outside.")
+    shape = cut_square(ROOM, 7)
+    s.loft([ring_at(shape, -2.4, 0.95), ring_at(shape, -1.0, 1.025), ring_at(shape, 2.2, 1.025), ring_at(shape, 2.6)], "trim", ends=(IRON, "trim"))
+    levels = [(2.6, 0.99), (12, 0.99), (19, 0.86), (24, 0.56)]
+    s.loft([ring_at(shape, z, g) for z, g in levels], lambda span, side: (GLASS_LIGHT, GLASS, LAMP)[(span + side) % 3 if span < 2 else 1 - side % 2], ends=(False, STEEL_LIGHT))
+    for x, y in shape:
+        s.tube([(x * g * 1.01, y * g * 1.01, z) for z, g in levels], 0.9, 4, CREAM)
+    for z, g in levels[1:3]:
+        points = ring_at(shape, z, g * 1.01)
+        for k in range(8):
+            s.tube([points[k], points[(k + 1) % 8]], 0.6, 3, CREAM_DARK)
+    s.lathe([(23.6, 14, 14), (26.0, 11, 11)], 8, STEEL_LIGHT, axis="z", phase=EIGHTH, ends=(False, "trim"))
+    return s
+
+
+def dock_pool():
+    s = Solid("base_pool", "A base's pool room from outside, 95 a side, a sub's way in under it.")
+    shell(s, 47.5, ROOM_HIGH, 12, lambda _span, side: CREAM if side % 2 == 0 else CREAM_DARK)
+    for quarter in range(4):
+        with s.at(rz=90 * quarter):
+            for y in (-24, 0, 24):
+                s.box((47.7, y, 10), (0.6, 0.9, 16), STEEL)
+            for y in (-12, 12):
+                s.box((47.9, y, 12.4), (0.9, 15, 6.4), STEEL_DARK)
+                s.quad((48.5, y - 6.4, 10), (48.5, y + 6.4, 10), (48.5, y + 6.4, 14.8), (48.5, y - 6.4, 14.8), GLASS)
+    # The crane's rails on the roof, and the pool's frame under the floor.
+    for y in (-26, 26):
+        s.box((0, y, 25.6), (72, 3, 2.6), "trim")
+    s.box((8, 0, 27.6), (9, 58, 3), HAZARD)
+    s.box((8, 0, 30.2), (6, 9, 3), STEEL_DARK)
+    for y in (-17, 17):
+        s.box((0, y, -3), (54, 3.4, 2.4), HAZARD)
+    for x in (-26, 26):
+        s.box((x, 0, -3), (3.4, 34, 2.4), HAZARD)
+    return s
+
+
+def tube_hub():
+    s = Solid("base_tube", "The middle of a base's passage from outside, 19 wide.")
+    shape = cut_square(9.5, 2.6)
+    s.loft([ring_at(shape, -1.6, 0.94), ring_at(shape, 0.2, 1.04), ring_at(shape, 1.4, 1.04)], "trim", ends=(IRON, False))
+    s.loft([ring_at(shape, 1.4), ring_at(shape, 18.6), ring_at(shape, 21.4, 0.76)], lambda span, side: CREAM if side % 2 == 0 else STEEL_LIGHT, ends=(False, "trim"))
+    return s
+
+
+def shaft_hub():
+    s = Solid("base_shaft", "The middle of a base's shaft from outside, 19 wide, which reaches the one over it.")
+    shape = cut_square(9.5, 2.6)
+    s.loft([ring_at(shape, -1.6, 0.94), ring_at(shape, 0.2, 1.04), ring_at(shape, 1.4, 1.04)], "trim", ends=(IRON, False))
+    s.loft([ring_at(shape, 1.4), ring_at(shape, 26)], lambda _span, side: CREAM if side % 2 == 0 else STEEL_LIGHT, ends=(False, STEEL))
+    for z in (9, 18):
+        s.loft([ring_at(shape, z - 0.7, 1.05), ring_at(shape, z + 0.7, 1.05)], STEEL_DARK)
+    return s
+
+
+def join(name, note, start):
+    """What joins a shell to its cell's edge at x 24: a passage with glass
+    along it, or for a room, which is wide, a collar."""
+    s = Solid(name, note)
+    long = 24.0 - start
+    if long > 6:
+        shape = [(7.4, -0.6), (7.4, 15), (4.6, 19.6), (-4.6, 19.6), (-7.4, 15), (-7.4, -0.6)]
+        s.loft([[(x, y, z) for y, z in shape] for x in (start - 1.5, 24.0)], lambda _span, side: [CREAM, CREAM_DARK, STEEL_LIGHT, CREAM_DARK, CREAM, IRON][side])
+        for side in (-1, 1):
+            s.quad((start + 1.0, side * 7.7, 7.2), (22.4, side * 7.7, 7.2), (22.4, side * 7.7, 14.6), (start + 1.0, side * 7.7, 14.6), GLASS_LIGHT)
+            for x in (start + 0.6, start + long * 0.48, 22.6):
+                s.box((x, side * 7.7, 10.9), (0.9, 0.9, 8.6), STEEL_DARK)
+            s.box((start + long / 2, side * 7.8, 6.6), (long, 0.9, 1.0), "trim")
+    outer = [(9.0, -1.2), (9.0, 16.4), (5.8, 21.0), (-5.8, 21.0), (-9.0, 16.4), (-9.0, -1.2)]
+    s.loft([[(x, y, z) for y, z in outer] for x in (22.4, 24.4)], "trim")
+    return s
+
+
+def foundation():
+    s = Solid("base_foundation", "A base's foundation: a deck of plates 47 a side over the cell it fills, its top at 24.")
+    s.box((0, 0, 22.0), (47, 47, 3.0), STEEL_DARK, top=STEEL)
+    for x in (-11.4, 11.4):
+        for y in (-11.4, 11.4):
+            s.box((x, y, 23.8), (21.4, 21.4, 0.8), STEEL_LIGHT if x * y > 0 else STEEL)
+    for quarter in range(4):
+        with s.at(rz=90 * quarter):
+            s.box((22.6, 0, 19.6), (2.6, 42, 2.4), "trim")
+            s.tube([(20, -19, 8), (4, -4, 20)], 1.1, 4, IRON)
+    return s
+
+
+def base_window():
+    s = Solid("base_window", "A window's frame on a room's wall at +x, 31 wide, its panes drawn by the game.")
+    x = ROOM
+    for low, high in (((x - 0.4, -16, 4.0), (x + 1.8, 16, 5.6)), ((x - 0.4, -16, 18.4), (x + 1.8, 16, 20.0)), ((x - 0.4, -16, 4.0), (x + 1.8, -14.2, 20.0)), ((x - 0.4, 14.2, 4.0), (x + 1.8, 16, 20.0))):
+        s.box(tuple((low[n] + high[n]) / 2 for n in range(3)), tuple(high[n] - low[n] for n in range(3)), STEEL_DARK)
+    for y in (-4.8, 4.8):
+        s.box((x + 1.2, y, 12), (1.0, 0.9, 13.4), STEEL_DARK)
+    s.box((x + 1.6, 0, 21.0), (3.4, 33, 1.0), "trim")
+    return s
+
+
+def base_hatch():
+    s = Solid("base_hatch", "A hatch on a room's wall at +x: a deep frame, a round-shouldered door, a step and a rail.")
+    x = ROOM
+    frame = [(8.4, -0.6), (8.4, 14.6), (5.2, 19.4), (-5.2, 19.4), (-8.4, 14.6), (-8.4, -0.6)]
+    s.loft([[(px, y, z) for y, z in frame] for px in (x - 0.4, x + 4.0)], "trim")
+    door = [(6.0, 0.8), (6.0, 13.4), (3.8, 17.0), (-3.8, 17.0), (-6.0, 13.4), (-6.0, 0.8)]
+    s.loft([[(px, y, z) for y, z in door] for px in (x + 3.8, x + 5.0)], STEEL_DARK, ends=(False, STEEL))
+    s.hoop((x + 5.6, 0, 6.4), 2.2, 0.4, 6, HAZARD)
+    s.box((x + 7.5, 0, -1.0), (9, 15, 1.4), STEEL, top=STEEL_LIGHT)
+    for side in (-1, 1):
+        s.tube([(x + 3, side * 7.6, 11), (x + 9.5, side * 7.6, 9), (x + 11.4, side * 7.6, -1)], 0.6, 4, HAZARD)
+    for k in range(3):
+        s.box((x + 12.4, 0, -3.4 - k * 3.4), (0.9, 9, 0.9), STEEL_LIGHT)
+    for side in (-1, 1):
+        s.box((x + 12.4, side * 4.4, -6), (0.9, 0.9, 11), STEEL)
+    return s
+
+
+def base_brace():
+    s = Solid("base_brace", "Ribs on a room's wall at +x.")
+    x = ROOM
+    for y in (-13, 0, 13):
+        s.prism([(x - 0.4, -1.6), (x + 3.6, 1.2), (x + 3.0, 18.4), (x - 2.0, 24.2), (x - 3.4, 22.4)], y - 1.8, y + 1.8, STEEL)
+        s.box((x + 3.4, y, 9), (0.7, 1.4, 10), HAZARD)
+    for z in (5, 15):
+        s.box((x + 1.2, 0, z), (2.4, 34, 2.4), "trim")
+    return s
+
+
+def turbine():
+    s = Solid("base_turbine", "A turbine's mast and head; its blades are at (11, 0, 28).")
+    s.lathe([(-0.6, 11, 11), (1.6, 11, 11), (3.4, 6.4, 6.4)], 8, lambda span, _side: IRON if span == 0 else STEEL_DARK, axis="z", phase=EIGHTH)
+    s.lathe([(3, 3.0, 3.0), (24, 1.8, 1.8)], 6, STEEL_LIGHT, axis="z")
+    with s.at(0, 0, 28):
+        s.lathe([(10.4, 2.6, 2.6), (8.6, 3.6, 3.6), (-4, 3.6, 3.6), (-9, 1.4, 1.4)], 8, lambda span, _side: STEEL if span == 0 else "trim", phase=EIGHTH)
+        s.prism([(-6, 0.6), (-13.6, 0.4), (-15.4, 7.4), (-11.8, 7.4)], -0.5, 0.5, "trim-")
+    s.box((1.6, 0, 12), (1.8, 3.4, 5), HAZARD)
+    return s
+
+
+def turbine_blades():
+    s = Solid("base_turbine_blades", "A turbine's three blades, which the game spins about x.")
+    s.lathe([(3.4, 0, 0), (1.4, 2.2, 2.2), (-1, 2.2, 2.2)], 6, STEEL_DARK)
+    for k in range(3):
+        with s.at(rx=120 * k):
+            s.quad((0.5, -1.2, 1.6), (-0.5, 1.4, 1.6), (-0.9, 2.6, 9), (0.7, -1.6, 9), CREAM)
+            s.quad((0.7, -1.6, 9), (-0.9, 2.6, 9), (-0.2, 1.0, 18), (0.2, -0.6, 18), CREAM_DARK)
+    return s
+
+
+def heat_tap():
+    s = Solid("base_tap", "A heat tap: a core in a cage over hot ground, with fins to shed what is over.")
+    s.lathe([(-0.8, 14, 14), (3.4, 13, 13), (5.4, 9, 9)], 8, lambda span, _side: IRON if span == 0 else STEEL_DARK, axis="z", phase=EIGHTH)
+    s.lathe([(5.4, 5.6, 5.6), (18, 5.6, 5.6), (21, 3, 3)], 8, lambda _span, side: ("s", (-24, 0)) if side % 2 else ("u", (14, 0)), axis="z", phase=EIGHTH, ends=(False, STEEL))
+    for k in range(4):
+        with s.at(rz=90 * k + 45):
+            s.box((10.4, 0, 11), (3, 3, 17), "trim")
+            s.box((7.8, 0, 12), (4, 0.7, 11), STEEL_LIGHT)
+        with s.at(rz=90 * k):
+            s.box((9.4, 0, 19.6), (1.8, 15.4, 1.8), STEEL)
+    s.tube([(0, 0, 20.4), (0, 0, 24.6), (7, 0, 24.6), (13.4, 0, 20), (13.4, 0, 2)], 1.3, 5, STEEL_LIGHT)
+    return s
+
+
+def lamp_post():
+    s = Solid("base_lamp", "A flood lamp on a mast, its glass drawn by the game at (2.6, 0, 26).")
+    s.lathe([(-0.6, 4.6, 4.6), (1.2, 4.2, 4.2), (2.4, 1.6, 1.6)], 6, IRON, axis="z")
+    s.lathe([(2, 1.0, 1.0), (23, 0.8, 0.8)], 5, STEEL_LIGHT, axis="z")
+    s.prism([(-3.4, 23.4), (2.4, 22.6), (2.4, 29.0), (-1.6, 28.6), (-3.4, 26.4)], -4.2, 4.2, "trim")
+    s.box((0.4, 0, 29.6), (6, 9.6, 0.9), STEEL_DARK)
+    return s
+
+
+def leg():
+    s = Solid("base_foot", "The foot of a base's leg, on the ground.")
+    s.lathe([(-1.2, 5.2, 5.2), (0.8, 4.8, 4.8), (3.4, 2.2, 2.2)], 8, lambda span, _side: IRON if span == 0 else HAZARD, axis="z", phase=EIGHTH)
+    return s
+
+
+def base():
+    for made in (room(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post()):
+        coats(made.name, made.note, made, BASE)
+    for made in (
+        join("base_join", "What joins a room to its cell's edge at +x.", 23.0),
+        join("base_link", "A passage from a tube or a shaft to its cell's edge at +x.", 9.0),
+    ):
+        coats(made.name, made.note, made, BASE)
+    BASE.append(turbine_blades())
+    BASE.append(leg())
+
+
 def main():
     vessels()
-    write("vessels.mesh", "Abyss Miner's large sub and bases from outside", "vessels.py", FILE)
+    base()
+    write("vessels.mesh", "Abyss Miner's large sub from outside", "vessels.py", FILE)
+    write("base.mesh", "Abyss Miner's bases from outside", "vessels.py", BASE)
 
 
 if __name__ == "__main__":

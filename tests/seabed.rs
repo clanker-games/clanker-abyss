@@ -6,7 +6,6 @@ use abyss::seabed::{
     START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, in_cave,
     in_dock, in_rock, roof, solid, spots_near,
 };
-use abyss::sub::START;
 use abyss::wreck::in_hold;
 use engine::prelude::*;
 
@@ -197,8 +196,11 @@ fn the_surface_stops_a_sub_and_not_a_diver() {
 }
 
 #[test]
-fn the_sub_s_launch_is_open_water_beside_the_dock() {
-    assert!(!blocked(START, 8.0));
+fn the_boat_lies_in_open_water_and_the_dock_stops_a_ball() {
+    for (x, y) in [(0.0, 0.0), (90.0, 0.0), (-90.0, 0.0), (0.0, 90.0), (0.0, -90.0)] {
+        let at = START_BOAT + vec3(x, y, -20.0);
+        assert!(!blocked(at, 8.0), "the water at ({}, {}) is not open", at.x, at.y);
+    }
     assert!(in_dock(DOCK + vec3(0.0, 0.0, 10.0), 8.0));
     assert!(blocked(DOCK + vec3(0.0, 0.0, 10.0), 8.0));
     assert_eq!(floor_height(DOCK.x, DOCK.y), DOCK.z);

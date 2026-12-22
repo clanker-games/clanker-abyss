@@ -48,10 +48,14 @@ pub struct HandsTuning {
     pub take: f32,
     pub sinks: f32,
     pub lasts: u32,
-    /// The biogel each kind leaves.
-    pub snapper: u32,
-    pub lancer: u32,
-    pub maw: u32,
+    /// The health a medgel gives back, of 100, and the seconds of air a flask
+    /// gives, for the diver's module to add.
+    pub medgel: f32,
+    pub flask: f32,
+    /// The steps a flare burns, and how near it the smaller creatures will
+    /// not come.
+    pub flare: u32,
+    pub flare_reach: f32,
 }
 
 impl HandsTuning {
@@ -61,14 +65,6 @@ impl HandsTuning {
             Some(Good::ShockLance) => &self.lance,
             Some(Good::RailSpear) => &self.spear,
             _ => &self.knife,
-        }
-    }
-
-    fn leaves(&self, kind: Kind) -> u32 {
-        match kind {
-            Kind::Snapper => self.snapper,
-            Kind::Lancer => self.lancer,
-            Kind::Maw => self.maw,
         }
     }
 }
@@ -106,12 +102,21 @@ pub struct Loot {
     pub pack: bool,
 }
 
+/// A flare, sinking and burning.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Flare {
+    pub id: u32,
+    pub at: Vec3,
+    pub born: u32,
+}
+
 /// The weapons' part of the state.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Hands {
     pub bolts: Vec<Bolt>,
     pub flashes: Vec<Flash>,
     pub loot: Vec<Loot>,
+    pub flares: Vec<Flare>,
 }
 
 /// A diver striking: who, from where, which way, with what.
@@ -245,7 +250,7 @@ impl Hands {
             let Some(creature) = fight.life.creatures.iter().find(|c| c.id == *id) else {
                 continue;
             };
-            let count = fight.tuning.leaves(creature.kind);
+            let count = fight.breeds.breed(creature.kind).biogel;
             self.leave(fight.ids, creature.pos, Stock::of(&[(Good::Biogel, count)]), fight.tick, false);
         }
         fight.life.creatures.retain(|c| !dead.contains(&c.id));
@@ -262,6 +267,15 @@ impl Hands {
                 pack,
             });
         }
+    }
+
+    /// Let a flare go at a place.
+    pub fn light(&mut self, ids: &mut Ids, at: Vec3, tick: u32) {
+        self.flares.push(Flare {
+            id: ids.next_id(),
+            at,
+            born: tick,
+        });
     }
 
     /// One step of the bolts and of what floats loose.
@@ -301,6 +315,19 @@ impl Hands {
         });
         self.bolts = bolts;
         self.bury(&dead, fight);
+        let tuning = fight.tuning;
+        self.flares.retain(|flare| tick.wrapping_sub(flare.born) < tuning.flare);
+        for flare in &mut self.flares {
+            let floor = crate::seabed::floor_height(flare.at.x, flare.at.y) + 2.0;
+            flare.at.z = (flare.at.z - tuning.sinks * 2.0 * DT).max(floor);
+            // The great ones of the trench do not care.
+            for creature in fight.life.creatures.iter_mut().filter(|c| c.kind != Kind::Maw) {
+                let near = (creature.pos - flare.at).length() <= tuning.flare_reach;
+                if near && creature.mood == Mood::Hunt {
+                    creature.mood = Mood::Recoil { steps: 40 };
+                }
+            }
+        }
         let (sinks, lasts) = (fight.tuning.sinks, fight.tuning.lasts);
         for loot in &mut self.loot {
             let floor = crate::seabed::floor_height(loot.at.x, loot.at.y) + 4.0;
@@ -353,6 +380,26 @@ impl Hands {
             let left = 1.0 - tick.wrapping_sub(flash.born) as f32 / FLASH_STEPS as f32;
             draw_flash(d, flash, left, tick, id as u32);
         }
+        for flare in self.flares.iter().filter(|flare| (flare.at - eye).length() < reach) {
+            let flicker = 1.0 + ((tick + flare.id) / 2 % 3) as f32 * 0.25;
+            for (side, color) in [(3.2, FLARE), (1.8, RAIL)] {
+                let side = side * flicker;
+                d.block(flare.at, vec3(side, side, side), color)
+                    .orient(Turn3::about(vec3(0.4, 1.0, 0.7), tick as f32 * 0.21))
+                    .no_shadow()
+                    .tag("flare", flare.id);
+            }
+            // Its smoke, rising in beads.
+            for bead in 0..8_u32 {
+                let age = (tick + bead * 12) % 96;
+                let up = age as f32 * 0.55;
+                let (sway, _) = trig::sin_cos(up * 0.3 + bead as f32);
+                let side = 0.5 + age as f32 * 0.012;
+                d.block(flare.at + vec3(sway * 1.5, 0.0, up + 2.0), vec3(side, side, side), FLARE)
+                    .no_shadow()
+                    .tag("flare", flare.id);
+            }
+        }
         for loot in self.loot.iter().filter(|loot| (loot.at - eye).length() < reach) {
             let (bob, _) = trig::sin_cos((tick + loot.id * 13) as f32 * 0.05);
             let at = loot.at + vec3(0.0, 0.0, bob);
@@ -376,6 +423,7 @@ impl Hands {
 const BOLT: Color = Color::hex(0xff_d8_6a);
 const ARC: Color = Color::hex(0xb4_ff_f0);
 const RAIL: Color = Color::hex(0xff_ff_ff);
+const FLARE: Color = Color::hex(0xff_5a_3c);
 const STEEL: Color = Color::hex(0xd6_e6_ee);
 const GEL: Color = Color::hex(0x8a_4f_c0);
 const GEL_LIT: Color = Color::hex(0xe0_b0_ff);

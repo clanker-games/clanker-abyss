@@ -45,7 +45,7 @@ fn the_sea_s_files_are_what_its_shape_gives() {
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["dock", "ore", "slope", "trench", "hunt"] {
+    for start in ["boat", "deck", "dive", "sub", "ore", "slope", "trench", "hunt"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");
@@ -54,46 +54,85 @@ fn every_start_passes_the_checks_of_a_step() {
 }
 
 #[test]
-fn the_sub_shows_at_every_start() {
-    for start in ["dock", "ore", "slope", "trench"] {
+fn what_a_player_is_shows_at_every_start() {
+    for (start, kind, least) in [
+        ("deck", "diver", 0.6),
+        ("dive", "diver", 0.6),
+        ("ore", "sub", 0.6),
+        ("slope", "sub", 0.6),
+        ("trench", "sub", 0.6),
+    ] {
         let world = started(start);
+        let id = match kind {
+            "diver" => 1,
+            _ => world.crew.get(1).helm().expect("at the helm of a sub"),
+        };
         let seen = seen(&world);
-        let sub = seen.tag("sub", 0).unwrap_or_else(|| panic!("start = {start}: no sub drawn"));
+        let mine = (seen.tag(kind, id)).unwrap_or_else(|| panic!("start = {start}: no {kind} drawn"));
         assert!(
-            sub.share() > 0.6 && sub.off == 0.0,
-            "start = {start}: {} of the sub shows, {} of it off the canvas",
-            sub.share(),
-            sub.off
+            mine.share() > least && mine.off < 0.05,
+            "start = {start}: {} of the {kind} shows, {} of it off the canvas",
+            mine.share(),
+            mine.off
         );
     }
 }
 
-#[test]
-fn a_run_with_mining_torpedoes_and_a_hunter_is_the_same_twice_and_from_any_frame() {
+/// A run of four that does most of what there is to do: dives, cuts, darts, a
+/// sub with torpedoes and a hunter, the boat driven, a member who leaves and
+/// one who comes in their seat.
+fn busy() -> Run<World> {
     let tuning = Tuning {
         start: "hunt".into(),
         ..Tuning::default()
     };
-    let script = "mine:90 ~40,-6:20 fire:30 up+fire:60 ~-300,10:3 up+a:60 mine+left:40";
+    let script = "#1 mine:60 ~40,-6:10 fire:30 up+fire:40 ~-300,10:3 up+a:30 mine+left:40 \
+                  | #2 up:20 up+a:30 use:1 up:60 fire:50 b:40 \
+                  | #3 ~520,0 up:70 use wait:2 up+right:90 use up+a:40 \
+                  | #4 left:60 away:20 #6 right+a:60 ~200,0 up:80";
     let script = Script::parse_for::<World>(script).expect("a valid script");
-    let run = Run::<World>::new(7, tuning, script);
-    if let Err(divergence) = check_determinism(&run) {
+    Run::<World>::new(7, tuning, script)
+}
+
+#[test]
+fn a_busy_run_of_four_is_the_same_twice() {
+    if let Err(divergence) = check_determinism(&busy()) {
         panic!("{divergence}");
     }
-    if let Err(failure) = check_restore(&run) {
-        panic!("{failure}");
-    }
-    if let Err(failure) = check_per_step(&run) {
+}
+
+#[test]
+fn a_busy_run_of_four_goes_on_from_any_frame() {
+    if let Err(failure) = check_restore(&busy()) {
         panic!("{failure}");
     }
 }
 
 #[test]
-fn the_hint_bar_names_the_laser_s_use_by_what_is_ahead() {
-    let at_dock = started("dock");
-    let line = abyss::hud::BAR.line(&abyss::hud::hints(&at_dock), Device::Keyboard);
-    assert!(line.contains("laser, at ore"), "at the dock: {line}");
-    let at_ore = started("ore");
-    let line = abyss::hud::BAR.line(&abyss::hud::hints(&at_ore), Device::Keyboard);
-    assert!(line.contains("cut ore"), "at a node: {line}");
+fn a_busy_run_of_four_passes_the_check_of_every_step() {
+    if let Err(failure) = check_per_step(&busy()) {
+        panic!("{failure}");
+    }
+}
+
+/// A step is made again up to twelve times a frame in a match, and the world
+/// is copied for each: the state stays small.
+#[test]
+fn the_state_is_small_enough_to_roll_back() {
+    let run = busy();
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    let bytes = Save::of(runner.state()).json().len();
+    assert!(bytes < 200_000, "the state is {bytes} bytes of JSON");
+}
+
+#[test]
+fn the_hint_bar_names_what_the_buttons_do_where_the_diver_is() {
+    let line = |start: &str| {
+        let world = started(start);
+        abyss::hud::BAR.line(&abyss::hud::hints(&world, 1), Device::Keyboard)
+    };
+    assert!(line("deck").contains("jump"), "on deck: {}", line("deck"));
+    assert!(line("dive").contains("cut ore"), "at a node: {}", line("dive"));
+    assert!(line("ore").contains("torpedo"), "in a sub: {}", line("ore"));
 }

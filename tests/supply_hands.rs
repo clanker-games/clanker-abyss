@@ -5,12 +5,12 @@ use abyss::supply::goods::Good;
 use abyss::supply::hands::{Fight, Hands, Stroke};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Kit, SupplyEvent};
-use abyss::{Tuning, World};
+use abyss::Tuning;
 use engine::prelude::*;
 
 /// Open water, off the floor.
 fn open_water() -> Vec3 {
-    World::dock_point() + vec3(0.0, -140.0, 25.0)
+    abyss::seabed::DOCK + vec3(0.0, -140.0, 55.0)
 }
 
 struct Sea {
@@ -25,11 +25,9 @@ struct Sea {
 impl Sea {
     fn new() -> Sea {
         let tuning = Tuning::default();
-        let (mut rng, mut ids) = (Rng::new(1), Ids::new());
-        let mut life = Life::stocked(&mut rng, &mut ids, &tuning.life, open_water());
-        life.creatures.clear();
+        let ids = Ids::new();
         Sea {
-            life,
+            life: Life::default(),
             hands: Hands::default(),
             tuning,
             ids,
@@ -142,7 +140,7 @@ fn a_kill_leaves_biogel_that_a_diver_takes_up_by_swimming_to_it() {
     let supply = sea.tuning.supply.clone();
     assert!(sea.hands.take_near(at + vec3(60.0, 0.0, 0.0), &mut kit, &supply).is_empty());
     let taken = sea.hands.take_near(at + vec3(6.0, 0.0, 0.0), &mut kit, &supply);
-    assert_eq!(taken, [(Good::Biogel, supply.hands.snapper)]);
+    assert_eq!(taken, [(Good::Biogel, sea.tuning.life.snapper.biogel)]);
     assert!(sea.hands.loot.is_empty());
     assert_eq!(kit.notes[0].good, Some(Good::Biogel));
 }
@@ -178,4 +176,19 @@ fn every_weapon_kills_faster_than_the_last() {
     };
     let all = [None, Some(Good::BoltGun), Some(Good::RailSpear)].map(rate);
     assert!(all.windows(2).all(|pair| pair[0] < pair[1]), "{all:?}");
+}
+
+#[test]
+fn a_flare_turns_the_small_hunters_back_and_burns_out() {
+    let mut sea = Sea::new();
+    let small = sea.put(Kind::Snapper, 40.0, 0.0);
+    let great = sea.put(Kind::Maw, 50.0, 0.0);
+    sea.life.alert(open_water(), 200.0);
+    sea.hands.light(&mut sea.ids, open_water(), 0);
+    sea.steps(1);
+    let mood = |sea: &Sea, id| sea.life.creatures.iter().find(|c| c.id == id).unwrap().mood;
+    assert!(matches!(mood(&sea, small), Mood::Recoil { .. }));
+    assert_eq!(mood(&sea, great), Mood::Hunt);
+    sea.steps(sea.tuning.supply.hands.flare);
+    assert!(sea.hands.flares.is_empty());
 }

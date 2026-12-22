@@ -1,0 +1,850 @@
+//! The crew: every diver there has ever been in this sea, and how one swims,
+//! walks a deck, breathes and is hurt.
+//!
+//! A diver is a member's, 1 to [`MEMBERS`], and stays theirs from session to
+//! session: what they carry is kept by member. A seat, 0 to [`SEATS`] less
+//! one, is a place at the game now; [`Diver::seat`] is the seat that plays
+//! the diver, or None while no one does, and then the diver is nowhere in the
+//! sea. Alone, or in a match that is no shared world's, seat 0 is member 1,
+//! seat 1 member 2, and each but the first comes in at the first thing its
+//! player does.
+//!
+//! A step first puts each seat's input in its diver, [`Diver::input`], with
+//! the last step's in [`Diver::prev`]. Everything a player does is read from
+//! there: `diver.holds(FIRE)` and `diver.presses(USE)` are false while the
+//! diver has a panel open or is out cold, so a system that asks them needs no
+//! test of its own.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::craft::{Craft, Crafts, Does, Figure};
+use crate::screens::Screen;
+use crate::seabed::{self, Ores, floor_height};
+use crate::surface::swell;
+use crate::figure::{self, Pose, Stance, Tool};
+use crate::ways::{aside, between, facing, pointing, wrapped};
+use crate::{MINE, World, boat, sub};
+
+/// The players at once, and the members a shared world may have.
+pub const SEATS: usize = 4;
+pub const MEMBERS: usize = 2 * SEATS;
+
+/// A diver standing: how wide and how high, 8 units to a metre, and how high
+/// the head and the middle are over the feet.
+pub const FIGURE: Figure = Figure {
+    radius: 3.0,
+    high: 14.0,
+};
+pub const HEAD: f32 = 12.5;
+pub const MIDDLE: f32 = 7.0;
+
+/// The highest a swimmer's middle comes: the head is out of the water.
+pub const SWIM_TOP: f32 = -3.0;
+
+/// The divers' numbers: a diver with no gear. [`Diver::gear`] is what one has
+/// with what they wear.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiverTuning {
+    /// Units per second swimming ahead, and up or down.
+    pub swim: f32,
+    pub lift: f32,
+    /// The share of the speed asked for that a swimmer gains a step.
+    pub response: f32,
+    /// Units per second walking, the speed of a jump, and what a second of
+    /// falling adds.
+    pub walk: f32,
+    pub jump: f32,
+    pub gravity: f32,
+    /// Radians the view turns for one count of the mouse, and its most up or
+    /// down.
+    pub sensitivity: f32,
+    pub tilt_most: f32,
+    pub health: i32,
+    /// The steps a full tank lasts, and the steps of air a step at the
+    /// surface gives back.
+    pub air: u32,
+    pub breathe: u32,
+    /// The steps between two hurts with no air, and what one takes.
+    pub drown_every: u32,
+    pub drown: i32,
+    /// The steps aboard that mend a point of health.
+    pub mend_every: u32,
+    /// The pieces of ore a diver carries.
+    pub carry: u32,
+    /// How far the hand cutter reaches, and how fast it cuts, in tenths of
+    /// the sub's laser.
+    pub cut_range: f32,
+    pub cut_power: u32,
+    /// The steps a diver out cold drifts before waking aboard.
+    pub out: u32,
+    /// How far behind the diver the camera stands, how far over, and how far
+    /// to their right, so that they do not hide what they aim at.
+    pub back: f32,
+    pub up: f32,
+    pub side: f32,
+}
+
+/// What a diver can do with what they wear.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gear {
+    pub swim: f32,
+    pub lift: f32,
+    pub health: i32,
+    pub air: u32,
+    pub carry: u32,
+    pub cut_range: f32,
+    pub cut_power: u32,
+}
+
+/// Where a diver is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "in", rename_all = "snake_case")]
+pub enum At {
+    /// Swimming: [`Diver::pos`] is the body's middle, in the world.
+    Water,
+    /// On a craft's deck: `pos` is the feet, in the craft's own frame, and
+    /// `heading` is from the craft's.
+    Deck { craft: u32 },
+    /// At a craft's helm: as on its deck, standing at the wheel.
+    Helm { craft: u32 },
+}
+
+/// One diver.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Diver {
+    /// Whose it is, 1 to [`MEMBERS`].
+    pub member: u8,
+    /// The seat that plays it now.
+    pub seat: Option<u8>,
+    /// Whether its member has ever been here.
+    pub known: bool,
+    pub at: At,
+    pub pos: Vec3,
+    pub vel: Vec3,
+    pub heading: f32,
+    pub tilt: f32,
+    pub health: i32,
+    /// The steps of air left.
+    pub air: u32,
+    /// The pieces of ore carried, each by `Ore::index`.
+    pub pack: Ores,
+    /// Steps until the dart gun may fire again.
+    pub fire_wait: u32,
+    /// Steps until a diver out cold wakes aboard; 0 while awake.
+    pub out: u32,
+    /// How far through a stroke or a stride, in 256ths. It changes only the
+    /// picture.
+    pub stride: u32,
+    /// Whether the lamp is lit.
+    pub lamp: bool,
+    /// Whether the last step cut at ore with no room for it.
+    pub full: bool,
+    pub screen: Option<Screen>,
+    /// This step's input, and the last one's.
+    pub input: Input,
+    pub prev: Input,
+}
+
+/// What `use` would do for a diver now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Prompt {
+    Helm { craft: u32 },
+    LeaveHelm { craft: u32 },
+    Climb { craft: u32 },
+    Board { craft: u32 },
+    Store,
+    Orders,
+    Bench,
+    Revive { member: u8 },
+}
+
+/// Each member's color, that of the paint their suit's yoke has: the mark on
+/// the others' screens.
+pub const COLORS: [Color; MEMBERS] = [
+    Color::hex(0xff_c0_3a),
+    Color::hex(0xf2_7a_5a),
+    Color::hex(0xf0_7a_a8),
+    Color::hex(0xb0_80_f0),
+    Color::hex(0x5a_9a_f0),
+    Color::hex(0x49_e0_d0),
+    Color::hex(0x72_c8_6a),
+    Color::hex(0xf2_f0_e6),
+];
+
+impl Prompt {
+    pub const fn words(self) -> &'static str {
+        match self {
+            Prompt::Helm { .. } => "take the helm",
+            Prompt::LeaveHelm { .. } => "leave the helm",
+            Prompt::Climb { .. } => "climb aboard",
+            Prompt::Board { .. } => "board",
+            Prompt::Store => "stow your ore",
+            Prompt::Orders => "order from orbit",
+            Prompt::Bench => "craft at the bench",
+            Prompt::Revive { .. } => "revive",
+        }
+    }
+}
+
+impl Diver {
+    fn new(member: u8, tuning: &DiverTuning) -> Diver {
+        Diver {
+            member,
+            seat: None,
+            known: false,
+            at: At::Water,
+            pos: Vec3::ZERO,
+            vel: Vec3::ZERO,
+            heading: 0.0,
+            tilt: 0.0,
+            health: tuning.health,
+            air: tuning.air,
+            pack: Ores::default(),
+            fire_wait: 0,
+            out: 0,
+            stride: 0,
+            lamp: false,
+            full: false,
+            screen: None,
+            input: Input::NONE,
+            prev: Input::NONE,
+        }
+    }
+
+    /// Whether the diver is in the sea: a seat plays it.
+    pub fn here(&self) -> bool {
+        self.seat.is_some()
+    }
+
+    /// What the diver can do with what they wear: the one place that gear,
+    /// suits and tanks change the numbers.
+    pub fn gear(&self, tuning: &DiverTuning) -> Gear {
+        Gear {
+            swim: tuning.swim,
+            lift: tuning.lift,
+            health: tuning.health,
+            air: tuning.air,
+            carry: tuning.carry,
+            cut_range: tuning.cut_range,
+            cut_power: tuning.cut_power,
+        }
+    }
+
+    pub fn awake(&self) -> bool {
+        self.here() && self.out == 0
+    }
+
+    /// Whether the diver's hands are free: awake, and with no panel open.
+    pub fn free(&self) -> bool {
+        self.awake() && self.screen.is_none()
+    }
+
+    /// Whether the player holds an action, or has just pressed it.
+    pub fn holds(&self, act: Act) -> bool {
+        self.free() && self.input.held(act)
+    }
+
+    pub fn presses(&self, act: Act) -> bool {
+        self.free() && self.input.newly_pressed(&self.prev).held(act)
+    }
+
+    /// The input as the body gets it: nothing held while it is not free.
+    pub fn moves(&self) -> Input {
+        if self.free() { self.input } else { Input::NONE }
+    }
+
+    /// The craft the diver is aboard, at its helm or not.
+    pub fn aboard(&self) -> Option<u32> {
+        match self.at {
+            At::Water => None,
+            At::Deck { craft } | At::Helm { craft } => Some(craft),
+        }
+    }
+
+    pub fn helm(&self) -> Option<u32> {
+        match self.at {
+            At::Helm { craft } => Some(craft),
+            _ => None,
+        }
+    }
+
+    pub fn carried(&self) -> u32 {
+        self.pack.iter().sum()
+    }
+}
+
+/// Everyone, by member: the diver of member M is `divers[M - 1]`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Crew {
+    pub divers: Vec<Diver>,
+}
+
+impl Crew {
+    pub fn new(tuning: &DiverTuning) -> Crew {
+        Crew {
+            divers: (1..=MEMBERS as u8).map(|member| Diver::new(member, tuning)).collect(),
+        }
+    }
+
+    pub fn get(&self, member: u8) -> &Diver {
+        &self.divers[usize::from(member) - 1]
+    }
+
+    pub fn get_mut(&mut self, member: u8) -> &mut Diver {
+        &mut self.divers[usize::from(member) - 1]
+    }
+
+    /// Those in the sea, in the order of their seats: the order every system
+    /// takes them in.
+    pub fn here(&self) -> Vec<u8> {
+        (0..SEATS as u8)
+            .filter_map(|seat| self.seated(u32::from(seat)).map(|diver| diver.member))
+            .collect()
+    }
+
+    /// The diver a seat plays.
+    pub fn seated(&self, seat: u32) -> Option<&Diver> {
+        (self.divers.iter()).find(|diver| diver.seat.is_some_and(|at| u32::from(at) == seat))
+    }
+
+    /// The first thing that must never be true of a diver.
+    pub fn check(&self, world: &World) -> Result<(), String> {
+        for diver in self.divers.iter().filter(|diver| diver.here()) {
+            let (member, at) = (diver.member, diver.pos);
+            let gear = diver.gear(&world.tuning.diver);
+            if !(at.is_finite() && diver.vel.is_finite()) {
+                return Err(format!("diver {member} is at ({}, {}, {})", at.x, at.y, at.z));
+            }
+            if self.divers.iter().any(|d| d.member != member && d.seat == diver.seat) {
+                return Err(format!("diver {member} shares a seat"));
+            }
+            if !(0..=gear.health).contains(&diver.health) || diver.air > gear.air {
+                return Err(format!(
+                    "diver {member} has {} health of {} and {} air of {}",
+                    diver.health, gear.health, diver.air, gear.air
+                ));
+            }
+            if (diver.health == 0) != (diver.out > 0) {
+                return Err(format!(
+                    "diver {member} has {} health and {} steps to wake: one and only one is 0",
+                    diver.health, diver.out
+                ));
+            }
+            if diver.carried() > gear.carry {
+                return Err(format!("diver {member} carries {} of {}", diver.carried(), gear.carry));
+            }
+            if diver.at == At::Water && (at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius)) {
+                return Err(format!(
+                    "diver {member} at ({}, {}, {}) is out of the water, in the floor or in a rock",
+                    at.x, at.y, at.z
+                ));
+            }
+            if let Some(id) = diver.aboard()
+                && world.crafts.get(id).is_none()
+            {
+                return Err(format!("diver {member} is aboard craft {id}, which is gone"));
+            }
+            if let Some(craft) = diver.helm()
+                && self.pilot(craft).is_some_and(|pilot| pilot.member != member)
+            {
+                return Err(format!("two divers are at the helm of craft {craft}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Who is at a craft's helm.
+    pub fn pilot(&self, craft: u32) -> Option<&Diver> {
+        (self.divers.iter()).find(|diver| diver.here() && diver.helm() == Some(craft))
+    }
+}
+
+/// Whether a swimmer may not be at `at`: in the floor, a rock or the dock,
+/// out of the water or in a craft.
+fn stops(crafts: &Crafts, at: Vec3, tick: u32) -> bool {
+    at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius) || crafts.hold(at, FIGURE.radius, tick)
+}
+
+impl World {
+    /// Where a diver's middle is in the world.
+    pub fn body(&self, member: u8) -> Vec3 {
+        self.lifted(member, MIDDLE)
+    }
+
+    /// Where a diver's head is.
+    pub fn head(&self, member: u8) -> Vec3 {
+        let diver = self.crew.get(member);
+        match diver.at {
+            At::Water => diver.pos + facing(diver.heading, diver.tilt) * 4.0 + vec3(0.0, 0.0, 2.0),
+            _ => self.lifted(member, HEAD),
+        }
+    }
+
+    fn lifted(&self, member: u8, high: f32) -> Vec3 {
+        let diver = self.crew.get(member);
+        match diver.aboard().and_then(|id| self.crafts.get(id)) {
+            None => diver.pos,
+            Some(craft) if !craft.kind.walked() => craft.pos,
+            Some(craft) => craft.pose(self.tick).to_world(diver.pos + vec3(0.0, 0.0, high)),
+        }
+    }
+
+    /// The heading and the tilt of a diver's view in the world.
+    pub fn view_of(&self, member: u8) -> (f32, f32) {
+        let diver = self.crew.get(member);
+        match diver.aboard().and_then(|id| self.crafts.get(id)) {
+            None => (diver.heading, diver.tilt),
+            Some(craft) if !craft.kind.walked() => (craft.heading, craft.tilt),
+            Some(craft) => (wrapped(craft.heading + diver.heading), diver.tilt),
+        }
+    }
+
+    /// Seat the members the inputs name, and unseat those who have gone. Who
+    /// came and who went.
+    pub(crate) fn seat(&mut self, inputs: &[Input; SEATS]) -> (Vec<u8>, Vec<u8>) {
+        let (mut came, mut went) = (Vec::new(), Vec::new());
+        let mut members = [0; SEATS];
+        for (seat, input) in inputs.iter().enumerate() {
+            let own = seat as u8 + 1;
+            members[seat] = match (input.away, input.member) {
+                (true, _) => 0,
+                // With no member named, a seat no one plays looks as one whose
+                // player holds nothing: a game alone gives all four. So a seat
+                // but the first counts from the first thing its player does.
+                (false, 0) => {
+                    let in_seat = self.crew.get(own).seat == Some(seat as u8);
+                    if seat == 0 || in_seat || *input != Input::NONE { own } else { 0 }
+                }
+                (false, member) => member.min(MEMBERS as u8),
+            };
+        }
+        for diver in &mut self.crew.divers {
+            if diver.seat.is_some_and(|seat| members[usize::from(seat)] != diver.member) {
+                diver.seat = None;
+                diver.screen = None;
+                went.push(diver.member);
+            }
+        }
+        for (seat, input) in inputs.iter().enumerate() {
+            let member = members[seat];
+            if member == 0 {
+                continue;
+            }
+            if self.crew.get(member).seat.is_none() {
+                self.come_aboard(member, seat as u8);
+                came.push(member);
+            }
+            let diver = self.crew.get_mut(member);
+            diver.prev = diver.input;
+            diver.input = *input;
+        }
+        (came, went)
+    }
+
+    /// Put a diver on the boat's deck, whole and with a full tank.
+    pub(crate) fn come_aboard(&mut self, member: u8, seat: u8) {
+        let home = self.crafts.home().id;
+        let tuning = &self.tuning.diver;
+        let diver = self.crew.get_mut(member);
+        let gear = diver.gear(tuning);
+        diver.seat = Some(seat);
+        diver.known = true;
+        diver.at = At::Deck { craft: home };
+        diver.pos = boat::BERTHS[usize::from(seat) % boat::BERTHS.len()];
+        diver.vel = Vec3::ZERO;
+        diver.heading = 0.0;
+        diver.tilt = 0.1;
+        diver.health = gear.health;
+        diver.air = gear.air;
+        diver.out = 0;
+        diver.screen = None;
+    }
+
+    /// One step of a diver's body: the view, then the walk or the swim. Who
+    /// is at a helm moves with the craft.
+    pub(crate) fn move_diver(&mut self, member: u8) -> bool {
+        let tuning = &self.tuning.diver;
+        let tick = self.tick;
+        let crafts = &self.crafts;
+        let diver = self.crew.get_mut(member);
+        let input = diver.moves();
+        // The sub's own hull is what turns at its helm.
+        let steers = diver.helm().and_then(|id| crafts.get(id)).is_some_and(|c| !c.kind.walked());
+        if !steers {
+            let (right, down) = input.look;
+            diver.heading = wrapped(diver.heading + f32::from(right) * tuning.sensitivity);
+            diver.tilt = (diver.tilt + f32::from(down) * tuning.sensitivity)
+                .clamp(-tuning.tilt_most, tuning.tilt_most);
+        }
+        let (drive, slide) = (-input.axis_y(), input.axis_x());
+        match diver.at {
+            At::Helm { .. } => false,
+            At::Deck { craft } => {
+                let Some(craft) = crafts.get(craft) else {
+                    diver.at = At::Water;
+                    return false;
+                };
+                let ahead = facing(diver.heading, 0.0).ground();
+                let right = aside(diver.heading).ground();
+                let go = ahead * drive + right * slide;
+                let go = if go.length() > 0.0 { go.normalized() * tuning.walk } else { Vec2::ZERO };
+                let mut fall = diver.vel.z - tuning.gravity * DT;
+                let grounded = diver.vel.z == 0.0;
+                if input.a && !diver.prev.a && grounded {
+                    fall = tuning.jump;
+                }
+                let walked = craft.walk(FIGURE, diver.pos, go * DT, fall);
+                diver.pos = walked.at;
+                diver.vel = go.at_height(walked.fall);
+                diver.stride = (diver.stride + (go.length() * 0.12) as u32) % 256;
+                // Off the deck and at the water: a dive.
+                let pose = craft.pose(tick);
+                let middle = pose.to_world(walked.at + vec3(0.0, 0.0, MIDDLE));
+                if !walked.stands && middle.z <= SWIM_TOP + 1.0 {
+                    let middle = vec3(middle.x, middle.y, middle.z.min(SWIM_TOP));
+                    let vel = pose.turn.apply(diver.vel);
+                    diver.at = At::Water;
+                    diver.pos = middle;
+                    diver.vel = craft.vel + vel * 0.6;
+                    diver.heading = wrapped(diver.heading + craft.heading);
+                    return true;
+                }
+                false
+            }
+            At::Water => {
+                let gear = diver.gear(tuning);
+                let out = diver.out > 0;
+                let rise = f32::from(u8::from(input.a)) - f32::from(u8::from(input.b));
+                let wanted = facing(diver.heading, diver.tilt) * (drive * gear.swim)
+                    + aside(diver.heading) * (slide * gear.swim * 0.7)
+                    + vec3(0.0, 0.0, if out { 6.0 } else { rise * gear.lift });
+                diver.vel = diver.vel + (wanted - diver.vel) * tuning.response;
+                diver.stride = (diver.stride + 2 + (diver.vel.length() * 0.12) as u32) % 256;
+                let step = diver.vel * DT;
+                let was = stops(crafts, diver.pos, tick);
+                let mut pos = diver.pos;
+                for (axis, part) in
+                    [vec3(step.x, 0.0, 0.0), vec3(0.0, step.y, 0.0), vec3(0.0, 0.0, step.z)]
+                        .into_iter()
+                        .enumerate()
+                {
+                    let next = pos + part;
+                    let next = vec3(next.x, next.y, next.z.min(SWIM_TOP));
+                    if !stops(crafts, next, tick) {
+                        pos = next;
+                        continue;
+                    }
+                    // Up a slope it meets, as far as it was going along it.
+                    let floor = floor_height(next.x, next.y) + FIGURE.radius + 0.01;
+                    let over = vec3(next.x, next.y, floor);
+                    let climb = floor - next.z;
+                    if axis < 2
+                        && climb > 0.0
+                        && climb <= part.length() * 1.5 + 0.25
+                        && !stops(crafts, over, tick)
+                    {
+                        pos = over;
+                        continue;
+                    }
+                    match axis {
+                        0 => diver.vel.x = 0.0,
+                        1 => diver.vel.y = 0.0,
+                        _ => diver.vel.z = 0.0,
+                    }
+                }
+                diver.pos = pos;
+                // A craft has come over the diver: they are pushed down from
+                // it, or out to its side where the floor is near.
+                if was && crafts.hold(pos, FIGURE.radius, tick) {
+                    let away = (crafts.list.iter())
+                        .find(|craft| craft.holds(pos, FIGURE.radius, tick))
+                        .map_or(Vec2::ZERO, |craft| (pos - craft.pos).ground().normalized());
+                    for push in [vec3(0.0, 0.0, -1.2), away.at_height(0.0) * 2.0] {
+                        let next = pos + push;
+                        if next.z <= SWIM_TOP && !seabed::solid(next, FIGURE.radius) {
+                            diver.pos = next;
+                            break;
+                        }
+                    }
+                }
+                false
+            }
+        }
+    }
+
+    /// What `use` would do for a diver now.
+    pub fn prompt(&self, member: u8) -> Option<Prompt> {
+        let diver = self.crew.get(member);
+        if !diver.free() {
+            return None;
+        }
+        match diver.at {
+            At::Helm { craft } => Some(Prompt::LeaveHelm { craft }),
+            At::Deck { craft: id } => {
+                let craft = self.crafts.get(id)?;
+                match craft.station_near(diver.pos)?.does {
+                    Does::Helm => self.crew.pilot(id).is_none().then_some(Prompt::Helm { craft: id }),
+                    Does::Store => Some(Prompt::Store),
+                    Does::Orders => Some(Prompt::Orders),
+                    // The bench is Supply's to open.
+                    Does::Bench | Does::Ladder => None,
+                }
+            }
+            At::Water => {
+                let near = |at: Vec3| (at - diver.pos).length();
+                let mate = (self.crew.divers.iter())
+                    .filter(|mate| mate.here() && mate.out > 0 && mate.at == At::Water)
+                    .find(|mate| near(mate.pos) < 26.0);
+                if let Some(mate) = mate {
+                    return Some(Prompt::Revive { member: mate.member });
+                }
+                self.crafts.list.iter().find_map(|craft| {
+                    if !craft.whole() {
+                        return None;
+                    }
+                    if !craft.kind.walked() {
+                        let free = self.crew.pilot(craft.id).is_none();
+                        return (free && near(craft.pos) < craft.kind.bound() + 16.0)
+                            .then_some(Prompt::Board { craft: craft.id });
+                    }
+                    self.ladder(craft, diver.pos).map(|_| Prompt::Climb { craft: craft.id })
+                })
+            }
+        }
+    }
+
+    /// Where a swimmer at `at` stands who climbs a craft's nearest ladder.
+    fn ladder(&self, craft: &Craft, at: Vec3) -> Option<Vec3> {
+        let at = craft.pose(self.tick).to_local(at);
+        let far = |s: &&crate::craft::Station| (s.at - at).length();
+        (craft.kind.stations().iter())
+            .filter(|s| s.does == Does::Ladder && far(s) <= s.reach)
+            .min_by(|a, b| far(a).total_cmp(&far(b)))
+            .map(|s| s.to)
+    }
+
+    /// Do what `use` does for a diver, once, as it is pressed.
+    pub(crate) fn use_prompt(&mut self, member: u8, prompt: Prompt) {
+        match prompt {
+            Prompt::Helm { craft } => {
+                let to = self.crafts.get(craft).and_then(|craft| {
+                    (craft.kind.stations().iter()).find(|s| s.does == Does::Helm).map(|s| s.to)
+                });
+                let diver = self.crew.get_mut(member);
+                diver.at = At::Helm { craft };
+                diver.pos = to.unwrap_or(diver.pos);
+                diver.vel = Vec3::ZERO;
+                diver.heading = 0.0;
+                diver.tilt = 0.12;
+            }
+            Prompt::LeaveHelm { craft: id } => {
+                let Some(craft) = self.crafts.get(id) else {
+                    return;
+                };
+                if craft.kind.walked() {
+                    self.crew.get_mut(member).at = At::Deck { craft: id };
+                } else {
+                    let craft = craft.clone();
+                    self.leave_sub(member, &craft);
+                }
+            }
+            Prompt::Climb { craft: id } => {
+                let Some(craft) = self.crafts.get(id) else {
+                    return;
+                };
+                let Some(to) = self.ladder(craft, self.crew.get(member).pos) else {
+                    return;
+                };
+                let heading = craft.heading;
+                let diver = self.crew.get_mut(member);
+                diver.at = At::Deck { craft: id };
+                diver.pos = to;
+                diver.vel = Vec3::ZERO;
+                diver.heading = wrapped(diver.heading - heading);
+                diver.tilt = diver.tilt.clamp(-0.4, 0.4);
+            }
+            Prompt::Board { craft } => {
+                let diver = self.crew.get_mut(member);
+                diver.at = At::Helm { craft };
+                diver.pos = Vec3::ZERO;
+                diver.vel = Vec3::ZERO;
+            }
+            Prompt::Store | Prompt::Bench => {}
+            Prompt::Orders => {
+                self.crew.get_mut(member).screen = Some(Screen::Orders { row: 0 });
+            }
+            Prompt::Revive { member: mate } => {
+                let gear = self.crew.get(mate).gear(&self.tuning.diver);
+                let mate = self.crew.get_mut(mate);
+                mate.out = 0;
+                mate.health = (gear.health / 3).max(1);
+                mate.air = mate.air.max(gear.air / 3);
+            }
+        }
+    }
+
+    /// Put a sub's pilot in the water beside it, where there is room.
+    pub(crate) fn leave_sub(&mut self, member: u8, craft: &Craft) {
+        let tick = self.tick;
+        let room = [
+            aside(craft.heading) * 14.0,
+            aside(craft.heading) * -14.0,
+            vec3(0.0, 0.0, 14.0),
+            facing(craft.heading, 0.0) * -22.0,
+            vec3(0.0, 0.0, -14.0),
+        ]
+        .into_iter()
+        .map(|off| craft.pos + off)
+        .find(|at| !stops(&self.crafts, *at, tick));
+        let diver = self.crew.get_mut(member);
+        diver.at = At::Water;
+        // With no room at all they float where the sub is, and swim out of it.
+        diver.pos = room.unwrap_or(craft.pos);
+        diver.vel = craft.vel * 0.5;
+        diver.heading = craft.heading;
+        diver.tilt = craft.tilt;
+    }
+
+    /// One step of a diver's breath and wounds. Whether they went out cold at
+    /// this step, whether they woke, and whether their air has just run low.
+    pub(crate) fn breathe(&mut self, member: u8) -> (bool, bool, bool) {
+        let tick = self.tick;
+        let tuning = &self.tuning.diver;
+        let diver = self.crew.get_mut(member);
+        let gear = diver.gear(tuning);
+        let seat = diver.seat.unwrap_or(0);
+        diver.fire_wait = diver.fire_wait.saturating_sub(1);
+        if diver.out > 0 {
+            diver.out -= 1;
+            let woke = diver.out == 0;
+            if woke {
+                self.come_aboard(member, seat);
+            }
+            return (false, woke, false);
+        }
+        let mut low = false;
+        let breathes = diver.at != At::Water || diver.pos.z >= SWIM_TOP - 2.0;
+        if breathes {
+            diver.air = (diver.air + tuning.breathe).min(gear.air);
+        } else {
+            let was = diver.air;
+            diver.air = diver.air.saturating_sub(1);
+            low = was > gear.air / 4 && diver.air <= gear.air / 4;
+            if diver.air == 0 && tick.is_multiple_of(tuning.drown_every.max(1)) {
+                diver.health -= tuning.drown;
+            }
+        }
+        if diver.at != At::Water && tick.is_multiple_of(tuning.mend_every.max(1)) {
+            diver.health = (diver.health + 1).min(gear.health);
+        }
+        if diver.health <= 0 {
+            diver.health = 0;
+            diver.out = tuning.out.max(1);
+            diver.screen = None;
+            return (true, false, false);
+        }
+        (false, false, low)
+    }
+
+    /// Whether the camera may stand at `at`.
+    fn sees_from(&self, at: Vec3) -> bool {
+        at.z > floor_height(at.x, at.y) + 2.5 && !self.crafts.hold(at, 1.5, self.tick)
+    }
+
+    /// Where a seat's camera stands, and the camera. A seat with no diver
+    /// sees the boat.
+    pub fn view(&self, seat: u32) -> (Vec3, Camera3) {
+        let angle = self.tuning.camera.view_angle;
+        let Some(diver) = self.crew.seated(seat) else {
+            let boat = self.crafts.home();
+            let round = facing(boat.heading + 2.5, 0.0);
+            let eye = boat.pos + round * 190.0 + vec3(0.0, 0.0, 62.0);
+            return (eye, Camera3::look(eye, boat.pos + vec3(0.0, 0.0, 14.0)).angle(angle));
+        };
+        let craft = diver.helm().and_then(|id| self.crafts.get(id));
+        if let Some(craft) = craft.filter(|craft| !craft.kind.walked()) {
+            let eye = sub::eye(craft, &self.tuning.camera);
+            let at = craft.pos + facing(craft.heading, craft.tilt) * sub::AIM_AHEAD;
+            return (eye, Camera3::look(eye, at).angle(angle));
+        }
+        let (heading, tilt) = self.view_of(diver.member);
+        let ahead = facing(heading, tilt);
+        let tuning = &self.tuning.diver;
+        // Behind the boat and over it at its wheel, else at the diver's
+        // shoulder.
+        let (from, back, up, reach) = match craft {
+            Some(craft) => (craft.pos + vec3(0.0, 0.0, 40.0), 190.0, 34.0, 400.0),
+            None => (self.head(diver.member), tuning.back, tuning.up, sub::AIM_AHEAD),
+        };
+        let side = if craft.is_some() { 0.0 } else { tuning.side };
+        let wanted = from - ahead * back + aside(heading) * side + vec3(0.0, 0.0, up);
+        let mut eye = from;
+        for part in 1..=12 {
+            let next = between(from, wanted, part as f32 / 12.0);
+            if craft.is_none() && !self.sees_from(next) {
+                break;
+            }
+            eye = next;
+        }
+        if craft.is_some() {
+            eye.z = eye.z.max(16.0);
+        }
+        // Never in the skin of the water, where neither side can be drawn.
+        let sea = swell(eye.ground(), self.tick);
+        if (eye.z - sea).abs() < 2.0 {
+            let over = self.head(diver.member).z > sea - 1.0;
+            eye.z = if over { sea + 2.0 } else { sea - 2.0 };
+        }
+        (eye, Camera3::look(eye, from + ahead * reach).angle(angle))
+    }
+
+    /// Every diver's part of a scene but those inside a sub.
+    pub(crate) fn draw_crew(&self, d: &mut DrawList) {
+        for diver in self.crew.divers.iter().filter(|diver| diver.here()) {
+            let craft = diver.aboard().and_then(|id| self.crafts.get(id));
+            if craft.is_some_and(|craft| !craft.kind.walked()) {
+                continue;
+            }
+            let gear = figure::Gear {
+                paint: usize::from(diver.member) - 1,
+                skin: usize::from(diver.member) % 4,
+                ..figure::Gear::default()
+            };
+            let (heading, tilt) = self.view_of(diver.member);
+            let mut stance = Stance::new(Pose::Stand, diver.stride);
+            stance.aim = tilt.clamp(-0.6, 0.6);
+            let (at, turn) = match (diver.at, craft) {
+                (At::Deck { .. } | At::Helm { .. }, Some(craft)) => {
+                    stance.pose = match diver.at {
+                        At::Helm { .. } => Pose::Helm,
+                        _ if diver.vel.ground().length() > 1.0 => Pose::Walk,
+                        _ => Pose::Stand,
+                    };
+                    let pose = craft.pose(self.tick);
+                    let own = if diver.helm().is_some() { 0.0 } else { diver.heading };
+                    (pose.to_world(diver.pos), pose.turn * Turn3::about_z(own))
+                }
+                _ if diver.out > 0 => {
+                    // Limp, face up, turning slowly.
+                    stance.pose = Pose::Tread;
+                    let drift = Turn3::about_z(heading + diver.out as f32 * 0.002);
+                    (diver.pos, drift * Turn3::about(vec3(0.0, 1.0, 0.0), -1.1))
+                }
+                _ => {
+                    let mines = diver.input.held(MINE) && diver.free();
+                    stance.tool = Some(if mines { Tool::Cutter } else { Tool::Speargun });
+                    if diver.vel.length() > 9.0 {
+                        stance.pose = Pose::Swim;
+                        (diver.pos, pointing(heading, tilt))
+                    } else {
+                        stance.pose = Pose::Tread;
+                        (diver.pos, Turn3::about_z(heading))
+                    }
+                }
+            };
+            figure::draw(d, at, turn, &gear, &stance, ("diver", u32::from(diver.member)));
+        }
+    }
+}

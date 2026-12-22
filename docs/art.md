@@ -18,7 +18,7 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 - A diver: `figure::draw(d, at, turn, &gear, &stance, tag)`. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
 - A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
 - The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted.
-- The TENDER, all at one place unless said: `boat_hull`, `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, 20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
+- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, 20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
 - The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
 
 ## models.mesh
@@ -79,7 +79,8 @@ Abyss Miner's boat, the TENDER.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `boat_hull` | 162 x 54 x 38 | -14 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
+| `boat_hull` | 162 x 54 x 27 | -3 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
+| `boat_keel` | 150 x 48 x 18 | -14 | The TENDER's hull under the water. |
 | `boat_paint_0` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In amber. |
 | `boat_paint_1` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In coral. |
 | `boat_paint_2` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In rose. |
@@ -243,6 +244,22 @@ Abyss Miner's creatures.
 | `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 4 x 4 | 0 | An urchin of long spines. |
+
+## rooms.mesh
+
+What stands in the rooms of Abyss Miner's subs and bases.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `in_console` | 6 x 12 x 16 | 0 | A console, 12 long and 6 deep: a sloped desk under three screens. |
+| `in_helm` | 9 x 20 x 12 | 0 | The large sub's helm, 20 long and 6 deep, low under the window, its wheel to +x. |
+| `in_chart` | 16 x 16 x 9 | 0 | The chart table, 16 a side: a lit sea under glass, its floor in steps. |
+| `in_workbench` | 6 x 24 x 15 | 0 | A workbench, 24 long and 6 deep: a press, a vise, drawers and a board of tools. |
+| `in_suits` | 5 x 14 x 17 | 0 | A rack of suits, 14 long and 6 deep: three hung under their helmets, a box of masks beside. |
+| `in_bunk` | 10 x 28 x 19 | 0 | Two bunks, 28 long and 10 deep, one over the other, with a ladder at its front. |
+| `in_core` | 16 x 16 x 22 | 0 | The power room's column, 16 a side and 22 high: a cage, its glass drawn by the game. |
+| `in_engine` | 14 x 45 x 23 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's. |
+| `in_pump` | 12 x 16 x 22 | 0 | A bilge pump, 16 long and 12 deep: a drum, a motor and pipes to floor and ceiling. |
 
 ## reef.mesh
 

@@ -46,6 +46,9 @@ def hull_faces(solid, wanted, key):
 
 
 PAINTED = (0, 7)
+# Under the waterline: a solid of its own, since a camera over the water draws
+# what is under it through the water and what is over it after.
+WET = (2, 3, 4, 5)
 
 
 def hull():
@@ -54,20 +57,16 @@ def hull():
     def key(span, side):
         if side in (1, 6):
             return CREAM
-        if side in (2, 3, 4, 5):
-            return OXIDE
         if side == 10:
             return DECK if span < 3 else (STEEL_DARK if span == 3 else DECK)
         if side in (9, 11):
             return CREAM_DARK
         return STEEL
 
-    hull_faces(s, [k for k in range(13) if k not in PAINTED], key)
+    hull_faces(s, [k for k in range(13) if k not in PAINTED and k not in WET], key)
     # The transom, open in its middle over the deck.
     x, b, keel, top, deck = STATIONS[0]
     ring = station(*STATIONS[0])
-    low = [ring[2], ring[3], ring[4], ring[5], ring[6]]
-    s.fan(low, OXIDE)
     s.fan([ring[2], ring[1], (x, -b * 0.99, deck), (x, b * 0.99, deck), ring[7], ring[6]], CREAM)
     for side in (-1, 1):
         s.box((x + 0.9, side * 15.2, (deck + top) / 2), (1.8, 17.2, top - deck), CREAM_DARK, top=STEEL)
@@ -81,6 +80,14 @@ def hull():
     # Rubbing strake.
     for side in (-1, 1):
         s.tube([(-72, side * 24.4, 4.2), (-40, side * 26.3, 4.2), (0, side * 26.3, 4.2), (42, side * 24, 5.0), (58, side * 16.4, 6.5), (70, side * 8.4, 8.2)], 0.9, 4, RUBBER, phase=TAU / 8)
+    return s
+
+
+def keel():
+    s = Solid("boat_keel", "The TENDER's hull under the water.")
+    hull_faces(s, WET, lambda span, side: OXIDE)
+    ring = station(*STATIONS[0])
+    s.fan([ring[2], ring[3], ring[4], ring[5], ring[6]], OXIDE)
     return s
 
 
@@ -269,4 +276,4 @@ def hook():
     return s
 
 
-SOLIDS = [hull(), *paints("boat_paint", "The TENDER's painted sides and roof.", paint), house(), glass(), rails(), gear(), stores(), ring(), screw(), radar(), wheel(), crane(), hook()]
+SOLIDS = [hull(), keel(), *paints("boat_paint", "The TENDER's painted sides and roof.", paint), house(), glass(), rails(), gear(), stores(), ring(), screw(), radar(), wheel(), crane(), hook()]

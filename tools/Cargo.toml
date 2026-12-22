@@ -25,7 +25,7 @@ test = false
 
 [dependencies]
 abyss.workspace = true
-play.workspace = true
+play = { workspace = true, features = ["direct"] }
 
 # The tools that run on this machine only. `player` also builds for the browser,
 # where these are not needed.

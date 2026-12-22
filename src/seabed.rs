@@ -413,6 +413,9 @@ pub enum Ore {
     Lumen,
 }
 
+/// A count of each, by [`Ore::index`].
+pub type Ores = [u32; Ore::COUNT];
+
 impl Ore {
     pub const ALL: [Ore; 7] = [
         Ore::Scrap,

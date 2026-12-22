@@ -6,6 +6,8 @@
 //! up to two open doors away. The hull's outside is not drawn from inside, so
 //! the sea shows through the windows, which are holes in the walls.
 
+use std::f32::consts::FRAC_PI_2;
+
 use engine::prelude::*;
 
 use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
@@ -430,127 +432,122 @@ impl Inside<'_> {
         }
     }
 
-    /// What stands in a room, from the box of floor it takes.
+    /// A solid of `rooms.mesh` on a floor, turned by quarters from its front
+    /// at +x, or its twin for the emergency lamps.
+    fn solid(&self, d: &mut DrawList, (lit, dark): (&'static str, &'static str), at: Vec3, quarter: f32, scale: f32) {
+        d.solid(if self.lit { lit } else { dark }, self.frame.to_world(at))
+            .turn(self.frame.heading + quarter * FRAC_PI_2)
+            .scale(scale)
+            .no_shadow()
+            .tag("inside", self.tag);
+    }
+
+    /// What stands in a room, from the box of floor it takes: its back to the
+    /// wall it is by, its front to the room's middle.
     fn draw_stand(&self, d: &mut DrawList, what: What, room: usize, low: Vec3, high: Vec3) {
         let skin = &self.skin;
-        let up = |z: f32| vec3(0.0, 0.0, z);
-        let screen = if self.lit { skin.screen } else { skin.dark };
-        let blink = |every: u32| self.lit && (self.tick / every).is_multiple_of(2);
         let (wide, deep) = (high.x - low.x, high.y - low.y);
-        // Which way the room's middle is, for what has a front.
         let middle = self.deck.rooms[room].middle().ground();
         let own = vec2((low.x + high.x) / 2.0, (low.y + high.y) / 2.0);
+        // Its front's way: along y for a stand that runs along x.
+        let along_x = wide >= deep;
+        let (front, quarter) = match (along_x, own.x > middle.x, own.y > middle.y) {
+            (true, _, true) => (vec2(0.0, -1.0), 3.0),
+            (true, _, false) => (vec2(0.0, 1.0), 1.0),
+            (false, true, _) => (vec2(-1.0, 0.0), 2.0),
+            (false, false, _) => (vec2(1.0, 0.0), 0.0),
+        };
+        let (long, thick) = if along_x { (wide, deep) } else { (deep, wide) };
+        let aside = vec2(-front.y, front.x);
+        // The middle of a solid `deep` from front to back, its back where the
+        // stand's is, `off` along it.
+        let place = |deep: f32, off: f32| {
+            (own - front * ((thick - deep) / 2.0) + aside * off).at_height(low.z)
+        };
         match what {
+            What::Console if long > 16.0 => {
+                self.solid(d, ("in_helm", "in_helm_dark"), place(6.0, 0.0), quarter, 1.0);
+            }
             What::Console => {
-                self.cuboid(d, low, high + up(7.0), skin.steel);
-                self.cuboid(d, low - vec3(0.4, 0.4, -7.0), high + vec3(0.4, 0.4, 7.8), skin.dark);
-                // Its screens stand at the back: by the wall it is against.
-                let along_x = wide > deep;
-                let screens = 3;
-                for index in 0..screens {
-                    let (a, b) = (
-                        (index as f32 + 0.12) / screens as f32,
-                        (index as f32 + 0.88) / screens as f32,
-                    );
-                    let lamp = if index == 1 { screen } else { skin.trim };
-                    let (from, to) = if along_x {
-                        let y = if own.y > middle.y { high.y - 1.4 } else { low.y + 0.4 };
-                        (vec2(low.x + wide * a, y), vec2(low.x + wide * b, y + 1.0))
-                    } else {
-                        let x = if own.x > middle.x { high.x - 2.4 } else { low.x + 1.4 };
-                        (vec2(x, low.y + deep * a), vec2(x + 1.0, low.y + deep * b))
-                    };
-                    // At the helm they lie low, under the window.
-                    let tall = if along_x { 13.0 } else { 9.2 };
-                    self.cuboid(d, from.at_height(low.z + 7.8), to.at_height(low.z + tall), lamp);
-                }
+                self.solid(d, ("in_console", "in_console_dark"), place(6.0, 0.0), quarter, 1.0);
             }
             What::Chart => {
-                self.cuboid(d, low + vec3(3.0, 3.0, 0.0), high + vec3(-3.0, -3.0, 5.0), skin.dark);
-                self.cuboid(d, low + up(5.0), high + up(7.0), skin.steel);
-                self.cuboid(d, low + vec3(1.2, 1.2, 7.0), high + vec3(-1.2, -1.2, 7.3), screen);
-                // Contour lines, and a mark that goes round.
-                for ring in 1..4 {
-                    let r = ring as f32 * 1.8;
-                    let at = own.at_height(low.z + 7.3);
-                    self.cuboid(d, at - vec3(r, 0.2, 0.0), at + vec3(r, 0.2, 0.12), skin.dark);
-                    self.cuboid(d, at - vec3(0.2, r, 0.0), at + vec3(0.2, r, 0.12), skin.dark);
-                }
+                self.solid(d, ("in_chart", "in_chart_dark"), own.at_height(low.z), 0.0, 1.0);
                 if self.lit {
-                    let (sin, cos) = trig::sin_cos(self.tick as f32 * 0.05);
-                    let at = (own + vec2(cos, sin) * 4.5).at_height(low.z + 7.3);
-                    self.cuboid(d, at - vec3(0.6, 0.6, 0.0), at + vec3(0.6, 0.6, 1.2), skin.trim);
+                    // A mark that goes round: the sub herself.
+                    let (sin, cos) = trig::sin_cos(self.tick as f32 * 0.02);
+                    let at = (own + vec2(cos, sin) * 4.5).at_height(low.z + 9.4);
+                    let half = vec3(0.5, 0.5, 0.4);
+                    self.cuboid(d, at - half, at + half, skin.trim);
                 }
             }
-            What::Bench => {
-                self.cuboid(d, low + up(6.0), high + up(7.6), skin.trim);
-                for x in [low.x, high.x - 2.0] {
-                    self.cuboid(d, vec3(x, low.y, low.z), vec3(x + 2.0, high.y, low.z + 6.0), skin.dark);
-                }
-                let arm = low.x + wide * 0.65;
-                self.cuboid(d, vec3(arm, low.y + 3.0, low.z + 7.6), vec3(arm + 1.2, low.y + 4.2, low.z + 13.0), skin.steel);
-                self.cuboid(d, vec3(arm - 5.0, low.y + 3.0, low.z + 12.0), vec3(arm + 1.2, low.y + 4.2, low.z + 13.0), skin.steel);
-                self.cuboid(d, vec3(low.x + 4.0, low.y + 1.5, low.z + 7.6), vec3(low.x + 9.0, low.y + 4.5, low.z + 9.6), skin.steel);
-                if blink(20) {
-                    self.cuboid(d, vec3(arm - 5.0, low.y + 3.2, low.z + 11.2), vec3(arm - 4.2, low.y + 4.0, low.z + 12.0), skin.lamp);
+            What::Bench if long > 16.0 => {
+                self.solid(d, ("in_workbench", "in_workbench_dark"), place(6.0, 0.0), quarter, 1.0);
+            }
+            What::Bench => self.solid(d, ("bench", "bench_dark"), place(7.0, 0.0), quarter, 0.95),
+            What::Locker => {
+                let count = (long / 6.4).max(1.0) as i32;
+                for index in 0..count {
+                    let off = (index as f32 - (count - 1) as f32 / 2.0) * (long / count as f32);
+                    let scale = long / count as f32 / 8.5;
+                    self.solid(d, ("locker", "locker_dark"), place(5.0 * scale, off), quarter, scale);
                 }
             }
-            What::Locker | What::Suits => {
-                let doors = (wide / 4.0).max(1.0) as i32;
-                for index in 0..doors {
-                    let x = low.x + wide * index as f32 / doors as f32;
-                    let to = low.x + wide * (index + 1) as f32 / doors as f32 - 0.4;
-                    let color = if what == What::Suits && index % 2 == 1 { skin.trim } else { skin.steel };
-                    self.cuboid(d, vec3(x, low.y, low.z), vec3(to, high.y, low.z + 16.0), color);
-                    let front = if own.y > middle.y { low.y } else { high.y };
-                    self.cuboid(d, vec3(to - 1.0, front - 0.3, low.z + 7.0), vec3(to - 0.5, front + 0.3, low.z + 9.5), skin.dark);
-                }
+            What::Suits => {
+                let scale = (long / 14.0).min(1.0);
+                self.solid(d, ("in_suits", "in_suits_dark"), place(6.0, 0.0), quarter, scale);
             }
             What::Bunk => {
-                for z in [3.0, 12.0] {
-                    self.cuboid(d, low + up(z), high + up(z + 1.0), skin.dark);
-                    self.cuboid(d, low + vec3(0.6, 0.8, z + 1.0), high + vec3(-0.6, -0.8, z + 2.6), skin.trim);
-                    self.cuboid(d, low + vec3(1.0, 1.4, z + 2.6), vec3(low.x + 5.0, high.y - 1.4, low.z + z + 3.6), skin.wall);
-                }
-                for x in [low.x, high.x - 0.8] {
-                    self.cuboid(d, vec3(x, high.y - 0.8, low.z), vec3(x + 0.8, high.y, low.z + 18.0), skin.steel);
-                }
+                // A corner of a base holds a small one.
+                let scale = (long / 28.0).max(0.62);
+                self.solid(d, ("in_bunk", "in_bunk_dark"), place(10.0 * scale, 0.0), quarter, scale);
             }
             What::Core => {
-                self.cuboid(d, low, high + up(3.0), skin.dark);
-                self.cuboid(d, low + vec3(0.0, 0.0, 19.0), high + up(22.0), skin.dark);
+                let own = own.at_height(low.z);
+                self.solid(d, ("in_core", "in_core_dark"), own, 0.0, 1.0);
                 let glow = if self.lit { skin.lamp } else { skin.dark };
-                self.cuboid(d, low + vec3(4.0, 4.0, 3.0), high + vec3(-4.0, -4.0, 19.0), glow);
-                let ring = (self.tick / 3 % 48) as f32 / 48.0 * 14.0;
-                self.cuboid(d, low + vec3(3.0, 3.0, 3.5 + ring), high + vec3(-3.0, -3.0, 5.0 + ring), skin.trim);
-                for (x, y) in [(low.x, low.y), (high.x - 2.0, low.y), (low.x, high.y - 2.0), (high.x - 2.0, high.y - 2.0)] {
-                    self.cuboid(d, vec3(x, y, low.z + 3.0), vec3(x + 2.0, y + 2.0, low.z + 19.0), skin.steel);
+                let half = |r: f32, z: f32| vec3(r, r, z);
+                let mid = own + vec3(0.0, 0.0, 11.0);
+                self.cuboid(d, mid - half(3.4, 8.0), mid + half(3.4, 8.0), glow);
+                if self.lit {
+                    let rise = (self.tick / 3 % 48) as f32 / 48.0 * 13.0;
+                    let ring = own + vec3(0.0, 0.0, 4.4 + rise);
+                    self.cuboid(d, ring - half(4.0, 0.7), ring + half(4.0, 0.7), skin.trim);
                 }
             }
             What::Engine => {
-                self.cuboid(d, low, high + up(4.0), skin.dark);
-                self.cuboid(d, low + vec3(2.0, 1.5, 4.0), high + vec3(-2.0, -1.5, 14.0), skin.steel);
+                self.solid(d, ("in_engine", "in_engine_dark"), place(14.0, 0.0), quarter, 1.0);
                 for index in 0..5 {
-                    let x = low.x + 5.0 + index as f32 * (wide - 14.0) / 4.0;
                     let beat = self.tick.wrapping_add(index * 9) / 6 % 4;
                     let lift = if self.lit { beat as f32 * 0.4 } else { 0.0 };
-                    self.cuboid(d, vec3(x, low.y + 3.5, low.z + 14.0), vec3(x + 4.0, high.y - 3.5, low.z + 16.0 + lift), skin.trim);
+                    let at = place(14.8, index as f32 * 7.5 - 15.0) + vec3(0.0, 0.0, 13.4);
+                    let half = vec3(1.6, 1.6, 0.0);
+                    self.cuboid(d, at - half, at + half + vec3(0.0, 0.0, 1.0 + lift), skin.trim);
                 }
             }
             What::Pump => {
-                self.cuboid(d, low, high + up(6.0), skin.dark);
-                self.cuboid(d, low + vec3(2.0, 3.0, 6.0), high + vec3(-2.0, -3.0, 11.0), skin.trim);
-                self.cuboid(d, vec3(own.x - 1.2, own.y - 1.2, low.z + 11.0), vec3(own.x + 1.2, own.y + 1.2, low.z + 22.0), skin.steel);
+                self.solid(d, ("in_pump", "in_pump_dark"), place(12.0, 0.0), quarter, 1.0);
             }
             What::Crates => {
-                let across = (wide / 9.0).max(1.0) as i32;
+                const KINDS: [(&str, &str); 3] = [
+                    ("crate_a", "crate_a_dark"),
+                    ("crate_b", "crate_b_dark"),
+                    ("crate_c", "crate_c_dark"),
+                ];
+                // Two rows on the floor, and some on top of those by the wall.
+                let across = (long / 9.0).max(1.0) as i32;
                 for index in 0..across {
-                    let x = low.x + wide * index as f32 / across as f32;
-                    let to = low.x + wide * (index + 1) as f32 / across as f32 - 0.8;
-                    let tall = 7.0 + (index * 5 % 7) as f32;
-                    let color = if index % 2 == 0 { skin.steel } else { skin.trim };
-                    self.cuboid(d, vec3(x, low.y + 1.0, low.z), vec3(to, high.y - 1.0, low.z + tall), color);
-                    self.cuboid(d, vec3(x - 0.1, own.y - 0.8, low.z), vec3(to + 0.1, own.y + 0.8, low.z + tall + 0.1), skin.dark);
+                    let off = (index as f32 - (across - 1) as f32 / 2.0) * 9.0;
+                    for row in 0..3 {
+                        let kind = KINDS[(index * 2 + row) as usize % 3];
+                        let at = match row {
+                            0 => place(7.4, off),
+                            1 => place(7.4, off) + (front * 7.8).at_height(0.0),
+                            _ if index % 2 == 0 => place(7.4, off + 0.6) + vec3(0.0, 0.0, 6.6),
+                            _ => continue,
+                        };
+                        self.solid(d, kind, at, quarter - 1.0, 1.12);
+                    }
                 }
             }
             What::Pool => {
@@ -562,7 +559,7 @@ impl Inside<'_> {
                     (vec2(low.x - lip, low.y), vec2(low.x, high.y)),
                     (vec2(high.x, low.y), vec2(high.x + lip, high.y)),
                 ] {
-                    self.cuboid(d, from.at_height(low.z - 3.0), to.at_height(low.z + 1.2), skin.trim);
+                    self.cuboid(d, from.at_height(low.z + 0.02), to.at_height(low.z + 1.2), skin.trim);
                 }
             }
         }

@@ -568,3 +568,13 @@ impl Zone {
         self as usize
     }
 }
+
+/// The turns of the tunnels, each a place midway between floor and roof, and
+/// how wide the tunnel is there. One that two tunnels share comes once.
+pub fn tunnel_places() -> impl Iterator<Item = (Vec3, f32)> {
+    let turns = || TUNNELS.iter().flat_map(|tunnel| tunnel.iter());
+    turns().enumerate().filter_map(move |(n, &(x, y, depth, wide, high))| {
+        let first = turns().take(n).all(|&(a, b, ..)| (a - x).abs() + (b - y).abs() > 1.0);
+        first.then(|| (vec3(x as f32, y as f32, (high * 0.45 - depth) as f32), wide as f32))
+    })
+}

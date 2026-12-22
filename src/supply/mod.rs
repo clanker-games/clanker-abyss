@@ -88,6 +88,50 @@ pub enum SupplyEvent {
     Stowed { by: u32, pieces: u32 },
 }
 
+impl SupplyEvent {
+    /// The member whose own doing it is, whom alone its sound and its words
+    /// concern; None for what the whole crew sees and hears.
+    pub fn by(&self) -> Option<u32> {
+        match self {
+            SupplyEvent::Ordered { by, .. }
+            | SupplyEvent::PodOpened { by, .. }
+            | SupplyEvent::Sold { by, .. }
+            | SupplyEvent::Made { by, .. }
+            | SupplyEvent::Wore { by, .. }
+            | SupplyEvent::Used { by, .. }
+            | SupplyEvent::Stowed { by, .. }
+            | SupplyEvent::Struck { by, .. } => Some(*by),
+            _ => None,
+        }
+    }
+
+    /// Its sound's name.
+    pub fn sound(&self) -> Option<&'static str> {
+        Some(match self {
+            SupplyEvent::Ordered { .. } => "order",
+            SupplyEvent::DropSeen { .. } => "drop_seen",
+            SupplyEvent::DropLanded { .. } => "splash",
+            SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } => "pod_open",
+            SupplyEvent::Arrived { .. } => return None,
+            SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "send_up",
+            SupplyEvent::ContractMet { .. } => "contract",
+            SupplyEvent::TierOpened { .. } => "tier",
+            SupplyEvent::Made { .. } => "made",
+            SupplyEvent::Wore { .. } => "wear",
+            SupplyEvent::Used { .. } => "use",
+            SupplyEvent::Stroke { weapon, .. } => match weapon {
+                Some(Good::BoltGun) => "bolt",
+                Some(Good::ShockLance) => "lance",
+                Some(Good::RailSpear) => "spear",
+                _ => "knife",
+            },
+            SupplyEvent::Struck { .. } => "struck",
+            SupplyEvent::Slain { .. } => "killed",
+            SupplyEvent::Stowed { .. } => "banked",
+        })
+    }
+}
+
 /// What a player asks of supply.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
