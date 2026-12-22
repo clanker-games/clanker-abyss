@@ -164,8 +164,8 @@ Abyss Miner's divers and what they hold.
 | `diver_fin_0` | 5 x 2 x 1 | -1 | A short fin. Its origin is at the ankle and it runs along +x, ahead of the foot. |
 | `diver_fin_1` | 7 x 2 x 1 | -1 | A long fin with ribs. Its origin is at the ankle and it runs along +x, ahead of the foot. |
 | `diver_fin_2` | 8 x 3 x 1 | -1 | A split fin that glows at its edge. Its origin is at the ankle and it runs along +x, ahead of the foot. |
-| `diver_lamp_0` | 1 x 1 x 1 | 0 | A small lamp on the shoulder. Its origin is on top of the shoulder. |
-| `diver_lamp_1` | 2 x 2 x 1 | -0 | A brighter lamp. Its origin is on top of the shoulder. |
+| `diver_lamp_0` | 1 x 1 x 1 | -0 | A small lamp on the shoulder. Its origin is on top of the shoulder. |
+| `diver_lamp_1` | 2 x 2 x 2 | -0 | A brighter lamp. Its origin is on top of the shoulder. |
 | `diver_lamp_2` | 2 x 2 x 1 | 0 | A pair of lamps in one housing. Its origin is on top of the shoulder. |
 | `tool_cutter` | 8 x 1 x 3 | -1 | The hand cutter: a laser that cuts ore. Its muzzle is at (6.4, 0, 0.6). |
 | `tool_knife` | 5 x 1 x 1 | -1 | A dive knife. |
@@ -381,6 +381,15 @@ What stands on Abyss Miner's seabed.
 | `ore_quartz` | 3 x 3 x 3 | -0 | A loose piece of silica. |
 | `ore_sulfur` | 3 x 3 x 3 | -0 | A loose piece of sulfur. |
 | `ore_ember` | 3 x 2 x 3 | -0 | A loose piece of ember. |
+| `light_sand_0` | 10 x 0 x 0 | 0 | A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them. |
+| `light_sand_1` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them. |
+| `light_sand_2` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them. |
+| `light_rock_0` | 10 x 0 x 0 | 0 | A stroke of the light the waves throw on rock, 10 long, flat: the game lays a net of them. |
+| `light_rock_1` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on rock, 10 long, flat: the game lays a net of them. |
+| `light_rock_2` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on rock, 10 long, flat: the game lays a net of them. |
+| `light_weed_0` | 10 x 0 x 0 | 0 | A stroke of the light the waves throw on weed, 10 long, flat: the game lays a net of them. |
+| `light_weed_1` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on weed, 10 long, flat: the game lays a net of them. |
+| `light_weed_2` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on weed, 10 long, flat: the game lays a net of them. |
 | `cay_palm` | 32 x 30 x 48 | -4 | A palm of the sand cay, 44 tall, leaning along +x, its foot in the sand. |
 | `cay_camp` | 52 x 33 x 28 | -3 | What lies on the sand cay: a pole with a pennant, a long bleached log, stones and a half buried crate, 60 wide. |
 | `wreck_bow` | 135 x 76 x 76 | 0 | A freighter's bow, 120 long, torn off at x -50 and open there to swim in; its origin is on its keel. |

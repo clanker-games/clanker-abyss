@@ -580,6 +580,16 @@ impl Crafts {
                 .any(|craft| craft.holds(at, radius, tick))
     }
 
+    /// Whether the large sub or a base stands between two places, or round one
+    /// of them: the line between them, tried every 8 units or so.
+    pub fn between(&self, a: Vec3, b: Vec3, tick: u32) -> bool {
+        if self.bases.is_empty() && self.list.iter().all(|craft| craft.kind != CraftKind::Grampus) {
+            return false;
+        }
+        let steps = ((b - a).length() / 8.0) as i32 + 1;
+        (0..steps).any(|step| self.walls(a + (b - a) * (step as f32 / steps as f32), 0.0, tick))
+    }
+
     /// One step of every craft. `helm` is the input of whoever is at a craft's
     /// helm, and `Input::NONE` for one nobody drives. The large sub and what
     /// is docked move in `World::step_vessels`.

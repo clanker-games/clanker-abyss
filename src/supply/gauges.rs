@@ -254,6 +254,7 @@ pub fn draw_notes(d: &mut DrawList, kit: &Kit) {
             Some(good) => {
                 let text = format!("+{} {}", note.count, note.text);
                 let x = 626.0 - text.len() as f32 * 8.0;
+                p.0.rect(Rect::new(x - 24.0, y - 1.0, 655.0 - x, 17.0), BACK);
                 p.good(x - 20.0, y, good);
                 p.text(x, y + 4.0, &text, color);
             }

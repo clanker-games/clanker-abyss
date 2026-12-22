@@ -734,6 +734,14 @@ def ship_anchor():
     return s
 
 
+def light_bar(tone, width, key):
+    """The light through the waves: a flat stroke, bright side up."""
+    s = Solid(f"light_{tone}_{width}", f"A stroke of the light the waves throw on {tone}, 10 long, flat: the game lays a net of them.")
+    w = (0.12, 0.26, 0.42)[width]
+    s.fan([(-5.2, 0, 0), (-2.6, -w, 0), (2.2, -w * 0.9, 0), (5.2, 0, 0), (2.8, w, 0), (-1.8, w * 0.8, 0)], key)
+    return s
+
+
 def cay_palm():
     s = Solid("cay_palm", "A palm of the sand cay, 44 tall, leaning along +x, its foot in the sand.")
     trunk = [(0, 0, -4), (1.5, 0, 9), (4.5, 0, 21), (9, 0, 31), (14.5, 0, 38.5)]
@@ -754,6 +762,9 @@ def cay_palm():
             s.flat(mid, tip, edge, dark)
     return s
 
+
+# What the light falls on, and the color it makes of it.
+LIGHTS = (("sand", ("e", (4, 7))), ("rock", ("O", (0, 5))), ("weed", ("i", (0, 6))))
 
 DRIFT = ("c", (-6, -4))
 
@@ -861,6 +872,7 @@ SOLIDS = [
     nugget("ore_quartz", "A loose piece of silica.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
     nugget("ore_sulfur", "A loose piece of sulfur.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
     nugget("ore_ember", "A loose piece of ember.", ("u", (16, -8)), ("r", (-30, 0)), ("s", (-20, 4))),
+    *(light_bar(tone, width, key) for tone, key in LIGHTS for width in range(3)),
     cay_palm(),
     cay_camp(),
     wreck_bow(),

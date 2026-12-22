@@ -29,7 +29,7 @@ CUT = [
 # What has a plainer twin for far off, `NAME_far`: every solid of the reef with
 # more triangles than this but those too big or too few to need one.
 PLAIN = 90
-WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay")
+WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light")
 
 
 def solids(file):

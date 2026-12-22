@@ -107,3 +107,24 @@ fn the_reef_is_thick_with_fish_and_the_vents_smoke() {
     let vents = drawn(vec3(1430.0, 1950.0, -480.0), 60);
     assert!(vents.tagged("smoke").count() > 10);
 }
+
+#[test]
+fn the_light_of_the_waves_wanders_on_a_shallow_floor_by_day() {
+    let strokes = |eye: Vec3, tick: u32| {
+        let mut list = DrawList::new();
+        list.scene(Camera3::look(eye, eye + vec3(50.0, 0.0, -20.0)));
+        abyss::seabed::draw(&mut list, eye, 300.0, tick, &|_| false);
+        list.end_scene();
+        let lit = list.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|tag| tag.kind == "light"));
+        lit.map(|command| format!("{:?}", command.op)).collect::<Vec<_>>()
+    };
+    let shallow = vec3(3100.0, 4290.0, -20.0);
+    let (now, soon) = (strokes(shallow, 60), strokes(shallow, 180));
+    assert!((60..400).contains(&now.len()), "{} strokes", now.len());
+    assert_ne!(now, soon, "they wander");
+    assert_eq!(now, strokes(shallow, 60), "and are the same for every seat");
+    let night = (abyss::surface::DAY as f32 * 0.8) as u32;
+    assert!(strokes(shallow, night).is_empty(), "none by night");
+    assert!(strokes(shallow.ground().at_height(12.0), 60).is_empty(), "none for an eye over the water");
+    assert!(strokes(vec3(3072.0, 1000.0, -960.0), 60).is_empty(), "none in the trench");
+}

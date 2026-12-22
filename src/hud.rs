@@ -18,7 +18,7 @@ const DIM: Color = Color::hex(0x7f_b8_c0);
 const WARN: Color = Color::hex(0xff_5a_4a);
 const AMBER: Color = Color::hex(0xff_c8_5a);
 const GOOD: Color = Color::hex(0x6a_e0_a0);
-const BACK: Color = Color::rgba(4, 14, 24, 150);
+pub const BACK: Color = Color::rgba(4, 14, 24, 150);
 
 /// How far off an ore glints through the water, and how far round the
 /// middle of the picture the hunters' marks stand.
@@ -147,6 +147,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         let Some(at) = camera.project(heart, CANVAS_SIZE).filter(|at| on_canvas(*at)) else {
             continue;
         };
+        // Not through the walls of a room or a hull.
+        if world.crafts.between(eye, heart, world.tick) {
+            continue;
+        }
         let near = 1.0 - far / GLINT_REACH;
         let pulse = if (world.tick / 8 + node.spot).is_multiple_of(4) { 1.5 } else { 0.0 };
         let glint = node.ore().glint();
@@ -215,6 +219,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             let color = COLORS[usize::from(mate.member) - 1];
             let far = (over - eye).length() / 8.0;
             let said = if mate.out > 0 { "HELP".to_string() } else { format!("{}m", far as i32) };
+            let wide = said.len() as f32 * 8.0 + 6.0;
+            d.round_rect(Rect::new(at.x - wide * 0.5, at.y - 18.0, wide, 13.0), 3.0, BACK)
+                .tag("mate", u32::from(mate.member));
             d.triangle(at + vec2(-3.0, -5.0), at + vec2(3.0, -5.0), at, color)
                 .tag("mate", u32::from(mate.member));
             d.text(vec2(at.x - said.len() as f32 * 4.0, at.y - 15.0), said, color)

@@ -20,6 +20,8 @@ v0.3, dated today, and commits nothing. -->
 - Loose ore, scrap and kelp to pick up by hand, without a sound. What is taken grows again in time, where nobody is near.
 - An earlier crew left a box wherever they stopped, two in every zone, eighteen in all. Look for a lamp that blinks twice: there is something of use in each, and a line or two of what became of them.
 - The seabed's patches of sand, weed and rock have clean winding edges, and dark layers run round the cliffs.
+- By day the light through the waves drifts over the shallow floor in a net of bright strokes.
+- Ore no longer glints through the walls of a room or a hull, and the marks for hatches and friends can be read on any ground.
 - Palms, driftwood and an orange pennant on the sand island: a landmark to steer by.
 - The vents' smoke rises in soft plumes, and the sea ends at a winding shore of coves and headlands.
 - Shoals of fish, and scrap, silica, copper and sulfur to find beside cobalt and lumen.

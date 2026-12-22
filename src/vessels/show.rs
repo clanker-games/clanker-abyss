@@ -15,7 +15,7 @@ use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Diver};
 use crate::mining::Node;
 use crate::supply::goods::Good;
-use crate::{CANVAS_SIZE, World, seabed};
+use crate::{CANVAS_SIZE, World, hud, seabed};
 
 /// How far off a way in is marked.
 const MARKED: f32 = 420.0;
@@ -334,7 +334,10 @@ impl World {
                 d.rect_outline(Rect::centered(at, 9.0, 9.0), GOOD).tag("way", id);
                 d.rect(Rect::centered(at, 3.0, 3.0), GOOD).tag("way", id);
                 let said = format!("{name} {}M", (far / 8.0) as i32);
-                d.text(vec2(at.x + 8.0, at.y - 4.0), said, GOOD).tag("way", id);
+                // On a dark back: on a hull or bright water it cannot be read.
+                let wide = said.len() as f32 * 8.0 + 6.0;
+                d.round_rect(Rect::new(at.x + 7.0, at.y - 7.0, wide, 13.0), 3.0, hud::BACK).tag("way", id);
+                d.text(vec2(at.x + 10.0, at.y - 4.0), said, GOOD).tag("way", id);
             }
         }
     }
