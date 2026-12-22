@@ -5,7 +5,7 @@
 //! and comes back. It says when each thing came:
 //! `cargo test --release --test whole_game -- --ignored --nocapture`. It is an
 //! hour of play and more, so `cargo test` alone plays only its first part.
-//! `GAME_SEED=3` plays another sea, `GAME_LINES=1` prints each line of what is
+//! `GAME_SEED=3` plays another game, in which each takes other ore first, `GAME_LINES=1` prints each line of what is
 //! next, `GAME_TRACE=1` where everyone is, and `GAME_SHOTS=out/game` draws each
 //! new line of what is next as the one it was said to saw it.
 //!
@@ -705,7 +705,14 @@ impl Hand<'_> {
             .filter(|node| Good::of_ore(node.ore()) == good && node.left > 0)
             .filter(|node| -node.heart().z < deep && !in_cave(node.heart()) && !self.left.contains(&node.spot))
             .filter(|node| taken.iter().all(|mate| (*mate - node.heart()).length() > 45.0))
-            .min_by(|a, b| (a.heart() - from).length().total_cmp(&(b.heart() - from).length()))
+            .min_by(|a, b| self.liked(a, from).total_cmp(&self.liked(b, from)))
+    }
+
+    /// How far a node seems to this player: the sea is the same in every
+    /// game, so what differs is which of its ore each takes first.
+    fn liked(&self, node: &Node, from: Vec3) -> f32 {
+        let draw = (node.spot ^ (seed() as u32).wrapping_mul(0x9e37_79b9) ^ u32::from(self.member)).wrapping_mul(0x85eb_ca6b);
+        (node.heart() - from).length() * (1.0 + (draw >> 24) as f32 / 256.0)
     }
 
     /// One go at gathering a good: toward the nearest of it, or its cutting,
@@ -1534,9 +1541,13 @@ fn all_done(now: &Now) -> bool {
     now.deeds == (Deeds { flown: true, hauled: true, housed: true, sailed: true })
 }
 
+/// Which game is played.
+fn seed() -> u64 {
+    std::env::var("GAME_SEED").ok().and_then(|seed| seed.parse().ok()).unwrap_or(7)
+}
+
 fn whole_game(players: usize) {
-    let seed = std::env::var("GAME_SEED").ok().and_then(|seed| seed.parse().ok()).unwrap_or(7);
-    let world = World::new(seed, Tuning::default());
+    let world = World::new(seed(), Tuning::default());
     let now = session(world, Deeds::default(), players, None, 60, first_tier);
     assert!(first_tier(&now), "an hour did not bring the first contracts");
     let (world, deeds) = kept(now);

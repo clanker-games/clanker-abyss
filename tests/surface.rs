@@ -113,7 +113,7 @@ fn the_light_of_the_waves_wanders_on_a_shallow_floor_by_day() {
     let strokes = |eye: Vec3, tick: u32| {
         let mut list = DrawList::new();
         list.scene(Camera3::look(eye, eye + vec3(50.0, 0.0, -20.0)));
-        abyss::seabed::draw(&mut list, eye, 300.0, tick, &|_| false);
+        abyss::seabed::draw(&mut list, eye, 300.0, tick, Hidden::NOTHING);
         list.end_scene();
         let lit = list.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|tag| tag.kind == "light"));
         lit.map(|command| format!("{:?}", command.op)).collect::<Vec<_>>()

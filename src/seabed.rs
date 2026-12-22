@@ -25,7 +25,7 @@ use crate::landmarks;
 use crate::shoals;
 use crate::surface;
 use crate::pieces;
-use crate::water::Hidden;
+use crate::water::{Hidden, Hides};
 use crate::wreck;
 use crate::heights::{Over, corner, from_shore, noise};
 
@@ -1479,7 +1479,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         }
     }
     if eye.z < 0.0 {
-        draw_light(d, eye, tick, hides);
+        draw_light(d, eye, tick, hidden.stands);
     }
     let half = (CAVE_PIECE * CELL) as f32 / 2.0;
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
@@ -1509,7 +1509,7 @@ const NET_DEEP: f32 = 105.0;
 /// The light through the waves on the floor round an eye under the water: a
 /// net of thin bright bars between knots that wander, laid on the ground.
 /// Bars and not a pattern on the floor, since a pattern costs by the pixel.
-fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
+fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
     let (day, _) = surface::daylight(tick);
     if day < 0.1 || eye.z < -NET_DEEP * 1.5 {
         return;
@@ -1541,7 +1541,7 @@ fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) -> bo
                 let share = (1.0 - far / NET_REACH).min(0.5) * 2.0 * (1.0 + middle.z / NET_DEEP).min(0.6) * day;
                 let steep = way.z.abs() > way.ground().length() * 0.8;
                 let bent = steep || (middle.z - (from.z + to.z) * 0.5).abs() > 2.5;
-                if share < 0.04 || long < 2.0 || bent || middle.z > -4.0 || hides(middle) || in_cave(middle) {
+                if share < 0.04 || long < 2.0 || bent || middle.z > -4.0 || hides(middle, long) || in_cave(middle) {
                     continue;
                 }
                 let Some(key) = sea().key((middle.x / CELL as f32) as u32, (middle.y / CELL as f32) as u32) else {
