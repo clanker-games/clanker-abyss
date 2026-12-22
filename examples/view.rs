@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use abyss::seabed::floor_height;
 use abyss::sub::facing;
-use abyss::life::Life;
+use abyss::life::{Around, Life};
 use abyss::mining::Mining;
 use abyss::water::{Side, draw_scene, draw_specks, over_water};
 use abyss::{CANVAS_SIZE, Tuning, World};
@@ -78,7 +78,7 @@ fn main() {
         let (mut life, mut ids, mut rng) = (Life::default(), Ids::new(), Rng::new(1));
         life.tend_now(&[eye], &tuning.life, 0, &mut ids);
         for step in 1..=120 {
-            life.step(&[], &|_, _| false, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
+            life.step(Around { prey: &[], walls: &|_, _| false }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
         }
         let mut list = DrawList::new();
         draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|d, side, reach| {

@@ -188,6 +188,14 @@ pub struct Prey {
     pub radius: f32,
 }
 
+/// What a step's creatures have round them besides the sea itself.
+#[derive(Clone, Copy)]
+pub struct Around<'a> {
+    pub prey: &'a [Prey],
+    /// Whether a ball is in something the crew has built.
+    pub walls: &'a dyn Fn(Vec3, f32) -> bool,
+}
+
 /// One bite, sting, blow or burn of a step.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bite {
@@ -570,12 +578,10 @@ impl Life {
     }
 
     /// One step of every creature and ember, among all that they may come at.
-    /// `walls` says whether a ball is in what the crew has built. The bites of
-    /// this step, each with whom it struck.
+    /// The bites of this step, each with whom it struck.
     pub fn step(
         &mut self,
-        prey: &[Prey],
-        walls: &dyn Fn(Vec3, f32) -> bool,
+        Around { prey, walls }: Around,
         tuning: &LifeTuning,
         tick: u32,
         rng: &mut Rng,

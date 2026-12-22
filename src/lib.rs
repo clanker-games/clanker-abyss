@@ -55,7 +55,7 @@ use boat::BoatTuning;
 use craft::fit::Fitting;
 use craft::{Craft, CraftKind, Crafts, Part};
 use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
-use life::{Bite, Kind, Life, LifeTuning, Prey, Quarry};
+use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use seabed::{DEEPEST, Ore, Ores, START_BOAT, Zone};
 use store::Store;
@@ -886,7 +886,8 @@ impl Game for World {
         let (crafts, tick) = (&self.crafts, self.tick);
         let walls = |at: Vec3, radius: f32| crafts.walls(at, radius, tick);
         let life = &self.tuning.life;
-        let bites = self.life.step(&prey, &walls, life, tick, &mut self.rng, &mut self.ids, events);
+        let around = Around { prey: &prey, walls: &walls };
+        let bites = self.life.step(around, life, tick, &mut self.rng, &mut self.ids, events);
         self.bitten(&bites, events);
 
         // The shots.

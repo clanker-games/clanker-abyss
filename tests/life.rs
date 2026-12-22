@@ -7,7 +7,7 @@ use abyss::Event;
 use abyss::craft::CraftKind;
 use abyss::{Tuning, World};
 use abyss::dens::dens;
-use abyss::life::{Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
+use abyss::life::{Around, Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
 use abyss::seabed::{
     BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_dock, in_rock, roof, solid,
 };
@@ -41,7 +41,7 @@ impl Sea {
     fn step(&mut self, prey: &[Prey]) {
         self.tick += 1;
         let (tuning, tick) = (&self.tuning, self.tick);
-        let bites = self.life.step(prey, &|_, _| false, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
+        let bites = self.life.step(Around { prey, walls: &|_, _| false }, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
         self.bites.extend(bites.into_iter().map(|bite| (tick, bite)));
     }
 
@@ -356,7 +356,7 @@ fn a_base_keeps_a_hunter_out_and_the_warden_reaches_the_large_sub() {
     for _ in 0..500 {
         sea.tick += 1;
         let (tuning, tick) = (&sea.tuning, sea.tick);
-        let bites = sea.life.step(&[diver(at)], &room, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
+        let bites = sea.life.step(Around { prey: &[diver(at)], walls: &room }, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
         assert!(bites.is_empty(), "{bites:?}");
         assert!((sea.pos(id) - at).length() > 40.0);
     }
