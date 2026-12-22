@@ -1,0 +1,385 @@
+//! The creatures' figures: the parts of `life.mesh` put together and moved.
+//!
+//! It holds no state. A game gives [`draw`] a creature's place, how it is
+//! turned, and a [`Motion`] from its own count of steps, and gets it swimming,
+//! walking or biting. The parts' joints are in the mesh file's notes and here,
+//! and nowhere else.
+
+use std::f32::consts::TAU;
+
+use engine::prelude::*;
+
+/// A creature that has a figure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Beast {
+    /// The shallows' biter, 17 long and a tail.
+    Snapper,
+    /// The slope's rusher, 44 long.
+    Lancer,
+    /// The trench's mouth, 52 long.
+    Maw,
+    /// An eel of the caves, 60 long: its body follows its head in a wave.
+    Coiler,
+    /// A crab of the wrecks, 27 across. Its place is 6 over the ground.
+    Clamper,
+    /// A ray of the vents, 62 across.
+    Emberwing,
+    /// The old one of the trench, about 260 long. Its place is its neck.
+    Warden,
+    /// A jelly, 16 tall, its place under its bell; and its lit kin.
+    Jelly,
+    JellyGlow,
+    /// A slow grazer of the reef under a shell, 28 long.
+    Drifter,
+}
+
+impl Beast {
+    pub const ALL: [Beast; 10] = [
+        Beast::Snapper,
+        Beast::Lancer,
+        Beast::Maw,
+        Beast::Coiler,
+        Beast::Clamper,
+        Beast::Emberwing,
+        Beast::Warden,
+        Beast::Jelly,
+        Beast::JellyGlow,
+        Beast::Drifter,
+    ];
+}
+
+/// How a creature moves on one frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Motion {
+    /// Where it is in its stroke, in 256ths of a round, of the game's count: a
+    /// creature in a hurry counts faster.
+    pub beat: u32,
+    /// How far its mouth is open, from 0 to 1.
+    pub bite: f32,
+    /// How hard it turns, from -1, to its left, to 1: a long one bends.
+    pub bend: f32,
+}
+
+/// The harmless small fish, each one solid with its nose at +x.
+pub const FISH: [&str; 6] = [
+    "minnow",
+    "fish_disc",
+    "fish_dart",
+    "fish_blush",
+    "fish_lamp",
+    "fish_puff",
+];
+
+const Y: Vec3 = vec3(0.0, 1.0, 0.0);
+const X: Vec3 = vec3(1.0, 0.0, 0.0);
+
+/// The parts of a fish: a body, a jaw, a tail and a pair of fins, and where
+/// each joins.
+struct Fish {
+    body: &'static str,
+    jaw: Option<(&'static str, Vec3)>,
+    tail: (&'static str, Vec3),
+    fin: (&'static str, Vec3),
+    /// How far its tail and its fins go, in radians.
+    wag: f32,
+    flap: f32,
+    /// How far its fins hang down.
+    hang: f32,
+}
+
+const SNAPPER: Fish = Fish {
+    body: "snapper",
+    jaw: Some(("snapper_jaw", vec3(3.6, 0.0, 0.0))),
+    tail: ("snapper_tail", vec3(-8.0, 0.0, 0.2)),
+    fin: ("snapper_fin", vec3(1.6, 2.0, -0.6)),
+    wag: 0.5,
+    flap: 0.35,
+    hang: 0.5,
+};
+const LANCER: Fish = Fish {
+    body: "lancer",
+    jaw: None,
+    tail: ("lancer_tail", vec3(-17.6, 0.0, 0.0)),
+    fin: ("lancer_fin", vec3(2.0, 2.3, -0.6)),
+    wag: 0.45,
+    flap: 0.18,
+    hang: 0.3,
+};
+const MAW: Fish = Fish {
+    body: "maw",
+    jaw: Some(("maw_jaw", vec3(9.0, 0.0, -4.0))),
+    tail: ("maw_tail", vec3(-30.4, 0.0, 0.0)),
+    fin: ("maw_fin", vec3(-2.0, 10.0, -3.0)),
+    wag: 0.42,
+    flap: 0.3,
+    hang: 0.25,
+};
+
+/// Draw a creature with its place at `at`, its nose along +x of `turn`, at
+/// `size` times its solids', each part tagged `kind` and `id`.
+pub fn draw(
+    d: &mut DrawList,
+    beast: Beast,
+    at: Vec3,
+    turn: Turn3,
+    size: f32,
+    motion: &Motion,
+    (kind, id): (&'static str, u32),
+) {
+    let mut rig = Rig {
+        d,
+        at,
+        turn,
+        size,
+        kind,
+        id,
+    };
+    let round = |of: u32| (of % 256) as f32 / 256.0 * TAU;
+    let beat = round(motion.beat);
+    let bite = motion.bite.clamp(0.0, 1.0);
+    let bend = motion.bend.clamp(-1.0, 1.0);
+    match beast {
+        Beast::Snapper => rig.fish(&SNAPPER, beat, bite, bend),
+        Beast::Lancer => rig.fish(&LANCER, beat, bite, bend),
+        Beast::Maw => rig.fish(&MAW, beat, bite, bend),
+        Beast::Coiler => {
+            rig.solid("coiler_head", vec3(0.0, 0.0, 0.0), Turn3::NONE, 1.0, true);
+            let jaw = Turn3::about(Y, 0.08 + bite * 0.75);
+            rig.solid("coiler_jaw", vec3(1.5, 0.0, -0.8), jaw, 1.0, false);
+            let links = ["coiler_link"; 9];
+            rig.chain(
+                &links,
+                "coiler_tip",
+                vec3(-1.0, 0.0, 0.0),
+                6.0,
+                (1.0, 0.45),
+                beat,
+                0.36,
+                bend,
+            );
+        }
+        Beast::Warden => {
+            rig.solid("warden_head", vec3(0.0, 0.0, 0.0), Turn3::NONE, 1.0, true);
+            let jaw = Turn3::about(Y, 0.05 + bite * 0.6);
+            rig.solid("warden_jaw", vec3(14.0, 0.0, -6.0), jaw, 1.0, false);
+            let links = ["warden_link"; 7];
+            rig.chain(
+                &links,
+                "warden_tail",
+                vec3(-4.0, 0.0, 0.0),
+                25.0,
+                (1.0, 0.5),
+                beat,
+                0.2,
+                bend,
+            );
+        }
+        Beast::Clamper => {
+            let (bob, _) = trig::sin_cos(beat * 2.0);
+            rig.solid("clamper", vec3(0.0, 0.0, bob * 0.3), Turn3::NONE, 1.0, true);
+            for side in 0..2 {
+                for (leg, (x, y)) in [(3.4, 6.0), (-0.6, 6.8), (-4.6, 5.8)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    // Three legs of the six are down while the others step.
+                    let phase = beat + (leg + side) as f32 * TAU / 2.0;
+                    let (swing, lift) = trig::sin_cos(phase);
+                    let way = 0.5 - leg as f32 * 0.5 + swing * 0.28;
+                    rig.pair(
+                        "clamper_leg",
+                        vec3(x, y, -0.4),
+                        Turn3::about_z(-way) * Turn3::about(X, lift.max(0.0) * 0.3),
+                        side == 1,
+                    );
+                }
+                let open = 0.25 + bite * 0.5;
+                rig.pair(
+                    "clamper_claw",
+                    vec3(5.0, 4.6, 0.0),
+                    Turn3::about_z(open),
+                    side == 1,
+                );
+            }
+        }
+        Beast::Emberwing => {
+            let (flap, _) = trig::sin_cos(beat);
+            let (late, _) = trig::sin_cos(beat - 0.9);
+            rig.solid(
+                "emberwing",
+                vec3(0.0, 0.0, -flap * 1.2),
+                Turn3::NONE,
+                1.0,
+                true,
+            );
+            for side in 0..2 {
+                let inner = Turn3::about(X, flap * 0.42);
+                let root = vec3(0.0, 5.0, -flap * 1.2);
+                rig.pair("emberwing_wing", root, inner, side == 1);
+                let joint = root + inner.apply(vec3(0.0, 9.0, 0.2));
+                rig.pair(
+                    "emberwing_tip",
+                    joint,
+                    inner * Turn3::about(X, late * 0.5),
+                    side == 1,
+                );
+            }
+        }
+        Beast::Jelly | Beast::JellyGlow => {
+            let (pulse, _) = trig::sin_cos(beat);
+            let (bell, arms) = if beast == Beast::Jelly {
+                ("jelly", "jelly_arms")
+            } else {
+                ("jelly_glow", "jelly_glow_arms")
+            };
+            rig.solid(
+                bell,
+                vec3(0.0, 0.0, pulse * 0.5),
+                Turn3::NONE,
+                1.0 + pulse * 0.08,
+                true,
+            );
+            let (lag, _) = trig::sin_cos(beat - 1.1);
+            let sway = Turn3::about(X, lag * 0.08) * Turn3::about(Y, bend * 0.2);
+            rig.solid(
+                arms,
+                vec3(0.0, 0.0, lag * 0.5),
+                sway,
+                1.0 - lag * 0.06,
+                false,
+            );
+        }
+        Beast::Drifter => {
+            let (row, _) = trig::sin_cos(beat);
+            let (late, _) = trig::sin_cos(beat - 0.8);
+            rig.solid(
+                "drifter",
+                vec3(0.0, 0.0, late * 0.4),
+                Turn3::NONE,
+                1.0,
+                true,
+            );
+            for side in 0..2 {
+                let fore = Turn3::about_z(late * 0.35) * Turn3::about(X, row * 0.6);
+                rig.pair("drifter_fore", vec3(5.0, 6.0, -0.6), fore, side == 1);
+                let hind = Turn3::about_z(-late * 0.3) * Turn3::about(X, late * 0.25);
+                rig.pair("drifter_hind", vec3(-6.0, 5.0, -0.8), hind, side == 1);
+            }
+        }
+    }
+}
+
+/// A creature being drawn: where its own frame is in the scene.
+struct Rig<'a> {
+    d: &'a mut DrawList,
+    at: Vec3,
+    turn: Turn3,
+    size: f32,
+    kind: &'static str,
+    id: u32,
+}
+
+impl Rig<'_> {
+    /// A part at a place and a turn of the creature's own frame.
+    fn solid(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, shadow: bool) {
+        let at = self.at + self.turn.apply(place * self.size);
+        let solid = (self.d.solid(name, at))
+            .orient(self.turn * turn)
+            .scale(self.size * scale);
+        let solid = if shadow { solid } else { solid.no_shadow() };
+        solid.tag(self.kind, self.id);
+    }
+
+    /// A part made for the +y side, there, or its mirror on the other side.
+    fn pair(&mut self, name: &'static str, place: Vec3, turn: Turn3, other: bool) {
+        if other {
+            let place = vec3(place.x, -place.y, place.z);
+            self.solid(mirrored_name(name), place, mirror(turn), 1.0, true);
+        } else {
+            self.solid(name, place, turn, 1.0, true);
+        }
+    }
+
+    fn fish(&mut self, fish: &Fish, beat: f32, bite: f32, bend: f32) {
+        let (wag, _) = trig::sin_cos(beat);
+        // The body yaws a little against its tail.
+        let yaw = Turn3::about_z(-wag * fish.wag * 0.16);
+        self.solid(fish.body, vec3(0.0, 0.0, 0.0), yaw, 1.0, true);
+        if let Some((jaw, joint)) = fish.jaw {
+            let open = yaw * Turn3::about(Y, 0.04 + bite * 0.6);
+            self.solid(jaw, yaw.apply(joint), open, 1.0, false);
+        }
+        let (tail, joint) = fish.tail;
+        let swing = yaw * Turn3::about_z(wag * fish.wag - bend * 0.4);
+        self.solid(tail, yaw.apply(joint), swing, 1.0, false);
+        let (flap, _) = trig::sin_cos(beat * 0.5 + 0.7);
+        let (fin, joint) = fish.fin;
+        for other in [false, true] {
+            let hang = Turn3::about(X, -(fish.hang + flap * fish.flap));
+            let place = if other {
+                vec3(joint.x, -joint.y, joint.z)
+            } else {
+                joint
+            };
+            let turn = if other { mirror(hang) } else { hang };
+            let name = if other { mirrored_name(fin) } else { fin };
+            self.solid(name, yaw.apply(place), yaw * turn, 1.0, false);
+        }
+    }
+
+    /// Links one behind another from `start`, each `long` at a scale of 1 and
+    /// smaller from `scales.0` to `scales.1`, a wave going down them.
+    #[allow(clippy::too_many_arguments)]
+    fn chain(
+        &mut self,
+        links: &[&'static str],
+        tip: &'static str,
+        start: Vec3,
+        long: f32,
+        scales: (f32, f32),
+        beat: f32,
+        wave: f32,
+        bend: f32,
+    ) {
+        let mut place = start;
+        let mut heading = 0.0_f32;
+        let count = links.len();
+        for (k, &name) in links.iter().chain(std::iter::once(&tip)).enumerate() {
+            let share = k as f32 / count as f32;
+            let scale = scales.0 + (scales.1 - scales.0) * share;
+            let (sway, _) = trig::sin_cos(beat - k as f32 * 0.85);
+            heading += sway * wave * (0.35 + share * 0.65) - bend * 0.16;
+            let turn = Turn3::about_z(heading);
+            self.solid(name, place, turn, scale, true);
+            place = place + turn.apply(vec3(-long * scale, 0.0, 0.0));
+        }
+    }
+}
+
+/// The turn that does to the other side what `turn` does to this one: its
+/// mirror across the creature's middle.
+fn mirror(turn: Turn3) -> Turn3 {
+    // A turn about an axis (x, y, z) mirrors to the opposite turn about
+    // (x, -y, z): of its four numbers, those of x and z change sign.
+    Turn3 {
+        x: -turn.x,
+        z: -turn.z,
+        ..turn
+    }
+}
+
+/// The other side's part: each is in the file as `NAME_l`, its own mirror.
+fn mirrored_name(name: &'static str) -> &'static str {
+    match name {
+        "snapper_fin" => "snapper_fin_l",
+        "lancer_fin" => "lancer_fin_l",
+        "maw_fin" => "maw_fin_l",
+        "clamper_leg" => "clamper_leg_l",
+        "clamper_claw" => "clamper_claw_l",
+        "emberwing_wing" => "emberwing_wing_l",
+        "emberwing_tip" => "emberwing_tip_l",
+        "drifter_fore" => "drifter_fore_l",
+        "drifter_hind" => "drifter_hind_l",
+        _ => name,
+    }
+}

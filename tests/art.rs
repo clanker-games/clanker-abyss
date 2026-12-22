@@ -1,0 +1,158 @@
+//! The figures put together by code: every part they name is in the assets,
+//! and a diver is as tall as the game takes one to be.
+
+use abyss::World;
+use abyss::beasts::{self, Beast, FISH, Motion};
+use abyss::figure::{self, Gear, PAINTS, Pose, Stance, Tool};
+use engine::assets::Assets;
+use engine::prelude::*;
+
+const POSES: [Pose; 6] = [
+    Pose::Swim,
+    Pose::Tread,
+    Pose::Stand,
+    Pose::Walk,
+    Pose::Helm,
+    Pose::Climb,
+];
+
+const TOOLS: [Tool; 8] = [
+    Tool::Cutter,
+    Tool::Knife,
+    Tool::Scanner,
+    Tool::Welder,
+    Tool::Torch,
+    Tool::Builder,
+    Tool::Speargun,
+    Tool::Scooter,
+];
+
+fn assets() -> &'static Assets {
+    Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"))
+}
+
+fn scene(fill: impl FnOnce(&mut DrawList)) -> DrawList {
+    let mut d = DrawList::new();
+    d.scene(Camera3::look(vec3(0.0, 90.0, 20.0), vec3(0.0, 0.0, 5.0)));
+    fill(&mut d);
+    d.end_scene();
+    d
+}
+
+/// The lowest and the highest corner of all a scene's solids.
+fn heights(d: &DrawList) -> (f32, f32) {
+    let (mut low, mut high) = (f32::MAX, f32::MIN);
+    for command in d.commands() {
+        let Op::Solid {
+            name,
+            pos,
+            scale,
+            orient,
+            ..
+        } = &command.op
+        else {
+            continue;
+        };
+        let turn = orient.unwrap_or(Turn3::NONE);
+        for corner in assets().mesh(name).expect("a known solid").corners() {
+            let place = turn.apply(vec3(corner.x, corner.y, corner.height) * *scale) + *pos;
+            low = low.min(place.z);
+            high = high.max(place.z);
+        }
+    }
+    (low, high)
+}
+
+#[test]
+fn every_part_of_every_figure_is_in_the_assets() {
+    let list = scene(|d| {
+        for suit in 0..5 {
+            for (k, pose) in POSES.into_iter().enumerate() {
+                for (n, tool) in TOOLS.into_iter().enumerate() {
+                    let gear = Gear {
+                        suit,
+                        tank: suit,
+                        fins: k % 3,
+                        lamp: k % 3,
+                        paint: n,
+                        skin: k % 4,
+                    };
+                    let mut stance = Stance::new(pose, (k * 40) as u32);
+                    stance.tool = Some(tool);
+                    let at = vec3(0.0, 0.0, 0.0);
+                    figure::draw(d, at, Turn3::NONE, &gear, &stance, ("diver", 0));
+                    assert!(figure::tool_tip(at, Turn3::NONE, &stance).is_some());
+                }
+            }
+        }
+        for beast in Beast::ALL {
+            let motion = Motion {
+                beat: 70,
+                bite: 1.0,
+                bend: 0.5,
+            };
+            beasts::draw(
+                d,
+                beast,
+                vec3(0.0, 0.0, 0.0),
+                Turn3::NONE,
+                1.0,
+                &motion,
+                ("beast", 0),
+            );
+        }
+        for fish in FISH {
+            d.solid(fish, vec3(0.0, 0.0, 0.0));
+        }
+    });
+    list.check_names(assets())
+        .unwrap_or_else(|problem| panic!("{problem}"));
+    list.check_scenes()
+        .unwrap_or_else(|problem| panic!("{problem}"));
+}
+
+#[test]
+fn a_solid_in_paints_comes_in_every_paint() {
+    for name in ["boat_paint", "diver_band", "sub_paint"] {
+        for paint in 0..PAINTS.len() {
+            let solid = format!("{name}_{paint}");
+            assert!(assets().mesh(&solid).is_some(), "no {solid}");
+        }
+        assert!(assets().mesh(&format!("{name}_{}", PAINTS.len())).is_none());
+    }
+}
+
+#[test]
+fn a_diver_stands_14_tall_with_their_feet_on_the_ground() {
+    for suit in 0..5 {
+        let gear = Gear {
+            suit,
+            ..Gear::default()
+        };
+        let list = scene(|d| {
+            let stance = Stance::new(Pose::Stand, 0);
+            figure::draw(
+                d,
+                vec3(0.0, 0.0, 0.0),
+                Turn3::NONE,
+                &gear,
+                &stance,
+                ("diver", 0),
+            );
+        });
+        let (low, high) = heights(&list);
+        assert!(low.abs() < 0.7, "suit {suit}: feet at {low}");
+        assert!((13.0..=16.5).contains(&high), "suit {suit}: {high} tall");
+    }
+}
+
+#[test]
+fn a_held_tool_points_where_it_is_aimed() {
+    let mut stance = Stance::new(Pose::Tread, 0);
+    stance.tool = Some(Tool::Cutter);
+    let tip = figure::tool_tip(vec3(0.0, 0.0, 0.0), Turn3::NONE, &stance).expect("a tool");
+    assert!(tip.x > 7.0 && tip.z.abs() < 6.0, "level: {tip:?}");
+    stance.aim = 0.8;
+    let down = figure::tool_tip(vec3(0.0, 0.0, 0.0), Turn3::NONE, &stance).expect("a tool");
+    assert!(down.z < tip.z - 3.0, "aimed down: {down:?} from {tip:?}");
+}
