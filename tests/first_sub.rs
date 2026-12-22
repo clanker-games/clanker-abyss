@@ -222,7 +222,12 @@ impl Evening {
         let fee = self.world.tuning.supply.drop.fee;
         let buy = |good: Good| {
             let screen = &kit.screen;
-            if screen.basket.count(good) > 0 { Press::Launch } else { Press::Buy(good) }
+            // What they had put in for another plan goes out of it first.
+            match screen.basket.lines().find(|&(other, count)| other != good || count > 1) {
+                Some((stale, _)) => Press::Unbuy(stale),
+                None if screen.basket.count(good) > 0 => Press::Launch,
+                None => Press::Buy(good),
+            }
         };
         if self.saving() && supply.credits >= Good::Pike.about().price {
             return orders(Page::Orders, buy(Good::Pike));
