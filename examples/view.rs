@@ -13,7 +13,7 @@ use abyss::seabed::floor_height;
 use abyss::sub::facing;
 use abyss::life::{Around, Life};
 use abyss::mining::Mining;
-use abyss::water::{Side, draw_scene};
+use abyss::water::{Hidden, Side, draw_scene};
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -81,10 +81,10 @@ fn main() {
             life.step(Around { prey: &[], walls: &|_, _| false }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
         }
         let mut list = DrawList::new();
-        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_| false, 0.0, &|d, side, reach| {
+        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, Hidden::NOTHING, 0.0, &|d, side, reach| {
             if side == Side::Under {
-                Mining::default().draw(d, eye, reach, tick as u32, &|_| false);
-                life.draw(d, eye, reach, tick as u32);
+                Mining::default().draw(d, eye, reach, tick as u32, &|_, _| false);
+                life.draw(d, eye, reach, tick as u32, &|_, _| false);
             }
         });
         // The least of three, so a busy machine says less.

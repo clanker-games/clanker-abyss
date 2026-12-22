@@ -9,7 +9,7 @@ use super::build::{Ghost, place_of};
 use super::parts::{Goes, Part};
 use super::plan::{self, HIGH, SIDES};
 use super::{Base, CELL, Piece, cell_at};
-use crate::craft::interior::{Inside, Skin};
+use crate::craft::interior::{self, Inside, Skin};
 use crate::pieces;
 use crate::seabed;
 
@@ -277,6 +277,7 @@ pub fn with_rooms<T>(base: &Base, tick: u32, work: impl FnOnce(&Inside) -> T) ->
         skin: skin(base.trim.color(), lit),
         tag: base.id,
         tick,
+        ways: interior::HERE,
     })
 }
 

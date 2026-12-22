@@ -7,10 +7,12 @@ use engine::prelude::*;
 use super::hands::Page;
 use crate::base;
 use crate::base::parts::Part;
+use crate::craft::deck::Frame;
 use crate::craft::drive::ORDERS;
 use crate::craft::fit::{Fitting, Stats};
 use crate::craft::gear::{self, Found};
-use crate::craft::interior::Inside;
+use crate::craft::interior::{self, Inside};
+use crate::craft::sight::Sight;
 use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Diver};
 use crate::mining::Node;
@@ -42,6 +44,7 @@ fn rooms_of<T>(craft: &Craft, tick: u32, work: impl FnOnce(&Inside) -> T) -> Opt
         skin: base::draw::skin(craft.look.trim.color(), lit),
         tag: craft.id,
         tick,
+        ways: interior::HERE,
     }))
 }
 
@@ -89,6 +92,36 @@ impl World {
             }),
         };
         !sees
+    }
+
+    /// Whether an eye in rooms may see a diver whose feet are at a place there,
+    /// in the rooms' own frame.
+    pub(crate) fn rooms_show(&self, aboard: &Aboard, eye: Vec3, feet: Vec3) -> bool {
+        match aboard {
+            Aboard::Craft(craft) => {
+                let eye = craft.frame().to_local(eye);
+                rooms_of(craft, self.tick, |inside| inside.shows(eye, feet)).unwrap_or(true)
+            }
+            Aboard::Base(base) => {
+                let eye = base.frame.to_local(eye);
+                base::draw::with_rooms(base, self.tick, |inside| inside.shows(eye, feet))
+            }
+        }
+    }
+
+    /// What an eye in rooms sees of the sea, with the frame it is told in.
+    /// None for an eye in the water.
+    pub(crate) fn sight_out(&self, eye: Vec3) -> Option<(Frame, Sight)> {
+        match self.crafts.within(eye).and_then(|id| self.crafts.aboard(id))? {
+            Aboard::Craft(craft) => {
+                let frame = craft.frame();
+                Some((frame, rooms_of(craft, self.tick, |inside| inside.sight(frame.to_local(eye)))?))
+            }
+            Aboard::Base(base) => {
+                let sight = base::draw::with_rooms(base, self.tick, |inside| inside.sight(base.frame.to_local(eye)));
+                Some((base.frame, sight))
+            }
+        }
     }
 
     /// The bases, the decoys, the rooms the eye is in, and a builder's ghost:

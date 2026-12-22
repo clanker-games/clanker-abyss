@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Event;
 use crate::seabed::{CASTS, Ore, Spot, Stands, all_spots, draw_spot, spots_near};
+use crate::water::Hides;
 use crate::ways::{heading_tilt, pointing, unit};
 
 /// The shards a node starts with.
@@ -301,7 +302,7 @@ impl Mining {
 
     /// The nodes' part of the scene: each stone and the shards it has left,
     /// none farther than `reach` from `eye` along the ground.
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
         // Where each shard stands on its stone: off the middle, and leaning.
         const SHARD_AT: [(f32, f32, f32, f32); SHARDS as usize] = [
             (0.0, 0.0, 0.0, 1.25),
@@ -311,7 +312,7 @@ impl Mining {
         ];
         for node in self.near(eye.ground(), reach) {
             let (pos, spot) = (node.pos(), node.stands());
-            if !node.is_cut() && hides(pos) {
+            if hides(pos, spot.round()) {
                 continue;
             }
             if !node.is_cut() {

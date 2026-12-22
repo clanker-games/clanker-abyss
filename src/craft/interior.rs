@@ -12,6 +12,7 @@ use engine::prelude::*;
 
 use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
 use super::dress::{self, Nook, Theme};
+use super::sight::{Cone, Sight, Through as Ways};
 use crate::surface::mix;
 
 /// What stands in the rooms, as it is drawn.
@@ -74,6 +75,14 @@ pub struct Skin {
 /// How thick a wall is drawn, outward from its room.
 const THICK: f32 = 2.0;
 
+/// From where to where over the floor a passage's sides are glass.
+const GLASS: (f32, f32) = (7.0, 15.0);
+
+/// Whether a door is a passage, long enough to have sides of its own.
+fn is_passage(door: &Door) -> bool {
+    door.thick > 3.0
+}
+
 /// The water's surface inside: in no ramp, so its light hardly moves it.
 const WATER: Color = Color::hex(0x2a_86_9c);
 
@@ -93,16 +102,39 @@ pub struct Inside<'a> {
     pub skin: Skin,
     pub tag: u32,
     pub tick: u32,
+    /// The ways the eye sees to what is being drawn: [`Inside::draw`] sets
+    /// them, room by room.
+    pub ways: &'a [Ways],
 }
+
+/// The way to what is in the eye's own room.
+pub const HERE: &[Ways] = &[Vec::new()];
+
+/// How far a thing in a room reaches from its place on the floor.
+const STANDS: f32 = 34.0;
 
 /// A hole in a wall: from where to where along it, and in height.
 type Hole = ((f32, f32), (f32, f32));
+
+/// A way on through one more opening, or None where the way so far shows none
+/// of it.
+fn on(way: &Ways, eye: Vec3, middle: Vec3, half: (Vec3, Vec3)) -> Option<Ways> {
+    let reach = half.0 + half.1;
+    way.iter().all(|cone| cone.sees_box(middle - reach, middle + reach)).then(|| {
+        let mut on = way.clone();
+        on.push(Cone::new(eye, middle, half));
+        on
+    })
+}
 
 impl Inside<'_> {
     /// A box by its least and most corner in the craft's own frame.
     fn cuboid(&self, d: &mut DrawList, low: Vec3, high: Vec3, color: Color) {
         let size = high - low;
         if size.x <= 0.01 || size.y <= 0.01 || size.z <= 0.01 {
+            return;
+        }
+        if !self.ways.iter().any(|way| way.iter().all(|cone| cone.sees_box(low, high))) {
             return;
         }
         d.block(self.frame.to_world(low + size * 0.5), size, color)
@@ -137,6 +169,93 @@ impl Inside<'_> {
         rooms
     }
 
+    /// The rooms an eye in `room` sees into, each with a way it does: through
+    /// no door, through one, or through two.
+    fn looks(&self, eye: Vec3, room: usize) -> Vec<(usize, Ways)> {
+        let mut looks = vec![(room, Ways::new())];
+        let mut from = 0;
+        for _ in 0..2 {
+            let to = looks.len();
+            for at in from..to {
+                for (index, door) in self.deck.doors.iter().enumerate() {
+                    let (a, b) = door.rooms;
+                    let other = match looks[at].0 {
+                        here if here == a => b,
+                        here if here == b => a,
+                        _ => continue,
+                    };
+                    if is_shut(self.shut, index) || other == room {
+                        continue;
+                    }
+                    let (across, up) = (DOOR_WIDE / 2.0, DOOR_HIGH / 2.0);
+                    let middle = door.at.at_height(self.deck.rooms[a].floor + up);
+                    let half = match door.through {
+                        Through::X => vec3(0.0, across, 0.0),
+                        Through::Y => vec3(across, 0.0, 0.0),
+                    };
+                    if let Some(way) = on(&looks[at].1, eye, middle, (half, vec3(0.0, 0.0, up))) {
+                        looks.push((other, way));
+                    }
+                }
+            }
+            from = to;
+        }
+        looks
+    }
+
+    /// What an eye in the rooms, in their own frame, sees of the sea: what
+    /// lies behind the windows and the pools it sees.
+    pub fn sight(&self, eye: Vec3) -> Sight {
+        let feet = eye - vec3(0.0, 0.0, DIVER_EYE);
+        let Some(room) = self.deck.room_at(eye).or_else(|| self.deck.room_of(feet)) else {
+            return Sight::default();
+        };
+        let mut ways = Vec::new();
+        for (room, look) in self.looks(eye, room) {
+            for window in self.windows.iter().filter(|window| window.room == room) {
+                let (line, _, _) = self.wall(room, window.side);
+                let (along, up) = ((window.along.0 + window.along.1) / 2.0, (window.z.0 + window.z.1) / 2.0);
+                let (long, high) = ((window.along.1 - window.along.0) / 2.0, vec3(0.0, 0.0, (window.z.1 - window.z.0) / 2.0));
+                let (middle, half) = match window.side {
+                    Side::Fore | Side::Aft => (vec3(line, along, up), vec3(0.0, long, 0.0)),
+                    Side::Left | Side::Right => (vec3(along, line, up), vec3(long, 0.0, 0.0)),
+                };
+                ways.extend(on(&look, eye, middle, (half, high)));
+            }
+            for (stand, _) in self.deck.stands.iter().zip(self.whats).filter(|(stand, what)| **what == What::Pool && stand.room == room) {
+                let low = vec2(stand.x.0, stand.y.0);
+                let half = (vec2(stand.x.1, stand.y.1) - low) * 0.5;
+                let middle = (low + half).at_height(self.deck.rooms[room].floor);
+                ways.extend(on(&look, eye, middle, (vec3(half.x, 0.0, 0.0), vec3(0.0, half.y, 0.0))));
+            }
+            // A passage between two rooms has glass along both its sides.
+            for door in self.deck.doors.iter().filter(|door| is_passage(door) && (door.rooms.0 == room || door.rooms.1 == room)) {
+                let long = door.thick - THICK;
+                let up = (GLASS.1 - GLASS.0) / 2.0;
+                for side in [-DOOR_WIDE / 2.0, DOOR_WIDE / 2.0] {
+                    let (off, half) = match door.through {
+                        Through::X => (vec2(0.0, side), vec3(long, 0.0, 0.0)),
+                        Through::Y => (vec2(side, 0.0), vec3(0.0, long, 0.0)),
+                    };
+                    let middle = (door.at + off).at_height(self.deck.rooms[room].floor + GLASS.0 + up);
+                    ways.extend(on(&look, eye, middle, (half, vec3(0.0, 0.0, up))));
+                }
+            }
+        }
+        Sight { ways: Some(ways) }
+    }
+
+    /// Whether an eye may see a diver whose feet are there, in these rooms.
+    pub fn shows(&self, eye: Vec3, feet: Vec3) -> bool {
+        let head = eye - vec3(0.0, 0.0, DIVER_EYE);
+        let (from, to) = (self.deck.room_at(eye).or_else(|| self.deck.room_of(head)), self.deck.room_of(feet));
+        let (Some(from), Some(to)) = (from, to) else {
+            return true;
+        };
+        let middle = feet + vec3(0.0, 0.0, DIVER_EYE * 0.5);
+        self.looks(eye, from).iter().any(|(room, way)| *room == to && way.iter().all(|cone| cone.sees(middle, 13.0)))
+    }
+
     /// Whether an eye there sees a window or a pool: with none, nothing of the
     /// sea can show.
     pub fn sees_out(&self, eye: Vec3) -> bool {
@@ -147,14 +266,16 @@ impl Inside<'_> {
         let rooms = self.seen(room);
         let pool = (self.deck.stands.iter().zip(self.whats))
             .any(|(stand, what)| *what == What::Pool && rooms.contains(&stand.room));
-        pool || self.windows.iter().any(|window| rooms.contains(&window.room))
+        let passage = (self.deck.doors.iter())
+            .any(|door| is_passage(door) && (rooms.contains(&door.rooms.0) || rooms.contains(&door.rooms.1)));
+        pool || passage || self.windows.iter().any(|window| rooms.contains(&window.room))
     }
 
     /// The inside as it is seen by an eye at `eye`, in the craft's own frame.
     pub fn draw(&self, d: &mut DrawList, eye: Vec3) {
         let feet = eye - vec3(0.0, 0.0, DIVER_EYE);
-        let mut rooms = match self.deck.room_at(eye).or_else(|| self.deck.room_of(feet)) {
-            Some(room) => self.seen(room),
+        let mut looks: Vec<(usize, Ways)> = match self.deck.room_at(eye).or_else(|| self.deck.room_of(feet)) {
+            Some(room) => self.looks(eye, room),
             // On a ladder between two floors.
             None => (0..self.deck.rooms.len())
                 .filter(|room| {
@@ -166,21 +287,28 @@ impl Inside<'_> {
                         && eye.z > room.floor - 5.0
                         && eye.z < room.ceiling + 5.0
                 })
+                .map(|room| (room, Ways::new()))
                 .collect(),
         };
-        rooms.sort_unstable();
+        looks.sort_by_key(|(room, _)| *room);
+        let mut rooms: Vec<usize> = looks.iter().map(|(room, _)| *room).collect();
+        rooms.dedup();
+        let ways = |held: &dyn Fn(usize) -> bool| -> Vec<Ways> {
+            looks.iter().filter(|(room, _)| held(*room)).map(|(_, way)| way.clone()).collect()
+        };
         for &room in &rooms {
-            self.draw_room(d, room);
+            Inside { ways: &ways(&|at| at == room), ..*self }.draw_room(d, room);
         }
         for (index, door) in self.deck.doors.iter().enumerate() {
             if rooms.contains(&door.rooms.0) || rooms.contains(&door.rooms.1) {
-                self.draw_door(d, door, is_shut(self.shut, index));
+                let ways = ways(&|at| at == door.rooms.0 || at == door.rooms.1);
+                Inside { ways: &ways, ..*self }.draw_door(d, door, is_shut(self.shut, index));
             }
         }
         for ladder in self.deck.ladders {
             for (room, up) in [(ladder.rooms.0, true), (ladder.rooms.1, false)] {
                 if rooms.contains(&room) {
-                    self.draw_ladder(d, ladder.at, room, up);
+                    Inside { ways: &ways(&|at| at == room), ..*self }.draw_ladder(d, ladder.at, room, up);
                 }
             }
         }
@@ -191,7 +319,7 @@ impl Inside<'_> {
                 let floor = self.deck.rooms[stand.room].floor;
                 let low = vec3(stand.x.0, stand.y.0, floor);
                 let high = vec3(stand.x.1, stand.y.1, floor);
-                self.draw_stand(d, *what, stand.room, low, high);
+                Inside { ways: &ways(&|at| at == stand.room), ..*self }.draw_stand(d, *what, stand.room, low, high);
             }
         }
     }
@@ -451,11 +579,11 @@ impl Inside<'_> {
             d,
             low.at_height(floor - THICK),
             high.at_height(floor),
-            if door.thick > 3.0 { self.skin.floor } else { self.skin.trim },
+            if is_passage(door) { self.skin.floor } else { self.skin.trim },
         );
         // A long way through is a passage: walls with a rail and glass over
         // it, and a ceiling with a lamp.
-        if door.thick > 3.0 {
+        if is_passage(door) {
             let long = door.thick - THICK;
             for side in [-1.0, 1.0] {
                 let mut plate = |from: f32, to: f32, z: (f32, f32), color: Color| {
@@ -465,12 +593,12 @@ impl Inside<'_> {
                     self.cuboid(d, low.at_height(floor + z.0), high.at_height(floor + z.1), color);
                 };
                 plate(-long, long, (-THICK, 6.0), self.skin.wall);
-                plate(-long, long, (6.0, 7.0), self.skin.trim);
-                plate(-long, long, (15.0, DOOR_HIGH + THICK), self.skin.wall);
+                plate(-long, long, (6.0, GLASS.0), self.skin.trim);
+                plate(-long, long, (GLASS.1, DOOR_HIGH + THICK), self.skin.wall);
                 let posts = (long / 8.0).ceil().max(1.0) as i32;
                 for post in 0..=posts {
                     let at = -long + (long * 2.0 - 1.4) * post as f32 / posts as f32;
-                    plate(at, at + 1.4, (7.0, 15.0), self.skin.wall);
+                    plate(at, at + 1.4, GLASS, self.skin.wall);
                 }
             }
             let (low, high) = (door.at - sized(long, half), door.at + sized(long, half));
@@ -528,6 +656,9 @@ impl Inside<'_> {
     /// A solid of `rooms.mesh` on a floor, turned by quarters from its front
     /// at +x, or its twin for the emergency lamps.
     fn solid(&self, d: &mut DrawList, (lit, dark): (&'static str, &'static str), at: Vec3, quarter: f32, scale: f32) {
+        if !self.ways.iter().any(|way| way.iter().all(|cone| cone.sees(at, STANDS))) {
+            return;
+        }
         d.solid(if self.lit { lit } else { dark }, self.frame.to_world(at))
             .turn(self.frame.heading + quarter * FRAC_PI_2)
             .scale(scale)

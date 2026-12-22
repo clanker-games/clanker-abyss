@@ -73,7 +73,7 @@ fn main() {
             .tint(LIT, SHADE)
             .haze(far, 60.0, 520.0)
             .sky(Color::rgb(130, 210, 220), far);
-        seabed::draw(&mut d, eye, 520.0, 60, &|_| false);
+        seabed::draw(&mut d, eye, 520.0, 60, abyss::water::Hidden::NOTHING);
         draw(&mut d, &bases, eye, 520.0, inside.then_some(base.id), 60);
         if inside {
             draw_inside(&mut d, base, eye, 60);

@@ -26,6 +26,7 @@ use crate::landmarks::in_landmark;
 use crate::seabed::{
     CEILING, CELL, LAND, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
 };
+use crate::water::Hides;
 use crate::ways::{heading_tilt, pointing, unit, wrapped};
 use crate::wreck::in_wreck;
 
@@ -645,10 +646,10 @@ impl Life {
     }
 
     /// The creatures' part of the scene. None farther than `reach` from `eye`.
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
         for creature in &self.creatures {
             let long = if creature.kind == Kind::Warden { 260.0 } else { 40.0 };
-            if (creature.pos - eye).length() > reach + long {
+            if (creature.pos - eye).length() > reach + long || hides(creature.pos, long * 1.6) {
                 continue;
             }
             let (rate, bite) = match creature.mood {
