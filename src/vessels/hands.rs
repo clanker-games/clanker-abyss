@@ -671,10 +671,10 @@ impl World {
                     hull.shut |= u64::from(*clear) << index;
                 }
             }
-            Order::Door { index } if index < 64 => {
-                if is_shut(hull.shut, index) || clear.get(index) == Some(&true) {
-                    hull.shut ^= 1 << index;
-                }
+            Order::Door { index }
+                if index < 64 && (is_shut(hull.shut, index) || clear.get(index) == Some(&true)) =>
+            {
+                hull.shut ^= 1 << index;
             }
             _ => {}
         }

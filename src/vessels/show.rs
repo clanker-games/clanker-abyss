@@ -12,7 +12,7 @@ use crate::craft::fit::{Fitting, Stats};
 use crate::craft::gear::{self, Found};
 use crate::craft::interior::Inside;
 use crate::craft::{Aboard, Craft, CraftKind, grampus};
-use crate::crew::At;
+use crate::crew::{At, Diver};
 use crate::mining::Node;
 use crate::supply::goods::Good;
 use crate::{CANVAS_SIZE, World};
@@ -125,18 +125,6 @@ impl World {
                 hints.push(Hint::key(buttons::A, "rise"));
                 hints.push(Hint::key(buttons::B, "dive"));
             }
-            if craft.torpedoes > 0 {
-                hints.push(Hint::key("{fire}", "torpedo"));
-            }
-            if craft.fits.has(Fitting::ArcRing) {
-                hints.push(Hint::key("{mine}", "shock"));
-            }
-            if craft.fits.has(Fitting::Sonar) {
-                hints.push(Hint::key("{ping}", "ping"));
-            }
-            if craft.fits.has(Fitting::Decoys) {
-                hints.push(Hint::key("{decoy}", "decoy"));
-            }
             if helm {
                 hints.push(Hint::key("{view}", if diver.outside { "inside" } else { "outside" }));
             }
@@ -188,9 +176,13 @@ impl World {
             return;
         };
         if !aboard.roomy() {
-            if let Some(craft) = craft.filter(|craft| craft.kind == CraftKind::Pike) {
+            if let Some(craft) = craft {
                 let stats = craft.stats(&self.tuning);
-                strip(d, &power_and_depth(craft, &stats));
+                let mut lines = if craft.kind == CraftKind::Pike { power_and_depth(craft, &stats) } else { Vec::new() };
+                lines.extend(self.gear_lines(diver, craft, &stats));
+                if !lines.is_empty() {
+                    strip(d, &lines);
+                }
             }
             return;
         }
@@ -211,10 +203,7 @@ impl World {
                     let said = format!("WATER {:.0}%  BREACHES {}", wet * 100.0, craft.hull.breaches.len());
                     lines.push((said, WARN));
                 }
-                if stats.torpedoes > 0 {
-                    let low = craft.torpedoes == 0;
-                    lines.push((format!("TORPEDOES {}", craft.torpedoes), if low { WARN } else { INK }));
-                }
+                lines.extend(self.gear_lines(diver, craft, &stats));
                 if craft.dead {
                     lines = vec![(craft.look.name(), INK), ("DEAD: PATCH HER FROM OUTSIDE".into(), WARN)];
                 }
@@ -243,6 +232,31 @@ impl World {
                 strip(d, &lines);
             }
         }
+    }
+
+    /// What a craft is fitted with that has a button at its posts, each with
+    /// how ready it is.
+    fn gear_lines(&self, diver: &Diver, craft: &Craft, stats: &Stats) -> Vec<(String, Color)> {
+        let mut lines = Vec::new();
+        let large = craft.kind == CraftKind::Grampus;
+        if !matches!(diver.at, At::Helm { .. } | At::Guns { .. }) {
+            return lines;
+        }
+        let ready = |wait: u32| if wait == 0 { INK } else { DIM };
+        if large && stats.torpedoes > 0 {
+            let color = if craft.torpedoes == 0 { WARN } else { ready(craft.fire_wait) };
+            lines.push((format!("{{fire}} TORPEDOES {}", craft.torpedoes), color));
+        }
+        if large && craft.fits.has(Fitting::ArcRing) {
+            lines.push(("{mine} SHOCK".into(), ready(craft.gear.arc_wait)));
+        }
+        if stats.sonar > 0.0 {
+            lines.push(("{ping} SONAR".into(), ready(craft.gear.ping_wait)));
+        }
+        if craft.fits.has(Fitting::Decoys) {
+            lines.push(("{decoy} DECOY".into(), ready(craft.gear.decoy_wait)));
+        }
+        lines
     }
 
     fn draw_builder(&self, member: u8, d: &mut DrawList) {
