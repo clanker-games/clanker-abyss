@@ -11,7 +11,11 @@
 
 use engine::prelude::*;
 
-use crate::craft::{Craft, CraftKind, Does};
+use crate::base::parts::Part;
+use crate::base::plan::hatch_out;
+use crate::base::Base;
+use crate::craft::{Craft, CraftKind, Does, grampus};
+use crate::seabed::BASE_SITE;
 use crate::supply::contracts::ContractId;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
@@ -70,7 +74,41 @@ const FIRST_SUB: Lesson<World> = Lesson::new(
     ],
 );
 
-pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, WORKSHOP, FIRST_SUB];
+/// The first base, once the crew has a kit to found it with.
+const FIRST_BASE: Lesson<World> = Lesson::new(
+    "first_base",
+    |w| w.supply.stores.count(Good::Foundation) > 0,
+    &[
+        Step::new("base_found", "Dive, press {build} and set a foundation", |w| !w.crafts.bases.is_empty()),
+        Step::new("base_room", "Set a room on it, and a hatch in its wall", |w| {
+            let has = |base: &Base, part| base.pieces.iter().any(|piece| piece.part == part);
+            w.crafts.bases.iter().any(|base| has(base, Part::Room) && has(base, Part::Hatch))
+        }),
+        Step::new("base_enter", "Go in by the hatch with {use}: there is air", |w| {
+            w.crew.here().iter().any(|&member| {
+                w.crew.get(member).aboard().is_some_and(|id| w.crafts.base(id).is_some())
+            })
+        }),
+    ],
+);
+
+/// The large sub, once she floats.
+const FIRST_LARGE: Lesson<World> = Lesson::new(
+    "first_large",
+    |w| large(w).is_some(),
+    &[
+        Step::new("large_board", "Swim to a hatch of the GRAMPUS and climb in", |w| {
+            large(w).is_some_and(|craft| {
+                w.crew.here().iter().any(|&member| w.crew.get(member).aboard() == Some(craft.id))
+            })
+        }),
+        Step::new("large_helm", "Take her helm: up the ladder, all the way ahead", |w| {
+            large(w).is_some_and(|craft| w.crew.pilot(craft.id).is_some())
+        }),
+    ],
+);
+
+pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, WORKSHOP, FIRST_SUB, FIRST_BASE, FIRST_LARGE];
 
 const FIRST: ContractId = ContractId::FirstClaim;
 
@@ -87,6 +125,10 @@ fn tanks(w: &World) -> bool {
 
 fn pike(w: &World) -> Option<&Craft> {
     w.crafts.list.iter().find(|craft| craft.kind == CraftKind::Pike && craft.whole())
+}
+
+fn large(w: &World) -> Option<&Craft> {
+    w.crafts.list.iter().find(|craft| craft.kind == CraftKind::Grampus && craft.whole())
 }
 
 impl World {
@@ -126,6 +168,19 @@ fn place(world: &World, step: &str, body: Vec3) -> Option<Vec3> {
         }
         "workshop_make" => station(home, Does::Bench, world.tick),
         "sub_board" => pike(world).map(|craft| craft.pos),
+        "base_found" => Some(BASE_SITE),
+        "base_room" => world.crafts.bases.first().map(|base| base.frame.pos),
+        "base_enter" => (world.crafts.bases.iter())
+            .flat_map(|base| base.pieces.iter().map(move |piece| (base, piece)))
+            .find(|(_, piece)| piece.part == Part::Hatch)
+            .map(|(base, hatch)| base.frame.to_world(hatch_out(hatch))),
+        "large_board" => large(world).and_then(|craft| {
+            let ways = grampus::WAYS_OUT.iter().map(|way| craft.frame().to_world(*way));
+            ways.min_by(|a, b| (*a - body).length().total_cmp(&(*b - body).length()))
+        }),
+        "large_helm" => large(world).map(|craft| {
+            craft.frame().to_world(grampus::STATIONS[0].feet + vec3(0.0, 0.0, 14.0))
+        }),
         _ => None,
     }
 }

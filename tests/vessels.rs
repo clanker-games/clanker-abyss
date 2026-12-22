@@ -3,10 +3,13 @@
 //! of it saved, with one to four players.
 
 use abyss::base::parts::Part;
+use abyss::base::plan::hatch_out;
 use abyss::craft::fit::Fitting;
 use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::crew::{At, Prompt};
+use abyss::lessons::LESSONS;
 use abyss::life::{Kind, Quarry};
+use abyss::seabed::BASE_SITE;
 use abyss::supply::contracts::ContractId;
 use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
@@ -556,6 +559,7 @@ fn a_sentry_shoots_what_hunts_near_the_base_while_it_has_power() {
 /// Order a vessel from the boat as member 1 would, and wait till it floats.
 fn bought(good: Good, credits: u32, boat: Vec2) -> World {
     let mut world = started("deck");
+    world.mined = 1;
     let home = &mut world.crafts.list[0];
     home.pos = (home.pos.ground() + boat).at_height(home.pos.z);
     world.supply.credits = credits;
@@ -612,6 +616,55 @@ fn a_grampus_is_ordered_floats_free_and_is_boarded() {
     assert_eq!(world.prompt(1), Some(Prompt::Climb { craft: id }));
     let (after, _) = played(world, "use:1 wait:10");
     assert_eq!(after.crew.get(1).at, At::Deck { craft: id });
+    assert_eq!(asked(&after), Some("large_helm"));
     // Her stores are the crew's, and what she is fitted with waits there.
     assert!(after.supply_place(1).stores);
+}
+
+/// Turn member 1, where they swim, to look at a place.
+fn look_at(world: &mut World, at: Vec3) {
+    let (eye, _) = world.view(0);
+    let (heading, tilt) = heading_tilt(at - eye);
+    let diver = world.crew.get_mut(1);
+    (diver.heading, diver.tilt) = (heading, tilt);
+}
+
+/// What the crew is asked to do now.
+fn asked(world: &World) -> Option<&'static str> {
+    world.lessons.now(LESSONS).map(|now| now.step.name)
+}
+
+#[test]
+fn a_first_base_is_founded_by_hand_as_the_lessons_say() {
+    let mut world = started("deck");
+    world.mined = 1;
+    for part in [Part::Foundation, Part::Room, Part::Hatch] {
+        world.supply.stores.add(Good::of_part(part).expect("a kit"), 1);
+    }
+    let (mut world, _) = played(world, "wait:3");
+    assert_eq!(asked(&world), Some("base_found"));
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Water, BASE_SITE + vec3(0.0, -70.0, 45.0));
+    look_at(&mut world, BASE_SITE);
+    let (mut world, _) = played(world, "build:1 wait:2 fire:1 wait:3");
+    assert_eq!(world.crafts.bases.len(), 1, "{:?}", world.ghost(1));
+    assert_eq!(asked(&world), Some("base_room"));
+    let ground = world.crafts.bases[0].frame.pos;
+    look_at(&mut world, ground + vec3(0.0, 0.0, 6.0));
+    let (mut world, _) = played(world, "fire:1 wait:3");
+    assert_eq!(world.crafts.bases[0].pieces.len(), 2, "{:?}", world.ghost(1));
+    look_at(&mut world, ground + vec3(0.0, 0.0, 20.0));
+    let (mut world, _) = played(world, "fire:1 wait:3 build:1 wait:2");
+    assert_eq!(world.crafts.bases[0].pieces.len(), 3, "{:?}", world.ghost(1));
+    assert_eq!(asked(&world), Some("base_enter"));
+    let base = &world.crafts.bases[0];
+    let (id, frame) = (base.id, base.frame);
+    let hatch = base.pieces.iter().find(|piece| piece.part == Part::Hatch).expect("a hatch");
+    let out = frame.to_world(hatch_out(hatch));
+    world.crew.get_mut(1).pos = out;
+    look_at(&mut world, ground + vec3(0.0, 0.0, 20.0));
+    assert_eq!(world.prompt(1), Some(Prompt::Climb { craft: id }));
+    let (world, _) = played(world, "use:1 wait:3");
+    assert_eq!(world.crew.get(1).at, At::Deck { craft: id });
+    assert_eq!(asked(&world), None);
 }

@@ -73,6 +73,9 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     } else if hurt(world, member) && diver.kit.pack.count(Good::Medgel) > 0 {
         hints.push(Hint::key("hold {use}", "medgel"));
     }
+    if diver.at == At::Water && !world.kits().is_empty() {
+        hints.push(Hint::key("{build}", "build"));
+    }
     if sub.is_none() {
         hints.push(Hint::key("{tablet}", "your pack"));
     }
