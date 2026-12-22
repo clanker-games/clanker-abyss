@@ -1,243 +1,66 @@
-//! The seabed: its heights, its solids, and what stands on it.
+//! The seabed as the game meets it: its heights, the rock over its tunnels,
+//! what stands on it, and what it stops.
 //!
-//! The sea is a basin [`LAND`] units a side. Its floor falls from a shelf in
-//! the south, about 80 units under the surface, down a slope to a trench in
-//! the north, over 500 under, and walls rise round it past the surface. The
-//! heights are whole numbers by [`corner_height`], drawn as 25 solids of
-//! `seabed.mesh`, which [`seabed_mesh`] writes: `cargo run -q --example seabed`
-//! puts the file in the assets folder, and a test fails when it is not what
-//! the function gives. So the floor a sub is stopped by and the floor that is
-//! drawn cannot differ.
+//! The shape is [`crate::heights`]'s. This module writes it out as
+//! `assets/sea.land` and `assets/caves.mesh`, `cargo run -q --release
+//! --example seabed`, and a test fails when either file is not what the
+//! functions give. The floor a diver or a sub is stopped by is read from the
+//! same land that is drawn, so the two cannot differ.
 //!
-//! What stands on the floor is [`all_spots`]: kelp, coral, rocks and ore, a
-//! const worked from the heights, the same on every machine.
+//! What stands on the floor is [`all_spots`]: plants, coral, rocks and ore,
+//! worked once from the shape, the same on every machine.
 
 use std::f32::consts::TAU;
 use std::fmt::Write as _;
+use std::sync::OnceLock;
 
+use engine::assets::{Assets, Land};
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-/// The seabed's cells: [`CELL`] units wide, [`CELLS`] a side, from (0, 0).
-pub const CELL: i32 = 32;
-pub const CELLS: i32 = 40;
-/// The basin's side, in units.
-pub const LAND: f32 = (CELL * CELLS) as f32;
-/// The cells a side of one solid, the solids a side, and their names, row by
-/// row from the top-left.
-pub const CHUNK: i32 = 8;
-pub const CHUNKS: i32 = CELLS / CHUNK;
-pub const SEA_NAMES: [&str; (CHUNKS * CHUNKS) as usize] = [
-    "sea_0", "sea_1", "sea_2", "sea_3", "sea_4", "sea_5", "sea_6", "sea_7", "sea_8", "sea_9",
-    "sea_10", "sea_11", "sea_12", "sea_13", "sea_14", "sea_15", "sea_16", "sea_17", "sea_18",
-    "sea_19", "sea_20", "sea_21", "sea_22", "sea_23", "sea_24",
-];
+use crate::World;
+use crate::heights::{Over, corner, noise};
 
-/// The surface is at height 0. Nothing swims above [`CEILING`].
+pub use crate::heights::{
+    BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CELL, CELLS, LAND, LANE, LANE_HALF, START_BOAT, WRECK,
+    Zone, corner_height, from_lane, mixed,
+};
+
+/// The surface is at height 0. Nothing of the deep swims above [`CEILING`].
 pub const CEILING: f32 = -10.0;
-/// The cells from the basin's edge over which its wall rises, and the height
-/// the wall reaches at the edge, above the surface.
-pub const WALL: i32 = 4;
-pub const RIM: i32 = 40;
-/// Off the walls the floor is never nearer the surface than this.
-pub const SHOAL: i32 = -24;
 
-/// Where the shallows end and where the slope ends, in units under the
-/// surface. Past the slope is the trench.
-pub const SHALLOWS_END: f32 = 190.0;
-pub const SLOPE_END: f32 = 380.0;
 /// The deepest the floor lies, about: the share of it a place is at is how
 /// deep the place is, for the water's color and for what mining calls.
-pub const DEEPEST: f32 = 540.0;
+pub const DEEPEST: f32 = 1080.0;
 
-/// The dock's corner of the cells, the floor's height round it, which is
-/// level, and the dock's place on that floor.
-pub const DOCK_CELL: (i32, i32) = (20, 33);
-pub const DOCK_FLOOR: i32 = -86;
-pub const DOCK: Vec3 = vec3(
-    (DOCK_CELL.0 * CELL) as f32,
-    (DOCK_CELL.1 * CELL) as f32,
-    DOCK_FLOOR as f32,
-);
+/// The dock's place on the level ground of the base site.
+pub const DOCK: Vec3 = vec3(BASE_SITE.x, BASE_SITE.y + 32.0, BASE_SITE.z);
 
 /// The dock stands on the floor as a box a sub cannot pass through: half its
 /// side, and its height over the floor.
 pub const DOCK_HALF: f32 = 30.0;
 pub const DOCK_HIGH: f32 = 34.0;
 
-/// A band of the sea by its depth: each has its own creatures and its own ore.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Zone {
-    Shallows,
-    Slope,
-    Trench,
+/// The floor, as the assets hold it.
+pub fn sea() -> &'static Land {
+    static SEA: OnceLock<&'static Land> = OnceLock::new();
+    SEA.get_or_init(|| match Assets::of::<World>() {
+        Ok(assets) => match assets.land("sea") {
+            Some(land) => land,
+            None => panic!("the assets have no land `sea`"),
+        },
+        Err(errors) => panic!("the assets do not load:\n{errors}"),
+    })
 }
 
-impl Zone {
-    /// The zone of a place `depth` units under the surface.
-    pub fn of(depth: f32) -> Zone {
-        if depth < SHALLOWS_END {
-            Zone::Shallows
-        } else if depth < SLOPE_END {
-            Zone::Slope
-        } else {
-            Zone::Trench
-        }
-    }
-
-    pub const fn title(self) -> &'static str {
-        match self {
-            Zone::Shallows => "SHALLOWS",
-            Zone::Slope => "THE SLOPE",
-            Zone::Trench => "THE TRENCH",
-        }
-    }
-}
-
-/// A whole number from two, mixed: the floor's small rises and where things
-/// stand come from it, so they are the same on every machine.
-pub const fn mixed(a: i32, b: i32, salt: u32) -> u32 {
-    let mut h = (a as u32)
-        .wrapping_mul(0x9e37_79b1)
-        .wrapping_add((b as u32).wrapping_mul(0x85eb_ca77))
-        .wrapping_add(salt.wrapping_mul(0xc2b2_ae3d));
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2c1b_3c6d);
-    h ^= h >> 12;
-    h = h.wrapping_mul(0x297a_2d39);
-    h ^= h >> 15;
-    h
-}
-
-/// How deep the floor lies by its row, north to south: (row, units under the
-/// surface), straight between them. The trench, the slope's foot, a terrace,
-/// the drop-off and the shelf.
-const PROFILE: [(i32, i32); 6] = [
-    (0, 520),
-    (10, 500),
-    (16, 340),
-    (22, 290),
-    (28, 120),
-    (40, 76),
-];
-
-const fn row_depth(j: i32) -> i32 {
-    let mut at = 1;
-    while at < PROFILE.len() {
-        let (j0, d0) = PROFILE[at - 1];
-        let (j1, d1) = PROFILE[at];
-        if j <= j1 {
-            return d0 + (d1 - d0) * (j - j0) / (j1 - j0);
-        }
-        at += 1;
-    }
-    PROFILE[PROFILE.len() - 1].1
-}
-
-/// A swell's height at a point of its lattice, from -28 to 28.
-const fn lattice(a: i32, b: i32) -> i32 {
-    (mixed(a, b, 11) % 57) as i32 - 28
-}
-
-/// The floor's wide swells at the corner (i, j): a lattice every 5 cells,
-/// straight between its points.
-const fn swell(i: i32, j: i32) -> i32 {
-    let (gi, gj) = (i / 5, j / 5);
-    let (fi, fj) = (i % 5, j % 5);
-    let top = lattice(gi, gj) * (5 - fi) + lattice(gi + 1, gj) * fi;
-    let bottom = lattice(gi, gj + 1) * (5 - fi) + lattice(gi + 1, gj + 1) * fi;
-    (top * (5 - fj) + bottom * fj) / 25
-}
-
-/// A rise of the floor: its middle and reach in cells, and its height in the
-/// middle, less than 0 for a hollow. Seamounts in the trench, stacks on the
-/// slope, a reef and a gully on the shelf.
-const RISES: [(i32, i32, i32, i32); 9] = [
-    (9, 6, 3, 150),
-    (30, 5, 3, 190),
-    (19, 9, 2, 110),
-    (25, 11, 2, 90),
-    (12, 19, 3, 80),
-    (29, 20, 4, 100),
-    (20, 25, 3, -50),
-    (9, 31, 4, 34),
-    (31, 32, 3, 30),
-];
-
-const fn rise_height(i: i32, j: i32) -> i32 {
-    let mut height = 0;
-    let mut at = 0;
-    while at < RISES.len() {
-        let (ci, cj, reach, most) = RISES[at];
-        let within = reach * reach - ((i - ci) * (i - ci) + (j - cj) * (j - cj));
-        if within > 0 {
-            height += most * within * within / (reach * reach * reach * reach);
-        }
-        at += 1;
-    }
-    height
-}
-
-const fn least(a: i32, b: i32) -> i32 {
-    if a < b { a } else { b }
-}
-
-/// How many cells the corner (i, j) is from the basin's edge.
-const fn from_edge(i: i32, j: i32) -> i32 {
-    least(least(i, j), least(CELLS - i, CELLS - j))
-}
-
-/// The floor's height at the corner (i, j) of its cells, each from 0 to
-/// [`CELLS`]: under 0, but for the wall at the edge.
-pub const fn corner_height(i: i32, j: i32) -> i32 {
-    let edge = from_edge(i, j);
-    if edge <= 0 {
-        return RIM;
-    }
-    let by_dock = (i - DOCK_CELL.0).abs() <= 1 && (j - DOCK_CELL.1).abs() <= 1;
-    let mut z = if by_dock {
-        DOCK_FLOOR
-    } else {
-        rise_height(i, j) - row_depth(j) - swell(i, j) + (mixed(i, j, 1) % 7) as i32 - 3
-    };
-    if z > SHOAL {
-        z = SHOAL;
-    }
-    if edge < WALL {
-        z += (WALL - edge) * (RIM - z) / WALL;
-    }
-    z
-}
-
-/// Whether the cell (i, j) is cut from its corner (i, j) to the far one, or
-/// across the other way: every other cell, as a board's squares.
-const fn cut_down(i: i32, j: i32) -> bool {
-    (i + j) % 2 == 0
-}
-
-/// The floor's height under (x, y), on the triangle of its cell that the
-/// place is over, as the solids draw it. Past the basin's edge it is the
-/// edge's.
+/// The floor's height under (x, y), as it is drawn. Past the sea's edge it is
+/// the edge's.
 pub fn floor_height(x: f32, y: f32) -> f32 {
     let most = LAND - 0.01;
     let (x, y) = (x.clamp(0.0, most), y.clamp(0.0, most));
-    let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
-    let (fx, fy) = (x / CELL as f32 - i as f32, y / CELL as f32 - j as f32);
-    let a = corner_height(i, j) as f32;
-    let b = corner_height(i + 1, j) as f32;
-    let c = corner_height(i, j + 1) as f32;
-    let d = corner_height(i + 1, j + 1) as f32;
-    if cut_down(i, j) {
-        if fx >= fy {
-            a + (b - a) * fx + (d - b) * fy
-        } else {
-            a + (d - c) * fx + (c - a) * fy
-        }
-    } else if fx + fy <= 1.0 {
-        a + (b - a) * fx + (c - a) * fy
-    } else {
-        d + (c - d) * (1.0 - fx) + (b - d) * (1.0 - fy)
+    match sea().height_at(x, y) {
+        Some(height) => height,
+        None => panic!("the floor has no height at ({x}, {y})"),
     }
 }
 
@@ -246,92 +69,321 @@ pub fn floor_under(at: Vec2) -> Vec3 {
     at.at_height(floor_height(at.x, at.y))
 }
 
-/// The lowest and the highest corner of the cell (i, j).
-const fn cell_span(i: i32, j: i32) -> (i32, i32) {
-    let corners = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)];
-    let (mut low, mut high) = (i32::MAX, i32::MIN);
-    let mut at = 0;
-    while at < 4 {
-        let height = corner_height(corners[at].0, corners[at].1);
-        if height < low {
-            low = height;
-        }
-        if height > high {
-            high = height;
-        }
-        at += 1;
+// The rock over the tunnels.
+
+/// How far under the ground the rock's top and underside are tucked where
+/// they meet the side of a tunnel, so the ground hides their edge.
+const TUCK_TOP: i32 = 1;
+const TUCK_UNDER: i32 = 6;
+
+/// The rock over one corner: its underside's height and its top's.
+type Sheet = (i32, i32);
+
+/// The rock over the cell (i, j) at its four corners, near, across, down and
+/// far, or None where no rock is over it.
+fn cell_sheet(at: &dyn Fn(i32, i32) -> (i32, Over), i: i32, j: i32) -> Option<[Sheet; 4]> {
+    let corners = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].map(|(i, j)| at(i, j));
+    let rock = corners.iter().any(|(_, over)| matches!(over, Over::Rock { .. }));
+    if !rock || corners.iter().any(|(_, over)| *over == Over::Open) {
+        return None;
     }
-    (low, high)
+    Some(corners.map(|(floor, over)| match over {
+        Over::Rock { under, top } => (under, top),
+        _ => (floor - TUCK_UNDER, floor - TUCK_TOP),
+    }))
+}
+
+/// The rock over every cell that has some, by the cell's place in its rows.
+struct Caves {
+    /// For each cell, 0 for none or one more than its place in `sheets`.
+    cells: Vec<u16>,
+    sheets: Vec<[Sheet; 4]>,
+}
+
+fn caves() -> &'static Caves {
+    static CAVES: OnceLock<Caves> = OnceLock::new();
+    CAVES.get_or_init(|| {
+        let across = CELLS + 1;
+        let corners: Vec<(i32, Over)> = (0..across * across)
+            .map(|n| crate::heights::over(n % across, n / across))
+            .collect();
+        // Beside a tunnel the floor's own height is what the file has.
+        let at = |i: i32, j: i32| match corners[(j * across + i) as usize] {
+            (_, Over::None) => (sea().height(i as u32, j as u32).unwrap_or(0), Over::None),
+            corner => corner,
+        };
+        let mut caves = Caves {
+            cells: vec![0; (CELLS * CELLS) as usize],
+            sheets: Vec::new(),
+        };
+        for j in 0..CELLS {
+            for i in 0..CELLS {
+                if let Some(sheet) = cell_sheet(&at, i, j) {
+                    caves.sheets.push(sheet);
+                    caves.cells[(j * CELLS + i) as usize] = caves.sheets.len() as u16;
+                }
+            }
+        }
+        caves
+    })
+}
+
+/// The rock over a place of the sea, a tunnel's roof: the height of its
+/// underside and of its top, or None where the water is open to the surface.
+pub fn roof(x: f32, y: f32) -> Option<(f32, f32)> {
+    if !(0.0..LAND).contains(&x) || !(0.0..LAND).contains(&y) {
+        return None;
+    }
+    let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
+    let caves = caves();
+    let sheet = caves.cells[(j * CELLS + i) as usize].checked_sub(1)?;
+    let sheet = &caves.sheets[sheet as usize];
+    let (fx, fy) = (x / CELL as f32 - i as f32, y / CELL as f32 - j as f32);
+    // The land's own cut: from the near corner to the far one.
+    let height = |of: &dyn Fn(Sheet) -> i32| {
+        let [near, across, down, far] = sheet.map(|s| of(s) as f32);
+        if fx >= fy {
+            near + (across - near) * fx + (far - across) * fy
+        } else {
+            near + (far - down) * fx + (down - near) * fy
+        }
+    };
+    Some((height(&|s| s.0), height(&|s| s.1)))
+}
+
+/// Whether a place is in a tunnel, under its roof.
+pub fn in_cave(at: Vec3) -> bool {
+    roof(at.x, at.y).is_some_and(|(under, _)| at.z < under)
+}
+
+/// The highest ground at a place, seen from above: the rock over a tunnel, or
+/// the floor.
+pub fn ground_height(x: f32, y: f32) -> f32 {
+    let floor = floor_height(x, y);
+    roof(x, y).map_or(floor, |(_, top)| top.max(floor))
 }
 
 /// How far a cell's corners may differ before it is rock, and before nothing
 /// stands on it.
-const STEEP: i32 = 30;
+const STEEP: i32 = 15;
 
-/// The palette key of the two triangles of the cell (i, j): rock where it is
-/// steep, sand on the shelf, darker sand on the slope and dark rock in the
-/// trench.
-const fn cell_key(i: i32, j: i32) -> char {
-    let (low, high) = cell_span(i, j);
+/// The palette key of the ground's cell at (x, y), `low` and `high` its
+/// corners' heights: sand, weed or rock by the zone, rock where it is steep.
+fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
+    let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
     let depth = -(low + high) / 2;
-    if high - low > STEEP {
-        if depth < SLOPE_END as i32 { 'M' } else { 'L' }
-    } else if depth < SHALLOWS_END as i32 {
-        if mixed(i, j, 9).is_multiple_of(6) { 'd' } else { 'c' }
-    } else if depth < SLOPE_END as i32 {
-        if mixed(i, j, 9).is_multiple_of(5) { 'M' } else { 'b' }
-    } else if mixed(i, j, 9).is_multiple_of(5) {
-        'M'
-    } else {
-        'L'
+    let steep = high - low;
+    let draw = mixed(i, j, 9) % 100;
+    let patch = noise(f64::from(x), f64::from(y), 120.0, 97);
+    let fine = noise(f64::from(x), f64::from(y), 46.0, 98);
+    if depth < 0 {
+        return if steep > 12 { 'N' } else { 'e' };
+    }
+    if tunnel {
+        return match draw {
+            0..=11 => 'M',
+            12..=17 => '2',
+            _ => 'L',
+        };
+    }
+    let zone = Zone::at(vec2(x, y));
+    let rock = match zone {
+        Zone::Reef | Zone::BlueHole => 'N',
+        Zone::Vents | Zone::Trench => 'K',
+        Zone::Hollows => 'L',
+        _ => 'M',
+    };
+    if steep > STEEP {
+        return match (zone, draw) {
+            (Zone::Reef, 0..=17) => 'v',
+            (Zone::Reef, 18..=27) => 'h',
+            (Zone::Vents, 0..=8) => 'p',
+            _ => rock,
+        };
+    }
+    match zone {
+        Zone::Reef if depth > 50 => 'e',
+        Zone::Reef if fine > 0.42 => 'v',
+        Zone::Reef if fine < -0.45 => 'h',
+        Zone::Reef if patch > 0.3 => 'N',
+        Zone::Reef => 'd',
+        Zone::BlueHole => 'd',
+        Zone::Flats if patch + fine * 0.3 > 0.28 => 'h',
+        Zone::Flats => 'd',
+        Zone::Kelp if patch > 0.2 => 'g',
+        Zone::Kelp => 'c',
+        Zone::Graveyard if patch > 0.35 => 'a',
+        Zone::Graveyard => 'c',
+        Zone::Wall if fine > 0.2 => 'M',
+        Zone::Wall => 'b',
+        Zone::Hollows if patch > 0.25 => '2',
+        Zone::Hollows => 'b',
+        Zone::Vents if fine > 0.5 => 'p',
+        Zone::Vents if patch > 0.0 => 'L',
+        Zone::Vents => 'K',
+        Zone::Trench if fine > 0.35 => 'a',
+        Zone::Trench => 'L',
     }
 }
 
-/// `seabed.mesh`: the floor as 25 solids, `sea_0` to `sea_24`, each
-/// [`CHUNK`] cells a side with its own corner at its origin, row by row from
-/// the top-left.
-pub fn seabed_mesh() -> String {
-    let mut text = String::from(
-        "# Abyss Miner's seabed, 25 solids of 8 by 8 cells of 32 units, written by\n\
-         # `cargo run -q --example seabed` from `abyss::seabed::seabed_mesh`.\n\
-         # A test fails when this file is not what that function gives.\n",
+fn middle(i: i32, j: i32) -> (f32, f32) {
+    let side = CELL as f32;
+    ((i as f32 + 0.5) * side, (j as f32 + 0.5) * side)
+}
+
+fn span(heights: [i32; 4]) -> (i32, i32) {
+    let [a, b, c, d] = heights;
+    (a.min(b).min(c).min(d), a.max(b).max(c).max(d))
+}
+
+/// `sea.land`: the floor's heights and a key a cell.
+pub fn sea_land() -> String {
+    let across = CELLS + 1;
+    let corners: Vec<(i32, Over)> = (0..across * across)
+        .map(|n| corner(n % across, n / across))
+        .collect();
+    let at = |i: i32, j: i32| corners[(j * across + i) as usize];
+    let mut text = format!(
+        "# Abyss Miner's floor, written by `cargo run -q --release --example seabed`\n\
+         # from `abyss::seabed::sea_land`. A test fails when this file is not that.\n\
+         land sea\ncell {CELL}\npiece 15\nheights {across} {across}\n"
     );
-    for chunk in 0..CHUNKS * CHUNKS {
-        let (ci, cj) = ((chunk % CHUNKS) * CHUNK, (chunk / CHUNKS) * CHUNK);
-        let _ = writeln!(text, "\nsolid sea_{chunk}");
-        for j in 0..=CHUNK {
-            for i in 0..=CHUNK {
-                let _ = writeln!(
-                    text,
-                    "corner c{i}_{j} {} {} {}",
-                    i * CELL,
-                    j * CELL,
-                    corner_height(ci + i, cj + j)
-                );
-            }
+    for j in 0..across {
+        for i in 0..across {
+            let _ = write!(text, "{}{}", if i > 0 { " " } else { "" }, at(i, j).0);
         }
-        for j in 0..CHUNK {
-            for i in 0..CHUNK {
-                let at = |di: i32, dj: i32| (i + di, j + dj);
-                let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
-                let pair = if cut_down(ci + i, cj + j) {
-                    [[a, b, d], [a, d, c]]
-                } else {
-                    [[a, b, c], [b, d, c]]
-                };
-                let key = cell_key(ci + i, cj + j);
-                for corners in pair {
-                    let [a, b, c] = corners.map(|(i, j)| format!("c{i}_{j}"));
-                    let _ = writeln!(text, "triangle {a} {b} {c} {key}");
+        text.push('\n');
+    }
+    text.push_str("keys\n");
+    for j in 0..CELLS {
+        for i in 0..CELLS {
+            let cell = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)];
+            let (low, high) = span(cell.map(|c| c.0));
+            let tunnel = cell.iter().any(|c| c.1 != Over::None);
+            let (x, y) = middle(i, j);
+            text.push(ground_key(x, y, low, high, tunnel));
+        }
+        text.push('\n');
+    }
+    text
+}
+
+/// The cells a side of one solid of `caves.mesh`.
+const CAVE_PIECE: i32 = 10;
+
+/// A face of that file: its corners' cells and heights, and its key.
+type Face = ([(i32, i32, i32); 3], char);
+
+/// `caves.mesh`: the rock over the tunnels, its top and its underside, as
+/// solids `cave_COLUMN_ROW` of [`CAVE_PIECE`] cells a side, each with its
+/// origin at its first corner and the surface.
+pub fn caves_mesh() -> String {
+    let across = CELLS + 1;
+    let corners: Vec<(i32, Over)> = (0..across * across)
+        .map(|n| corner(n % across, n / across))
+        .collect();
+    let at = |i: i32, j: i32| corners[(j * across + i) as usize];
+    let sheet = |i: i32, j: i32| {
+        if (0..CELLS).contains(&i) && (0..CELLS).contains(&j) {
+            cell_sheet(&at, i, j)
+        } else {
+            None
+        }
+    };
+    let mut text = String::from(
+        "# The rock over Abyss Miner's tunnels, written by\n\
+         # `cargo run -q --release --example seabed` from `abyss::seabed::caves_mesh`.\n\
+         # A test fails when this file is not that.\n",
+    );
+    let pieces = (CELLS + CAVE_PIECE - 1) / CAVE_PIECE;
+    for row in 0..pieces {
+        for column in 0..pieces {
+            let (ci, cj) = (column * CAVE_PIECE, row * CAVE_PIECE);
+            let mut faces: Vec<Face> = Vec::new();
+            for j in cj..cj + CAVE_PIECE {
+                for i in ci..ci + CAVE_PIECE {
+                    let Some(cell) = sheet(i, j) else {
+                        continue;
+                    };
+                    let places = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)];
+                    let under = |n: usize| (places[n].0, places[n].1, cell[n].0);
+                    let top = |n: usize| (places[n].0, places[n].1, cell[n].1);
+                    let (low, high) = span(cell.map(|c| c.1));
+                    let (x, y) = middle(i, j);
+                    let key = ground_key(x, y, low, high, false);
+                    let dark = match mixed(i, j, 12) % 100 {
+                        0..=13 => 'M',
+                        14..=21 => '2',
+                        _ => 'L',
+                    };
+                    faces.push(([top(0), top(1), top(3)], key));
+                    faces.push(([top(0), top(3), top(2)], key));
+                    faces.push(([under(0), under(1), under(3)], dark));
+                    faces.push(([under(0), under(3), under(2)], dark));
+                    // The rock's edge at a way in.
+                    for (a, b, ni, nj) in [
+                        (0, 1, i, j - 1),
+                        (2, 3, i, j + 1),
+                        (0, 2, i - 1, j),
+                        (1, 3, i + 1, j),
+                    ] {
+                        let outside = |n: usize| at(places[n].0, places[n].1).1 == Over::None;
+                        if sheet(ni, nj).is_none() && !(outside(a) && outside(b)) {
+                            faces.push(([top(a), top(b), under(b)], 'M'));
+                            faces.push(([top(a), under(b), under(a)], 'M'));
+                        }
+                    }
                 }
+            }
+            if faces.is_empty() {
+                continue;
+            }
+            let _ = writeln!(text, "\nsolid cave_{column}_{row}");
+            let mut named: Vec<(i32, i32, i32)> = Vec::new();
+            for corner in faces.iter().flat_map(|(corners, _)| corners) {
+                if !named.contains(corner) {
+                    named.push(*corner);
+                    let (i, j, z) = *corner;
+                    let _ = writeln!(
+                        text,
+                        "corner c{} {} {} {z}",
+                        named.len() - 1,
+                        (i - ci) * CELL,
+                        (j - cj) * CELL
+                    );
+                }
+            }
+            for (corners, key) in &faces {
+                let [a, b, c] = corners
+                    .map(|corner| named.iter().position(|known| *known == corner).unwrap_or(0));
+                let _ = writeln!(text, "triangle c{a} c{b} c{c} {key}");
             }
         }
     }
     text
 }
 
-/// An ore, by where it lies: copper on the shelf, cobalt on the slope and
-/// lumen in the trench.
+/// The solids of the rock over the tunnels, each with its place.
+fn cave_solids() -> &'static [(&'static str, Vec3)] {
+    static SOLIDS: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
+    SOLIDS.get_or_init(|| {
+        let Ok(assets) = Assets::of::<World>() else {
+            return Vec::new();
+        };
+        let side = (CAVE_PIECE * CELL) as f32;
+        (assets.meshes())
+            .filter_map(|mesh| {
+                let (column, row) = mesh.name().strip_prefix("cave_")?.split_once('_')?;
+                let (column, row): (i32, i32) = (column.parse().ok()?, row.parse().ok()?);
+                let at = vec3(column as f32 * side, row as f32 * side, 0.0);
+                Some((mesh.name(), at))
+            })
+            .collect()
+    })
+}
+
+/// An ore, by where it lies: copper in the shallows, cobalt on the
+/// wall and in the caves, lumen in the deep.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Ore {
@@ -346,9 +398,9 @@ impl Ore {
     /// The ore of a zone.
     pub const fn of(zone: Zone) -> Ore {
         match zone {
-            Zone::Shallows => Ore::Copper,
-            Zone::Slope => Ore::Cobalt,
-            Zone::Trench => Ore::Lumen,
+            Zone::Reef | Zone::Flats | Zone::Kelp => Ore::Copper,
+            Zone::Graveyard | Zone::BlueHole | Zone::Wall | Zone::Hollows => Ore::Cobalt,
+            Zone::Vents | Zone::Trench => Ore::Lumen,
         }
     }
 
@@ -440,19 +492,22 @@ impl Stands {
 
 /// A thing that stands on the floor: where, what, its size in hundredths of
 /// its solid's, and its turn in 64ths of a full turn.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub x: i32,
     pub y: i32,
+    /// The height it stands at: the floor's, or the top of the rock over a
+    /// tunnel.
+    pub z: f32,
     pub stands: Stands,
     pub size: i32,
     pub turn: i32,
 }
 
 impl Spot {
-    /// Where it stands, on the floor.
+    /// Where it stands.
     pub fn pos(&self) -> Vec3 {
-        floor_under(vec2(self.x as f32, self.y as f32))
+        vec3(self.x as f32, self.y as f32, self.z)
     }
 
     pub fn scale(&self) -> f32 {
@@ -464,125 +519,193 @@ impl Spot {
     }
 }
 
-/// The squares a side of the grid spots stand in, their width, and the most
-/// spots there are.
-const SQUARES: i32 = 20;
-const SQUARE: i32 = 64;
-pub const MAX_SPOTS: usize = (SQUARES * SQUARES) as usize;
+/// The squares spots stand in, one to a square at most: over the whole sea,
+/// and a finer grid more on the reef.
+const SQUARE: i32 = 48;
+const REEF_SQUARE: i32 = 26;
 
-const fn square(v: i32) -> i32 {
-    v * v
+/// What stands in a zone, each with its share of 100, and how much of the
+/// squares hold something, of 100, and how much of that is ore.
+struct Growth {
+    kept: u32,
+    ore: u32,
+    stands: &'static [(u32, Stands)],
 }
 
-/// What stands in a square, by how deep the floor is there and a draw of 100.
-const fn stands_at(depth: i32, pick: u32, ore: bool) -> Stands {
-    if depth < SHALLOWS_END as i32 {
-        if ore {
-            return Stands::Ore(Ore::Copper);
-        }
-        match pick {
-            0..=37 => Stands::Kelp,
-            38..=51 => Stands::Fan,
-            52..=61 => Stands::FanOrange,
-            62..=73 => Stands::Tube,
-            74..=83 => Stands::Brain,
-            84..=92 => Stands::RockA,
-            _ => Stands::RockB,
-        }
-    } else if depth < SLOPE_END as i32 {
-        if ore {
-            return Stands::Ore(Ore::Cobalt);
-        }
-        match pick {
-            0..=27 => Stands::RockA,
-            28..=47 => Stands::RockB,
-            48..=71 => Stands::Boulder,
-            72..=87 => Stands::Kelp,
-            _ => Stands::Tube,
-        }
+const fn growth(zone: Zone, tunnel: bool) -> Growth {
+    use Stands::{Boulder, Brain, Fan, FanOrange, GlowWeed, Kelp, RockA, RockB, Tube};
+    let (kept, ore, stands): (u32, u32, &'static [(u32, Stands)]) = if tunnel {
+        (56, 26, &[(44, GlowWeed), (24, RockB), (20, RockA), (12, Boulder)])
     } else {
-        if ore {
-            return Stands::Ore(Ore::Lumen);
+        match zone {
+            Zone::Reef => (
+                80,
+                3,
+                &[(26, Fan), (20, FanOrange), (20, Tube), (20, Brain), (6, Kelp), (8, RockB)],
+            ),
+            Zone::Flats => (
+                38,
+                9,
+                &[(34, Kelp), (14, Fan), (12, Tube), (10, Brain), (18, RockA), (12, RockB)],
+            ),
+            Zone::Kelp => (82, 7, &[(84, Kelp), (6, RockA), (6, RockB), (4, Tube)]),
+            Zone::Graveyard => (36, 8, &[(34, RockB), (30, RockA), (20, Kelp), (16, Boulder)]),
+            Zone::BlueHole => (60, 14, &[(40, Fan), (30, Tube), (30, RockB)]),
+            Zone::Wall => (52, 14, &[(28, RockA), (22, RockB), (30, Boulder), (20, Tube)]),
+            Zone::Hollows => (58, 12, &[(30, Boulder), (28, RockA), (22, RockB), (20, GlowWeed)]),
+            Zone::Vents => (52, 14, &[(50, Boulder), (30, RockA), (20, RockB)]),
+            Zone::Trench => (44, 13, &[(36, Boulder), (22, RockA), (42, GlowWeed)]),
         }
-        match pick {
-            0..=37 => Stands::Boulder,
-            38..=57 => Stands::RockA,
-            _ => Stands::GlowWeed,
-        }
-    }
-}
-
-/// Every spot, and how many of the array they are: one in most
-/// of the squares of a grid of 64 units, moved within its square, and none on
-/// the walls, on a steep cell or at the dock.
-const fn spots() -> ([Spot; MAX_SPOTS], usize) {
-    let none = Spot {
-        x: 0,
-        y: 0,
-        stands: Stands::RockA,
-        size: 0,
-        turn: 0,
     };
-    let mut out = [none; MAX_SPOTS];
-    let mut count = 0;
-    let mut gy = 0;
-    while gy < SQUARES {
-        let mut gx = 0;
-        while gx < SQUARES {
-            let x = SQUARE / 2 + gx * SQUARE + (mixed(gx, gy, 2) % 44) as i32 - 22;
-            let y = SQUARE / 2 + gy * SQUARE + (mixed(gx, gy, 3) % 44) as i32 - 22;
-            let (ci, cj) = (x / CELL, y / CELL);
-            let (low, high) = cell_span(ci, cj);
-            let kept = mixed(gx, gy, 4) % 100 < 88
-                && from_edge(ci, cj) > WALL
-                && from_edge(ci + 1, cj + 1) > WALL
-                && high - low <= STEEP
-                && square(x - DOCK.x as i32) + square(y - DOCK.y as i32) > square(70);
-            if kept {
-                let ore = mixed(gx, gy, 8) % 100 < 16;
-                let stands = stands_at(-(low + high) / 2, mixed(gx, gy, 5) % 100, ore);
-                let wide = match stands {
-                    Stands::Boulder => 160,
-                    Stands::RockA | Stands::RockB => 110,
-                    Stands::Ore(_) => 1,
-                    _ => 70,
-                };
-                out[count] = Spot {
-                    x,
-                    y,
-                    stands,
-                    size: 90 + (mixed(gx, gy, 6) % wide) as i32,
-                    turn: (mixed(gx, gy, 7) % 64) as i32,
-                };
-                count += 1;
-            }
-            gx += 1;
-        }
-        gy += 1;
-    }
-    (out, count)
+    Growth { kept, ore, stands }
 }
 
-const SPOTS: ([Spot; MAX_SPOTS], usize) = spots();
+/// The spots of one grid, squares `side` wide, in the zones it is for.
+fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
+    let squares = LAND as i32 / side;
+    for gy in 0..squares {
+        for gx in 0..squares {
+            let draw = |n: u32, of: u32| (mixed(gx, gy, salt + n) % of) as i32;
+            let x = gx * side + draw(2, side as u32);
+            let y = gy * side + draw(3, side as u32);
+            let edge = x.min(y).min(LAND as i32 - x).min(LAND as i32 - y);
+            if edge < 60 {
+                continue;
+            }
+            let at = vec2(x as f32, y as f32);
+            let zone = Zone::at(at);
+            if on_reef && zone != Zone::Reef {
+                continue;
+            }
+            let floor = floor_height(at.x, at.y);
+            let roof = roof(at.x, at.y);
+            // Over a tunnel, half stand in it and half on the rock over it.
+            let tunnel = roof.is_some() && draw(9, 2) == 0;
+            let z = match roof {
+                Some((_, top)) if !tunnel => top,
+                _ => floor,
+            };
+            let growth = growth(zone, tunnel);
+            if draw(4, 100) as u32 >= growth.kept || z > -11.0 {
+                continue;
+            }
+            let height = |dx: f32, dy: f32| match self::roof(at.x + dx, at.y + dy) {
+                Some((_, top)) if !tunnel => top,
+                _ => floor_height(at.x + dx, at.y + dy),
+            };
+            let steep = [(9.0, 0.0), (-9.0, 0.0), (0.0, 9.0), (0.0, -9.0)]
+                .into_iter()
+                .any(|(dx, dy)| (height(dx, dy) - z).abs() > 7.5);
+            // The sand lanes are bare, and so are the base site, the dock and
+            // the water under the boat.
+            let bare = (zone == Zone::Reef && z < -52.0)
+                || (at - BASE_SITE.ground()).length() < BASE_LEVEL
+                || (at - DOCK.ground()).length() < 80.0
+                || (at - START_BOAT.ground()).length() < 40.0;
+            if steep || bare {
+                continue;
+            }
+            let ore = (draw(8, 100) as u32) < growth.ore;
+            let mut pick = draw(5, 100) as u32;
+            let mut stands = Stands::Ore(Ore::of(zone));
+            if !ore {
+                for &(share, kind) in growth.stands {
+                    stands = kind;
+                    if pick < share {
+                        break;
+                    }
+                    pick -= share;
+                }
+            }
+            // The large sub's lane has nothing in it that would stop it.
+            if stands.drum().is_some() && from_lane(at) < LANE_HALF {
+                continue;
+            }
+            let wide = match stands {
+                Stands::Boulder => 160,
+                Stands::RockA | Stands::RockB => 110,
+                Stands::Ore(_) => 1,
+                _ => 70,
+            };
+            out.push(Spot {
+                x,
+                y,
+                z,
+                stands,
+                size: 90 + draw(6, wide),
+                turn: draw(7, 64),
+            });
+        }
+    }
+}
+
+/// The spots, and which of them are in each square of [`NEST`] units.
+struct Spots {
+    all: Vec<Spot>,
+    nests: Vec<Vec<u32>>,
+}
+
+const NEST: i32 = 128;
+const NESTS: i32 = LAND as i32 / NEST;
+
+fn spots() -> &'static Spots {
+    static SPOTS: OnceLock<Spots> = OnceLock::new();
+    SPOTS.get_or_init(|| {
+        let mut all = Vec::new();
+        spots_of(SQUARE, 100, false, &mut all);
+        spots_of(REEF_SQUARE, 200, true, &mut all);
+        let mut nests = vec![Vec::new(); (NESTS * NESTS) as usize];
+        for (id, spot) in all.iter().enumerate() {
+            nests[(spot.y / NEST * NESTS + spot.x / NEST) as usize].push(id as u32);
+        }
+        Spots { all, nests }
+    })
+}
 
 /// Everything that stands on the floor, ore among it.
 pub fn all_spots() -> &'static [Spot] {
-    &SPOTS.0[..SPOTS.1]
+    &spots().all
+}
+
+/// The spots no farther than `reach` from a place along x and along y, each
+/// with its place in [`all_spots`].
+pub fn spots_near(at: Vec2, reach: f32) -> impl Iterator<Item = (u32, &'static Spot)> {
+    let nest = |v: f32| ((v / NEST as f32).floor() as i32).clamp(0, NESTS - 1);
+    let (left, right) = (nest(at.x - reach), nest(at.x + reach));
+    let (top, bottom) = (nest(at.y - reach), nest(at.y + reach));
+    (top..=bottom)
+        .flat_map(move |j| (left..=right).map(move |i| (j * NESTS + i) as usize))
+        .flat_map(|nest| spots().nests[nest].iter())
+        .map(|&id| (id, &spots().all[id as usize]))
+        .filter(move |(_, spot)| {
+            (spot.x as f32 - at.x).abs() <= reach && (spot.y as f32 - at.y).abs() <= reach
+        })
 }
 
 /// The edge a swimmer is kept from, each way, whatever the walls do.
 pub const MARGIN: f32 = CELL as f32;
 
 /// Whether a ball of `radius` at `at` is where nothing can be: in the floor,
-/// above [`CEILING`], past the basin's margin, or in a rock.
+/// above [`CEILING`], past the sea's margin, in a rock or in a tunnel's roof.
 pub fn blocked(at: Vec3, radius: f32) -> bool {
+    at.z > CEILING || solid(at, radius)
+}
+
+/// [`blocked`], but for the surface: what stops a diver, who may come up for
+/// air, and a boat.
+pub fn solid(at: Vec3, radius: f32) -> bool {
     if at.x < MARGIN || at.y < MARGIN || at.x > LAND - MARGIN || at.y > LAND - MARGIN {
         return true;
     }
-    if at.z > CEILING || at.z < floor_height(at.x, at.y) + radius {
-        return true;
-    }
-    in_dock(at, radius) || in_rock(at, radius)
+    at.z < floor_height(at.x, at.y) + radius
+        || in_roof(at, radius)
+        || in_dock(at, radius)
+        || in_rock(at, radius)
+}
+
+/// Whether a ball of `radius` at `at` is in the rock over a tunnel.
+pub fn in_roof(at: Vec3, radius: f32) -> bool {
+    roof(at.x, at.y).is_some_and(|(under, top)| at.z + radius > under && at.z - radius < top)
 }
 
 /// Whether a ball of `radius` at `at` is in the dock.
@@ -593,28 +716,30 @@ pub fn in_dock(at: Vec3, radius: f32) -> bool {
         && at.z < DOCK.z + DOCK_HIGH + radius * 0.6
 }
 
+/// The farthest a rock's drum reaches from its spot, at its largest.
+const DRUM_MOST: f32 = 30.0;
+
 /// Whether a ball of `radius` at `at` is in a rock's drum.
 pub fn in_rock(at: Vec3, radius: f32) -> bool {
-    all_spots().iter().any(|spot| {
+    spots_near(at.ground(), DRUM_MOST + radius).any(|(_, spot)| {
         let Some((wide, high)) = spot.stands.drum() else {
             return false;
         };
         let (dx, dy) = (at.x - spot.x as f32, at.y - spot.y as f32);
         let reach = wide * spot.scale() + radius * 0.7;
-        if dx.abs() >= reach || dy.abs() >= reach || dx * dx + dy * dy >= reach * reach {
-            return false;
-        }
-        at.z < floor_height(spot.x as f32, spot.y as f32) + high * spot.scale() + radius * 0.6
+        dx * dx + dy * dy < reach * reach
+            && at.z > spot.z - radius
+            && at.z < spot.z + high * spot.scale() + radius * 0.6
     })
 }
 
-/// Whether the floor stands between two places: the line between them, tried
-/// every 12 units or so.
+/// Whether the floor or a tunnel's roof stands between two places: the line
+/// between them, tried every 8 units or so.
 pub fn floor_between(a: Vec3, b: Vec3) -> bool {
-    let steps = ((b - a).length() / 12.0) as i32 + 1;
+    let steps = ((b - a).length() / 8.0) as i32 + 1;
     (1..steps).any(|step| {
         let at = a + (b - a) * (step as f32 / steps as f32);
-        at.z < floor_height(at.x, at.y)
+        at.z < floor_height(at.x, at.y) || in_roof(at, 0.0)
     })
 }
 
@@ -627,33 +752,31 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
     Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
 }
 
-/// The seabed's part of the scene that is open: the floor's solids and what
-/// stands on it but the ore, each no farther than `reach` from `eye` along
-/// the ground, since the water hides the rest.
+/// How far a small thing is drawn, whatever the water shows.
+const SMALL_REACH: f32 = 330.0;
+
+/// The seabed's part of the scene: the floor, the rock over its tunnels, and
+/// what stands on it but the ore, each no farther than `reach` from `eye`
+/// along the ground, since the water hides the rest.
 pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
-    let side = (CHUNK * CELL) as f32;
-    for chunk in 0..CHUNKS * CHUNKS {
-        let at = vec2((chunk % CHUNKS) as f32 * side, (chunk / CHUNKS) as f32 * side);
-        let (dx, dy) = (
-            (eye.x - (at.x + side / 2.0)).abs() - side / 2.0,
-            (eye.y - (at.y + side / 2.0)).abs() - side / 2.0,
-        );
-        if dx > reach || dy > reach {
-            continue;
+    sea().draw_far(d, Vec3::ZERO, eye, [reach * 0.75, reach, reach]);
+    let half = (CAVE_PIECE * CELL) as f32 / 2.0;
+    for (index, &(name, at)) in cave_solids().iter().enumerate() {
+        let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());
+        if dx < reach + half && dy < reach + half {
+            d.solid(name, at).no_shadow().tag("cave", index as u32);
         }
-        d.solid(SEA_NAMES[chunk as usize], at.at_height(0.0))
-            .no_shadow()
-            .tag("sea", chunk as u32);
     }
-    for (id, spot) in all_spots().iter().enumerate() {
+    for (id, spot) in spots_near(eye.ground(), reach) {
         if matches!(spot.stands, Stands::Ore(_)) {
             continue;
         }
         let pos = spot.pos() + vec3(0.0, 0.0, -1.0);
-        if (pos.x - eye.x).abs() > reach || (pos.y - eye.y).abs() > reach {
+        let small = !matches!(spot.stands, Stands::Boulder | Stands::Kelp | Stands::RockA);
+        if small && (pos - eye).length() > SMALL_REACH {
             continue;
         }
-        let (name, id) = (spot.stands.name(), id as u32);
+        let name = spot.stands.name();
         match spot.stands {
             Stands::Kelp => {
                 // A stand of three stalks, each leaning its own way.
@@ -663,7 +786,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
                         (mixed(spot.y, stalk, 22) % 21) as f32 - 10.0,
                         0.0,
                     );
-                    let at = floor_under((pos + off).ground()) + vec3(0.0, 0.0, -1.0);
+                    let at = pos + off;
                     let turn = Turn3::about_z(spot.angle() + stalk as f32 * 1.3);
                     d.solid(name, at)
                         .scale(spot.scale() * (1.0 - stalk as f32 * 0.18))

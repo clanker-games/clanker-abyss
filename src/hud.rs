@@ -147,7 +147,7 @@ pub fn draw(world: &World, camera: &Camera3, eye: Vec3, d: &mut DrawList) {
 
     // The gauges, top left: depth, hull, torpedoes, the hold and the bank.
     d.rect(Rect::new(6.0, 6.0, 178.0, 62.0), BACK).tag("hud", 0);
-    let zone = Zone::of(sub.depth());
+    let zone = Zone::at(sub.pos.ground());
     let depth = format!("DEPTH {:>3}  {}", sub.depth() as i32, zone.title());
     d.text(vec2(12.0, 11.0), &depth, INK).tag("hud", 0);
     d.text(vec2(12.0, 23.0), "HULL", DIM).tag("hud", 0);

@@ -29,17 +29,9 @@ impl Kind {
     /// The kind that lives in a zone.
     pub const fn of(zone: Zone) -> Kind {
         match zone {
-            Zone::Shallows => Kind::Snapper,
-            Zone::Slope => Kind::Lancer,
-            Zone::Trench => Kind::Maw,
-        }
-    }
-
-    pub const fn zone(self) -> Zone {
-        match self {
-            Kind::Snapper => Zone::Shallows,
-            Kind::Lancer => Zone::Slope,
-            Kind::Maw => Zone::Trench,
+            Zone::Reef | Zone::Flats | Zone::Kelp => Kind::Snapper,
+            Zone::Graveyard | Zone::BlueHole | Zone::Wall | Zone::Hollows => Kind::Lancer,
+            Zone::Vents | Zone::Trench => Kind::Maw,
         }
     }
 
@@ -168,7 +160,7 @@ fn home_for(rng: &mut Rng, kind: Kind, radius: f32, keep_from: Vec3, keep: f32) 
             rng.range_f32(EDGE, LAND - EDGE),
         );
         let floor = floor_height(x, y);
-        if Zone::of(-floor) != kind.zone() {
+        if floor > -60.0 || Kind::of(Zone::at(vec2(x, y))) != kind {
             continue;
         }
         let at = held(vec3(x, y, floor + radius + rng.range_f32(8.0, 50.0)), radius);

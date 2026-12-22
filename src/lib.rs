@@ -14,6 +14,7 @@
 //! its window.
 
 pub mod arms;
+pub mod heights;
 pub mod hud;
 pub mod life;
 pub mod mining;
@@ -29,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use arms::{Arms, TorpedoTuning};
 use life::{Kind, Life, LifeTuning};
 use mining::{LaserTuning, Mining};
-use seabed::{DEEPEST, DOCK, Ore, SHALLOWS_END, SLOPE_END, Zone};
+use seabed::{DEEPEST, DOCK, Ore, Zone};
 use sub::{CameraTuning, Sub, SubTuning, pointing};
 use water::{Bubble, WaterTuning};
 
@@ -270,8 +271,12 @@ impl Game for World {
             bytes: include_bytes!("../assets/palette.txt"),
         },
         AssetFile {
-            name: "seabed.mesh",
-            bytes: include_bytes!("../assets/seabed.mesh"),
+            name: "sea.land",
+            bytes: include_bytes!("../assets/sea.land"),
+        },
+        AssetFile {
+            name: "caves.mesh",
+            bytes: include_bytes!("../assets/caves.mesh"),
         },
         AssetFile {
             name: "models.mesh",
@@ -375,7 +380,7 @@ impl Game for World {
             let angle = self.rng.range_f32(-PI, PI);
             let called = self.rng.chance(chance);
             if called && !safe && self.life.creatures.len() < self.tuning.life.most {
-                let kind = Kind::of(Zone::of(depth));
+                let kind = Kind::of(Zone::at(self.sub.pos.ground()));
                 let from = self.sub.pos + Vec2::from_angle(angle).at_height(0.2) * 330.0;
                 let creature = self.life.loose(&mut self.ids, &self.tuning.life, kind, from);
                 events.push(Event::Called { creature, kind });
@@ -569,8 +574,8 @@ impl Game for World {
         goals.reach("mined", self.mined > 0);
         goals.reach("banked", self.credits > 0);
         goals.reach("kill", self.kills > 0);
-        goals.reach("slope", self.deepest >= SHALLOWS_END);
-        goals.reach("trench", self.deepest >= SLOPE_END);
+        goals.reach("slope", self.deepest >= 185.0);
+        goals.reach("trench", self.deepest >= 700.0);
         goals.reach("lost", self.losses > 0);
     }
 

@@ -63,7 +63,7 @@ fn a_look_down_is_a_dive_and_the_floor_stops_it() {
     let radius = world.tuning.sub.radius;
     let (dived, _) = played(world, "~0,600 up:600");
     let pos = dived.sub.pos;
-    assert!(pos.z < START.z - 40.0, "dived to {}", pos.z);
+    assert!(pos.z < START.z - 30.0, "dived to {}", pos.z);
     let floor = floor_height(pos.x, pos.y);
     assert!(pos.z >= floor + radius - 0.01, "the sub at {} over a floor at {floor}", pos.z);
     // The tilt is held to its most, however far the mouse goes.
@@ -213,8 +213,7 @@ fn the_sea_is_stocked_with_each_kind_in_its_zone_and_each_harder_than_the_last()
             .collect();
         assert_eq!(of_kind.len(), life.breed(kind).count as usize, "{kind:?}");
         for creature in of_kind {
-            let floor = floor_height(creature.home.x, creature.home.y);
-            assert_eq!(Zone::of(-floor), kind.zone(), "{kind:?} {} at home", creature.id);
+            assert_eq!(Kind::of(Zone::at(creature.home.ground())), kind, "{kind:?} {} at home", creature.id);
         }
     }
     assert!(life.snapper.hp < life.lancer.hp && life.lancer.hp < life.maw.hp);

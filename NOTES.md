@@ -11,7 +11,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- A small sea to explore in a sub: a sunlit shelf of kelp and coral, a slope, and a dark trench.
+- A drowned crater to explore: a sunlit reef, a blue hole, a kelp forest, a ship graveyard, cliffs, caves, hot vents and a dark trench.
 - A mining laser that cuts copper, cobalt and lumen, the richer the deeper. Cutting is loud, and what hears it comes hunting.
 - Snappers in the shallows, lancers on the slope and maws in the trench, each harder than the last.
 - Torpedoes to fight them off, and a dock that banks the ore, mends the hull and loads the tubes.
