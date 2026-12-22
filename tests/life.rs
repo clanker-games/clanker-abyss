@@ -4,9 +4,10 @@
 use std::collections::BTreeMap;
 
 use abyss::Event;
-use abyss::Tuning;
+use abyss::craft::CraftKind;
+use abyss::{Tuning, World};
 use abyss::dens::dens;
-use abyss::life::{Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
+use abyss::life::{Around, Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
 use abyss::seabed::{
     BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_dock, in_rock, roof, solid,
 };
@@ -40,7 +41,7 @@ impl Sea {
     fn step(&mut self, prey: &[Prey]) {
         self.tick += 1;
         let (tuning, tick) = (&self.tuning, self.tick);
-        let bites = self.life.step(prey, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
+        let bites = self.life.step(Around { prey, walls: &|_, _| false }, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
         self.bites.extend(bites.into_iter().map(|bite| (tick, bite)));
     }
 
@@ -342,6 +343,38 @@ fn rock_and_wrecks_and_roofs_stop_a_creature() {
     }
     println!("{inside} of {all} are in a rock");
     assert!(inside * 200 < all, "{inside} of {all} are in a rock");
+}
+
+/// What the crew has built stops a creature and an ember, and the large sub's
+/// hull is bitten all the same.
+#[test]
+fn a_base_keeps_a_hunter_out_and_the_warden_reaches_the_large_sub() {
+    let at = open();
+    let mut sea = Sea::new();
+    let id = sea.loose(Kind::Snapper, at + vec3(120.0, 0.0, 0.0));
+    let room = |p: Vec3, r: f32| (p - at).length() < 40.0 + r;
+    for _ in 0..500 {
+        sea.tick += 1;
+        let (tuning, tick) = (&sea.tuning, sea.tick);
+        let bites = sea.life.step(Around { prey: &[diver(at)], walls: &room }, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
+        assert!(bites.is_empty(), "{bites:?}");
+        assert!((sea.pos(id) - at).length() > 40.0);
+    }
+
+    let mut world = World::new(1, Tuning { start: "grampus".into(), ..Tuning::default() });
+    let craft = world.crafts.list.iter().find(|c| c.kind == CraftKind::Grampus).expect("the large sub").clone();
+    let from = craft.pos + vec3(0.0, 260.0, 0.0);
+    world.life.creatures.clear();
+    world.tuning.life.upkeep_every = u32::MAX;
+    let tuning = world.tuning.life.clone();
+    world.life.loose(&mut world.ids, &tuning, Kind::Warden, from);
+    let mut events = Vec::new();
+    for _ in 0..900 {
+        world.step(&Input::NONE, &mut events);
+        world.life.alert(craft.pos, 600.0);
+    }
+    let struck = events.iter().any(|e| matches!(e, Event::Bitten { kind: Kind::Warden, who: Quarry::Craft(id), .. } if *id == craft.id));
+    assert!(struck, "{:?}", world.life.creatures);
 }
 
 #[test]

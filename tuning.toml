@@ -85,7 +85,7 @@ wake = 660.0              # how near somebody a den wakes, past what is seen
 sleep = 800.0             # how far from everybody it sleeps again
 upkeep_every = 30         # steps between looks at which dens are awake
 refill = 18000            # steps a thinned den takes to fill again
-most = 96                 # the most creatures awake at once
+most = 140                # the most creatures awake at once
 
 [life.snapper]            # the reef's edge, the flats and the kelp: small, in packs
 hp = 2

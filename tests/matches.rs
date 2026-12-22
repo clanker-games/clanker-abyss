@@ -302,3 +302,15 @@ fn a_session_begins_from_the_last_ones_save() {
     assert_eq!(world.crew.here(), [4, 1]);
     assert_eq!(world.kept().crew.len(), 4);
 }
+
+/// Aboard the large sub, with a hull of rooms, doors and stations, and in a
+/// base: the crafts with the most state of their own.
+#[test]
+fn a_crew_in_the_large_sub_and_in_a_base_settles_on_one_world() {
+    for start in ["grampus", "base"] {
+        let happens = [(200, Happens::Leaves(2)), (320, Happens::Comes(2, 7))];
+        let played = played(&at(start), [1, 2, 3, 4], 600, 5, &happens);
+        let world = played.clients[0].as_ref().unwrap().link.state();
+        assert_eq!(world.crew.here(), [1, 2, 7, 4], "{start}");
+    }
+}

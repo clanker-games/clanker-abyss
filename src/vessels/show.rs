@@ -32,7 +32,7 @@ fn rooms_of<T>(craft: &Craft, tick: u32, work: impl FnOnce(&Inside) -> T) -> Opt
         frame: craft.frame(),
         deck: &deck,
         windows: &grampus::WINDOWS,
-        whats: &grampus::WHATS,
+        whats: grampus::whats(&craft.fits),
         water: &craft.hull.water,
         shut: craft.hull.shut,
         lit,
