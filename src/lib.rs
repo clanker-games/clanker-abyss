@@ -14,6 +14,7 @@
 //! its window.
 
 pub mod arms;
+pub mod base;
 pub mod craft;
 pub mod hud;
 pub mod life;
@@ -66,6 +67,8 @@ pub struct Tuning {
     pub torpedo: TorpedoTuning,
     pub dock: DockTuning,
     pub life: LifeTuning,
+    pub vessels: craft::VesselTuning,
+    pub base: base::BaseTuning,
 }
 
 impl Default for Tuning {

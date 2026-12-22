@@ -8,8 +8,47 @@
 
 use engine::prelude::*;
 
-use super::deck::{DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
-use super::grampus::{Side, What, Window};
+use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
+
+/// What stands in the rooms, as it is drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    /// A console, its screens toward the diver.
+    Console,
+    /// The chart table, with the sonar's picture on it.
+    Chart,
+    Bench,
+    Locker,
+    Bunk,
+    /// The power room's column.
+    Core,
+    Engine,
+    Pump,
+    Crates,
+    Suits,
+    /// Water, open to the sea below.
+    Pool,
+}
+
+/// A wall of a room, by the way out through it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Fore,
+    Aft,
+    Left,
+    Right,
+}
+
+/// A window: in which room's wall, from where to where along it and in
+/// height. The wall is the side of the room it lies on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Window {
+    pub room: usize,
+    pub side: Side,
+    /// From where to where along the wall, on x or on y.
+    pub along: (f32, f32),
+    pub z: (f32, f32),
+}
 
 /// The colors a craft's inside is drawn in, each in a ramp of the palette.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,9 +131,10 @@ impl Inside<'_> {
 
     /// The inside as it is seen by an eye at `eye`, in the craft's own frame.
     pub fn draw(&self, d: &mut DrawList, eye: Vec3) {
-        let mut rooms = match self.deck.room_at(eye) {
+        let feet = eye - vec3(0.0, 0.0, DIVER_EYE);
+        let mut rooms = match self.deck.room_at(eye).or_else(|| self.deck.room_of(feet)) {
             Some(room) => self.seen(room),
-            // On a ladder between two floors, or in a doorway.
+            // On a ladder between two floors.
             None => (0..self.deck.rooms.len())
                 .filter(|room| {
                     let room = &self.deck.rooms[*room];
@@ -316,8 +356,34 @@ impl Inside<'_> {
             d,
             low.at_height(floor - THICK),
             high.at_height(floor + 0.1),
-            self.skin.trim,
+            if door.thick > 3.0 { self.skin.floor } else { self.skin.trim },
         );
+        // A long way through is a passage: walls with a rail and glass over
+        // it, and a ceiling with a lamp.
+        if door.thick > 3.0 {
+            let long = door.thick - THICK;
+            for side in [-1.0, 1.0] {
+                let mut plate = |from: f32, to: f32, z: (f32, f32), color: Color| {
+                    let (a, b) = (side * half, side * (half + 1.4));
+                    let low = door.at + sized(from, a.min(b));
+                    let high = door.at + sized(to, a.max(b));
+                    self.cuboid(d, low.at_height(floor + z.0), high.at_height(floor + z.1), color);
+                };
+                plate(-long, long, (-THICK, 6.0), self.skin.wall);
+                plate(-long, long, (6.0, 7.0), self.skin.trim);
+                plate(-long, long, (15.0, DOOR_HIGH + THICK), self.skin.wall);
+                let posts = (long / 8.0).ceil().max(1.0) as i32;
+                for post in 0..=posts {
+                    let at = -long + (long * 2.0 - 1.4) * post as f32 / posts as f32;
+                    plate(at, at + 1.4, (7.0, 15.0), self.skin.wall);
+                }
+            }
+            let (low, high) = (door.at - sized(long, half), door.at + sized(long, half));
+            let top = floor + DOOR_HIGH;
+            self.cuboid(d, low.at_height(top), high.at_height(top + THICK), self.skin.steel);
+            let (low, high) = (door.at - sized(long * 0.7, 0.9), door.at + sized(long * 0.7, 0.9));
+            self.cuboid(d, low.at_height(top - 0.4), high.at_height(top), self.skin.lamp);
+        }
         if shut {
             let (low, high) = (door.at - sized(0.8, half), door.at + sized(0.8, half));
             self.cuboid(d, low.at_height(floor), high.at_height(floor + DOOR_HIGH), self.skin.steel);

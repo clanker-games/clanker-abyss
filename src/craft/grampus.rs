@@ -12,6 +12,7 @@ use std::f32::consts::FRAC_PI_2;
 use engine::prelude::*;
 
 use super::deck::{Deck, Door, Ladder, Room, Stand, Through};
+use super::interior::{Side, What, Window};
 use super::station::{Post, Station};
 
 pub const LONG: f32 = 360.0;
@@ -79,26 +80,6 @@ pub const LADDERS: [Ladder; 3] = [
     Ladder { at: vec2(40.0, -20.0), rooms: (BAY, WORKSHOP) },
     Ladder { at: vec2(-120.0, 0.0), rooms: (PUMPS, ENGINE) },
 ];
-
-/// What stands in the rooms, as it is drawn.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum What {
-    /// A console, its screens toward the diver.
-    Console,
-    /// The chart table, with the sonar's picture on it.
-    Chart,
-    Bench,
-    Locker,
-    Bunk,
-    /// The power room's column.
-    Core,
-    Engine,
-    Pump,
-    Crates,
-    Suits,
-    /// Water, open to the sea below.
-    Pool,
-}
 
 const fn stand(room: usize, x: (f32, f32), y: (f32, f32)) -> Stand {
     Stand { room, x, y }
@@ -195,26 +176,6 @@ pub const HATCH_OUT: Vec3 = vec3(84.0, 14.0, -46.0);
 /// Where a sub in the bay hangs, and where it is let go under the hull.
 pub const BAY_HANG: Vec3 = vec3(14.0, 0.0, -26.0);
 pub const BAY_DROP: Vec3 = vec3(14.0, 0.0, -56.0);
-
-/// A window: in which room's wall, from where to where along it and in
-/// height. The wall is the side of the room it lies on.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Window {
-    pub room: usize,
-    pub side: Side,
-    /// From where to where along the wall, on x or on y.
-    pub along: (f32, f32),
-    pub z: (f32, f32),
-}
-
-/// A wall of a room, by the way out through it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Side {
-    Fore,
-    Aft,
-    Left,
-    Right,
-}
 
 const fn window(room: usize, side: Side, along: (f32, f32), z: (f32, f32)) -> Window {
     Window { room, side, along, z }
