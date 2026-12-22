@@ -32,6 +32,7 @@ The night of 2026-12-21 builds the second pass, several sessions at once.
   - `src/mining.rs`: the nodes of ore, the `Cutter`s that cut them, and the noise.
   - `src/arms.rs`: darts, torpedoes and blasts.
   - `src/water.rs`: the water's color and murk by depth, the light, the surface seen from over it and under it, and what drifts for show.
+  - `src/voices.rs`: the sounds that last, engines, cutters, breath and the water, named from the state. `docs/sounds.md` lists every sound.
   - `src/ways.rs`: headings, tilts and turns.
   - `src/supply/`: what is gathered, made, sold, ordered and worn. `Supply` is the crew's, `Kit` one diver's, and every act is a `Command` to `Supply::act`. `goods.rs` the list of goods, `contracts.rs` the tiers, `craft.rs` the recipes, `drops.rs` the pods, `gear.rs` what a diver wears, `screens.rs` the pages' widgets and `pages.rs` their drawing. The design is `docs/supply.md`. It is not wired into `World` yet.
   - `src/hud.rs`: everything drawn over the scene, and the hint bar.

@@ -941,18 +941,17 @@ impl Game for World {
             Event::Killed { .. } => Some("killed"),
             Event::Mined { .. } => Some("mined"),
             Event::Alerted { .. } | Event::Spotted { .. } | Event::Called { .. } => Some("alerted"),
+            Event::Bitten { who: Quarry::Diver(_), .. } => Some("hurt"),
             Event::Bitten { .. } => Some("bitten"),
             Event::CraftLost { .. } | Event::BlackedOut { .. } => Some("lost"),
             Event::Banked { .. } => Some("banked"),
-            Event::Joined { .. } => Some("joined"),
-            Event::Dived { .. } => Some("dive"),
+            Event::Joined { .. } => Some("horn"),
+            Event::Dived { .. } => Some("splash_in"),
             Event::Boarded { .. } => Some("board"),
-            Event::Hit { .. } => Some("hit"),
-            // Only its diver should hear this, so it waits for a place.
-            Event::HoldFull { .. } => None,
-            Event::AirLow { .. } => Some("air_low"),
-            Event::Woke { .. } | Event::Revived { .. } => Some("revived"),
-            Event::Left { .. } => None,
+            Event::Hit { .. } => Some("struck"),
+                        Event::AirLow { .. } => Some("air_low"),
+            Event::Woke { .. } | Event::Revived { .. } => Some("wake"),
+            Event::Left { .. } | Event::HoldFull { .. } => None,
         }
     }
 
