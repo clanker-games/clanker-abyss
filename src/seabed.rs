@@ -19,6 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::World;
+use crate::finds;
 use crate::landmarks;
 use crate::shoals;
 use crate::pieces;
@@ -931,7 +932,8 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             let bare = (zone == Zone::Reef && z < -52.0)
                 || (at - BASE_SITE.ground()).length() < BASE_LEVEL
                 || (at - START_BOAT.ground()).length() < 40.0
-                || landmarks::taken(at, 8.0);
+                || landmarks::taken(at, 8.0)
+                || finds::taken(at, 8.0);
             if steep || bare {
                 continue;
             }

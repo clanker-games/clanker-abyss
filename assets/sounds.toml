@@ -548,6 +548,23 @@ hz = 800
 decay = 0.03
 level = 2.5
 
+[find]               # an old box is pried open: the lid, and three notes that remember something
+energy = -25.0
+
+[[find.layer]]
+kind = "noise"
+filter = "band"
+hz = 420
+decay = 0.12
+level = 1.6
+
+[[find.layer]]
+kind = "modes"
+hz = 329.63
+modes = [[1.0, 1.0, 0.5], [2.0, 0.3, 0.26], [3.01, 0.12, 0.12]]
+notes = [[0.12, 329.63], [0.34, 392.0], [0.62, 493.88, 1.2]]
+level = 0.5
+
 [splash_in]          # a diver goes in off the deck
 energy = -27.3
 vary = 0.8

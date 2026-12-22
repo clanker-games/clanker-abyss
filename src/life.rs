@@ -238,6 +238,8 @@ pub struct LifeTuning {
     /// The steps between bites of one creature, and those it falls back for.
     pub bite_wait: u32,
     pub recoil: u32,
+    /// The steps a diver just bitten is let be, by all of them.
+    pub spare: u32,
     /// A charge: the steps it lines up for, how far off it starts, how many
     /// times its speed it goes at, and the steps it lasts at the most.
     pub wind: u32,
@@ -373,6 +375,9 @@ pub struct Life {
     pub awake: Vec<u32>,
     pub thinned: Vec<Thinned>,
     pub embers: Vec<Ember>,
+    /// Who has just been bitten, and the step it was.
+    #[serde(default)]
+    pub spared: Vec<(u8, u32)>,
 }
 
 /// How near the sea's edge a creature swims, and how near the floor and the
@@ -453,6 +458,7 @@ struct Hunt<'a> {
     tick: u32,
     rng: &'a mut Rng,
     bites: Vec<Bite>,
+    spared: &'a mut Vec<(u8, u32)>,
     embers: Vec<(Kind, Vec3, Vec3)>,
     events: &'a mut Vec<Event>,
 }
@@ -558,7 +564,8 @@ impl Life {
     }
 
     /// Every roaming hunter within `reach` of a noise at `at` starts to hunt,
-    /// and what only flees flees. How many hunt.
+    /// and what only flees flees. How many hunt. What lives far below lets a
+    /// noise in the shallows be: the deep does not come up to a reef.
     pub fn alert(&mut self, at: Vec3, reach: f32) -> u32 {
         let mut count = 0;
         for creature in &mut self.creatures {
@@ -568,6 +575,7 @@ impl Life {
             match creature.kind.way() {
                 Way::Drift => {}
                 Way::Flee => creature.mood = Mood::Flee { steps: FLEES },
+                _ if creature.home.z < at.z - RISES => {}
                 _ => {
                     creature.mood = Mood::Hunt;
                     count += 1;
@@ -595,6 +603,7 @@ impl Life {
         ids: &mut Ids,
         events: &mut Vec<Event>,
     ) -> Vec<Bite> {
+        self.spared.retain(|&(_, bitten)| tick.wrapping_sub(bitten) < tuning.spare);
         let mut hunt = Hunt {
             prey,
             walls,
@@ -602,6 +611,7 @@ impl Life {
             tick,
             rng,
             bites: Vec::new(),
+            spared: &mut self.spared,
             embers: Vec::new(),
             events,
         };
@@ -668,6 +678,9 @@ impl Life {
     }
 }
 
+/// How far under a noise a hunter may live and still come up for it.
+const RISES: f32 = 50.0;
+
 /// The steps a frightened one flees for, and those a hunter tries to pass
 /// what stands in its way before it gives up.
 const FLEES: u32 = 150;
@@ -701,7 +714,15 @@ impl Hunt<'_> {
         let breed = self.tuning.breed(kind);
         let who = self.prey[index].who;
         let damage = match who {
-            Quarry::Diver(_) => breed.damage,
+            // A pack does not land its bites all at once: one just bitten is
+            // let be for a moment, whoever comes next.
+            Quarry::Diver(member) => {
+                if self.spared.iter().any(|&(spared, _)| spared == member) {
+                    return;
+                }
+                self.spared.push((member, self.tick));
+                breed.damage
+            }
             Quarry::Craft(_) | Quarry::Lure(_) => breed.hull,
         };
         self.bites.push(Bite {

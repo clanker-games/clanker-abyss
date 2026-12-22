@@ -18,10 +18,13 @@ v0.3, dated today, and commits nothing. -->
 - A drowned crater to explore: a sunlit reef, a blue hole, a kelp forest, a ship graveyard, cliffs, caves, hot vents and a dark trench.
 - A wrecked freighter to swim through, hold by hold, for the scrap it carried; arches, a hall of stone columns, and vents that smoke.
 - Loose ore, scrap and kelp to pick up by hand, without a sound. What is taken grows again in time, where nobody is near.
+- An earlier crew left a box wherever they stopped, two in every zone, eighteen in all. Look for a lamp that blinks twice: there is something of use in each, and a line or two of what became of them.
+- The vents' smoke rises in soft plumes, and the sea ends at a winding shore of coves and headlands.
 - Shoals of fish, and scrap, silica, copper and sulfur to find beside cobalt and lumen.
 - Clear water you can look down into, waves, clouds, and a day that turns to dusk and night.
 - Twelve kinds of creature, each in its own waters: snappers in packs, lancers that line up and charge, crabs that spring, cinders that spit embers, rays that drop them, eels in the caves, maws in the trench, and one very old thing.
 - Jellies, rays and shelled drifters that mean no harm, though a jelly stings.
+- What lives in the deep stays there: only the reef's own hunters come for noise on the reef.
 - Rock, wrecks and cave roofs stop creatures as they stop you.
 - Torpedoes for subs. The boat empties and mends a sub beside it, and loads it from the stores.
 - Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod, or bring the boat beside it and it is hauled in. Subs come down in a cradle on rockets.

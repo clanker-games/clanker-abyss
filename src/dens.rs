@@ -33,7 +33,14 @@ impl Den {
         let angle = n as f32 / self.count as f32 * TAU - TAU / 2.0;
         let off = 14.0 + (draw / 64 % 16) as f32;
         let up = (draw / 1024 % 17) as f32 - 4.0;
-        (self.home + (Vec2::from_angle(angle) * off).at_height(up), turn)
+        // As far off as there is room: nearer where a rock stands or the
+        // floor rises, and at home where there is none.
+        let way = Vec2::from_angle(angle) * off;
+        let at = (0..4)
+            .map(|n| self.home + (way * (1.0 - n as f32 * 0.25)).at_height(up + n as f32 * 3.0))
+            .find(|at| !solid(*at, 5.0))
+            .unwrap_or(self.home);
+        (at, turn)
     }
 }
 

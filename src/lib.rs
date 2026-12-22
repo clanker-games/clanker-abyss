@@ -23,6 +23,7 @@ pub mod craft;
 pub mod crew;
 pub mod dens;
 pub mod figure;
+pub mod finds;
 pub mod heights;
 pub mod hud;
 pub mod landmarks;
@@ -134,6 +135,8 @@ pub enum Event {
     /// A loose piece or a frond of kelp taken by hand.
     Took { member: u8, ore: Ore, at: Place3 },
     Mined { member: u8, node: u32, ore: Ore, left: u32, at: Place3 },
+    /// A box of the earlier crew was opened: its place in `finds::FINDS`.
+    Found { member: u8, find: u32, at: Place3 },
     /// A cutter was held on a node with no room for what it cuts.
     HoldFull { member: u8 },
     /// This many creatures heard the cutting, or a blast, and hunt.
@@ -191,6 +194,8 @@ pub struct World {
     /// The pieces of ore ever cut, and the deepest a diver has been.
     pub mined: u32,
     pub deepest: f32,
+    /// Which boxes of the earlier crew are open, a bit a box.
+    pub finds: u32,
 }
 
 /// The game's own actions, by name. New ones go at the end of
@@ -442,6 +447,7 @@ impl World {
                 self.mined += 1;
                 events.push(Event::Took { member, ore, at });
             }
+            Prompt::Find { find } => self.open_find(member, find, events),
             Prompt::Revive { member: mate } => {
                 events.push(Event::Revived { member: mate, by: member, at });
             }
@@ -645,6 +651,7 @@ impl World {
     /// sees `reach`.
     fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
         self.mining.draw(d, eye, reach, self.tick, &|at| self.crafts.hides(at));
+        self.draw_finds(d, eye, reach);
         self.life.draw(d, eye, reach, self.tick);
         self.arms.draw(d, self.tick);
         self.supply.hands.draw(d, eye, reach, self.tick);
@@ -888,6 +895,7 @@ impl Game for World {
             losses: 0,
             mined: 0,
             deepest: 0.0,
+            finds: 0,
         };
         if start != START {
             world.stage(&start);
@@ -1082,6 +1090,7 @@ impl Game for World {
             Event::Killed { .. } => Some("killed"),
             Event::Mined { .. } => Some("mined"),
             Event::Took { .. } => Some("gather"),
+            Event::Found { .. } => Some("find"),
             Event::Alerted { .. } | Event::Spotted { .. } | Event::Called { .. } => Some("alerted"),
             Event::Bitten { who: Quarry::Diver(_), .. } => Some("hurt"),
             Event::Bitten { .. } => Some("bitten"),
@@ -1111,6 +1120,7 @@ impl Game for World {
             | Event::Killed { at, .. }
             | Event::Mined { at, .. }
             | Event::Took { at, .. }
+            | Event::Found { at, .. }
             | Event::Alerted { at, .. }
             | Event::Spotted { at, .. }
             | Event::Called { at, .. }

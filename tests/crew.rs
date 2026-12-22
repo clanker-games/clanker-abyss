@@ -423,3 +423,20 @@ fn the_reef_does_not_hide_a_diver_from_their_own_player() {
     }
     assert!(left_out > 0, "some of the reef stands in the way on this swim");
 }
+
+#[test]
+fn a_swimmer_goes_along_a_shore_they_swim_against() {
+    // Up to the cay from its south-west, aslant, and on.
+    let mut world = started("dive");
+    let cay = vec2(3460.0, 4040.0);
+    let from = cay + Vec2::from_angle(2.2) * 150.0;
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos, diver.vel) = (At::Water, from.at_height(-4.0), Vec3::ZERO);
+    (diver.heading, diver.tilt) = (2.2 - PI + 0.35, 0.0);
+    let (world, _) = played(world, "up:300");
+    let there = world.crew.get(1).pos;
+    let (after, _) = played(world, "up:180");
+    let went = (after.crew.get(1).pos - there).ground().length();
+    assert!((there.ground() - from).length() > 40.0, "they came to {there:?}");
+    assert!(went > 20.0, "the shore holds them at {there:?}: {went} in 3 seconds");
+}

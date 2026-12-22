@@ -394,3 +394,45 @@ fn a_creature_of_the_caves_stays_in_them_and_sees_nobody_through_the_rock() {
     assert!(sea.bites.is_empty(), "{:?}", sea.bites);
     assert_eq!(sea.life.hunters(), 0);
 }
+
+#[test]
+fn none_of_a_den_wakes_in_rock() {
+    for den in dens() {
+        for n in 0..den.count {
+            let (at, _) = den.place(n);
+            assert!(!solid(at, 2.0), "the {n}th {:?} of {:?} wakes in rock", den.kind, den.home);
+        }
+    }
+}
+
+#[test]
+fn the_deep_does_not_come_up_for_a_noise_in_the_shallows() {
+    let mut sea = Sea::new();
+    let at = open();
+    sea.loose(Kind::Coiler, at + vec3(60.0, 0.0, -80.0));
+    sea.life.calm();
+    assert_eq!(sea.life.alert(at, 400.0), 0);
+    sea.loose(Kind::Snapper, at + vec3(60.0, 0.0, 0.0));
+    sea.life.calm();
+    assert_eq!(sea.life.alert(at, 400.0), 1);
+    // One above a noise in the deep comes down to it.
+    sea.life.calm();
+    assert_eq!(sea.life.alert(at + vec3(0.0, 0.0, -80.0), 400.0), 2);
+}
+
+#[test]
+fn a_pack_leaves_a_moment_between_its_bites() {
+    let mut sea = Sea::new();
+    let at = open();
+    for n in 0..10 {
+        sea.loose(Kind::Snapper, at + (Vec2::from_angle(n as f32 * 0.6) * 50.0).at_height(0.0));
+    }
+    for _ in 0..600 {
+        sea.step(&[diver(at)]);
+    }
+    assert!(sea.bites.len() > 4, "{} bites", sea.bites.len());
+    let spare = sea.tuning.spare;
+    for two in sea.bites.windows(2) {
+        assert!(two[1].0 - two[0].0 >= spare, "bites at {} and {}", two[0].0, two[1].0);
+    }
+}

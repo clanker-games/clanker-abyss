@@ -60,6 +60,15 @@ impl Kit {
         self.push_note(None, 0, text.to_string());
     }
 
+    /// Tell the diver something that takes longer to read: it shows for
+    /// `steps`.
+    pub fn note_for(&mut self, text: &str, steps: u32) {
+        self.note(text);
+        if let Some(note) = self.notes.iter_mut().find(|note| note.text == text) {
+            note.left = steps;
+        }
+    }
+
     fn push_note(&mut self, good: Option<Good>, count: u32, text: String) {
         if self.notes.len() >= NOTES {
             self.notes.remove(0);
@@ -250,7 +259,12 @@ pub fn draw_notes(d: &mut DrawList, kit: &Kit) {
                 p.good(x - 20.0, y, good);
                 p.text(x, y + 4.0, &text, color);
             }
-            None => p.ends(626.0, y + 4.0, &note.text, color),
+            None => {
+                // A word is read, so it stands on a back whatever is behind it.
+                let wide = note.text.chars().count() as f32 * 8.0;
+                p.0.rect(Rect::new(626.0 - wide - 5.0, y - 1.0, wide + 10.0, 17.0), BACK);
+                p.ends(626.0, y + 4.0, &note.text, color);
+            }
         }
     }
 }

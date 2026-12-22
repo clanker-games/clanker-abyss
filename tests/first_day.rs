@@ -5,6 +5,7 @@
 
 use abyss::crew::{At, Prompt};
 use abyss::mining::Node;
+use abyss::seabed::{floor_height, solid};
 use abyss::supply::SupplyEvent;
 use abyss::{FIRE, MINE, Tuning, USE, World};
 use engine::prelude::*;
@@ -78,10 +79,11 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             if matches!(world.prompt(member), Some(Prompt::Climb { .. })) {
                 return if press { hand.holding(USE) } else { hand };
             }
-            let home = world.crafts.home().pos;
-            hand.look = look(world, member, vec3(home.x, home.y, -10.0));
+            // By the stern, where the ladder is.
+            let home = world.crafts.home().pose(world.tick).to_world(vec3(-95.0, 0.0, -6.0));
+            hand.look = look(world, member, home);
             hand.up = true;
-            hand.a = world.body(member).z < -20.0;
+            hand.a = world.body(member).z < -4.0;
         }
         At::Water => {
             let body = world.body(member);
@@ -102,6 +104,11 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             }
         }
         At::Helm { .. } | At::Guns { .. } => {}
+    }
+    // Along the shore of the cay, by turns, where it is in the way.
+    let ahead = diver.pos.ground() + Vec2::from_angle(diver.heading) * 24.0;
+    if hand.up && diver.at == At::Water && floor_height(ahead.x, ahead.y) > -12.0 {
+        (hand.left, hand.up) = (true, (step / 120).is_multiple_of(2));
     }
     hand
 }
@@ -169,5 +176,43 @@ fn crews_of_two_three_and_four_make_a_first_day() {
         let (world, script, _) = day(players, players as u32);
         assert_eq!(world.crew.here().len(), players);
         holds(script, &world);
+    }
+}
+
+/// Ten minutes of a crew that keeps at it: nobody is killed for nothing, the
+/// water is never long empty, and no creature is in rock.
+#[test]
+fn ten_minutes_are_fair_and_alive() {
+    for (players, seed) in [(1, 1), (4, 2)] {
+        let mut world = World::new(seed, Tuning::default());
+        let (mut swum, mut alone) = (0, 0);
+        for step in 0..60 * 60 * 10 {
+            let mut inputs = vec![Input::NONE; World::PLAYERS as usize];
+            for (seat, input) in inputs.iter_mut().enumerate().take(players) {
+                *input = hand(&world, seat as u8 + 1, step);
+            }
+            world.step_players(&inputs, &mut Vec::new());
+            if !step.is_multiple_of(60) {
+                continue;
+            }
+            for creature in &world.life.creatures {
+                assert!(!solid(creature.pos, 1.0), "a {:?} is in rock at {:?}", creature.kind, creature.pos);
+            }
+            for member in world.crew.here() {
+                if world.crew.get(member).at == At::Water {
+                    let body = world.body(member);
+                    let near = |creature: &abyss::life::Creature| (creature.pos - body).length() < 300.0;
+                    swum += 1;
+                    alone += i32::from(!world.life.creatures.iter().any(near));
+                }
+            }
+        }
+        println!(
+            "{players} divers, ten minutes: {} pieces, {} killed, {} cold, alone {alone} s of {swum}",
+            world.mined, world.kills, world.losses
+        );
+        assert!(world.mined >= 60, "{players} divers got {} pieces", world.mined);
+        assert!(world.losses <= 1, "{players} divers went out cold {} times", world.losses);
+        assert!(alone * 3 < swum, "{players} divers were alone {alone} s of {swum}");
     }
 }
