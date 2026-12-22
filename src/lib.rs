@@ -690,6 +690,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/vessels.mesh"),
         },
         AssetFile {
+            name: "base.mesh",
+            bytes: include_bytes!("../assets/base.mesh"),
+        },
+        AssetFile {
             name: "boat.mesh",
             bytes: include_bytes!("../assets/boat.mesh"),
         },
@@ -700,6 +704,10 @@ impl Game for World {
         AssetFile {
             name: "life.mesh",
             bytes: include_bytes!("../assets/life.mesh"),
+        },
+        AssetFile {
+            name: "rooms.mesh",
+            bytes: include_bytes!("../assets/rooms.mesh"),
         },
         AssetFile {
             name: "reef.mesh",

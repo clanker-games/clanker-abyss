@@ -1,6 +1,8 @@
 //! How a base looks: its shells and legs from outside, its rooms from inside,
 //! and the ghost of a part about to be placed.
 
+use std::f32::consts::FRAC_PI_2;
+
 use engine::prelude::*;
 
 use super::build::{Ghost, place_of};
@@ -10,12 +12,12 @@ use super::{Base, CELL, Piece, cell_at};
 use crate::craft::interior::{Inside, Skin};
 use crate::seabed;
 
+const LEG: Color = Color::hex(0x5f_67_7a);
 const SHELL: Color = Color::hex(0xaa_b1_bf);
 const STEEL: Color = Color::hex(0x83_8b_9c);
 const DARK: Color = Color::hex(0x43_4a_5c);
 const GLASS: Color = Color::hex(0x49_e0_d0);
 const LAMP: Color = Color::hex(0xea_ff_fa);
-const HOT: Color = Color::hex(0xe8_70_8a);
 
 /// The colors of a craft's or a base's inside, by its trim and its power.
 pub fn skin(trim: Color, lit: bool) -> Skin {
@@ -43,6 +45,48 @@ pub fn skin(trim: Color, lit: bool) -> Skin {
     }
 }
 
+/// A solid that comes plain and with a trim of each paint: `NAME`,
+/// `NAME_2` where its corners need two, and `NAME_trim_N`.
+struct Shape {
+    plain: &'static [&'static str],
+    trim: [&'static str; 8],
+}
+
+macro_rules! shape {
+    ($name:literal: $($plain:literal),*) => {
+        Shape {
+            plain: &[$($plain),*],
+            trim: [
+                concat!($name, "_trim_0"),
+                concat!($name, "_trim_1"),
+                concat!($name, "_trim_2"),
+                concat!($name, "_trim_3"),
+                concat!($name, "_trim_4"),
+                concat!($name, "_trim_5"),
+                concat!($name, "_trim_6"),
+                concat!($name, "_trim_7"),
+            ],
+        }
+    };
+}
+
+const ROOM: Shape = shape!("base_room": "base_room");
+const DOME: Shape = shape!("base_dome": "base_dome", "base_dome_2");
+const POOL: Shape = shape!("base_pool": "base_pool", "base_pool_2");
+const TUBE: Shape = shape!("base_tube": "base_tube");
+const SHAFT: Shape = shape!("base_shaft": "base_shaft");
+const FOUNDATION: Shape = shape!("base_foundation": "base_foundation");
+const WINDOW: Shape = shape!("base_window": "base_window");
+const HATCH: Shape = shape!("base_hatch": "base_hatch");
+const BRACE: Shape = shape!("base_brace": "base_brace");
+const TURBINE: Shape = shape!("base_turbine": "base_turbine");
+const HEAT_TAP: Shape = shape!("base_tap": "base_tap");
+const LAMP_POST: Shape = shape!("base_lamp": "base_lamp");
+/// What joins a room, whose shell nearly fills its cell, and what joins a
+/// tube, to the cell's edge.
+const JOIN: Shape = shape!("base_join":);
+const LINK: Shape = shape!("base_link": "base_link");
+
 struct Pen<'a, 'b> {
     base: &'a Base,
     d: &'b mut DrawList,
@@ -55,6 +99,19 @@ impl Pen<'_, '_> {
             .block(self.base.frame.to_world(middle), size, color)
             .turn(self.base.frame.heading)
             .tag("base", self.tag);
+    }
+
+    /// A solid at a cell's middle, turned `side` quarters.
+    fn shape(&mut self, shape: &Shape, at: Vec3, side: usize) {
+        let frame = self.base.frame;
+        let turn = frame.heading + (side % 4) as f32 * FRAC_PI_2;
+        let trim = shape.trim[self.base.trim as usize];
+        for name in shape.plain.iter().copied().chain([trim]) {
+            self.d
+                .solid(name, frame.to_world(at))
+                .orient(Turn3::about_z(turn))
+                .tag("base", self.tag);
+        }
     }
 
     /// A box turned `side` quarters about a cell's middle, given as it stands
@@ -94,141 +151,85 @@ pub fn draw(d: &mut DrawList, bases: &[Base], eye: Vec3, reach: f32, within: Opt
 
 fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32) {
     let at = plan::middle(piece.part, piece.cell);
-    let trim = pen.base.trim.color();
     let lit = !pen.base.hull.dark();
     let glow = if lit { LAMP } else { DARK };
-    let up = |z: f32| vec3(0.0, 0.0, z);
+    let glass = if lit { GLASS } else { DARK };
+    let side = piece.side as usize;
     match piece.part {
-        Part::Room | Part::DockPool => {
-            let half = plan::half(piece.part) + 1.5;
-            pen.cuboid(at + up(HIGH / 2.0), vec3(half * 2.0, half * 2.0, HIGH), SHELL);
-            pen.cuboid(at + up(HIGH + 1.0), vec3(half * 2.0 - 5.0, half * 2.0 - 5.0, 3.0), STEEL);
-            pen.cuboid(at + up(-1.0), vec3(half * 2.0 + 1.0, half * 2.0 + 1.0, 2.4), trim);
-            for (x, y) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
-                pen.cuboid(at + vec3(x * half, y * half, HIGH / 2.0), vec3(3.0, 3.0, HIGH + 1.0), trim);
-            }
-            if piece.part == Part::DockPool {
-                let (x, y) = plan::POOL;
-                pen.cuboid(at + up(-2.6), vec3(x * 2.0 + 4.0, y * 2.0 + 4.0, 1.2), trim);
-                pen.cuboid(at + up(-3.0), vec3(x * 2.0, y * 2.0, 1.2), glow);
-                for side in [-1.0, 1.0] {
-                    pen.cuboid(at + vec3(side * 34.0, 0.0, HIGH + 3.5), vec3(5.0, 60.0, 3.0), trim);
-                }
-            } else {
-                draw_joins(pen, piece, at, half);
-            }
-            legs(pen, piece, at, half - 4.0);
+        Part::Room => {
+            pen.shape(&ROOM, at, 0);
+            draw_joins(pen, piece, at, &JOIN);
+            legs(pen, piece, at, plan::ROOM_HALF - 4.0);
+        }
+        Part::DockPool => {
+            pen.shape(&POOL, at, 0);
+            let (x, y) = plan::POOL;
+            pen.cuboid(at + vec3(0.0, 0.0, -2.8), vec3(x * 2.0, y * 2.0, 1.2), glow);
+            legs(pen, piece, at, plan::POOL_HALF - 6.0);
         }
         Part::Dome => {
-            let half = plan::ROOM_HALF + 1.5;
-            pen.cuboid(at + up(-1.0), vec3(half * 2.0, half * 2.0, 2.4), trim);
-            pen.cuboid(at + up(HIGH * 0.42), vec3(half * 2.0 - 2.0, half * 2.0 - 2.0, HIGH * 0.8), GLASS);
-            pen.cuboid(at + up(HIGH * 0.92), vec3(half * 1.4, half * 1.4, 4.0), SHELL);
-            for (x, y) in [(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)] {
-                pen.cuboid(at + vec3(x * half, y * half, HIGH * 0.42), vec3(2.4, 2.4, HIGH * 0.86), SHELL);
-                pen.cuboid(at + vec3(x * half, 0.0, HIGH * 0.42), vec3(1.4, 1.4, HIGH * 0.86), SHELL);
-                pen.cuboid(at + vec3(0.0, y * half, HIGH * 0.42), vec3(1.4, 1.4, HIGH * 0.86), SHELL);
-            }
-            draw_joins(pen, piece, at, half);
-            legs(pen, piece, at, half - 4.0);
+            pen.shape(&DOME, at, 0);
+            draw_joins(pen, piece, at, &JOIN);
+            legs(pen, piece, at, plan::ROOM_HALF - 4.0);
         }
-        Part::Tube | Part::Shaft => {
-            let half = plan::TUBE_HALF + 1.5;
-            let tall = if piece.part == Part::Shaft { HIGH + 4.0 } else { HIGH };
-            pen.cuboid(at + up(tall / 2.0), vec3(half * 2.0, half * 2.0, tall), SHELL);
-            pen.cuboid(at + up(HIGH - 1.0), vec3(half * 2.0 + 1.4, half * 2.0 + 1.4, 2.6), trim);
-            draw_joins(pen, piece, at, half);
+        Part::Tube => {
+            pen.shape(&TUBE, at, 0);
+            draw_joins(pen, piece, at, &LINK);
+            legs(pen, piece, at, 0.0);
+        }
+        Part::Shaft => {
+            pen.shape(&SHAFT, at, 0);
+            draw_joins(pen, piece, at, &LINK);
             legs(pen, piece, at, 0.0);
         }
         Part::Foundation => {
-            let half = CELL / 2.0;
-            pen.cuboid(at + up(super::LEVEL - 4.0), vec3(CELL - 1.0, CELL - 1.0, 4.0), STEEL);
-            pen.cuboid(at + up(super::LEVEL - 1.8), vec3(CELL - 7.0, CELL - 7.0, 0.6), DARK);
-            for side in 0..4 {
-                pen.sided(at, side, vec3(half - 1.5, 0.0, super::LEVEL - 7.5), vec3(3.0, CELL - 6.0, 3.0), trim);
-            }
-            legs(pen, piece, at + up(super::LEVEL - 4.0), half - 5.0);
+            pen.shape(&FOUNDATION, at, 0);
+            legs(pen, piece, at + vec3(0.0, 0.0, super::LEVEL - 5.0), CELL / 2.0 - 5.0);
         }
         Part::Window => {
-            let side = piece.side as usize;
-            let out = plan::ROOM_HALF + 2.0;
-            pen.sided(at, side, vec3(out, 0.0, 12.0), vec3(1.6, 31.0, 15.0), DARK);
-            pen.sided(at, side, vec3(out + 0.6, 0.0, 12.0), vec3(1.6, 28.0, 12.0), if lit { GLASS } else { DARK });
-            for bar in [-7.0, 7.0] {
-                pen.sided(at, side, vec3(out + 1.2, bar, 12.0), vec3(1.6, 1.0, 12.0), DARK);
-            }
+            pen.shape(&WINDOW, at, side);
+            let pane = vec3(plan::ROOM_HALF + 1.9, 0.0, 12.0);
+            pen.sided(at, side, pane, vec3(1.2, 29.0, 13.4), glass);
         }
         Part::Hatch => {
-            let side = piece.side as usize;
-            let out = plan::ROOM_HALF + 2.0;
-            pen.sided(at, side, vec3(out + 1.0, 0.0, 9.5), vec3(5.0, 16.0, 19.0), trim);
-            pen.sided(at, side, vec3(out + 3.2, 0.0, 9.0), vec3(2.0, 11.0, 15.0), DARK);
-            pen.sided(at, side, vec3(out + 4.2, 0.0, 11.5), vec3(1.0, 5.0, 4.0), glow);
-            pen.sided(at, side, vec3(out + 6.0, 0.0, -0.5), vec3(10.0, 14.0, 1.6), STEEL);
-            pen.sided(at, side, vec3(out + 3.0, 0.0, 20.5), vec3(3.0, 5.0, 2.0), if tick % 90 < 45 { LAMP } else { trim });
+            pen.shape(&HATCH, at, side);
+            let out = plan::ROOM_HALF + 1.5;
+            pen.sided(at, side, vec3(out + 5.2, 0.0, 12.6), vec3(0.8, 5.0, 3.0), glow);
+            let blink = if tick % 90 < 45 { LAMP } else { DARK };
+            pen.sided(at, side, vec3(out + 3.0, 0.0, 20.4), vec3(2.4, 4.0, 1.8), blink);
         }
-        Part::Brace => {
-            let side = piece.side as usize;
-            let out = plan::ROOM_HALF + 2.5;
-            for x in [-13.0, 0.0, 13.0] {
-                pen.sided(at, side, vec3(out, x, HIGH / 2.0), vec3(4.0, 3.4, HIGH + 2.0), STEEL);
-            }
-            pen.sided(at, side, vec3(out + 1.0, 0.0, HIGH / 2.0), vec3(3.0, 34.0, 3.4), trim);
-        }
+        Part::Brace => pen.shape(&BRACE, at, side),
         Part::Turbine => {
-            pen.cuboid(at + up(1.5), vec3(20.0, 20.0, 3.0), DARK);
-            pen.cuboid(at + up(14.0), vec3(3.4, 3.4, 26.0), STEEL);
-            pen.cuboid(at + vec3(2.0, 0.0, 28.0), vec3(14.0, 6.0, 6.0), trim);
+            pen.shape(&TURBINE, at, 0);
             let turn = (tick % 240) as f32 / 240.0 * std::f32::consts::TAU;
+            let spin = Turn3::about(vec3(1.0, 0.0, 0.0), turn);
             let frame = pen.base.frame;
-            for blade in 0..3 {
-                let angle = turn + blade as f32 * std::f32::consts::TAU / 3.0;
-                let spin = Turn3::about(vec3(1.0, 0.0, 0.0), angle);
-                let off = spin.apply(vec3(0.0, 0.0, 9.0));
-                pen.d
-                    .block(frame.to_world(at + vec3(10.0, 0.0, 28.0) + off), vec3(1.0, 3.2, 18.0), SHELL)
-                    .orient(Turn3::about_z(frame.heading) * spin)
-                    .tag("base", pen.tag);
-            }
+            pen.d
+                .solid("base_turbine_blades", frame.to_world(at + vec3(11.0, 0.0, 28.0)))
+                .orient(Turn3::about_z(frame.heading) * spin)
+                .tag("base", pen.tag);
             legs(pen, piece, at, 7.0);
         }
         Part::HeatTap => {
-            pen.cuboid(at + up(3.0), vec3(26.0, 26.0, 6.0), DARK);
-            pen.cuboid(at + up(12.0), vec3(16.0, 16.0, 14.0), STEEL);
-            pen.cuboid(at + up(12.0), vec3(17.0, 9.0, 9.0), if lit { HOT } else { DARK });
-            for (x, y) in [(10.0, 10.0), (-10.0, 10.0), (10.0, -10.0), (-10.0, -10.0)] {
-                pen.cuboid(at + vec3(x, y, 11.0), vec3(3.0, 3.0, 18.0), trim);
-            }
+            pen.shape(&HEAT_TAP, at, 0);
             legs(pen, piece, at, 9.0);
         }
         Part::Lamp => {
-            pen.cuboid(at + up(1.0), vec3(8.0, 8.0, 2.0), DARK);
-            pen.cuboid(at + up(13.0), vec3(1.8, 1.8, 24.0), STEEL);
-            pen.cuboid(at + up(26.0), vec3(8.0, 8.0, 3.0), glow);
-            pen.cuboid(at + up(28.0), vec3(9.0, 9.0, 1.2), trim);
+            pen.shape(&LAMP_POST, at, 0);
+            pen.cuboid(at + vec3(2.7, 0.0, 25.8), vec3(0.8, 7.0, 5.0), glow);
             legs(pen, piece, at, 0.0);
         }
         Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => {}
     }
 }
 
-/// The collars where a piece joins the next, from its shell to the cell's
-/// edge.
-fn draw_joins(pen: &mut Pen, piece: &Piece, at: Vec3, half: f32) {
-    let trim = pen.base.trim.color();
-    for (side, _) in SIDES.iter().enumerate() {
-        if !pen.base.joined(piece, side) {
-            continue;
+/// What joins a piece to the next, from its shell to the cell's edge, on each
+/// side that is joined.
+fn draw_joins(pen: &mut Pen, piece: &Piece, at: Vec3, join: &Shape) {
+    for side in 0..SIDES.len() {
+        if pen.base.joined(piece, side) {
+            pen.shape(join, at, side);
         }
-        let long = CELL / 2.0 - half + 0.6;
-        let out = half + long / 2.0;
-        pen.sided(at, side, vec3(out, 0.0, 9.5), vec3(long, 14.0, 20.0), SHELL);
-        // A passage has glass along it, over its rail.
-        if long > 8.0 {
-            pen.sided(at, side, vec3(out, 0.0, 12.0), vec3(long - 3.0, 14.8, 9.0), GLASS);
-            pen.sided(at, side, vec3(out, 0.0, 19.6), vec3(long, 9.0, 1.6), trim);
-        }
-        pen.sided(at, side, vec3(CELL / 2.0, 0.0, 9.5), vec3(2.0, 16.0, 21.6), trim);
     }
 }
 
@@ -249,8 +250,9 @@ fn legs(pen: &mut Pen, piece: &Piece, at: Vec3, half: f32) {
         let place = pen.base.frame.to_world(foot);
         let down = place.z - seabed::floor_height(place.x, place.y) + 2.0;
         if down > 0.5 {
-            pen.cuboid(foot - vec3(0.0, 0.0, down / 2.0), vec3(3.6, 3.6, down), DARK);
-            pen.cuboid(foot - vec3(0.0, 0.0, down - 1.8), vec3(8.0, 8.0, 1.6), STEEL);
+            pen.cuboid(foot - vec3(0.0, 0.0, down / 2.0), vec3(3.2, 3.2, down), LEG);
+            let ground = place - vec3(0.0, 0.0, down - 2.0);
+            pen.d.solid("base_foot", ground).tag("base", pen.tag);
         }
     }
 }

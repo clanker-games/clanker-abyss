@@ -10,7 +10,8 @@
 //! - [`goods`]: the list of goods. [`stock`]: goods counted.
 //! - [`contracts`]: the tiers, what each contract wants and opens.
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
-//! - [`gear`]: what a diver wears and what it comes to.
+//! - [`gear`]: what a diver wears and what it comes to. [`hands`]: their
+//!   weapons, and what floats loose.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
 //! - [`show`]: the drops in the scene. [`gauges`]: a diver's own numbers.
 
@@ -20,6 +21,7 @@ pub mod drops;
 pub mod gauges;
 pub mod gear;
 pub mod goods;
+pub mod hands;
 pub mod pages;
 pub mod screens;
 pub mod show;
@@ -33,6 +35,7 @@ use drops::{Drop, DropTuning, Lift, Phase};
 use gauges::Note;
 use gear::{GearTuning, Slot, Stats, Worn};
 use goods::{Class, Good};
+use hands::{Hands, HandsTuning};
 use screens::Screen;
 use stock::Stock;
 
@@ -48,6 +51,7 @@ pub struct SupplyTuning {
     pub cursor: f32,
     pub drop: DropTuning,
     pub gear: GearTuning,
+    pub hands: HandsTuning,
 }
 
 /// A fact about supply.
@@ -75,6 +79,11 @@ pub enum SupplyEvent {
     Wore { by: u32, good: Good },
     /// A diver used a field good up: the diver's module does what it does.
     Used { by: u32, good: Good },
+    /// A diver struck with what is in hand, None for the knife, and what it
+    /// did to a creature.
+    Stroke { by: u32, weapon: Option<Good> },
+    Struck { by: u32, creature: u32, hp: i32 },
+    Slain { by: u32, creature: u32, kind: crate::life::Kind },
     /// A diver's pack was emptied in the stores.
     Stowed { by: u32, pieces: u32 },
 }
@@ -169,6 +178,7 @@ pub struct Supply {
     pub jobs: Vec<Job>,
     pub drops: Vec<Drop>,
     pub lifts: Vec<Lift>,
+    pub hands: Hands,
 }
 
 /// One diver's part.
@@ -185,6 +195,19 @@ pub struct Kit {
 impl Kit {
     pub fn stats(&self, tuning: &SupplyTuning) -> Stats {
         self.worn.stats(&tuning.gear)
+    }
+
+    /// What the figure of the diver wears, for `figure::draw`: their paint and
+    /// skin are the crew's to choose.
+    pub fn figure(&self, paint: usize, skin: usize) -> crate::figure::Gear {
+        crate::figure::Gear {
+            suit: self.worn.level(Slot::Suit),
+            tank: self.worn.level(Slot::Tank),
+            fins: self.worn.level(Slot::Fins),
+            lamp: self.worn.level(Slot::Lamp),
+            paint,
+            skin,
+        }
     }
 
     /// The places free in the pack.
@@ -222,6 +245,7 @@ impl Supply {
             jobs: Vec::new(),
             drops: Vec::new(),
             lifts: Vec::new(),
+            hands: Hands::default(),
         }
     }
 
@@ -642,6 +666,7 @@ impl Supply {
         if (self.lifts.iter()).any(|lift| tick.wrapping_sub(lift.born) > drops::LIFT_STEPS) {
             return Err("a lifter that is gone is still in the state".to_string());
         }
+        self.hands.check()?;
         for (index, kit) in kits.iter().enumerate() {
             let (holds, room) = (kit.pack.bulk(), kit.stats(tuning).pack);
             if holds > room {

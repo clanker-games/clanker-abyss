@@ -150,6 +150,47 @@ cold_over = 260.0         # and wholly so this much deeper
 cold_air = 2.5            # how many times faster air goes in wholly cold water
 crush = 6.0               # health a second, for each 10 units past the suit
 
+[supply.hands]            # a diver's weapons, and what floats loose
+bolt_speed = 300.0        # units a second
+take = 18.0               # how near a diver takes up what floats
+sinks = 3.0               # how fast it sinks, units a second
+lasts = 5400              # steps a kill's biogel lasts; a lost pack stays
+snapper = 1               # the biogel each kind leaves
+lancer = 3
+maw = 7
+
+[supply.hands.knife]
+damage = 1                # hits it takes from what it strikes
+reach = 20.0              # how far it reaches
+aim = 0.7                 # how squarely the diver must face it: the least cosine
+wait = 28                 # steps from one stroke to the next
+stun = 22                 # steps what is struck is thrown back for
+heard = 0.0               # how far it is heard
+
+[supply.hands.bolt]
+damage = 1
+reach = 260.0
+aim = 1.0
+wait = 16
+stun = 8
+heard = 60.0
+
+[supply.hands.lance]
+damage = 2
+reach = 42.0
+aim = 0.6
+wait = 48
+stun = 130
+heard = 110.0
+
+[supply.hands.spear]
+damage = 8
+reach = 420.0
+aim = 1.0
+wait = 95
+stun = 30
+heard = 260.0
+
 [vessels.hull]            # a craft's hull and a base's, docs/vessels.md
 breach_every = 40         # damage that opens one more breach
 breach_most = 6           # breaches open at once, at most
