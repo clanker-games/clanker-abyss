@@ -283,11 +283,13 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) 
                             .rem_euclid(cell),
                 );
                 id += 1;
-                let near = (at - eye).length() < 14.0;
-                if near || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at) {
+                let off = (at - eye).length();
+                if off < 14.0 || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at) {
                     continue;
                 }
-                d.block(at, vec3(0.8, 0.8, 0.8), SPECK)
+                // Smaller by the eye, or it is a white box in the way.
+                let size = 0.8 * (off / 55.0).min(1.0);
+                d.block(at, vec3(size, size, size), SPECK)
                     .no_shadow()
                     .tag("speck", id);
             }

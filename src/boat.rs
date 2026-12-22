@@ -91,9 +91,9 @@ pub const BLOCKS: &[Block] = &[
     block((-6.0, 2.0), (-24.2, -16.5), (DECK, 24.0)),
     block((-22.0, -6.0), (15.5, 23.5), (DECK, 17.0)),
     block((-40.0, -28.0), (16.5, 24.0), (DECK, 20.0)),
-    block((-55.0, -49.0), (17.0, 23.0), (DECK, 36.0)),
+    block((-55.0, -49.0), (-23.0, -17.0), (DECK, 36.0)),
     block((-42.0, -23.0), (-23.5, -18.5), (DECK, 20.0)),
-    block((-63.0, -45.5), (-23.0, -14.0), (DECK, 16.0)),
+    block((-63.0, -45.5), (14.0, 23.0), (DECK, 16.0)),
 ];
 
 pub const STATIONS: &[Station] = &[
@@ -273,6 +273,6 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         solid("boat_wheel", vec3(35.0, 0.0, 19.0), wheel);
         let radar = Turn3::about_z((tick % 180) as f32 / 180.0 * TAU);
         solid("boat_radar", vec3(13.4, 0.0, 53.5), radar);
-        solid("boat_crane", vec3(-52.0, 20.0, DECK), Turn3::about_z(1.1));
+        solid("boat_crane", vec3(-52.0, -20.0, DECK), Turn3::about_z(-1.1));
     }
 }

@@ -250,22 +250,28 @@ impl Part {
             vec3(x, y, z)
         };
         let salt = self.shape as u32 * 16 + 500;
-        // Rust in two tones, a triangle each, with some paint left and weed
-        // along the foot of it.
-        let key = |a: i32, b: i32, low: bool| match mixed(a, b, salt + 5) % 20 {
-            0..=1 if low => ("g", "g"),
-            0..=3 => ("M nudge 0 -4", "N nudge -30 -6"),
-            4..=6 => ("p nudge -14 -4", "M nudge 0 -4"),
-            _ => ("p nudge -14 -4", "p nudge -16 0"),
+        // A plate is one tone all over. What is left of the paint, a grey blue,
+        // lies in stretches of a few plates; weed grows along the foot.
+        let key = |a: i32, b: i32, low: bool| {
+            let painted = mixed((a + b % 3) / 3, b, salt + 5) % 5 < 2;
+            match mixed(a, b, salt + 7) % 10 {
+                0 | 3 | 6 if low => "g nudge 0 -4",
+                _ if low => "p nudge -14 -12",
+                0 | 1 => "p nudge -16 2",
+                9 => "p nudge -14 -10",
+                _ if painted => "M nudge 0 -6",
+                _ => "p nudge -15 -4",
+            }
         };
         let deck_key = |a: i32, b: i32| match mixed(a, b, salt + 6) % 9 {
-            0 => ("p nudge -14 -4", "N nudge -40 -8"),
-            _ => ("N nudge -40 -8", "N nudge -40 -6"),
+            0 => "p nudge -14 -8",
+            1..=3 => "N nudge -40 -10",
+            _ => "N nudge -40 -7",
         };
-        let mut quad = |corners: [Vec3; 4], keys: (&'static str, &'static str)| {
+        let mut quad = |corners: [Vec3; 4], key: &'static str| {
             let [a, b, c, d] = corners;
-            faces.push(([a, b, d], keys.0));
-            faces.push(([a, d, c], keys.1));
+            faces.push(([a, b, d], key));
+            faces.push(([a, d, c], key));
         };
         for along in 0..ALONG {
             for right in [false, true] {
@@ -321,24 +327,21 @@ impl Part {
                         vec3(x, left, high),
                         vec3(x, right, high),
                     ],
-                    ("L", "p nudge -14 -8"),
+                    "p nudge -14 -14",
                 );
             }
         }
-        for (index, &(middle, half)) in self.blocks().iter().enumerate() {
+        for &(middle, half) in self.blocks() {
             let at = |sx: f32, sy: f32, sz: f32| middle + vec3(half.x * sx, half.y * sy, half.z * sz);
             // The bridge in what is left of its cream paint, the rest in rust.
             let house = half.y > 20.0;
-            let keys = match (house, index) {
-                (true, _) => ("8 nudge 0 -14", "8 nudge 0 -18"),
-                _ => ("p nudge -14 -4", "p nudge -16 0"),
-            };
+            let key = if house { "8 nudge 0 -16" } else { "p nudge -15 -4" };
             if house {
                 // A band of dark windows, just proud of each side.
                 for side in [-1.0, 1.0] {
                     let x = middle.x + side * (half.x + 0.3);
                     let glass = |y: f32, z: f32| vec3(x, middle.y + y * half.y * 0.86, middle.z + z);
-                    quad([glass(-1.0, 0.0), glass(1.0, 0.0), glass(-1.0, 5.0), glass(1.0, 5.0)], ("K", "K"));
+                    quad([glass(-1.0, 0.0), glass(1.0, 0.0), glass(-1.0, 5.0), glass(1.0, 5.0)], "K");
                 }
             }
             for [a, b, c, d] in [
@@ -348,7 +351,7 @@ impl Part {
                 [(-1.0, -1.0, -1.0), (-1.0, 1.0, -1.0), (-1.0, -1.0, 1.0), (-1.0, 1.0, 1.0)],
                 [(1.0, -1.0, -1.0), (1.0, 1.0, -1.0), (1.0, -1.0, 1.0), (1.0, 1.0, 1.0)],
             ] {
-                quad([a, b, c, d].map(|(x, y, z)| at(x, y, z)), keys);
+                quad([a, b, c, d].map(|(x, y, z)| at(x, y, z)), key);
             }
         }
         let mut text = format!("\nsolid {}\n", self.name());

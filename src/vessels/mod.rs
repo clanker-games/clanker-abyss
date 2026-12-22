@@ -315,6 +315,10 @@ impl World {
             let mut woes = Vec::new();
             let mut bump = None;
             if kind == CraftKind::Grampus {
+                // With the last of the crew off her she stops, and waits.
+                if !crew.divers.iter().any(|diver| diver.here() && diver.aboard() == Some(id)) {
+                    crafts.list[index].order = STOP;
+                }
                 bump = sail(&mut crafts.list[index], pilot, &others, tuning, events);
             } else if berth.is_none()
                 && let Some(out) = pushed_out(crafts, &crafts.list[index], tuning)
@@ -437,6 +441,10 @@ impl World {
         let stats = craft.stats(tuning);
         let deck = craft.deck().unwrap_or(deck::NONE);
         let of = Of { deck: &deck, stats: &stats, tuning: &tuning.vessels.hull };
+        let damage = match craft.kind {
+            CraftKind::Grampus => (damage - tuning.vessels.hull.thick).max(1),
+            _ => damage,
+        };
         let mut woes = Vec::new();
         craft.hull.hit(damage, at, of, ids, &mut woes);
         if !tell(id, &craft.frame(), &deck, &woes, events) {

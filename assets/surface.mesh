@@ -12542,8 +12542,8 @@ triangle c1 c5 c6 h
 triangle c1 c6 c2 h
 triangle c5 c7 c8 g
 triangle c5 c8 c6 g
-triangle c9 c10 c11 d
-triangle c11 c10 c12 d
+triangle c9 c10 c11 h
+triangle c11 c10 c12 h
 triangle c4 c2 c13 N
 triangle c4 c13 c14 N
 triangle c14 c13 c10 N
@@ -15641,7 +15641,7 @@ corner c43 192 192 52
 triangle c0 c1 c2 N
 triangle c0 c2 c3 N
 triangle c0 c3 c4 N
-triangle c5 c3 c2 d
+triangle c5 c3 c2 h
 triangle c4 c3 c6 N
 triangle c4 c6 c7 N
 triangle c3 c5 c8 e

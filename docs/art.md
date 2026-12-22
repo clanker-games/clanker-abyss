@@ -18,7 +18,7 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 - A diver: `figure::draw(d, at, turn, &gear, &stance, tag)`. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
 - A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
 - The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted.
-- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, 20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
+- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, -20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
 - The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
 
 ## models.mesh
@@ -381,6 +381,8 @@ What stands on Abyss Miner's seabed.
 | `ore_quartz` | 3 x 3 x 3 | -0 | A loose piece of silica. |
 | `ore_sulfur` | 3 x 3 x 3 | -0 | A loose piece of sulfur. |
 | `ore_ember` | 3 x 2 x 3 | -0 | A loose piece of ember. |
+| `cay_palm` | 32 x 30 x 48 | -4 | A palm of the sand cay, 44 tall, leaning along +x, its foot in the sand. |
+| `cay_camp` | 52 x 33 x 28 | -3 | What lies on the sand cay: a pole with a pennant, a long bleached log, stones and a half buried crate, 60 wide. |
 | `wreck_bow` | 135 x 76 x 76 | 0 | A freighter's bow, 120 long, torn off at x -50 and open there to swim in; its origin is on its keel. |
 | `wreck_mid` | 87 x 79 x 62 | 0 | A freighter's middle, 90 long, its plates gone on one side so that a diver swims in between the ribs. |
 | `wreck_stern` | 106 x 76 x 114 | 0 | A freighter's stern, 100 long, with its rudder, screw and bridge, torn open at x 45. |

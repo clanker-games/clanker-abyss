@@ -210,6 +210,14 @@ pub fn out_of(at: Vec3) -> f32 {
     (at - vec3(along, 0.0, 0.0)).length() - radius
 }
 
+/// The way out of her hull that is shortest from a place in it, in her own
+/// frame.
+pub fn outward(at: Vec3) -> Vec3 {
+    let along = at.x.clamp(BALLS[0].0, BALLS[BALLS.len() - 1].0);
+    let off = at - vec3(along, 0.0, 0.0);
+    if off.length() < 0.01 { vec3(0.0, 1.0, 0.0) } else { off * (1.0 / off.length()) }
+}
+
 /// Whether a place in her own frame is inside: in a room, a doorway or on a
 /// ladder between two decks.
 pub fn within(at: Vec3) -> bool {

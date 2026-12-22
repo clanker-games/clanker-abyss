@@ -5,16 +5,48 @@
 #[allow(clippy::disallowed_types)]
 use std::time::Instant;
 
+use abyss::crew::At;
+use abyss::life::Kind;
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
 use engine::prelude::*;
 
+/// Four aboard in one room, all in each other's sight, with hunters outside.
+fn crowd(world: &mut World) {
+    let id = world.crew.get(1).aboard().expect("the first is aboard");
+    let (at, feet) = match world.crafts.get(id) {
+        Some(craft) => (craft.pos, [(58.0, 0.0), (70.0, 12.0), (70.0, -12.0), (98.0, 0.0)].map(|(x, y)| vec3(x, y, 2.0))),
+        None => {
+            let floor = world.crew.get(1).pos.z;
+            let feet = [(-14.0, 0.0), (0.0, 12.0), (0.0, -12.0), (14.0, 0.0)].map(|(x, y)| vec3(x, y, floor));
+            (world.crafts.bases[0].frame.pos + vec3(0.0, 0.0, 30.0), feet)
+        }
+    };
+    for (member, feet) in (1..).zip(feet) {
+        let diver = world.crew.get_mut(member);
+        (diver.at, diver.pos, diver.known) = (At::Deck { craft: id }, feet, true);
+    }
+    for off in [vec3(120.0, 120.0, 0.0), vec3(-120.0, 120.0, 5.0), vec3(0.0, -140.0, 0.0)] {
+        let World { life, ids, tuning, .. } = &mut *world;
+        life.loose(ids, &tuning.life, Kind::Lancer, at + off);
+    }
+}
+
+/// Everyone who has been here holds nothing.
+fn seats(world: &World) -> [Input; 4] {
+    std::array::from_fn(|seat| {
+        let member = seat as u8 + 1;
+        let known = seat == 0 || world.crew.get(member).known;
+        if known { Input { member, ..Input::NONE } } else { Input::AWAY }
+    })
+}
+
 #[allow(clippy::disallowed_types)]
 fn main() {
     let assets = Assets::load(World::ASSETS).expect("the assets load");
-    for start in ["deck", "dive", "ore", "trench", "grampus", "base"] {
+    for start in ["deck", "dive", "ore", "trench", "grampus", "base", "grampus x4", "base x4"] {
         let tuning = Tuning {
-            start: start.into(),
+            start: start.trim_end_matches(" x4").into(),
             ..Tuning::default()
         };
         let mut tuning = tuning;
@@ -25,14 +57,22 @@ fn main() {
             tuning.water.shadow_reach = reach;
         }
         let mut world = World::new(1, tuning);
+        if start.ends_with("x4") {
+            crowd(&mut world);
+        }
         let mut events = Vec::new();
         let began = Instant::now();
         for _ in 0..600 {
-            world.step(&Input::NONE, &mut events);
+            world.step_players(&seats(&world), &mut events);
         }
         let step = began.elapsed().as_secs_f64() * 1000.0 / 600.0;
-        let mut list = DrawList::new();
-        world.draw(&mut list);
+        // The seat that sees the most.
+        let lists = (0..4).filter(|seat| world.crew.seated(*seat).is_some()).map(|seat| {
+            let mut list = DrawList::new();
+            world.draw_seat(seat, &mut list);
+            list
+        });
+        let list = lists.max_by_key(|list| list.commands().len()).expect("a seat");
         // The least of many, so a busy machine says less.
         let mut frame = f64::MAX;
         for _ in 0..30 {
@@ -41,7 +81,7 @@ fn main() {
             frame = frame.min(began.elapsed().as_secs_f64() * 1000.0);
         }
         println!(
-            "{start:<7} step {step:.3} ms  frame {frame:.2} ms  {} commands",
+            "{start:<10} step {step:.3} ms  frame {frame:.2} ms  {} commands",
             list.commands().len()
         );
     }
