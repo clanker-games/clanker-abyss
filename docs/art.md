@@ -72,6 +72,7 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `blast` | 2 x 2 x 2 | -1 | A torpedo's blast, which the game grows: a star of points. |
 | `blast_core` | 2 x 2 x 2 | -1 | The middle of a blast. |
 | `bubble` | 2 x 2 x 2 | -1 | A bubble. |
+| `speck` | 2 x 2 x 2 | -1 | A speck adrift in the water, which the game makes small. |
 
 ## boat.mesh
 

@@ -322,8 +322,8 @@ pub fn sea_land() -> String {
 }
 
 /// The cells a side of one solid of `trim.mesh`: of the cut corners, and of
-/// the layers.
-const TRIM_PIECE: i32 = 10;
+/// the layers. A solid has 256 corners at the most.
+const TRIM_PIECE: i32 = 6;
 const LAYER_PIECE: i32 = 6;
 
 /// How far the trim lies off the ground, so the ground never shows through.
@@ -337,7 +337,8 @@ const TRIM_OVER: f32 = 0.04;
 /// ground's patches cut off, and the layers of its cliffs. A land has one
 /// color a cell, so a patch's edge is a stair of squares; where a cell has the
 /// same other color on both sides of a corner, that corner takes it too, half
-/// a cell deep, and the stairs of a slanting edge are one straight line. The
+/// a cell deep, and the stairs of a slanting edge are one straight line. An
+/// edge that runs on along the grid winds a little to each side of it. The
 /// solids are `trim_COLUMN_ROW` and, the layers, `layer_COLUMN_ROW` of
 /// [`TRIM_PIECE`] and [`LAYER_PIECE`] cells a side, each with its origin on the ground at its first corner.
 pub fn trim_mesh() -> String {
@@ -424,6 +425,36 @@ pub fn trim_mesh() -> String {
                     }
                 }
             }
+            let over = TRIM_OVER * (12.0 / (high - low).max(1) as f32).min(1.0);
+            // Where three colors meet, the one that has two of the four cells
+            // round the corner takes a wedge of each of the others.
+            for (right, down) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                let (across, up) = (right * 2 - 1, down * 2 - 1);
+                let (beside, other, far) = (key(i + across, j), key(i, j + up), key(i + across, j + up));
+                let (Some(taken), true) = (far, beside != other && beside != Some(own) && other != Some(own)) else {
+                    continue;
+                };
+                let (u, v) = (right as f32, down as f32);
+                let tip = (u + across as f32 * over, v + up as f32 * over);
+                let (long, short) = if far == beside {
+                    ((tip.0, 0.5), (0.25 + u * 0.5, tip.1))
+                } else if far == other {
+                    ((0.5, tip.1), (tip.0, 0.25 + v * 0.5))
+                } else {
+                    continue;
+                };
+                solid.lay_cut(halves, &[tip, long, short], taken);
+            }
+            // Cliffs have their layers to look at, and nobody is by the rim.
+            for side in (0..4).filter(|_| high - low <= STEEP && !by_rim) {
+                // What the edge along this side of the cell gives of it to
+                // the color beyond.
+                let Some((taken, shape)) = winding(&key, (i, j), side) else {
+                    continue;
+                };
+                let shape = shape.map(|(along, deep)| on_side(side, along, if deep > 0.0 { deep } else { -over }));
+                solid.lay_cut(halves, &shape, taken);
+            }
         }
         if solid.places.is_empty() {
             continue;
@@ -437,6 +468,81 @@ pub fn trim_mesh() -> String {
     text
 }
 
+/// How far an edge that runs along the grid may wind off it, of a cell: under
+/// a half, which is where the cut corners across the cell begin.
+const WINDS: f32 = 0.42;
+
+/// A place in a cell, 0 to 1 each way, from how far it is along one of its
+/// sides, over the top, under the foot, left and right, and how deep in.
+fn on_side(side: i32, along: f32, deep: f32) -> (f32, f32) {
+    match side {
+        0 => (along, deep),
+        1 => (along, 1.0 - deep),
+        2 => (deep, along),
+        _ => (1.0 - deep, along),
+    }
+}
+
+/// How far the edge of two patches winds at a corner of the grid that it runs
+/// straight through, and through the next both ways, toward more x or y, in
+/// cells; None elsewhere, since a short run does not look ruled.
+fn winds(key: &dyn Fn(i32, i32) -> Option<char>, (i, j): (i32, i32), level: bool) -> Option<f32> {
+    let along = |n: i32| if level { [(i + n, j - 1), (i + n, j)] } else { [(i - 1, j + n), (i, j + n)] };
+    let two = along(0).map(|(i, j)| key(i, j));
+    let straight = two[0] != two[1] && [-2, -1, 1].into_iter().all(|n| along(n).map(|(i, j)| key(i, j)) == two);
+    let (x, y) = (f64::from(i * CELL), f64::from(j * CELL));
+    straight.then(|| (noise(x, y, 52.0, 93) as f32 * 0.9).clamp(-WINDS, WINDS))
+}
+
+/// What the edge along a side of a cell gives of the cell to the color beyond
+/// it, and that color: shapes of four places, each how far along the side and
+/// how deep in, 0 on the side itself.
+fn winding(key: &dyn Fn(i32, i32) -> Option<char>, (i, j): (i32, i32), side: i32) -> Option<(char, [(f32, f32); 4])> {
+    let level = side < 2;
+    let (beyond, from, to, way) = match side {
+        0 => ((i, j - 1), (i, j), (i + 1, j), 1.0),
+        1 => ((i, j + 1), (i, j + 1), (i + 1, j + 1), -1.0),
+        2 => ((i - 1, j), (i, j), (i, j + 1), 1.0),
+        _ => ((i + 1, j), (i + 1, j), (i + 1, j + 1), -1.0),
+    };
+    let taken = key(beyond.0, beyond.1).filter(|&other| Some(other) != key(i, j))?;
+    // At a corner it does not run straight through, it is on the grid from the
+    // middle of the side on, where a cut corner begins.
+    let ends = [(from, 0.0), (to, 1.0)].map(|(at, along)| match winds(key, at, level) {
+        Some(off) => (along, off * way),
+        None => (0.5, 0.0),
+    });
+    let [(s, a), (t, b)] = ends;
+    if a.max(b) < 0.08 {
+        return None;
+    }
+    // Where it crosses the side, if it does.
+    let cross = s + (t - s) * a / (a - b);
+    let (start, end) = match (a >= 0.0, b >= 0.0) {
+        (true, true) => ((s, a), (t, b)),
+        (true, false) => ((s, a), (cross, 0.0)),
+        _ => ((cross, 0.0), (t, b)),
+    };
+    let deep = |deep: f32| deep.max(0.001);
+    Some((taken, [(start.0, 0.0), (end.0, 0.0), (end.0, deep(end.1)), (start.0, deep(start.1))]))
+}
+
+/// What of a shape with no dents lies where `side` is not under 0.
+fn cut(shape: &[Vec2], side: impl Fn(Vec2) -> f32) -> Vec<Vec2> {
+    let mut kept = Vec::new();
+    for n in 0..shape.len() {
+        let (a, b) = (shape[n], shape[(n + 1) % shape.len()]);
+        let (at_a, at_b) = (side(a), side(b));
+        if at_a >= 0.0 {
+            kept.push(a);
+        }
+        if (at_a >= 0.0) != (at_b >= 0.0) {
+            kept.push(a + (b - a) * (at_a / (at_a - at_b)));
+        }
+    }
+    kept
+}
+
 /// One solid of `trim.mesh` as it is made.
 struct Trim {
     origin: Vec3,
@@ -445,6 +551,20 @@ struct Trim {
 }
 
 impl Trim {
+    /// Lays a flat shape with no dents on a cell's two triangles, each its
+    /// part: the places are in the cell, 0 to 1 each way.
+    fn lay_cut(&mut self, halves: [[Vec3; 3]; 2], shape: &[(f32, f32)], key: char) {
+        let first = halves[0][0].ground();
+        let shape: Vec<Vec2> = shape.iter().map(|&(u, v)| first + vec2(u, v) * CELL as f32).collect();
+        for (half, way) in halves.into_iter().zip([1.0, -1.0]) {
+            // The cell is cut where a place is as far along as down.
+            let kept = cut(&shape, |at| ((at.x - first.x) - (at.y - first.y)) * way);
+            if kept.len() >= 3 {
+                self.lay(half, &kept, TRIM_LIFT, key);
+            }
+        }
+    }
+
     /// Lays a flat shape with no dents, its corners' places along the ground,
     /// on the plane of a triangle of the floor, `lift` off it.
     fn lay(&mut self, on: [Vec3; 3], shape: &[Vec2], lift: f32, key: char) {
@@ -467,6 +587,12 @@ impl Trim {
             // A sliver is left out: none is ever a pixel wide.
             let (one, two) = ((b - a).ground(), (c - a).ground());
             if (one.x * two.y - one.y * two.x).abs() < 0.4 {
+                continue;
+            }
+            // So is one whose middle lies past the edge of the cell: it is as
+            // thin, and the ground beyond may rise over it.
+            let middle = ((a + b + c) * (1.0 / 3.0) + self.origin - on[0]).ground();
+            if middle.x.min(middle.y) < 0.0 || middle.x.max(middle.y) > CELL as f32 {
                 continue;
             }
             let _ = write!(self.faces, "triangle");
@@ -684,6 +810,25 @@ fn ball_of(name: &str) -> (Vec3, f32) {
             .collect()
     });
     balls.get(name).copied().unwrap_or((Vec3::ZERO, 400.0))
+}
+
+/// How far a solid of the assets reaches from its upright line, along x or y,
+/// and how high its top is.
+fn size_of(name: &str) -> (f32, f32) {
+    static SIZES: OnceLock<BTreeMap<&'static str, (f32, f32)>> = OnceLock::new();
+    let sizes = SIZES.get_or_init(|| {
+        let Ok(assets) = Assets::of::<World>() else {
+            return BTreeMap::new();
+        };
+        (assets.meshes())
+            .map(|mesh| {
+                let (low, high) = mesh.bounds();
+                let wide = [-low[0], -low[1], high[0], high[1]].into_iter().fold(0.0, f32::max);
+                (mesh.name(), (wide, high[2]))
+            })
+            .collect()
+    });
+    sizes.get(name).copied().unwrap_or((0.0, 0.0))
 }
 
 /// The solids of the rock over the tunnels, each with its place.
@@ -998,6 +1143,27 @@ impl Stands {
             self,
             Stands::Tube | Stands::Anemone | Stands::Bush | Stands::Stag | Stands::Star | Stands::Shell | Stands::Pebbles
         )
+    }
+
+    /// Whether it folds out of the way of an eye that would go through it:
+    /// coral and soft plants. Not rock, which stops the eye, nor wreckage and
+    /// crystal, which do not bend, nor what is gathered, which a diver looks
+    /// for; and a forest of kelp that sank as they swam would never be still.
+    pub const fn folds(self) -> bool {
+        self.drum().is_none()
+            && !matches!(
+                self,
+                Stands::Kelp
+                    | Stands::Pebbles
+                    | Stands::Plate
+                    | Stands::Crate
+                    | Stands::Barrel
+                    | Stands::Pipe
+                    | Stands::Crystal
+                    | Stands::Lit
+                    | Stands::Node(_)
+                    | Stands::Loose(_)
+            )
     }
 
     /// Whether the water moves it.
@@ -1404,25 +1570,31 @@ pub fn in_rock(at: Vec3, radius: f32) -> bool {
     })
 }
 
-/// Whether the soft growth whose spot is at `foot` stands between an eye and
-/// what it looks at, near enough to hide it. Rock never does: it stops the eye.
-pub fn growth_between(foot: Vec3, eye: Vec3, at: Vec3) -> bool {
-    let (line, to) = ((at - eye).ground(), (foot - eye).ground());
-    let along = (to.dot(line) / line.dot(line).max(1.0)).clamp(0.0, 1.0);
-    let near = eye + (at - eye) * along;
-    let off = (foot.ground() - near.ground()).length();
-    // Behind the diver, it hides nothing. The widest growth is 40 or so
-    // across and 60 high.
-    if off > 26.0 || near.z > foot.z + 60.0 || near.z < foot.z - 4.0 || along >= 1.0 {
-        return false;
+/// How far round a growth, and over it, an eye has it begin to fold, and how
+/// far off it is folded whole.
+const FOLDS_ROUND: f32 = 16.0;
+const FOLDS_OVER: f32 = 9.0;
+const FOLDED: f32 = 2.0;
+
+/// How much of its size a soft growth keeps for an eye so near: 1 but right by
+/// the eye, and 0 where the eye would be in it. A swimmer's camera goes through
+/// the reef as they do, and one whole coral would fill the picture. It folds
+/// toward its foot little by little, since what is left out all at once, or
+/// anywhere near the diver, flickers as they swim. Only what is soft
+/// folds ([`Stands::folds`]).
+pub fn unfolded(spot: &Spot, eye: Vec3) -> f32 {
+    if !spot.stands.folds() {
+        return 1.0;
     }
-    spots_near(foot.ground(), 1.0).any(|(_, spot)| {
-        let scale = spot.scale();
-        spot.stands.drum().is_none()
-            && (spot.pos() - foot).length() < 1.0
-            && near.z < foot.z + spot.stands.high() * scale + 3.0
-            && off < (spot.stands.high() * 0.7).clamp(7.0, 18.0) * scale + 3.0
-    })
+    let off = (spot.pos() - eye).ground().length();
+    if off > 80.0 {
+        return 1.0;
+    }
+    let (wide, high) = size_of(spot.name());
+    let round = off - wide * spot.scale() - FOLDED;
+    let over = eye.z - (spot.z + high * spot.scale()) - FOLDED;
+    let share = (round / FOLDS_ROUND).max(over / FOLDS_OVER).clamp(0.0, 1.0);
+    share * share * (3.0 - 2.0 * share)
 }
 
 /// [`floor_between`], and the rocks: what stops an ember or a shot.
@@ -1451,8 +1623,11 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
     Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
 }
 
-/// How far off the corners of the floor's patches are still cut.
+/// How far off the edges of the floor's patches are still cut, and the share
+/// of the reach in which they are and the floor is drawn whole: past it the
+/// murk hides the stairs, which a window's size shows where the canvas did not.
 const TRIM: f32 = 480.0;
+const WHOLE: f32 = 0.85;
 
 /// The seabed's part of the scene: the floor, the rock over its tunnels, and
 /// what stands on it but the ore, each no farther than `reach` from `eye`
@@ -1466,7 +1641,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
         let off = (middle.ground() - eye.ground()).length();
-        let name = if off < reach * 0.55 + side { piece.name } else { piece.coarse[0] };
+        let name = if off < reach * WHOLE + side { piece.name } else { piece.coarse[0] };
         if unseen(name, piece.at) {
             continue;
         }
@@ -1474,7 +1649,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
     }
     for (index, &(name, at, half)) in trim_solids().iter().enumerate() {
         let off = (vec2(at.x + half, at.y + half) - eye.ground()).length();
-        if off < TRIM.min(reach * 0.55) && !unseen(name, at) {
+        if off < TRIM.min(reach * WHOLE) && !unseen(name, at) {
             d.solid(name, at).no_shadow().tag("trim", index as u32);
         }
     }
@@ -1496,7 +1671,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || (hidden.stands)(spot.pos(), spot.round()) {
             continue;
         }
-        draw_spot(d, id, spot, (eye, reach), tick);
+        draw_spot(d, id, spot, (eye, reach), hidden.folds, tick);
     }
 }
 
@@ -1577,11 +1752,16 @@ pub(crate) const CASTS: f32 = 60.0;
 /// How far off a thing of many faces has its plainer twin in its place.
 const PLAINER: f32 = 200.0;
 
-/// One thing that stands on the floor, whole, for an eye that sees so far.
-pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), tick: u32) {
+/// One thing that stands on the floor, for an eye that sees so far, whole
+/// unless it `folds` and is right by the eye.
+pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), folds: bool, tick: u32) {
     let pos = spot.pos() + vec3(0.0, 0.0, -1.0);
     let off = (pos - eye).length();
     if off > spot.stands.seen_from() {
+        return;
+    }
+    let whole = if folds { unfolded(spot, eye) } else { 1.0 };
+    if whole < 0.02 {
         return;
     }
     let shine = water::shine(pos, eye, reach.min(spot.stands.seen_from()));
@@ -1595,7 +1775,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
             at.x += (mixed(spot.x, stalk, 21) % 21) as f32 - 10.0;
             at.y += (mixed(spot.y, stalk, 22) % 21) as f32 - 10.0;
         }
-        let scale = spot.scale() * (1.0 - stalk as f32 * 0.18);
+        let scale = spot.scale() * whole * (1.0 - stalk as f32 * 0.18);
         let turn = Turn3::about_z(stalk as f32 * 1.3) * turn;
         if spot.stands.sways() {
             (pieces::solid(d, name, at, shine).scale(scale))

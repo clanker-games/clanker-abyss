@@ -19,7 +19,9 @@ v0.3, dated today, and commits nothing. -->
 - A wrecked freighter to swim through, hold by hold, for the scrap it carried; arches, a hall of stone columns, and vents that smoke.
 - Loose ore, scrap and kelp to pick up by hand, without a sound. What is taken grows again in time, where nobody is near.
 - An earlier crew left a box wherever they stopped, two in every zone, eighteen in all. Look for a lamp that blinks twice: there is something of use in each, and a line or two of what became of them.
-- The seabed's patches of sand, weed and rock have clean winding edges, and dark layers run round the cliffs.
+- The seabed's patches of sand, weed and rock have clean winding edges, as far as you can see, and dark layers run round the cliffs.
+- Fine motes drift in the water, where there were small gray boxes.
+- Coral stays where it is as you swim by. Only what the view would go through folds down out of its way.
 - By day the light through the waves drifts over the shallow floor in a net of bright strokes.
 - Ore no longer glints through the walls of a room or a hull, and the marks for hatches and friends can be read on any ground.
 - Palms, driftwood and an orange pennant on the sand island: a landmark to steer by.

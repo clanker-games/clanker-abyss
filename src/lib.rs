@@ -703,7 +703,7 @@ impl World {
     }
 
     /// The scene, from over the water or under it.
-    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, swimmer: Option<Vec3>, lamp: f32) {
+    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, lamp: f32) {
         // In a room with no way to see out, only the room.
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
@@ -714,17 +714,14 @@ impl World {
             return;
         }
         let over = water::over_water(eye, self.tick);
-        // Growth between the eye and the diver it follows is left out, or one
-        // who swims through the reef is lost to their own player.
-        // And from a room, all that no window of it shows.
+        // From a room, all that no window of it shows is left out.
         let sight = self.sight_out(eye);
         let unseen = |at: Vec3, round: f32| -> bool {
             (sight.as_ref()).is_some_and(|(frame, sight)| !sight.sees(frame.to_local(at), round))
         };
-        let hides = |at: Vec3, round: f32| {
-            unseen(at, round) || self.crafts.hides(at) || swimmer.is_some_and(|body| seabed::growth_between(at, eye, body))
-        };
-        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, water::Hidden { unseen: &unseen, stands: &hides }, lamp, &|d, side, reach| {
+        let hides = |at: Vec3, round: f32| unseen(at, round) || self.crafts.hides(at);
+        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none() };
+        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, hidden, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
                     self.draw_deep(d, eye, reach, &unseen);
@@ -1029,9 +1026,8 @@ impl Game for World {
 
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {
         let (eye, camera) = self.view(seat);
-        let swimmer = self.crew.seated(seat).filter(|diver| diver.at == At::Water).map(|diver| diver.pos);
         let lamp = self.crew.seated(seat).map_or(0.0, |diver| self.lamp(diver.member));
-        self.draw_sea(d, eye, camera, swimmer, lamp);
+        self.draw_sea(d, eye, camera, lamp);
         let round = match self.crafts.within(eye) {
             None => water::Round::Open,
             Some(_) if self.blind(eye) => water::Round::Walls,

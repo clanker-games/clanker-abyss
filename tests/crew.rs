@@ -14,7 +14,7 @@ use abyss::craft::CraftKind;
 use abyss::crew::{At, Prompt, SWIM_TOP};
 use abyss::life::Kind;
 use abyss::mining::Node;
-use abyss::seabed::{Ore, solid};
+use abyss::seabed::{Ore, Stands, solid};
 use abyss::{Event, Tuning, World, boat, seabed};
 use engine::prelude::*;
 
@@ -431,27 +431,120 @@ fn a_crew_that_has_cut_ore_is_shown_nothing() {
     assert_eq!(asked(&world), None);
 }
 
-#[test]
-fn the_reef_does_not_hide_a_diver_from_their_own_player() {
+/// Swims through the reef, and what `look` makes of every step under water:
+/// the world, and where its eye is.
+fn through_the_reef(mut look: impl FnMut(&World, Vec3)) {
     let script = "wait:20 ~105,0:10 up:100 up~0,5:30 up:160 ~40,0:20 up:80 a:150 up~-6,-2:60 up:120";
     let script = Script::parse_for::<World>(script).expect("a valid script");
     let run = Run::from_state(started("boat"), 0, script);
     let mut runner = run.runner();
-    let mut left_out = 0;
     while runner.frame() < run.end() {
         runner.step();
         let world = runner.state();
-        let diver = world.crew.get(1);
-        if diver.at != At::Water || !runner.frame().is_multiple_of(5) {
-            continue;
-        }
         let (eye, _) = world.view(0);
-        assert!(eye.z > 0.0 || !seabed::solid(eye, 1.0), "the eye is in rock at frame {}", runner.frame());
-        left_out += seabed::spots_near(eye.ground(), 60.0)
-            .filter(|(_, spot)| seabed::growth_between(spot.pos(), eye, diver.pos))
-            .count();
+        if world.crew.get(1).at == At::Water && eye.z < 0.0 {
+            look(world, eye);
+        }
     }
-    assert!(left_out > 0, "some of the reef stands in the way on this swim");
+}
+
+/// What stood by the diver was once left out of the picture, and the owner
+/// found it annoying to swim with things going and coming back.
+#[test]
+fn nothing_of_the_reef_comes_or_goes_at_once_round_a_swimmer() {
+    use std::collections::BTreeMap;
+    let mut last: Option<(Vec3, BTreeMap<u32, f32>)> = None;
+    let (mut swum, mut folded) = (0, 0);
+    through_the_reef(|world, eye| {
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        // How large each growth is drawn, of its whole size, 0 for not at all.
+        let mut drawn = BTreeMap::new();
+        for command in list.commands() {
+            if let (Some(tag), Op::Solid { name, scale, .. }) = (command.tag, &command.op) {
+                let spot = seabed::all_spots().get(tag.id as usize);
+                if let Some(spot) = spot.filter(|spot| spot.name() == tag.kind && name.starts_with(tag.kind)) {
+                    // A stand of kelp is three stalks, the first the largest.
+                    let size: &mut f32 = drawn.entry(tag.id).or_default();
+                    *size = size.max(scale / spot.scale());
+                }
+            }
+        }
+        let near: BTreeMap<u32, f32> = (seabed::spots_near(eye.ground(), 60.0))
+            .filter(|(_, spot)| spot.stands.drum().is_none())
+            // What is gathered is drawn with what is left of it.
+            .filter(|(_, spot)| !matches!(spot.stands, Stands::Node(_) | Stands::Loose(_)))
+            .map(|(id, _)| (id, drawn.get(&id).copied().unwrap_or(0.0)))
+            .collect();
+        folded += near.values().filter(|&&size| size < 0.5).count();
+        // Only what is soft folds, and none of it but right by the eye: the
+        // widest coral reaches 20, and the diver is 35 or so away.
+        for (&id, &size) in &near {
+            let spot = &seabed::all_spots()[id as usize];
+            let off = (spot.pos() - eye).ground().length();
+            if !spot.stands.folds() || off > 38.0 {
+                assert!(size > 0.99, "{} is {size} of its size, {off} from the eye", spot.name());
+            }
+        }
+        if let Some((was, before)) = &last {
+            // An eye that rock brings nearer jumps, and what it sees with it.
+            if (eye - *was).length() < 2.0 {
+                swum += 1;
+                for (id, size) in &near {
+                    let change = before.get(id).map_or(0.0, |before| (size - before).abs());
+                    assert!(change < 0.2, "{id} goes from {:?} to {size} in a step", before.get(id));
+                }
+            }
+        }
+        last = Some((eye, near));
+    });
+    assert!(swum > 300, "{swum} steps");
+    assert!(folded > 0, "the eye goes through some of the reef on this swim");
+}
+
+#[test]
+fn only_what_is_soft_folds_out_of_an_eyes_way() {
+    let mut soft = 0;
+    for spot in seabed::all_spots() {
+        let by_it = spot.pos() + vec3(0.0, 0.0, 4.0);
+        let hard = matches!(spot.stands, Stands::Plate | Stands::Crate | Stands::Barrel | Stands::Pipe | Stands::Crystal | Stands::Lit);
+        let sought = matches!(spot.stands, Stands::Kelp | Stands::Node(_) | Stands::Loose(_));
+        if hard || sought || spot.stands.drum().is_some() {
+            assert_eq!(seabed::unfolded(spot, by_it), 1.0, "{}", spot.name());
+        } else if spot.stands == Stands::Table {
+            soft += 1;
+            assert_eq!(seabed::unfolded(spot, by_it), 0.0, "{}", spot.name());
+        }
+        assert_eq!(seabed::unfolded(spot, spot.pos() + vec3(60.0, 0.0, 4.0)), 1.0, "{}", spot.name());
+    }
+    assert!(soft > 20, "{soft} table corals");
+}
+
+#[test]
+fn the_reef_neither_fills_a_swimmers_picture_nor_loses_them() {
+    let assets = engine::assets::Assets::of::<World>().expect("the assets load");
+    let (mut step, mut pictures, mut lost) = (0, 0, 0);
+    through_the_reef(|world, eye| {
+        assert!(!seabed::solid(eye, 1.0), "the eye is in rock at {eye:?}");
+        step += 1;
+        if step % 12 != 0 {
+            return;
+        }
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        let seen = engine::eyes::seen_at(&list, assets, World::CANVAS_SIZE);
+        for row in &seen.rows {
+            let Some(tag) = row.tag.filter(|tag| seabed::all_spots().get(tag.id as usize).is_some_and(|spot| spot.name() == tag.kind)) else {
+                continue;
+            };
+            let share = row.seen as f32 / (World::CANVAS_SIZE.0 * World::CANVAS_SIZE.1) as f32;
+            assert!(share < 0.4, "{}:{} fills {share} of the picture", tag.kind, tag.id);
+        }
+        let diver = seen.tag("diver", 1).expect("the diver");
+        pictures += 1;
+        lost += i32::from(diver.seen == 0 || diver.seen * 5 < diver.seen + diver.hidden);
+    });
+    assert!(pictures > 30 && lost * 20 <= pictures, "lost in {lost} of {pictures} pictures");
 }
 
 #[test]

@@ -7502,3 +7502,20 @@ triangle c6 c8 c11 7
 triangle c8 c9 c11 7
 triangle c9 c10 c11 7
 triangle c10 c7 c11 7
+
+# A speck adrift in the water, which the game makes small.
+solid speck
+corner c0 0 0 -1
+corner c1 1 0 0
+corner c2 0 1 0
+corner c3 -1 0 0
+corner c4 0 -1 0
+corner c5 0 0 1
+triangle c0 c1 c2 O
+triangle c0 c2 c3 O
+triangle c0 c3 c4 O
+triangle c0 c4 c1 O
+triangle c1 c2 c5 O
+triangle c2 c3 c5 O
+triangle c3 c4 c5 O
+triangle c4 c1 c5 O

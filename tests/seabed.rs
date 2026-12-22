@@ -253,7 +253,7 @@ fn the_layers_and_the_cut_corners_lie_on_the_floor() {
     for mesh in assets.meshes() {
         // Its cells a side.
         let (name, size) = match mesh.name().split_once('_') {
-            Some(("trim", rest)) => (rest, 10),
+            Some(("trim", rest)) => (rest, 6),
             Some(("layer", rest)) => (rest, 6),
             _ => continue,
         };
@@ -279,4 +279,110 @@ fn the_layers_and_the_cut_corners_lie_on_the_floor() {
     }
     println!("{seen} triangles");
     assert!(seen > 20_000);
+}
+
+/// Whether the edge between two cells side by side, `level` or upright, runs
+/// straight on past both its ends, on ground no cliff and away from the rim.
+fn ruled(land: &engine::assets::Land, i: i32, j: i32, level: bool) -> bool {
+    let two = |n: i32| {
+        let cells = if level { [(i + n, j - 1), (i + n, j)] } else { [(i - 1, j + n), (i, j + n)] };
+        cells.map(|(i, j)| land.key(i as u32, j as u32))
+    };
+    let here = two(0);
+    let flat = |(i, j): (i32, i32)| {
+        let heights = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|(a, b)| floor_height(((i + a) * CELL) as f32, ((j + b) * CELL) as f32));
+        let (low, high) = heights.iter().fold((f32::MAX, f32::MIN), |(low, high), &z| (low.min(z), high.max(z)));
+        high - low <= 15.0
+    };
+    let sides = if level { [(i, j - 1), (i, j)] } else { [(i - 1, j), (i, j)] };
+    here[0] != here[1] && (-3..=3).all(|n| two(n) == here) && sides.into_iter().all(flat)
+}
+
+#[test]
+fn a_long_edge_of_a_patch_winds_and_is_not_ruled_along_the_grid() {
+    let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
+    let land = assets.land("sea").expect("the floor");
+    // The cells with a color laid on a part of them.
+    let mut laid = std::collections::BTreeSet::new();
+    for mesh in assets.meshes() {
+        let Some((column, row)) = mesh.name().strip_prefix("trim_").and_then(|rest| rest.split_once('_')) else {
+            continue;
+        };
+        let [x, y] = [column, row].map(|n| (n.parse::<i32>().expect("a number") * 6 * CELL) as f32);
+        for facet in mesh.triangles() {
+            let middle = (facet.corners.iter()).fold(vec2(x, y), |sum, &index| {
+                let corner = &mesh.corners()[index];
+                sum + vec2(corner.x, corner.y) * (1.0 / 3.0)
+            });
+            laid.insert(((middle.x / CELL as f32) as i32, (middle.y / CELL as f32) as i32));
+        }
+    }
+    let (mut long, mut wound) = (0, 0);
+    let rim = (MARGIN / CELL as f32) as i32 + 30;
+    for (i, j) in (rim..CELLS - rim).flat_map(|j| (rim..CELLS - rim).map(move |i| (i, j))) {
+        for level in [true, false] {
+            if ruled(land, i, j, level) {
+                long += 1;
+                let beyond = if level { (i, j - 1) } else { (i - 1, j) };
+                wound += i32::from(laid.contains(&(i, j)) || laid.contains(&beyond));
+            }
+        }
+    }
+    println!("{wound} of {long} wind");
+    assert!(long > 100 && wound * 10 >= long * 7, "{wound} of {long} wind");
+}
+
+#[test]
+fn the_edges_of_patches_are_cut_as_far_as_they_can_be_told_from_the_murk() {
+    for start in ["ore", "slope", "trench", "deep"] {
+        let world = abyss::World::new(1, abyss::Tuning { start: start.into(), ..abyss::Tuning::default() });
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        let (eye, haze) = (list.commands().iter())
+            .find_map(|command| match &command.op {
+                Op::Scene { camera, mood, .. } => Some((camera.from, mood.haze.expect("a murk"))),
+                _ => None,
+            })
+            .expect("a scene");
+        let reach = haze.full.min(480.0) * 0.8;
+        let drawn: Vec<&str> = (list.tagged("trim"))
+            .filter_map(|command| match command.op {
+                Op::Solid { name, .. } => Some(name),
+                _ => None,
+            })
+            .collect();
+        let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
+        let side = (6 * CELL) as f32;
+        for mesh in assets.meshes() {
+            let Some((column, row)) = mesh.name().strip_prefix("trim_").and_then(|rest| rest.split_once('_')) else {
+                continue;
+            };
+            let [x, y] = [column, row].map(|n| (n.parse::<i32>().expect("a number") as f32 + 0.5) * side);
+            let near = (vec2(x, y) - eye.ground()).length() < reach;
+            assert!(!near || drawn.contains(&mesh.name()), "{start}: {} is left out", mesh.name());
+        }
+    }
+}
+
+#[test]
+fn a_speck_is_never_more_than_a_mote() {
+    let world = abyss::World::new(1, abyss::Tuning { start: "trench".into(), ..abyss::Tuning::default() });
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    let eye = (list.commands().iter())
+        .find_map(|command| match &command.op {
+            Op::Scene { camera, .. } => Some(camera.from),
+            _ => None,
+        })
+        .expect("a scene");
+    let mut specks = 0;
+    for command in list.tagged("speck") {
+        let Op::Solid { pos, scale, .. } = command.op else {
+            panic!("a speck is a solid");
+        };
+        // Its half width as the eye sees it: a hundredth is ten pixels of 1,080.
+        assert!(scale / (pos - eye).length() < 0.01);
+        specks += 1;
+    }
+    assert!(specks > 20, "{specks} specks show the sub moving");
 }

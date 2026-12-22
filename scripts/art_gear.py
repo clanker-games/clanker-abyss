@@ -458,4 +458,5 @@ SOLIDS = [
     blast(),
     simple_gem("blast_core", "The middle of a blast.", "8"),
     bubble(),
+    simple_gem("speck", "A speck adrift in the water, which the game makes small.", "O"),
 ]

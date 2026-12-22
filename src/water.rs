@@ -254,10 +254,13 @@ pub struct Hidden<'a> {
     pub unseen: Hides<'a>,
     /// That, and what may not stand where it does.
     pub stands: Hides<'a>,
+    /// Whether the growth right by the eye folds out of its way
+    /// ([`seabed::unfolded`]): not for one that looks out of a window.
+    pub folds: bool,
 }
 
 impl Hidden<'_> {
-    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false };
+    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false, folds: false };
 }
 
 /// What stands or drifts where `hidden` says is left out: under a base's floor
@@ -365,8 +368,7 @@ pub fn over_water(eye: Vec3, tick: u32) -> bool {
     eye.z > surface::swell(eye.ground(), tick)
 }
 
-/// A speck's color, and the side of the cube of water that holds one.
-const SPECK: Color = Color::hex(0xaa_b1_bf);
+/// The side of the cube of water that holds a speck.
 const SPECK_CELL: i32 = 44;
 
 /// Specks that sink slowly, one in each cube of water round the eye: they
@@ -397,9 +399,11 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
                 if off < 14.0 || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at, 1.0) {
                     continue;
                 }
-                // Smaller by the eye, or it is a white box in the way.
-                let size = 0.8 * (off / 55.0).min(1.0);
-                d.block(at, vec3(size, size, size), SPECK)
+                // No two of a size, and smaller by the eye, or it is in the way.
+                let size = 0.2 + (mixed(gx, gy, 900 + salt) % 100) as f32 * 0.002;
+                d.solid("speck", at)
+                    .scale(size * (off / 55.0).min(1.0))
+                    .turn(id as f32)
                     .no_shadow()
                     .tag("speck", id);
             }

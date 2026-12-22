@@ -317,7 +317,7 @@ impl Mining {
                 continue;
             }
             if !node.is_cut() {
-                draw_spot(d, node.spot, spot, (eye, reach), tick);
+                draw_spot(d, node.spot, spot, (eye, reach), false, tick);
                 continue;
             }
             let stone = spot.name();
