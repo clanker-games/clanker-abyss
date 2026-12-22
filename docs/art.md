@@ -244,6 +244,22 @@ Abyss Miner's creatures.
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 4 x 4 | 0 | An urchin of long spines. |
 
+## rooms.mesh
+
+What stands in the rooms of Abyss Miner's subs and bases.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `in_console` | 6 x 12 x 16 | 0 | A console, 12 long and 6 deep: a sloped desk under three screens. |
+| `in_helm` | 9 x 20 x 12 | 0 | The large sub's helm, 20 long and 6 deep, low under the window, its wheel to +x. |
+| `in_chart` | 16 x 16 x 9 | 0 | The chart table, 16 a side: a lit sea under glass, its floor in steps. |
+| `in_workbench` | 6 x 24 x 15 | 0 | A workbench, 24 long and 6 deep: a press, a vise, drawers and a board of tools. |
+| `in_suits` | 5 x 14 x 17 | 0 | A rack of suits, 14 long and 6 deep: three hung under their helmets, a box of masks beside. |
+| `in_bunk` | 10 x 28 x 19 | 0 | Two bunks, 28 long and 10 deep, one over the other, with a ladder at its front. |
+| `in_core` | 16 x 16 x 22 | 0 | The power room's column, 16 a side and 22 high: a cage, its glass drawn by the game. |
+| `in_engine` | 14 x 45 x 23 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's. |
+| `in_pump` | 12 x 16 x 22 | 0 | A bilge pump, 16 long and 12 deep: a drum, a motor and pipes to floor and ceiling. |
+
 ## reef.mesh
 
 What stands on Abyss Miner's seabed.
