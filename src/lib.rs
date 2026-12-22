@@ -803,16 +803,16 @@ impl Game for World {
             bytes: include_bytes!("../assets/caves.mesh"),
         },
         AssetFile {
+            name: "trim.mesh",
+            bytes: include_bytes!("../assets/trim.mesh"),
+        },
+        AssetFile {
             name: "surface.mesh",
             bytes: include_bytes!("../assets/surface.mesh"),
         },
         AssetFile {
             name: "ship.mesh",
             bytes: include_bytes!("../assets/ship.mesh"),
-        },
-        AssetFile {
-            name: "surfaces.txt",
-            bytes: include_bytes!("../assets/surfaces.txt"),
         },
         AssetFile {
             name: "models.mesh",

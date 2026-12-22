@@ -21,8 +21,8 @@ use std::sync::OnceLock;
 use engine::assets::Piece;
 use engine::prelude::*;
 
-use crate::heights::from_shore;
-use crate::seabed::{CELL, CELLS, LAND, corner_height, ground_key, mixed, sea};
+use crate::heights::{CAY, from_shore};
+use crate::seabed::{CELL, CELLS, LAND, corner_height, floor_height, ground_key, mixed, sea};
 
 /// The side of the pattern of the waves, and its cells a side.
 pub const TILE: f32 = 192.0;
@@ -75,14 +75,6 @@ pub fn riding(at: Vec2, heading: f32, long: f32, tick: u32) -> (f32, Turn3) {
     let turn = Turn3::about(vec3(-sin, cos, 0.0), pitch * 0.8)
         * Turn3::about(vec3(cos, sin, 0.0), roll * 0.6);
     (lift, turn)
-}
-
-/// Where the light through the waves lies on the floor at a step: it swings
-/// round and creeps on, in whole turns every [`DAY`].
-pub fn drifted_light(tick: u32) -> Vec3 {
-    let turn = (tick % 720) as f32 / 720.0 * TAU;
-    let (sin, cos) = trig::sin_cos(turn);
-    vec3(sin * 9.0, cos * 6.0, 0.0)
 }
 
 // The day.
@@ -311,6 +303,16 @@ pub fn surface_mesh() -> String {
     text
 }
 
+/// What stands on the sand cay, each its solid, its place off [`CAY`], its
+/// heading and its size: only to be seen, since nobody walks there.
+const ON_THE_CAY: [(&str, f32, f32, f32, f32); 5] = [
+    ("cay_camp", -2.0, -8.0, 0.4, 1.0),
+    ("cay_palm", -14.0, -26.0, -2.2, 1.0),
+    ("cay_palm", 17.0, 4.0, 0.5, 0.86),
+    ("cay_palm", -24.0, 10.0, 2.6, 0.7),
+    ("cay_palm", -18.0, -20.0, 1.9, 0.58),
+];
+
 /// The clouds' solids.
 const CLOUDS: [&str; 3] = ["cloud_0", "cloud_1", "cloud_2"];
 
@@ -484,6 +486,15 @@ pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
         let off = (at.ground() + vec2(half, half) - eye.ground()).length();
         if off < SEEN_BELOW + half * 2.0 {
             d.solid(name, at).no_shadow().tag("isle", index as u32);
+        }
+    }
+    if (CAY - eye.ground()).length() < SEEN_BELOW + 400.0 {
+        for (index, (name, x, y, heading, size)) in ON_THE_CAY.into_iter().enumerate() {
+            let at = CAY + vec2(x, y);
+            d.solid(name, at.at_height(floor_height(at.x, at.y)))
+                .turn(heading)
+                .scale(size)
+                .tag("cay", index as u32);
         }
     }
     for (at, far) in tiles(eye, tick, WAVES_REACH) {

@@ -516,7 +516,7 @@ def crystals(name, note, dark, mid, light, count=6, high=16):
 def chimney(name, note, high, wide):
     s = Solid(name, note)
     rings = [(-4, wide * 1.5, wide * 1.4), (high * 0.1, wide * 1.05, wide), (high * 0.3, wide * 0.75, wide * 0.75, 1, 0), (high * 0.42, wide * 0.86, wide * 0.8, 1, 0), (high * 0.7, wide * 0.55, wide * 0.55, 0, 1), (high * 0.78, wide * 0.66, wide * 0.62, 0, 1), (high, wide * 0.42, wide * 0.42, 1, 1), (high - 2, wide * 0.24, wide * 0.24, 1, 1)]
-    s.lathe(rings, 7, lambda span, side: EMBER_HOT if span == 6 else (("K", (0, 4)) if (span + side) % 3 else ("p", (-16, -14))), axis="z", ends=(None, EMBER_HOT))
+    s.lathe(rings, 7, lambda span, side: EMBER_HOT if span == 6 else {0: ("L", (0, -4)), 2: ("p", (-16, -14)), 4: ("p", (-16, -10))}.get(span, ("K", (0, 4 + side % 2 * 3))), axis="z", ends=(None, EMBER_HOT))
     s.rough(wide * 0.07, low=-1)
     # Cracks that show the heat.
     for a, z in ((0.4, 0.2), (2.6, 0.36), (4.6, 0.24)):
@@ -734,6 +734,44 @@ def ship_anchor():
     return s
 
 
+def cay_palm():
+    s = Solid("cay_palm", "A palm of the sand cay, 44 tall, leaning along +x, its foot in the sand.")
+    trunk = [(0, 0, -4), (1.5, 0, 9), (4.5, 0, 21), (9, 0, 31), (14.5, 0, 38.5)]
+    s.tube(trunk, [2.4, 1.7, 1.45, 1.25, 1.1], 5, lambda span, _side: (DRIFT, WOOD)[span % 2])
+    hx, hz = 14.5, 38.5
+    for k in range(3):
+        a = TAU * k / 3 + 0.5
+        s.gem((hx + math.cos(a) * 1.5, math.sin(a) * 1.5, hz - 1.6), 1.3, ("b", (0, -6)))
+    for k in range(8):
+        a = TAU * k / 8 + (0.2 if k % 2 else 0)
+        c, n = math.cos(a), math.sin(a)
+        far, up, drop = (17, 5.5, -3) if k % 2 else (15, 2.5, -9)
+        w = 2.7
+        root, mid, tip = (hx, 0, hz), (hx + c * far * 0.5, n * far * 0.5, hz + up), (hx + c * far, n * far, hz + drop)
+        for side, dark, light in ((1, "g", "h"), (-1, "h", "i")):
+            edge = (mid[0] - n * w * side, mid[1] + c * w * side, mid[2] - 1.6)
+            s.flat(root, mid, edge, light)
+            s.flat(mid, tip, edge, dark)
+    return s
+
+
+DRIFT = ("c", (-6, -4))
+
+
+def cay_camp():
+    s = Solid("cay_camp", "What lies on the sand cay: a pole with a pennant, a long bleached log, stones and a half buried crate, 60 wide.")
+    s.tube([(0, 0, -3), (0.6, 0, 25)], [0.7, 0.5], 4, WOOD)
+    s.flat((0.6, 0, 24.6), (0.6, 0, 18.4), (12, 2.2, 20.6), ORANGE)
+    s.tube([(-26, -8, 0.6), (-12, -13, 1.6), (4, -14, 1.2)], [1.2, 1.9, 1.5], 5, DRIFT)
+    s.tube([(-10, -13.4, 2), (-7, -17, 6.4)], [0.9, 0.3], 4, DRIFT)
+    with s.at(11, 5, 0.4, rx=14, ry=-10, rz=24):
+        s.box((0, 0, 0.5), (8, 6, 5), WOOD, top=DRIFT)
+        s.box((0, 0, 0.6), (1.2, 6.3, 5.4), IRON)
+    for x, y, r, h in ((-14, 10, 4.6, 3.4), (-20, 7, 2.8, 2.2), (-10.5, 14, 2.2, 1.6), (22, -9, 3.8, 2.8)):
+        s.lathe([(-1.5, r, r * 0.86, x, y), (h * 0.55, r * 0.8, r * 0.72, x, y), (h, 0, 0, x + 0.4, y)], 6, ("N", (0, 0)), axis="z", phase=r)
+    return s
+
+
 def pipe():
     s = Solid("wreck_pipe", "Ship's pipes with a valve wheel, bent.")
     s.tube([(-14, 0, 1.6), (-4, 0, 1.6), (0, 0, 5), (0, 2, 13)], 1.5, 6, RUST_LIGHT)
@@ -823,6 +861,8 @@ SOLIDS = [
     nugget("ore_quartz", "A loose piece of silica.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
     nugget("ore_sulfur", "A loose piece of sulfur.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
     nugget("ore_ember", "A loose piece of ember.", ("u", (16, -8)), ("r", (-30, 0)), ("s", (-20, 4))),
+    cay_palm(),
+    cay_camp(),
     wreck_bow(),
     wreck_mid(),
     wreck_stern(),
