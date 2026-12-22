@@ -13,7 +13,6 @@ use super::deck::{Deck, Through, is_shut};
 use super::fit::{Fits, Fitting, Stats, slots};
 use super::hull::Hull;
 use super::look::Look;
-use super::outside::color;
 
 const INK: Color = Color::hex(0xcf_f6_ee);
 const DIM: Color = Color::hex(0x7f_b8_c0);
@@ -175,7 +174,7 @@ impl Panel {
             say(d, at, shown, INK);
             if part < 2 {
                 let paint = [look.paint, look.trim][part];
-                d.rect(Rect::new(left + 140.0, y - 1.0, 24.0, 9.0), color(paint)).tag("hud", 0);
+                d.rect(Rect::new(left + 140.0, y - 1.0, 24.0, 9.0), paint.color()).tag("hud", 0);
             }
             if here {
                 say(d, vec2(left + 180.0, y), "< >", AMBER);

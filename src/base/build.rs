@@ -419,7 +419,7 @@ pub fn found(id: u32, frame: Frame, tuning: &BaseTuning) -> Base {
             pumps: true,
         },
         air: 1.0,
-        trim: Paint::Yellow,
+        trim: Paint::Amber,
     };
     base.hull.power = base.stats(tuning).power * 0.5;
     base

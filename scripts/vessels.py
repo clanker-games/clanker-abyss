@@ -3,30 +3,19 @@
 Run it from the game's folder: `python scripts/vessels.py`. Each solid faces +x
 with its origin where the craft's frame has its own, z up. A craft's outside is
 three solids laid over each other: what is never painted, `NAME`, what takes
-the paint, `NAME_paint_COLOR`, and what takes the trim, `NAME_trim_COLOR`, one
-of each for every paint of `src/craft/look.rs`, since a solid's colors are the
-file's. The sizes are the plan's in `src/craft/grampus.rs`: keep them.
+the paint, `NAME_paint_N`, and what takes the trim, `NAME_trim_N`, one of each
+for every paint of `colors.py`, since a solid's colors are the file's. The sizes are the plan's in `src/craft/grampus.rs`: keep them.
 """
 
 import math
 import os
 
+from colors import PAINTS
+
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "vessels.mesh")
 
 # The corners a solid may have.
 MOST = 256
-
-# Each paint: the palette's key, and a nudge of hue and light or None.
-PAINTS = {
-    "yellow": ("r", None),
-    "white": ("8", None),
-    "coral": ("w", None),
-    "green": ("h", None),
-    "violet": ("3", None),
-    "teal": ("5", None),
-    "slate": ("M", None),
-}
-
 
 def num(v):
     text = f"{v:.2f}".rstrip("0").rstrip(".")
@@ -159,11 +148,13 @@ def painted(name, note, solid):
     """A craft's three kinds of solid."""
     out = [solid.text(name, note, lambda part: part not in ("paint", "trim"))]
     for coat in ("paint", "trim"):
-        for paint, (key, nudge) in PAINTS.items():
+        for number, (title, turned) in enumerate(PAINTS):
+            key = turned("r" if coat == "paint" else "s")
+            key, nudge = (key, None) if isinstance(key, str) else key
             out.append(
                 solid.text(
-                    f"{name}_{coat}_{paint}",
-                    f"The {name}'s {coat}, {paint}.",
+                    f"{name}_{coat}_{number}",
+                    f"The {name}'s {coat}, {title.lower()}.",
                     lambda part, coat=coat: part == coat,
                     key,
                     nudge,
@@ -303,58 +294,13 @@ def screw(blades, reach, chord, hub):
     return s
 
 
-def pike():
-    """The small sub, the size and shape the game began with: 34 long."""
-    s = Solid()
-    rings = [(17, 0, 0), (14.6, 2.6, 2.4), (10, 5.2, 4.8), (3, 6.8, 6.3), (-6, 6.4, 6.0), (-12, 4.0, 4.0), (-16, 1.8, 1.8), (-16.6, 0, 0)]
-
-    def hull(span, side):
-        if span >= 5:
-            return "L"
-        if side in (4, 7):
-            return "N"
-        if side in (5, 6):
-            return "L"
-        if side in (0, 3):
-            return "trim"
-        return "paint"
-
-    s.lathe(rings, 8, hull)
-    # The canopy: glass on a frame.
-    s.lathe(
-        [(7.4, 0, 0), (5.6, 2.6, 2.0), (0.5, 3.6, 3.4), (-4.5, 3.0, 2.4), (-7.0, 0, 0)],
-        8,
-        lambda span, side: "K" if span == 3 or side in (4, 5, 6, 7) else "6",
-        at=(5.0, 0, 5.0),
-    )
-    s.lathe([(0.5, 3.75, 3.55), (-0.5, 3.75, 3.55)], 8, "K", at=(5.4, 0, 5.0))
-    s.fin([(-4, 0, 5.6), (-11, 0, 4.0), (-13, 0, 11), (-9.5, 0, 11)], 0.7, "trim")
-    for side in (-1, 1):
-        s.lathe(
-            [(3.4, 0, 0), (1.2, 2.0, 2.0), (-8, 2.3, 2.3), (-10.6, 1.3, 1.3), (-11, 0, 0)],
-            6,
-            lambda span, _side: ("N", "paint", "L", "K")[span],
-            at=(-1, side * 9.4, -1.0),
-        )
-        s.fin([(0, side * 5.8, -0.8), (-8, side * 5.6, -0.8), (-7, side * 8.4, -1), (-1.5, side * 8.4, -1)], 1.0, "N")
-        s.box((-9, side * 3.6 - 0.6, -8.2), (8, side * 3.6 + 0.6, -7.0), "K")
-        s.box((4, side * 3.6 - 0.5, -7.2), (5, side * 3.6 + 0.5, -4.4), "K")
-        s.box((-6, side * 3.6 - 0.5, -7.2), (-5, side * 3.6 + 0.5, -4.4), "K")
-        s.gem((14.6, side * 2.9, -1.8), 1.1, 1.2, 1.2, "7")
-    # The cutter under the nose.
-    s.lathe([(5, 0, 0), (4, 0.6, 0.6), (0, 1.1, 1.1), (-4, 1.1, 1.1), (-4.4, 0, 0)], 5, lambda span, _s: "7" if span == 0 else "K", at=(11, 0, -4.8))
-    return s
-
-
 def main():
     parts = [
         "# Abyss Miner's crafts and bases from outside, written by\n# `python scripts/vessels.py`. Change the script, not this file.\n"
     ]
     parts += painted("grampus", "The large sub, 360 long, but its paint and trim.", grampus())
-    parts += painted("pike", "The small sub, 34 long, but its paint and trim.", pike())
     keep = lambda part: True
     parts.append(screw(5, 9.4, 0.42, 2.6).text("grampus_screw", "A screw of the large sub's, one a nacelle.", keep))
-    parts.append(screw(4, 5.4, 0.34, 1.2).text("pike_screw", "The small sub's screw.", keep))
     with open(OUT, "w", encoding="utf-8", newline="\n") as file:
         file.write("\n".join(parts))
     print(f"assets/vessels.mesh: {sum(p.count('triangle c') for p in parts)} triangles, {len(parts) - 1} solids")

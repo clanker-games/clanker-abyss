@@ -8,7 +8,6 @@ use super::parts::{Goes, Part};
 use super::plan::{self, HIGH, SIDES};
 use super::{Base, CELL, Piece, cell_at};
 use crate::craft::interior::{Inside, Skin};
-use crate::craft::outside::color;
 use crate::seabed;
 
 const SHELL: Color = Color::hex(0xaa_b1_bf);
@@ -95,7 +94,7 @@ pub fn draw(d: &mut DrawList, bases: &[Base], eye: Vec3, reach: f32, within: Opt
 
 fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32) {
     let at = plan::middle(piece.part, piece.cell);
-    let trim = color(pen.base.trim);
+    let trim = pen.base.trim.color();
     let lit = !pen.base.hull.dark();
     let glow = if lit { LAMP } else { DARK };
     let up = |z: f32| vec3(0.0, 0.0, z);
@@ -216,7 +215,7 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32) {
 /// The collars where a piece joins the next, from its shell to the cell's
 /// edge.
 fn draw_joins(pen: &mut Pen, piece: &Piece, at: Vec3, half: f32) {
-    let trim = color(pen.base.trim);
+    let trim = pen.base.trim.color();
     for (side, _) in SIDES.iter().enumerate() {
         if !pen.base.joined(piece, side) {
             continue;
@@ -269,7 +268,7 @@ pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32) {
         water: &base.hull.water,
         shut: base.hull.shut,
         lit,
-        skin: skin(color(base.trim), lit),
+        skin: skin(base.trim.color(), lit),
         tag: base.id,
         tick,
     };
