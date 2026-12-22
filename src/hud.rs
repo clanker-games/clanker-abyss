@@ -73,6 +73,9 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     } else if hurt(world, member) && diver.kit.pack.count(Good::Medgel) > 0 {
         hints.push(Hint::key("hold {use}", "medgel"));
     }
+    if diver.at == At::Water && !world.kits().is_empty() {
+        hints.push(Hint::key("{build}", "build"));
+    }
     if sub.is_none() {
         hints.push(Hint::key("{tablet}", "your pack"));
     }
@@ -200,7 +203,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
                 .tag("mate", u32::from(mate.member));
         }
     }
-    if diver.kit.screen.is_open() {
+    if diver.kit.screen.is_open() || diver.panel.is_some() {
         BAR.draw(&hints(world, member), d);
         return;
     }
