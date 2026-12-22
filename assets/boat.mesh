@@ -2192,10 +2192,10 @@ triangle c180 c176 c179 M
 triangle c180 c179 c181 M
 triangle c176 c177 c180 M
 triangle c179 c178 c181 M
-triangle c182 c183 c184 6 shine
-triangle c182 c184 c185 6 shine
-triangle c186 c187 c188 6 shine
-triangle c186 c188 c189 6 shine
+triangle c182 c183 c184 6 nudge 0 12 shine
+triangle c182 c184 c185 6 nudge 0 12 shine
+triangle c186 c187 c188 6 nudge 0 12 shine
+triangle c186 c188 c189 6 nudge 0 12 shine
 triangle c190 c191 c192 b nudge -10 -8
 triangle c190 c192 c193 b nudge -10 -8
 triangle c191 c194 c195 b nudge -10 -8

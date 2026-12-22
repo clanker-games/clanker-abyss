@@ -2463,9 +2463,9 @@ triangle c18 c15 c17 O nudge -170 16
 triangle c19 c20 c21 L
 triangle c19 c21 c22 L
 triangle c23 c24 c25 M
-triangle c26 c27 c28 6 shine
+triangle c26 c27 c28 6 nudge 0 12 shine
 triangle c20 c29 c21 L
-triangle c26 c28 c30 6 shine
+triangle c26 c28 c30 6 nudge 0 12 shine
 triangle c24 c31 c32 M
 triangle c24 c31 c23 M
 triangle c20 c33 c34 L
@@ -2697,11 +2697,11 @@ triangle c9 c10 c12 O nudge -170 16
 triangle c11 c13 c14 O nudge -170 16
 triangle c15 c12 c14 O nudge -170 16
 triangle c16 c17 c18 M
-triangle c19 c20 c21 6 shine
+triangle c19 c20 c21 6 nudge 0 12 shine
 triangle c22 c23 c24 L
 triangle c23 c24 c25 L
 triangle c26 c27 c25 L
-triangle c19 c21 c28 6 shine
+triangle c19 c21 c28 6 nudge 0 12 shine
 triangle c18 c17 c29 M
 triangle c30 c18 c29 M
 triangle c23 c25 c27 L
@@ -9404,11 +9404,11 @@ triangle c0 c3 c1 M
 triangle c4 c5 c6 O nudge -170 16
 triangle c7 c8 c9 r nudge -20 2
 triangle c10 c11 c12 r nudge -20 2
-triangle c13 c14 c15 6 shine
+triangle c13 c14 c15 6 nudge 0 12 shine
 triangle c16 c6 c17 O nudge -170 16
 triangle c18 c9 c19 r nudge -20 2
 triangle c20 c12 c21 r nudge -20 2
-triangle c13 c15 c22 6 shine
+triangle c13 c15 c22 6 nudge 0 12 shine
 triangle c16 c4 c6 O nudge -170 16
 triangle c18 c7 c9 r nudge -20 2
 triangle c20 c10 c12 r nudge -20 2
@@ -30967,7 +30967,7 @@ triangle c17 c2 c21 O nudge -170 16
 triangle c3 c17 c21 O nudge -170 16
 triangle c12 c13 c22 N nudge -170 16
 triangle c11 c12 c23 N nudge -170 16
-triangle c15 c24 c16 7 shine
+triangle c15 c24 c16 7
 triangle c13 c11 c25 N nudge -170 16
 triangle c12 c22 c23 N nudge -170 16
 
@@ -31004,7 +31004,7 @@ corner c28 16.5 -23.8 12.52
 corner c29 16.34 -23.27 12
 corner c30 -15.67 -22.32 -2.4
 triangle c0 c1 c2 N nudge -170 16
-triangle c3 c4 c5 7 shine
+triangle c3 c4 c5 7
 triangle c6 c7 c1 N nudge -170 16
 triangle c8 c5 c9 6
 triangle c10 c11 c12 O nudge -170 16
@@ -31140,7 +31140,7 @@ triangle c22 c18 c17 O nudge -170 16
 triangle c24 c10 c12 N nudge -170 16
 triangle c25 c12 c11 N nudge -170 16
 triangle c26 c11 c10 N nudge -170 16
-triangle c27 c28 c19 7 shine
+triangle c27 c28 c19 7
 triangle c29 c19 c21 5
 
 solid base_dome__5
@@ -31253,7 +31253,7 @@ triangle c19 c14 c21 O nudge -170 16
 triangle c22 c17 c16 N nudge -170 16
 triangle c23 c16 c15 N nudge -170 16
 triangle c24 c15 c17 N nudge -170 16
-triangle c25 c5 c7 7 shine
+triangle c25 c5 c7 7
 triangle c26 c27 c28 L
 triangle c29 c7 c30 6
 
@@ -31293,7 +31293,7 @@ triangle c0 c1 c2 5
 triangle c3 c4 c5 N nudge -170 16
 triangle c4 c6 c7 N nudge -170 16
 triangle c6 c3 c8 N nudge -170 16
-triangle c9 c10 c0 7 shine
+triangle c9 c10 c0 7
 triangle c11 c12 c13 O nudge -170 16
 triangle c11 c13 c14 O nudge -170 16
 triangle c15 c13 c12 O nudge -170 16
@@ -31477,10 +31477,10 @@ triangle c14 c15 c16 O nudge -170 16
 triangle c17 c14 c18 O nudge -170 16
 triangle c15 c19 c16 O nudge -170 16
 triangle c20 c21 c22 5
-triangle c21 c23 c24 7 shine
+triangle c21 c23 c24 7
 triangle c19 c17 c25 O nudge -170 16
 triangle c14 c16 c18 O nudge -170 16
-triangle c21 c24 c22 7 shine
+triangle c21 c24 c22 7
 triangle c17 c18 c26 O nudge -170 16
 triangle c19 c25 c16 O nudge -170 16
 triangle c17 c26 c25 O nudge -170 16
@@ -31645,7 +31645,7 @@ triangle c3 c4 c5 O nudge -170 16
 triangle c4 c5 c6 O nudge -170 16
 triangle c3 c4 c7 O nudge -170 16
 triangle c4 c6 c7 O nudge -170 16
-triangle c8 c9 c10 7 shine
+triangle c8 c9 c10 7
 triangle c3 c7 c11 O nudge -170 16
 triangle c12 c13 c14 N nudge -170 16
 triangle c15 c16 c17 N nudge -170 16
@@ -31825,11 +31825,11 @@ triangle c5 c6 c7 N nudge -170 16
 triangle c8 c9 c10 O nudge -170 16
 triangle c11 c8 c10 O nudge -170 16
 triangle c9 c12 c13 O nudge -170 16
-triangle c14 c15 c16 7 shine
+triangle c14 c15 c16 7
 triangle c12 c11 c17 O nudge -170 16
 triangle c9 c13 c10 O nudge -170 16
 triangle c11 c10 c17 O nudge -170 16
-triangle c14 c16 c18 7 shine
+triangle c14 c16 c18 7
 triangle c12 c19 c13 O nudge -170 16
 triangle c12 c17 c19 O nudge -170 16
 triangle c20 c21 c22 N nudge -170 16

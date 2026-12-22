@@ -13,7 +13,7 @@ use abyss::seabed::floor_height;
 use abyss::sub::facing;
 use abyss::life::{Around, Life};
 use abyss::mining::Mining;
-use abyss::water::{Hidden, Side, draw_scene, finish};
+use abyss::water::{Hidden, Round, Side, draw_scene, finish};
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -87,7 +87,7 @@ fn main() {
                 life.draw(d, eye, reach, tick as u32, &|_, _| false);
             }
         });
-        finish(&mut list, eye, tick as u32, false);
+        finish(&mut list, eye, tick as u32, Round::Open);
         // The least of three, so a busy machine says less.
         let mut time = f64::MAX;
         let mut frame = None;

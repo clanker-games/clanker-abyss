@@ -268,11 +268,16 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
     craft.prop = (craft.prop + (way.abs() * 0.4) as u32) % 256;
 }
 
+/// What of the boat has a lit screen, or a ring under a press, and no lamp.
+const SCREENS: [&str; 3] = ["boat_house", "terminal", "bench"];
+
 /// The boat's part of a scene. `inside` is whether the eye is in the
-/// wheelhouse, whose panes would hide the view, and `shine` its lamps'.
-pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool, shine: f32) {
+/// wheelhouse, whose panes would hide the view, and `shine` how strongly its
+/// lamps shine, and its screens, which the lamp key leaves on.
+pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool, shine: (f32, f32)) {
     let pose = pose(craft, tick);
     let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
+        let shine = if SCREENS.contains(&name) { shine.1 } else { shine.0 };
         pieces::draw(d, name, pose.to_world(at), pose.turn * own, 1.0, shine, ("boat", craft.id));
     };
     let whole = Turn3::NONE;

@@ -27,10 +27,15 @@ def darkened(solid):
     return out
 
 
+# A lit pane that faces up, which the room's lamps make lighter.
+FACING_UP = lit(("6", (0, 12)))
+
+
 def screen(s, x, y, z, wide, high, key=SCREEN, lean=0.0):
     """A lit pane facing +x, with a line or two of what it shows."""
     s.quad((x + lean, y - wide / 2, z), (x + lean, y + wide / 2, z), (x, y + wide / 2, z + high), (x, y - wide / 2, z + high), lit(key))
-    dark = "5" if key != "5" else "7"
+    # Lit as the pane is, so that no lamp of the room makes the two alike.
+    dark = lit(("5", (0, -25))) if key != "5" else lit("7")
     for k in range(2):
         f = 0.28 + k * 0.34
         px = x + lean * (1 - f) + 0.06
@@ -60,7 +65,7 @@ def helm():
         s.prism([(-3, 0), (4.4, 0), (4.4, 5.8), (-3, 7.6)], side * 8.4, side * 10, CREAM)
         s.box((3.0, side * 7.4, 8.0), (0.7, 0.7, 3), STEEL_LIGHT, lean=(0.8, 0))
         s.box((3.8, side * 7.4, 9.8), (1.2, 1.4, 1.2), RED)
-    for y, wide, key in ((-6.0, 3.6, "5"), (0, 5.2, SCREEN), (6.0, 3.6, "5")):
+    for y, wide, key in ((-6.0, 3.6, SCREEN), (0, 5.2, FACING_UP), (6.0, 3.6, SCREEN)):
         s.quad((1.8, y - wide / 2, 7.2), (1.8, y + wide / 2, 7.2), (-2.4, y + wide / 2, 8.8), (-2.4, y - wide / 2, 8.8), key)
         s.quad((0.9, y - wide * 0.3, 7.65), (0.9, y + wide * 0.3, 7.65), (0.2, y + wide * 0.3, 7.95), (0.2, y - wide * 0.3, 7.95), LAMP)
     # The wheel: a yoke on a column.
@@ -203,7 +208,7 @@ def medbay():
     for y in (-10.0, 1.6):
         s.box((0, y, 1.8), (5.6, 2.4, 3.6), IRON)
     s.soft_box((0, -4.2, 4.4), (8.0, 18.6, 1.6), CREAM, cut=0.5, axis="y")
-    s.box((0.1, -2.2, 5.5), (7.4, 12.4, 0.8), TEAL_DARK, top=SCREEN)
+    s.box((0.1, -2.2, 5.5), (7.4, 12.4, 0.8), TEAL_DARK, top="6")
     s.box((0, -11.2, 5.8), (5.2, 3.2, 1.2), "8", taper=(0.85, 0.8))
     # The arch that goes over a diver, lit under.
     for x in (-4.0, 4.2):

@@ -8181,30 +8181,30 @@ triangle c3 c7 c9 O
 triangle c3 c9 c11 O
 triangle c3 c11 c13 O
 triangle c3 c13 c15 O
-triangle c16 c17 c18 6
-triangle c16 c18 c19 6
-triangle c17 c20 c21 6
-triangle c17 c21 c18 6
-triangle c20 c22 c23 6
-triangle c20 c23 c21 6
-triangle c22 c16 c19 6
-triangle c22 c19 c23 6
-triangle c16 c17 c20 6
-triangle c16 c20 c22 6
-triangle c19 c18 c21 6
-triangle c19 c21 c23 6
-triangle c24 c25 c26 6
-triangle c24 c26 c27 6
-triangle c25 c28 c29 6
-triangle c25 c29 c26 6
-triangle c28 c30 c31 6
-triangle c28 c31 c29 6
-triangle c30 c24 c27 6
-triangle c30 c27 c31 6
-triangle c24 c25 c28 6
-triangle c24 c28 c30 6
-triangle c27 c26 c29 6
-triangle c27 c29 c31 6
+triangle c16 c17 c18 6 shine
+triangle c16 c18 c19 6 shine
+triangle c17 c20 c21 6 shine
+triangle c17 c21 c18 6 shine
+triangle c20 c22 c23 6 shine
+triangle c20 c23 c21 6 shine
+triangle c22 c16 c19 6 shine
+triangle c22 c19 c23 6 shine
+triangle c16 c17 c20 6 shine
+triangle c16 c20 c22 6 shine
+triangle c19 c18 c21 6 shine
+triangle c19 c21 c23 6 shine
+triangle c24 c25 c26 6 shine
+triangle c24 c26 c27 6 shine
+triangle c25 c28 c29 6 shine
+triangle c25 c29 c26 6 shine
+triangle c28 c30 c31 6 shine
+triangle c28 c31 c29 6 shine
+triangle c30 c24 c27 6 shine
+triangle c30 c27 c31 6 shine
+triangle c24 c25 c28 6 shine
+triangle c24 c28 c30 6 shine
+triangle c27 c26 c29 6 shine
+triangle c27 c29 c31 6 shine
 triangle c32 c33 c34 K
 triangle c32 c34 c35 K
 triangle c33 c36 c37 K
@@ -8466,8 +8466,8 @@ triangle c8 c9 c12 K
 triangle c8 c12 c14 K
 triangle c11 c10 c13 K
 triangle c11 c13 c15 K
-triangle c16 c17 c18 6
-triangle c16 c18 c19 6
+triangle c16 c17 c18 6 shine
+triangle c16 c18 c19 6 shine
 triangle c20 c21 c22 K
 triangle c20 c22 c23 K
 triangle c21 c24 c25 K
@@ -8480,8 +8480,8 @@ triangle c20 c21 c24 K
 triangle c20 c24 c26 K
 triangle c23 c22 c25 K
 triangle c23 c25 c27 K
-triangle c28 c29 c30 6
-triangle c28 c30 c31 6
+triangle c28 c29 c30 6 shine
+triangle c28 c30 c31 6 shine
 
 # A small lamp on the shoulder. Its origin is on top of the shoulder.
 solid diver_lamp_0

@@ -307,7 +307,7 @@ def emberwing():
     return s
 
 
-ORANGE_GLOW = ("s", (-22, -4))
+ORANGE_GLOW = lit(("s", (-22, -4)))
 
 
 def emberwing_wing():
@@ -384,7 +384,7 @@ def cinder():
     return s
 
 
-EMBER_LINE = ("s", (-24, -2))
+EMBER_LINE = lit(("s", (-24, -2)))
 
 
 def cinder_leg():

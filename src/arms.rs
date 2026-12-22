@@ -202,9 +202,10 @@ impl Arms {
                 vec3(0.0, 0.0, 1.0),
                 vec3(0.0, 0.0, -1.0),
             ] {
-                d.solid("blast", blast.pos + turn.apply(way) * (6.0 + 30.0 * age))
+                let at = blast.pos + turn.apply(way) * (6.0 + 30.0 * age);
+                d.solid("blast", at)
                     .scale(3.5 * (1.0 - age) + 0.3)
-                    .shine(shine)
+                    .shine(water::shine(at, eye, reach))
                     .no_shadow()
                     .tag("blast", id as u32);
             }

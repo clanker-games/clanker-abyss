@@ -1032,7 +1032,12 @@ impl Game for World {
         let swimmer = self.crew.seated(seat).filter(|diver| diver.at == At::Water).map(|diver| diver.pos);
         let lamp = self.crew.seated(seat).map_or(0.0, |diver| self.lamp(diver.member));
         self.draw_sea(d, eye, camera, swimmer, lamp);
-        water::finish(d, eye, self.tick, self.crafts.within(eye).is_some());
+        let round = match self.crafts.within(eye) {
+            None => water::Round::Open,
+            Some(_) if self.blind(eye) => water::Round::Walls,
+            Some(_) => water::Round::Windows,
+        };
+        water::finish(d, eye, self.tick, round);
         if let Some(diver) = self.crew.seated(seat) {
             marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);

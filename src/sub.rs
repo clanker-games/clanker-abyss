@@ -150,8 +150,8 @@ pub fn eye(craft: &Craft, camera: &CameraTuning) -> Vec3 {
 }
 
 /// The sub's part of the scene: its hull, leaning into its turn, and its
-/// propeller turning, its lamps at `shine`.
-pub fn draw(craft: &Craft, d: &mut DrawList, shine: f32) {
+/// propeller turning, its lamps as strong as `shine` says.
+pub fn draw(craft: &Craft, d: &mut DrawList, shine: &dyn Fn(Vec3) -> f32) {
     let turn = pointing(craft.heading + craft.lean.x, craft.tilt + craft.lean.y)
         * Turn3::about(vec3(1.0, 0.0, 0.0), craft.lean.x * 0.9);
     outside::draw(d, &craft.fits, &craft.look, (craft.pos, turn), craft.prop, shine, craft.id);

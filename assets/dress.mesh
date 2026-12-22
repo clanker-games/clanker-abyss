@@ -2631,10 +2631,10 @@ triangle c11 c10 c13 L
 triangle c11 c13 c15 L
 triangle c16 c17 c18 6 shine
 triangle c16 c18 c19 6 shine
-triangle c20 c21 c22 5
-triangle c20 c22 c23 5
-triangle c24 c25 c26 5
-triangle c24 c26 c27 5
+triangle c20 c21 c22 5 nudge 0 -25 shine
+triangle c20 c22 c23 5 nudge 0 -25 shine
+triangle c24 c25 c26 5 nudge 0 -25 shine
+triangle c24 c26 c27 5 nudge 0 -25 shine
 triangle c28 c29 c30 L
 triangle c28 c30 c31 L
 triangle c29 c32 c33 L
@@ -2649,10 +2649,10 @@ triangle c31 c30 c33 L
 triangle c31 c33 c35 L
 triangle c36 c37 c38 s shine
 triangle c36 c38 c39 s shine
-triangle c40 c41 c42 5
-triangle c40 c42 c43 5
-triangle c44 c45 c46 5
-triangle c44 c46 c47 5
+triangle c40 c41 c42 5 nudge 0 -25 shine
+triangle c40 c42 c43 5 nudge 0 -25 shine
+triangle c44 c45 c46 5 nudge 0 -25 shine
+triangle c44 c46 c47 5 nudge 0 -25 shine
 triangle c48 c49 c50 N
 triangle c48 c50 c51 N
 triangle c49 c52 c53 N
@@ -2850,10 +2850,10 @@ triangle c11 c10 c13 K nudge 0 -7
 triangle c11 c13 c15 K nudge 0 -7
 triangle c16 c17 c18 K nudge 0 -7
 triangle c16 c18 c19 K nudge 0 -7
-triangle c20 c21 c22 K nudge 0 -7
-triangle c20 c22 c23 K nudge 0 -7
-triangle c24 c25 c26 K nudge 0 -7
-triangle c24 c26 c27 K nudge 0 -7
+triangle c20 c21 c22 K nudge 0 -30
+triangle c20 c22 c23 K nudge 0 -30
+triangle c24 c25 c26 K nudge 0 -30
+triangle c24 c26 c27 K nudge 0 -30
 triangle c28 c29 c30 K nudge 0 -7
 triangle c28 c30 c31 K nudge 0 -7
 triangle c29 c32 c33 K nudge 0 -7
@@ -2868,10 +2868,10 @@ triangle c31 c30 c33 K nudge 0 -7
 triangle c31 c33 c35 K nudge 0 -7
 triangle c36 c37 c38 q nudge 0 -7
 triangle c36 c38 c39 q nudge 0 -7
-triangle c40 c41 c42 K nudge 0 -7
-triangle c40 c42 c43 K nudge 0 -7
-triangle c44 c45 c46 K nudge 0 -7
-triangle c44 c46 c47 K nudge 0 -7
+triangle c40 c41 c42 K nudge 0 -30
+triangle c40 c42 c43 K nudge 0 -30
+triangle c44 c45 c46 K nudge 0 -30
+triangle c44 c46 c47 K nudge 0 -30
 triangle c48 c49 c50 L nudge 0 -7
 triangle c48 c50 c51 L nudge 0 -7
 triangle c49 c52 c53 L nudge 0 -7

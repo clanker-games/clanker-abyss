@@ -94,7 +94,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 beat: 70,
                 bite: 1.0,
                 bend: 0.5,
-                shine: 1.0,
+                seen: None,
             };
             beasts::draw(
                 d,

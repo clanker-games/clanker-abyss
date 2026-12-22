@@ -9,7 +9,7 @@ use std::f32::consts::TAU;
 
 use engine::prelude::*;
 
-use crate::pieces;
+use crate::{pieces, water};
 
 /// A creature that has a figure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,8 +66,9 @@ pub struct Motion {
     pub bite: f32,
     /// How hard it turns, from -1, to its left, to 1: a long one bends.
     pub bend: f32,
-    /// How strongly its lights shine ([`crate::water::shine`]).
-    pub shine: f32,
+    /// The eye it is drawn for and how far that sees, by which each part's
+    /// lights shine ([`crate::water::shine`]), or none for lights that are whole.
+    pub seen: Option<(Vec3, f32)>,
 }
 
 /// The harmless small fish, each one solid with its nose at +x.
@@ -141,7 +142,7 @@ pub fn draw(
         at,
         turn,
         size,
-        shine: motion.shine,
+        seen: motion.seen,
         kind,
         id,
     };
@@ -288,7 +289,7 @@ struct Rig<'a> {
     at: Vec3,
     turn: Turn3,
     size: f32,
-    shine: f32,
+    seen: Option<(Vec3, f32)>,
     kind: &'static str,
     id: u32,
 }
@@ -297,7 +298,9 @@ impl Rig<'_> {
     /// A part at a place and a turn of the creature's own frame.
     fn solid(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, shadow: bool) {
         let at = self.at + self.turn.apply(place * self.size);
-        let solid = pieces::solid(self.d, name, at, self.shine)
+        // The warden is so long that its links fade one by one.
+        let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
+        let solid = pieces::solid(self.d, name, at, shine)
             .orient(self.turn * turn)
             .scale(self.size * scale);
         let solid = if shadow { solid } else { solid.no_shadow() };

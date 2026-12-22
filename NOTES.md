@@ -56,8 +56,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
-- What gives light glows: crystals, lumen, jellies, lures, vents, lamps, screens, torpedo blasts and rocket fire, and the more the darker it is.
-- The sea's colors are richer, and bluer in the dark the deeper you go. Effects in the menu turns this and the glow off.
+- What gives light glows: crystals, lumen, jellies, lures, vents, emberwings, lamps, screens, torpedo blasts and rocket fire, and the more the darker it is.
+- The sea's colors are richer, and greener in the light the deeper you go. Effects in the menu turns this and the glow off.
 - Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
 - Rooms aboard and in bases are lived in: each kind has its own things on its walls, and no two are the same.
 - Cliffs show their layers of rock and the deep floor its drifts, where both were one flat color.

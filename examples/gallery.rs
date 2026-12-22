@@ -304,7 +304,7 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
             beat: phase,
             bite: (phase % 256) as f32 / 256.0,
             bend: 0.0,
-            shine: 1.0,
+            seen: None,
         };
         let at = at + turn.apply(vec3(back * size, 0.0, 0.0));
         beasts::draw(&mut d, beast, at, turn, size, &motion, ("beast", k as u32));

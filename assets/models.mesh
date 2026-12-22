@@ -4654,8 +4654,8 @@ triangle c8 c9 c12 O nudge -170 16
 triangle c8 c12 c14 O nudge -170 16
 triangle c11 c10 c13 O nudge -170 16
 triangle c11 c13 c15 O nudge -170 16
-triangle c16 c17 c18 6 shine
-triangle c16 c18 c19 6 shine
+triangle c16 c17 c18 6 nudge 0 12 shine
+triangle c16 c18 c19 6 nudge 0 12 shine
 triangle c20 c21 c22 M
 triangle c20 c22 c23 M
 triangle c21 c24 c25 M

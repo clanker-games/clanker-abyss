@@ -7,7 +7,7 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 - `scripts/mesh.py` is the toolkit: boxes, lathes, lofts, pipes, gems and flat fins, placed by `at`, mirrored by `both`. A solid holds at most 256 corners and 512 triangles, the engine's most, and the script stops at one that holds more: cut it in two.
 - `scripts/colors.py` names the colors, so the boat, the subs, the bases, the suits and the pods read as one maker's: cream shells, dark steel frames, hazard yellow where a hand goes, lit cyan glass, and one painted color the player picks.
 - A solid that comes in paints is `NAME_0` to `NAME_7`, in the order of `figure::PAINTS`: amber, coral, rose, violet, blue, teal, green, white. Draw it with the solid it goes on, at the same place.
-- What gives light has a color made by `lit`, or `LAMP` or `SCREEN`: its triangles are marked `shine`, and the game draws them bright with a halo round them. Run `python scripts/pieces.py` after, which writes the table of the solids that have any.
+- What gives light has a color made by `lit`, or `LAMP` or `SCREEN`: its triangles are marked `shine`, and the game draws them bright with a halo round them. Such a color takes no light from the room, so a pane that faces up needs a lighter one than a pane on a wall. Run `python scripts/pieces.py` after, which writes the table of the solids that have any.
 - See any of them without a build of the game: `cargo run -q --release --example gallery -- OUT CELL...` draws them to `out/gallery/OUT.png` from the files as they are. `examples/gallery.rs` says how a cell is written; `--water DEPTH` shows one in the game's own light and water, `--figures PHASE` the divers and `--beasts PHASE` the creatures.
 
 ## Sizes

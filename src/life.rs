@@ -667,7 +667,7 @@ impl Life {
                 beat: tick.wrapping_mul(rate).wrapping_add(creature.id * 53),
                 bite,
                 bend: creature.bend,
-                shine: water::shine(creature.pos, eye, reach),
+                seen: Some((eye, reach)),
             };
             let turn = pointing(creature.heading, creature.tilt);
             let tag = (creature.kind.tag(), creature.id);

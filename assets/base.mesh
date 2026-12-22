@@ -2008,34 +2008,34 @@ triangle c8 c9 c10 6
 triangle c8 c10 c11 6
 triangle c9 c12 c13 5
 triangle c9 c13 c10 5
-triangle c12 c14 c15 7 shine
-triangle c12 c15 c13 7 shine
+triangle c12 c14 c15 7
+triangle c12 c15 c13 7
 triangle c14 c16 c17 6
 triangle c14 c17 c15 6
 triangle c16 c18 c19 5
 triangle c16 c19 c17 5
-triangle c18 c20 c21 7 shine
-triangle c18 c21 c19 7 shine
+triangle c18 c20 c21 7
+triangle c18 c21 c19 7
 triangle c20 c22 c23 6
 triangle c20 c23 c21 6
 triangle c22 c8 c11 5
 triangle c22 c11 c23 5
 triangle c11 c10 c24 5
 triangle c11 c24 c25 5
-triangle c10 c13 c26 7 shine
-triangle c10 c26 c24 7 shine
+triangle c10 c13 c26 7
+triangle c10 c26 c24 7
 triangle c13 c15 c27 6
 triangle c13 c27 c26 6
 triangle c15 c17 c28 5
 triangle c15 c28 c27 5
-triangle c17 c19 c29 7 shine
-triangle c17 c29 c28 7 shine
+triangle c17 c19 c29 7
+triangle c17 c29 c28 7
 triangle c19 c21 c30 6
 triangle c19 c30 c29 6
 triangle c21 c23 c31 5
 triangle c21 c31 c30 5
-triangle c23 c11 c25 7 shine
-triangle c23 c25 c31 7 shine
+triangle c23 c11 c25 7
+triangle c23 c25 c31 7
 triangle c25 c24 c32 5
 triangle c25 c32 c33 5
 triangle c24 c26 c34 6

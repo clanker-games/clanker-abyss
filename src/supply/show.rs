@@ -168,7 +168,7 @@ fn cradle(d: &mut DrawList, drop: &Drop, vessel: Good, at: Vec3, shine: f32, tic
     if !down {
         let fits = Fits::bare(class);
         let look = Look::fresh(Paint::ALL[1], Paint::ALL[0], drop.id);
-        outside::draw(d, &fits, &look, (place, turn), 0, shine, drop.id);
+        outside::draw(d, &fits, &look, (place, turn), 0, &|_| shine, drop.id);
     }
     let low = place.z < 900.0;
     for (corner, (x, y)) in [(26.0, 13.0), (26.0, -13.0), (-26.0, 13.0), (-26.0, -13.0)]

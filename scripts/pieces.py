@@ -65,6 +65,7 @@ def plainer(places, faces):
     sixth of the solid's size: what is left of it from far off."""
     spots = {name: tuple(float(v) for v in at) for name, at in places.items()}
     used = {corner for face in faces for corner in face[:3]}
+    lamps = {corner for face in faces if face[-1] == "shine" for corner in face[:3]}
     low = [min(spots[c][k] for c in used) for k in range(3)]
     size = max(max(spots[c][k] for c in used) - low[k] for k in range(3))
     best = None
@@ -74,11 +75,12 @@ def plainer(places, faces):
         for corner in sorted(used):
             held.setdefault(tuple(int((spots[corner][k] - low[k]) / cell) for k in range(3)), []).append(corner)
         # A cell's corner is the one of its own nearest their middle, so edges stay sharp.
+        # What gives light stays as it is: a lamp must not go out as its twin takes over.
         into = {}
         for corners in held.values():
             middle = [sum(spots[c][k] for c in corners) / len(corners) for k in range(3)]
             chosen = max(corners, key=lambda c: (sum((spots[c][k] - low[k] - size / 2) ** 2 for k in range(3)) - 2 * sum((spots[c][k] - middle[k]) ** 2 for k in range(3)), c))
-            into.update(dict.fromkeys(corners, chosen))
+            into.update({corner: corner if corner in lamps else chosen for corner in corners})
         left, known = [], set()
         for face in faces:
             a, b, c = (into[corner] for corner in face[:3])
@@ -119,10 +121,16 @@ def far():
 
 def lit():
     """The rows of the table of what gives light: every solid of the assets with
-    a triangle marked `shine`."""
-    names = [name for file in os.listdir(ASSETS) if file.endswith(".mesh") for name, _, faces in solids(file) if any(face[-1] == "shine" for face in faces)]
-    print(f"{len(names)} solids give light")
-    return "".join(f'    "{name}",\n' for name in sorted(names))
+    a triangle marked `shine`, and the middle of its lit corners."""
+    rows = []
+    for file in os.listdir(ASSETS):
+        for name, places, faces in solids(file) if file.endswith(".mesh") else []:
+            corners = {corner for face in faces if face[-1] == "shine" for corner in face[:3]}
+            if corners:
+                middle = [round(sum(float(places[c][k]) for c in corners) / len(corners), 1) + 0.0 for k in range(3)]
+                rows.append(f'    ("{name}", vec3({middle[0]}, {middle[1]}, {middle[2]})),\n')
+    print(f"{len(rows)} solids give light")
+    return "".join(sorted(rows))
 
 
 def main():

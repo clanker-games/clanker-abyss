@@ -3,8 +3,16 @@
 //! grade keeps apart the colors a player tells apart, with the effects or
 //! without, for a player may turn them off.
 
+use abyss::arms::Blast;
+use abyss::crew::At;
+use abyss::life::Kind;
+use abyss::pieces;
 use abyss::seabed::{DEEPEST, Ore};
-use abyss::water::{LIGHT, LIT, SHADE, finish, glow, grade, look, shine};
+use abyss::supply::drops::Drop;
+use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
+use abyss::surface::DAY;
+use abyss::water::{LIGHT, LIT, Round, SHADE, finish, glow, grade, look, shine};
 use abyss::{Tuning, World};
 use engine::Haze;
 use engine::assets::Assets;
@@ -19,6 +27,16 @@ fn assets() -> &'static Assets {
 
 fn staged(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })
+}
+
+/// A world after a script.
+fn played(world: World, script: &str) -> World {
+    let run = Run::from_state(world, 0, Script::parse_for::<World>(script).expect("a valid script"));
+    let mut runner = run.runner();
+    while runner.frame() < run.end() {
+        runner.step();
+    }
+    runner.into_state()
 }
 
 fn seen(world: &World) -> DrawList {
@@ -38,27 +56,97 @@ fn murk(d: &DrawList) -> (Option<Haze>, Vec3) {
 
 #[test]
 fn each_frame_is_finished_once_after_its_scenes_and_before_its_glints() {
-    for start in STARTS {
-        let d = seen(&staged(start));
+    const MARKS: [&str; 4] = ["glint", "find_lamp", "ping", "mark"];
+    let mut found = [false; 4];
+    let mut worlds: Vec<_> = STARTS.into_iter().map(|start| (start, staged(start))).collect();
+    // Sonar from the helm, with something ahead for it to find.
+    let mut world = staged("grampus");
+    let World { life, ids, tuning, crafts, .. } = &mut world;
+    let sub = crafts.list.iter().find(|craft| craft.kind.walked()).expect("a large sub");
+    for off in [vec3(190.0, 40.0, 30.0), vec3(240.0, -50.0, 10.0)] {
+        life.loose(ids, &tuning.life, Kind::Lancer, sub.pos + off);
+    }
+    worlds.push(("a ping", played(world, "ping:1 wait:60")));
+    worlds.push(("a mark", played(staged("deep"), "mark:2 wait:20")));
+    for (start, world) in worlds {
+        let d = seen(&world);
         d.check_finish().unwrap_or_else(|why| panic!("{start}: {why}"));
         let at = d.commands().iter().position(|command| matches!(command.op, Op::Finish { .. }));
         let at = at.unwrap_or_else(|| panic!("{start} has no finish"));
-        let marks = ["glint", "find_lamp", "ping"];
         for (index, command) in d.commands().iter().enumerate() {
-            if command.tag.as_ref().is_some_and(|tag| marks.contains(&tag.kind)) {
+            let mark = MARKS.iter().position(|mark| command.tag.is_some_and(|tag| tag.kind == *mark));
+            if let Some(mark) = mark {
                 assert!(index > at, "{start}: {:?} is graded", command.tag);
+                found[mark] = true;
             }
         }
     }
+    assert_eq!(found, [true; 4], "a scene for each of {MARKS:?}");
+}
+
+/// The table the game goes by is what the mesh files hold, no solid for rooms
+/// without power has a light, and a light far off is not lost with its twin.
+#[test]
+fn the_table_of_lights_is_what_the_mesh_files_hold() {
+    let lit: Vec<&str> = pieces::LIT.iter().map(|(name, _)| *name).collect();
+    let mut held: Vec<&str> = assets().meshes().filter(|mesh| mesh.shines()).map(|mesh| mesh.name()).collect();
+    held.sort_unstable();
+    assert_eq!(lit, held, "run python scripts/pieces.py");
+    for name in held {
+        assert!(!name.ends_with("_dark"), "{name} is for rooms with no power");
+        assert_eq!(pieces::light(pieces::far(name)).is_some(), pieces::light(name).is_some(), "{name} far off");
+    }
+}
+
+/// `world` with the eye of its one diver at `at`, in the water.
+fn swimming(mut world: World, at: Vec3) -> World {
+    world.crew.divers[0].at = At::Water;
+    world.crew.divers[0].pos = at;
+    world
+}
+
+/// Every start, and what no start shows: a blast, pods and a cradle on their
+/// way down and on the water, a cutter's beam, and the vents.
+fn scenes() -> Vec<(&'static str, World)> {
+    let mut all: Vec<_> = STARTS.into_iter().map(|start| (start, staged(start))).collect();
+    let mut blast = staged("trench");
+    blast.tick = 100;
+    for (far, born) in [(60.0, 96), (150.0, 90), (260.0, 92)] {
+        let pos = blast.crafts.list[1].pos + vec3(far, 0.0, 10.0);
+        blast.arms.blasts.push(Blast { pos, born });
+    }
+    all.push(("blast", blast));
+    let mut drops = staged("boat");
+    drops.tick = 1000;
+    let boat = drops.crafts.list[0].pos.ground();
+    for (id, off, lands, vessel) in
+        [(1, 90.0, 800, None), (2, 400.0, 1100, None), (3, 1500.0, 1050, None), (4, 300.0, 1060, Some(Good::Pike))]
+    {
+        drops.supply.drops.push(Drop {
+            id,
+            by: 0,
+            at: boat + vec2(off, 60.0),
+            seen: lands - 600,
+            lands,
+            goods: Stock::new(),
+            vessel,
+            hauled: 0,
+            line: false,
+        });
+    }
+    all.push(("drops", drops));
+    all.push(("vents", swimming(staged("deep"), vec3(1500.0, 2350.0, -500.0))));
+    all.push(("beam", played(staged("deep"), "mine:40")));
+    all
 }
 
 /// A solid with lit triangles shines whole unless told, which is right in a
 /// room and wrong in the murk, that hides only half of a light.
 #[test]
 fn every_lit_solid_is_told_how_strongly_and_nothing_shines_past_the_murk() {
-    let mut lit = 0;
-    for start in STARTS {
-        let d = seen(&staged(start));
+    let (mut lit, mut kinds) = (0, Vec::new());
+    for (scene, world) in scenes() {
+        let d = seen(&world);
         let (haze, eye) = murk(&d);
         let full = haze.map_or(f32::MAX, |haze| haze.full);
         for command in d.commands() {
@@ -66,25 +154,63 @@ fn every_lit_solid_is_told_how_strongly_and_nothing_shines_past_the_murk() {
             if tag.is_some_and(|tag| tag.kind == "inside") {
                 continue;
             }
-            let (at, dress) = match &command.op {
-                Op::Solid { name, pos, dress, .. } => {
-                    let marked = assets().mesh(name).expect("a known solid").shines();
-                    assert_eq!(marked, dress.shine.is_some(), "{start}: {name} of {tag:?}: {:?}", dress.shine);
-                    (*pos, dress)
+            let (places, dress) = match &command.op {
+                Op::Solid { name, pos, orient, scale, dress, .. } => {
+                    let light = pieces::light(name);
+                    // A blast is all light, with nothing marked.
+                    let gives = light.is_some() || name.starts_with("blast");
+                    assert_eq!(gives, dress.shine.is_some(), "{scene}: {name} of {tag:?}: {:?}", dress.shine);
+                    if light.is_some() {
+                        kinds.push(*name);
+                    }
+                    let light = light.map_or(*pos, |light| *pos + orient.unwrap_or(Turn3::NONE).apply(light * *scale));
+                    ([*pos, light], dress)
                 }
-                Op::Block { center, dress, .. } => (*center, dress),
+                Op::Block { center, dress, .. } => ([*center; 2], dress),
                 _ => continue,
             };
             let strong = dress.shine.unwrap_or(0.0);
             if strong > 0.0 {
                 lit += 1;
-                // A part may be a little nearer or farther than its whole.
-                let most = shine(at, eye, full) + 0.35;
-                assert!(strong <= most, "{start}: {tag:?} shines {strong} at {} of {full}", (at - eye).length());
+                kinds.extend(tag.map(|tag| tag.kind));
+                // By where the thing is or where its light is, and a part of a
+                // creature or a flame by the whole of it, a little way off.
+                let most = places.map(|at| shine(at, eye, full)).into_iter().fold(0.0, f32::max) + SLACK;
+                assert!(strong <= most, "{scene}: {tag:?} shines {strong}, not {most}, at {} of {full}", (places[1] - eye).length());
             }
         }
     }
     assert!(lit > 100, "only {lit} lights");
+    for kind in ["blast", "drop", "pod", "cradle", "beam", "vent", "beacon"] {
+        assert!(kinds.iter().any(|seen| seen.starts_with(kind)), "no {kind} was lit in any scene");
+    }
+}
+
+/// How much more than by its own distance a part may shine.
+const SLACK: f32 = 0.08;
+
+/// In rooms with power the lamps shine, and with none only the red ones do.
+#[test]
+fn the_lamps_of_a_room_go_out_with_its_power() {
+    let lights = |world: &World| {
+        let d = seen(world);
+        let mut found = (0, 0);
+        for command in d.tagged("inside") {
+            match &command.op {
+                Op::Solid { name, .. } if pieces::light(name).is_some() => found.0 += 1,
+                Op::Block { dress, color, .. } if dress.shine == Some(1.0) && color.g > 120 => found.1 += 1,
+                _ => {}
+            }
+        }
+        found
+    };
+    let mut world = staged("grampus");
+    let (screens, lamps) = lights(&world);
+    assert!(screens > 0 && lamps > 0, "{screens} screens and {lamps} lamps");
+    for craft in &mut world.crafts.list {
+        craft.hull.out = true;
+    }
+    assert_eq!(lights(&world), (0, 0));
 }
 
 #[test]
@@ -116,20 +242,48 @@ fn a_lamp_that_is_off_or_has_no_power_gives_no_light() {
     let id = world.crafts.list.iter().position(|craft| craft.lamps && !craft.kind.walked()).expect("a sub");
     world.crafts.list[id].lamps = false;
     assert_eq!(strongest(&world, "sub"), 0.0);
-    // A diver's lamp, by the lens alone: the rest of what they wear stays lit.
+    world.crafts.list[id].lamps = true;
+    world.crafts.list[id].hull.out = true;
+    assert_eq!(strongest(&world, "sub"), 0.0, "on, with no power");
+    // The boat's screens stay on without her lamps, and go out with her power.
+    let mut world = staged("deck");
+    world.crafts.list[0].lamps = false;
+    assert!(strongest(&world, "boat") > 0.9);
+    world.crafts.list[0].hull.out = true;
+    assert_eq!(strongest(&world, "boat"), 0.0);
+    // A base from outside.
+    let world = staged("base");
+    let at = world.crafts.bases[0].frame.to_world(vec3(0.0, -160.0, 20.0));
+    let mut world = swimming(world, at);
+    let panes = |world: &World| {
+        let d = seen(world);
+        let shines = d.tagged("base").filter_map(|command| match &command.op {
+            Op::Block { dress, .. } => dress.shine,
+            _ => None,
+        });
+        shines.fold(0.0, f32::max)
+    };
+    assert!(panes(&world) > 0.4);
+    world.crafts.bases[0].hull.out = true;
+    assert_eq!(panes(&world), 0.0);
+    // A diver's lamp, and those of the deep suit's helmet: the rest of what
+    // they wear stays lit.
     let mut world = staged("deep");
     let lens = |world: &World| {
         let d = seen(world);
-        let found = d.tagged("diver").find_map(|command| match &command.op {
-            Op::Solid { name, dress, .. } if name.starts_with("diver_lamp") => dress.shine,
-            _ => None,
-        });
-        found.expect("a lamp on the shoulder")
+        let of = |start: &str| {
+            let found = d.tagged("diver").find_map(|command| match &command.op {
+                Op::Solid { name, dress, .. } if name.starts_with(start) => dress.shine,
+                _ => None,
+            });
+            found.unwrap_or_else(|| panic!("no light of {start}"))
+        };
+        (of("diver_lamp"), of("diver_head_4"))
     };
     world.crew.divers[0].lamp = true;
-    assert!(lens(&world) > 0.9);
+    assert!(lens(&world).0 > 0.9 && lens(&world).1 > 0.9);
     world.crew.divers[0].lamp = false;
-    assert_eq!(lens(&world), 0.0);
+    assert_eq!(lens(&world), (0.0, 0.0));
 }
 
 /// The depths the grade is tried at, from the deck to the trench's floor.
@@ -154,7 +308,7 @@ fn mean(name: &'static str, depth: f32, effects: bool) -> [f32; 3] {
             abyss::pieces::solid(&mut d, name, Vec3::ZERO, 1.0);
         }
         d.end_scene();
-        finish(&mut d, vec3(0.0, 0.0, -depth), 0, false);
+        finish(&mut d, vec3(0.0, 0.0, -depth), 0, Round::Open);
         if !effects {
             d.leave_out_finish();
         }
@@ -183,6 +337,8 @@ fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
     (0..3).map(|k| (a[k] - b[k]) * (a[k] - b[k])).sum::<f32>().sqrt()
 }
 
+/// The light is the surface's at every depth here, and only the grade goes with
+/// the depth: it is the grade that is tried, not how far a lamp shows an ore.
 /// Every two of these stay as far apart as `least`, of 441 for black and white,
 /// with the effects off and with them on at every depth, and no two come much
 /// nearer to each other by the effects than they are without.
@@ -221,31 +377,49 @@ fn the_players_paints_stay_as_far_apart_as_they_are_without_the_effects() {
     stay_apart(&bands, 40.0);
 }
 
-/// A contrast sinks what is dark, and in the deep the rock at the edge of sight
-/// is little lighter than the water behind it.
+/// A contrast sinks what is dark, and so does a dark wash, and in the deep the
+/// rock at the edge of sight is little lighter than the water behind it: most of
+/// that little is left.
 #[test]
-fn rock_at_the_edge_of_sight_stays_as_clear_of_the_water_as_it_was() {
+fn rock_at_the_edge_of_sight_keeps_most_of_what_tells_it_from_the_water() {
     let of = |grade: &Grade, color: Color| {
         let color = grade.of(color);
         [color.r, color.g, color.b].map(f32::from)
     };
     for depth in depths() {
         let eye = vec3(3072.0, 1000.0, -depth.max(1.0));
-        let (water, grade) = (look(eye, 0, &Tuning::default().water).far, grade(eye));
+        let (water, grade) = (look(eye, 0, &Tuning::default().water).far, grade(eye, Round::Open));
         let rock = Color::rgb(water.r + 12, water.g + 12, water.b + 12);
         let (before, after) = (12.0 * 3.0_f32.sqrt(), apart(of(&grade, water), of(&grade, rock)));
-        assert!(after >= before * 0.7, "at {depth}: {after:.1} apart of {before:.1}");
+        println!("at {depth}: {after:.1} apart of {before:.1}");
+        assert!(after >= before * 0.8, "at {depth}: {after:.1} apart of {before:.1}");
+    }
+    // The arch over the trench's floor and the water beside it, as drawn.
+    let grade = grade(vec3(3072.0, 1000.0, -980.0), Round::Open);
+    for (arch, water) in [((15, 24, 42), (4, 14, 31)), ((13, 22, 39), (5, 14, 30))] {
+        let [arch, water] = [arch, water].map(|(r, g, b)| Color::rgb(r, g, b));
+        let before = apart([arch.r, arch.g, arch.b].map(f32::from), [water.r, water.g, water.b].map(f32::from));
+        let after = apart(of(&grade, arch), of(&grade, water));
+        println!("the arch: {after:.1} apart of {before:.1}");
+        assert!(after >= before * 0.75, "the arch: {after:.1} apart of {before:.1}");
     }
 }
 
 #[test]
 fn the_deeper_or_the_darker_the_stronger_the_halo_and_the_grade_never_jumps() {
     let at = |depth: f32| vec3(3000.0, 4000.0, -depth);
-    let noon = 0;
-    assert!(glow(at(0.0), noon, false) < glow(at(150.0), noon, false));
-    assert!(glow(at(150.0), noon, false) < glow(at(DEEPEST), noon, false));
-    assert!(glow(at(DEEPEST), noon, true) < glow(at(0.0), noon, false), "less in a room");
+    let (noon, night, open) = (0, DAY * 8 / 10, Round::Open);
+    assert!(glow(at(0.0), noon, open) < glow(at(150.0), noon, open));
+    assert!(glow(at(150.0), noon, open) < glow(at(DEEPEST), noon, open));
+    assert!(glow(at(0.0), noon, open) < glow(at(0.0), night, open));
+    assert_eq!(glow(at(DEEPEST), noon, open), glow(at(DEEPEST), night, open), "no day down there");
+    for tick in [noon, night] {
+        assert!(glow(at(DEEPEST), tick, Round::Walls) < glow(at(DEEPEST), tick, Round::Windows), "less in a room");
+        assert!(glow(at(DEEPEST), tick, Round::Windows) < glow(at(0.0), tick, open));
+    }
+    let grade = |at: Vec3| grade(at, open);
     assert_eq!(grade(at(-40.0)), grade(at(0.0)), "on the deck as at the surface");
+    assert_eq!(grade(at(0.0)).light.a, 0, "white paint stays white in the air");
     let gray = Color::rgb(90, 100, 110);
     let mut last = grade(at(0.0)).of(gray);
     for depth in 1..=DEEPEST as i32 {

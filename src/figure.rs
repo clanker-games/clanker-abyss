@@ -404,7 +404,8 @@ pub fn draw(
     let skin = gear.skin.min(3);
     let wet = matches!(stance.pose, Pose::Swim | Pose::Tread);
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
-        let shine = if LAMPS.contains(&name) { shine.0 } else { shine.1 };
+        // The deepest suit has two more lamps on its helmet.
+        let shine = if LAMPS.contains(&name) || name == "diver_head_4" { shine.0 } else { shine.1 };
         pieces::draw(d, name, pos, turn, scale, shine, (kind, id));
     };
 

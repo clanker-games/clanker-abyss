@@ -2412,10 +2412,10 @@ triangle c7 c9 c19 L nudge 14 0
 triangle c9 c20 c19 L nudge 14 0
 triangle c9 c11 c21 M nudge 20 4
 triangle c9 c21 c20 M nudge 20 4
-triangle c11 c13 c22 s nudge -22 -4
-triangle c11 c22 c21 s nudge -22 -4
-triangle c13 c15 c22 s nudge -22 -4
-triangle c15 c23 c22 s nudge -22 -4
+triangle c11 c13 c22 s nudge -22 -4 shine
+triangle c11 c22 c21 s nudge -22 -4 shine
+triangle c13 c15 c22 s nudge -22 -4 shine
+triangle c15 c23 c22 s nudge -22 -4 shine
 triangle c15 c3 c23 M nudge 20 4
 triangle c3 c17 c23 M nudge 20 4
 triangle c17 c16 c24 L nudge 14 0
@@ -2428,10 +2428,10 @@ triangle c19 c20 c28 L nudge 14 0
 triangle c19 c28 c27 L nudge 14 0
 triangle c20 c21 c28 M nudge 20 4
 triangle c21 c29 c28 M nudge 20 4
-triangle c21 c22 c29 s nudge -22 -4
-triangle c22 c30 c29 s nudge -22 -4
-triangle c22 c23 c31 s nudge -22 -4
-triangle c22 c31 c30 s nudge -22 -4
+triangle c21 c22 c29 s nudge -22 -4 shine
+triangle c22 c30 c29 s nudge -22 -4 shine
+triangle c22 c23 c31 s nudge -22 -4 shine
+triangle c22 c31 c30 s nudge -22 -4 shine
 triangle c23 c17 c24 M nudge 20 4
 triangle c23 c24 c31 M nudge 20 4
 triangle c24 c25 c32 L nudge 14 0
@@ -2486,12 +2486,12 @@ triangle c54 c55 c58 s nudge -6 4
 triangle c55 c56 c58 s nudge -6 4
 triangle c56 c57 c58 s nudge -6 4
 triangle c57 c54 c58 s nudge -6 4
-triangle c59 c60 c61 s nudge -22 -4
-triangle c60 c62 c61 s nudge -22 -4
-triangle c63 c64 c65 s nudge -22 -4
-triangle c64 c66 c65 s nudge -22 -4
-triangle c67 c68 c69 s nudge -22 -4
-triangle c68 c70 c69 s nudge -22 -4
+triangle c59 c60 c61 s nudge -22 -4 shine
+triangle c60 c62 c61 s nudge -22 -4 shine
+triangle c63 c64 c65 s nudge -22 -4 shine
+triangle c64 c66 c65 s nudge -22 -4 shine
+triangle c67 c68 c69 s nudge -22 -4 shine
+triangle c68 c70 c69 s nudge -22 -4 shine
 triangle c71 c72 c73 L nudge 14 0
 triangle c71 c73 c74 L nudge 14 0
 triangle c75 c76 c77 s nudge -6 4
@@ -2502,12 +2502,12 @@ triangle c76 c77 c80 s nudge -6 4
 triangle c77 c78 c80 s nudge -6 4
 triangle c78 c79 c80 s nudge -6 4
 triangle c79 c76 c80 s nudge -6 4
-triangle c81 c82 c83 s nudge -22 -4
-triangle c82 c84 c83 s nudge -22 -4
-triangle c85 c86 c87 s nudge -22 -4
-triangle c86 c88 c87 s nudge -22 -4
-triangle c89 c90 c91 s nudge -22 -4
-triangle c90 c92 c91 s nudge -22 -4
+triangle c81 c82 c83 s nudge -22 -4 shine
+triangle c82 c84 c83 s nudge -22 -4 shine
+triangle c85 c86 c87 s nudge -22 -4 shine
+triangle c86 c88 c87 s nudge -22 -4 shine
+triangle c89 c90 c91 s nudge -22 -4 shine
+triangle c90 c92 c91 s nudge -22 -4 shine
 
 # An emberwing's inner wing for +y, from its root at its origin to its joint at (0, 9, 0).
 solid emberwing_wing
@@ -2527,10 +2527,10 @@ triangle c0 c1 c2 K nudge 10 0
 triangle c1 c3 c2 K nudge 10 0
 triangle c4 c5 c6 L nudge 14 0
 triangle c5 c7 c6 L nudge 14 0
-triangle c0 c4 c6 s nudge -22 -4
-triangle c0 c6 c2 s nudge -22 -4
-triangle c8 c9 c10 s nudge -22 -4
-triangle c9 c11 c10 s nudge -22 -4
+triangle c0 c4 c6 s nudge -22 -4 shine
+triangle c0 c6 c2 s nudge -22 -4 shine
+triangle c8 c9 c10 s nudge -22 -4 shine
+triangle c9 c11 c10 s nudge -22 -4 shine
 
 # An emberwing's inner wing for +y, for the other side.
 solid emberwing_wing_l
@@ -2550,10 +2550,10 @@ triangle c0 c1 c2 K nudge 10 0
 triangle c1 c3 c2 K nudge 10 0
 triangle c4 c5 c6 L nudge 14 0
 triangle c5 c7 c6 L nudge 14 0
-triangle c0 c4 c6 s nudge -22 -4
-triangle c0 c6 c2 s nudge -22 -4
-triangle c8 c9 c10 s nudge -22 -4
-triangle c9 c11 c10 s nudge -22 -4
+triangle c0 c4 c6 s nudge -22 -4 shine
+triangle c0 c6 c2 s nudge -22 -4 shine
+triangle c8 c9 c10 s nudge -22 -4 shine
+triangle c9 c11 c10 s nudge -22 -4 shine
 
 # An emberwing's outer wing for +y, from the joint.
 solid emberwing_tip
@@ -2569,8 +2569,8 @@ corner c8 -0.4 6.3 0.05
 triangle c0 c1 c2 K nudge 10 0
 triangle c1 c3 c2 K nudge 10 0
 triangle c2 c3 c4 L nudge 14 0
-triangle c5 c6 c7 s nudge -22 -4
-triangle c6 c8 c7 s nudge -22 -4
+triangle c5 c6 c7 s nudge -22 -4 shine
+triangle c6 c8 c7 s nudge -22 -4 shine
 
 # An emberwing's outer wing for +y, for the other side.
 solid emberwing_tip_l
@@ -2586,8 +2586,8 @@ corner c8 -0.4 -6.3 0.05
 triangle c0 c1 c2 K nudge 10 0
 triangle c1 c3 c2 K nudge 10 0
 triangle c2 c3 c4 L nudge 14 0
-triangle c5 c6 c7 s nudge -22 -4
-triangle c6 c8 c7 s nudge -22 -4
+triangle c5 c6 c7 s nudge -22 -4 shine
+triangle c6 c8 c7 s nudge -22 -4 shine
 
 # A skate, a calm ray of the sand: its body and tail.
 solid skate
@@ -3173,18 +3173,18 @@ triangle c12 c14 c13 u nudge 14 -8
 triangle c14 c15 c13 u nudge 14 -8
 triangle c14 c0 c15 u nudge 14 -8
 triangle c0 c3 c15 u nudge 14 -8
-triangle c0 c1 c4 s nudge -24 -2
-triangle c0 c4 c6 s nudge -24 -2
-triangle c0 c6 c8 s nudge -24 -2
-triangle c0 c8 c10 s nudge -24 -2
-triangle c0 c10 c12 s nudge -24 -2
-triangle c0 c12 c14 s nudge -24 -2
-triangle c3 c2 c5 s nudge -24 -2
-triangle c3 c5 c7 s nudge -24 -2
-triangle c3 c7 c9 s nudge -24 -2
-triangle c3 c9 c11 s nudge -24 -2
-triangle c3 c11 c13 s nudge -24 -2
-triangle c3 c13 c15 s nudge -24 -2
+triangle c0 c1 c4 s nudge -24 -2 shine
+triangle c0 c4 c6 s nudge -24 -2 shine
+triangle c0 c6 c8 s nudge -24 -2 shine
+triangle c0 c8 c10 s nudge -24 -2 shine
+triangle c0 c10 c12 s nudge -24 -2 shine
+triangle c0 c12 c14 s nudge -24 -2 shine
+triangle c3 c2 c5 s nudge -24 -2 shine
+triangle c3 c5 c7 s nudge -24 -2 shine
+triangle c3 c7 c9 s nudge -24 -2 shine
+triangle c3 c9 c11 s nudge -24 -2 shine
+triangle c3 c11 c13 s nudge -24 -2 shine
+triangle c3 c13 c15 s nudge -24 -2 shine
 triangle c16 c17 c18 M nudge 20 4
 triangle c19 c20 c21 K nudge 0 -8
 triangle c22 c23 c24 K nudge 0 -8
@@ -3204,18 +3204,18 @@ triangle c37 c39 c38 u nudge 14 -8
 triangle c39 c40 c38 u nudge 14 -8
 triangle c39 c25 c40 u nudge 14 -8
 triangle c25 c28 c40 u nudge 14 -8
-triangle c25 c26 c29 s nudge -24 -2
-triangle c25 c29 c31 s nudge -24 -2
-triangle c25 c31 c33 s nudge -24 -2
-triangle c25 c33 c35 s nudge -24 -2
-triangle c25 c35 c37 s nudge -24 -2
-triangle c25 c37 c39 s nudge -24 -2
-triangle c28 c27 c30 s nudge -24 -2
-triangle c28 c30 c32 s nudge -24 -2
-triangle c28 c32 c34 s nudge -24 -2
-triangle c28 c34 c36 s nudge -24 -2
-triangle c28 c36 c38 s nudge -24 -2
-triangle c28 c38 c40 s nudge -24 -2
+triangle c25 c26 c29 s nudge -24 -2 shine
+triangle c25 c29 c31 s nudge -24 -2 shine
+triangle c25 c31 c33 s nudge -24 -2 shine
+triangle c25 c33 c35 s nudge -24 -2 shine
+triangle c25 c35 c37 s nudge -24 -2 shine
+triangle c25 c37 c39 s nudge -24 -2 shine
+triangle c28 c27 c30 s nudge -24 -2 shine
+triangle c28 c30 c32 s nudge -24 -2 shine
+triangle c28 c32 c34 s nudge -24 -2 shine
+triangle c28 c34 c36 s nudge -24 -2 shine
+triangle c28 c36 c38 s nudge -24 -2 shine
+triangle c28 c38 c40 s nudge -24 -2 shine
 triangle c41 c42 c43 M nudge 20 4
 triangle c44 c45 c46 K nudge 0 -8
 triangle c47 c48 c49 K nudge 0 -8
@@ -3235,18 +3235,18 @@ triangle c62 c64 c63 u nudge 14 -8
 triangle c64 c65 c63 u nudge 14 -8
 triangle c64 c50 c65 u nudge 14 -8
 triangle c50 c53 c65 u nudge 14 -8
-triangle c50 c51 c54 s nudge -24 -2
-triangle c50 c54 c56 s nudge -24 -2
-triangle c50 c56 c58 s nudge -24 -2
-triangle c50 c58 c60 s nudge -24 -2
-triangle c50 c60 c62 s nudge -24 -2
-triangle c50 c62 c64 s nudge -24 -2
-triangle c53 c52 c55 s nudge -24 -2
-triangle c53 c55 c57 s nudge -24 -2
-triangle c53 c57 c59 s nudge -24 -2
-triangle c53 c59 c61 s nudge -24 -2
-triangle c53 c61 c63 s nudge -24 -2
-triangle c53 c63 c65 s nudge -24 -2
+triangle c50 c51 c54 s nudge -24 -2 shine
+triangle c50 c54 c56 s nudge -24 -2 shine
+triangle c50 c56 c58 s nudge -24 -2 shine
+triangle c50 c58 c60 s nudge -24 -2 shine
+triangle c50 c60 c62 s nudge -24 -2 shine
+triangle c50 c62 c64 s nudge -24 -2 shine
+triangle c53 c52 c55 s nudge -24 -2 shine
+triangle c53 c55 c57 s nudge -24 -2 shine
+triangle c53 c57 c59 s nudge -24 -2 shine
+triangle c53 c59 c61 s nudge -24 -2 shine
+triangle c53 c61 c63 s nudge -24 -2 shine
+triangle c53 c63 c65 s nudge -24 -2 shine
 triangle c66 c67 c68 M nudge 20 4
 triangle c69 c70 c71 K nudge 0 -8
 triangle c72 c73 c74 K nudge 0 -8
@@ -3266,18 +3266,18 @@ triangle c87 c89 c88 u nudge 14 -8
 triangle c89 c90 c88 u nudge 14 -8
 triangle c89 c75 c90 u nudge 14 -8
 triangle c75 c78 c90 u nudge 14 -8
-triangle c75 c76 c79 s nudge -24 -2
-triangle c75 c79 c81 s nudge -24 -2
-triangle c75 c81 c83 s nudge -24 -2
-triangle c75 c83 c85 s nudge -24 -2
-triangle c75 c85 c87 s nudge -24 -2
-triangle c75 c87 c89 s nudge -24 -2
-triangle c78 c77 c80 s nudge -24 -2
-triangle c78 c80 c82 s nudge -24 -2
-triangle c78 c82 c84 s nudge -24 -2
-triangle c78 c84 c86 s nudge -24 -2
-triangle c78 c86 c88 s nudge -24 -2
-triangle c78 c88 c90 s nudge -24 -2
+triangle c75 c76 c79 s nudge -24 -2 shine
+triangle c75 c79 c81 s nudge -24 -2 shine
+triangle c75 c81 c83 s nudge -24 -2 shine
+triangle c75 c83 c85 s nudge -24 -2 shine
+triangle c75 c85 c87 s nudge -24 -2 shine
+triangle c75 c87 c89 s nudge -24 -2 shine
+triangle c78 c77 c80 s nudge -24 -2 shine
+triangle c78 c80 c82 s nudge -24 -2 shine
+triangle c78 c82 c84 s nudge -24 -2 shine
+triangle c78 c84 c86 s nudge -24 -2 shine
+triangle c78 c86 c88 s nudge -24 -2 shine
+triangle c78 c88 c90 s nudge -24 -2 shine
 triangle c91 c92 c93 M nudge 20 4
 triangle c94 c95 c96 K nudge 0 -8
 triangle c97 c98 c99 K nudge 0 -8
@@ -3297,18 +3297,18 @@ triangle c112 c114 c113 u nudge 14 -8
 triangle c114 c115 c113 u nudge 14 -8
 triangle c114 c100 c115 u nudge 14 -8
 triangle c100 c103 c115 u nudge 14 -8
-triangle c100 c101 c104 s nudge -24 -2
-triangle c100 c104 c106 s nudge -24 -2
-triangle c100 c106 c108 s nudge -24 -2
-triangle c100 c108 c110 s nudge -24 -2
-triangle c100 c110 c112 s nudge -24 -2
-triangle c100 c112 c114 s nudge -24 -2
-triangle c103 c102 c105 s nudge -24 -2
-triangle c103 c105 c107 s nudge -24 -2
-triangle c103 c107 c109 s nudge -24 -2
-triangle c103 c109 c111 s nudge -24 -2
-triangle c103 c111 c113 s nudge -24 -2
-triangle c103 c113 c115 s nudge -24 -2
+triangle c100 c101 c104 s nudge -24 -2 shine
+triangle c100 c104 c106 s nudge -24 -2 shine
+triangle c100 c106 c108 s nudge -24 -2 shine
+triangle c100 c108 c110 s nudge -24 -2 shine
+triangle c100 c110 c112 s nudge -24 -2 shine
+triangle c100 c112 c114 s nudge -24 -2 shine
+triangle c103 c102 c105 s nudge -24 -2 shine
+triangle c103 c105 c107 s nudge -24 -2 shine
+triangle c103 c107 c109 s nudge -24 -2 shine
+triangle c103 c109 c111 s nudge -24 -2 shine
+triangle c103 c111 c113 s nudge -24 -2 shine
+triangle c103 c113 c115 s nudge -24 -2 shine
 triangle c116 c117 c118 M nudge 20 4
 triangle c119 c120 c121 K nudge 0 -8
 triangle c122 c123 c124 K nudge 0 -8
@@ -3328,12 +3328,12 @@ triangle c137 c139 c138 K nudge 10 0
 triangle c139 c140 c138 K nudge 10 0
 triangle c139 c125 c140 K nudge 10 0
 triangle c125 c128 c140 K nudge 10 0
-triangle c125 c126 c129 s nudge -24 -2
-triangle c125 c129 c131 s nudge -24 -2
-triangle c125 c131 c133 s nudge -24 -2
-triangle c125 c133 c135 s nudge -24 -2
-triangle c125 c135 c137 s nudge -24 -2
-triangle c125 c137 c139 s nudge -24 -2
+triangle c125 c126 c129 s nudge -24 -2 shine
+triangle c125 c129 c131 s nudge -24 -2 shine
+triangle c125 c131 c133 s nudge -24 -2 shine
+triangle c125 c133 c135 s nudge -24 -2 shine
+triangle c125 c135 c137 s nudge -24 -2 shine
+triangle c125 c137 c139 s nudge -24 -2 shine
 triangle c128 c127 c130 K nudge 10 0
 triangle c128 c130 c132 K nudge 10 0
 triangle c128 c132 c134 K nudge 10 0

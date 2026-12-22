@@ -280,7 +280,7 @@ def dome():
     shape = cut_square(ROOM, 7)
     s.loft([ring_at(shape, -2.4, 0.95), ring_at(shape, -1.0, 1.025), ring_at(shape, 2.2, 1.025), ring_at(shape, 2.6)], "trim", ends=(IRON, "trim"))
     levels = [(2.6, 0.99), (12, 0.99), (19, 0.86), (24, 0.56)]
-    s.loft([ring_at(shape, z, g) for z, g in levels], lambda span, side: (GLASS_LIGHT, GLASS, LAMP)[(span + side) % 3 if span < 2 else 1 - side % 2], ends=(False, STEEL_LIGHT))
+    s.loft([ring_at(shape, z, g) for z, g in levels], lambda span, side: (GLASS_LIGHT, GLASS, "7")[(span + side) % 3 if span < 2 else 1 - side % 2], ends=(False, STEEL_LIGHT))
     for x, y in shape:
         s.tube([(x * g * 1.01, y * g * 1.01, z) for z, g in levels], 0.9, 4, CREAM)
     for z, g in levels[1:3]:

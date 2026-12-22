@@ -6,7 +6,7 @@ use abyss::base::draw::{draw, draw_ghost, draw_inside};
 use abyss::base::parts::Part;
 use abyss::craft::deck::{DIVER_EYE, Frame};
 use abyss::seabed::{self, BASE_SITE};
-use abyss::water::{LIGHT, LIT, SHADE};
+use abyss::water::{LIGHT, LIT, Round, SHADE};
 use abyss::{Tuning, World};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -84,7 +84,7 @@ fn main() {
             draw_ghost(&mut d, &ghost, 0);
         }
         d.end_scene();
-        abyss::water::finish(&mut d, eye, 60, inside);
+        abyss::water::finish(&mut d, eye, 60, if inside { Round::Windows } else { Round::Open });
         rasterize_at(&d, &assets, (640, 360), Overlay::Off)
             .write_png(format!("out/base/{name}.png"), 1)
             .expect("a picture");

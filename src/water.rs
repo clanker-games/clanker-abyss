@@ -142,27 +142,42 @@ pub fn shine(at: Vec3, eye: Vec3, reach: f32) -> f32 {
 /// The share of the reach over which lights go out.
 const FADES: f32 = 0.45;
 
+/// What is round the eye of a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Round {
+    /// The sea, or the air over it.
+    Open,
+    /// Dry rooms that see out to the sea.
+    Windows,
+    /// Dry rooms, and nothing else to see.
+    Walls,
+}
+
 /// How a frame is finished for an eye: its colors by the depth, and the halo
 /// round what gives light.
-pub fn finish(d: &mut DrawList, eye: Vec3, tick: u32, indoors: bool) {
-    d.finish().glow(GLOW_WIDE, glow(eye, tick, indoors)).graded(grade(eye));
+pub fn finish(d: &mut DrawList, eye: Vec3, tick: u32, round: Round) {
+    d.finish().glow(GLOW_WIDE, glow(eye, tick, round)).graded(grade(eye, round));
 }
 
 /// How far a halo reaches, of the engine's five sizes.
 const GLOW_WIDE: u32 = 3;
 
 /// How strong the halos are at noon by the surface, in the dark, and in rooms,
-/// where the lamps are near and many.
+/// where the lamps are near and many: with a window it is between the two, for
+/// the lights out in the sea.
 const GLOW_BY_DAY: f32 = 0.45;
 const GLOW_IN_DARK: f32 = 1.1;
-const GLOW_INDOORS: f32 = 0.25;
+const GLOW_WINDOWS: f32 = 0.4;
+const GLOW_WALLS: f32 = 0.25;
 /// The depth at which it is as dark for them as it gets.
 const GLOW_WHOLE: f32 = 320.0;
 
 /// How strong the halo of a light is.
-pub fn glow(eye: Vec3, tick: u32, indoors: bool) -> f32 {
-    if indoors {
-        return GLOW_INDOORS;
+pub fn glow(eye: Vec3, tick: u32, round: Round) -> f32 {
+    match round {
+        Round::Open => {}
+        Round::Windows => return GLOW_WINDOWS,
+        Round::Walls => return GLOW_WALLS,
     }
     let (day, _) = daylight(tick);
     let deep = (-eye.z / GLOW_WHOLE).clamp(0.0, 1.0);
@@ -172,9 +187,9 @@ pub fn glow(eye: Vec3, tick: u32, indoors: bool) -> f32 {
 
 /// The colors of a frame over the water and just under it, and at the trench's
 /// floor: a little more contrast and color, a pale green on what is light and a
-/// deep blue on what is dark, more color and more blue the deeper. The contrast
-/// goes the other way: it would sink what is dark at the edge of sight, and in
-/// the deep that is most of what there is to see.
+/// deep blue on what is dark, and more of the green the deeper. The contrast
+/// goes the other way, and the blue hardly grows: both sink what is dark at the
+/// edge of sight, and in the deep that is most of what there is to see.
 const GRADE_TOP: Grade = Grade {
     contrast: 1.1,
     saturation: 1.12,
@@ -183,23 +198,30 @@ const GRADE_TOP: Grade = Grade {
 };
 const GRADE_DEEP: Grade = Grade {
     contrast: 1.03,
-    saturation: 1.22,
+    saturation: 1.16,
     light: Color::rgba(170, 255, 240, 40),
-    dark: Color::rgba(0, 18, 60, 74),
+    dark: Color::rgba(0, 18, 60, 50),
 };
 
-/// The grade of a frame seen from `eye`. It goes with the depth alone, so
-/// nothing jumps at a door or at the edge of a zone.
-pub fn grade(eye: Vec3) -> Grade {
+/// How far under the surface the sea's green is whole. In the air there is
+/// none, over the water or in dry rooms, so white paint stays white.
+const GREEN_WHOLE: f32 = 40.0;
+
+/// The grade of a frame seen from `eye`. It goes with the depth, so nothing
+/// jumps at the edge of a zone.
+pub fn grade(eye: Vec3, round: Round) -> Grade {
+    let green = if round == Round::Open { (-eye.z / GREEN_WHOLE).clamp(0.0, 1.0) } else { 0.0 };
     let share = 1.0 - (-eye.z / DEEPEST).clamp(0.0, 1.0);
     let share = 1.0 - share * share;
     let between = |top: f32, deep: f32| top + (deep - top) * share;
-    let wash = |top: Color, deep: Color| Color::rgba(deep.r, deep.g, deep.b, between(f32::from(top.a), f32::from(deep.a)).round() as u8);
+    let wash = |top: Color, deep: Color, whole: f32| {
+        Color::rgba(deep.r, deep.g, deep.b, (between(f32::from(top.a), f32::from(deep.a)) * whole).round() as u8)
+    };
     Grade {
         contrast: between(GRADE_TOP.contrast, GRADE_DEEP.contrast),
         saturation: between(GRADE_TOP.saturation, GRADE_DEEP.saturation),
-        light: wash(GRADE_TOP.light, GRADE_DEEP.light),
-        dark: wash(GRADE_TOP.dark, GRADE_DEEP.dark),
+        light: wash(GRADE_TOP.light, GRADE_DEEP.light, green),
+        dark: wash(GRADE_TOP.dark, GRADE_DEEP.dark, 1.0),
     }
 }
 

@@ -277,7 +277,12 @@ impl Craft {
 
     /// Whether its lamps are on and have the power to be.
     pub fn lit(&self) -> bool {
-        self.lamps && self.whole() && !self.hull.dark()
+        self.lamps && self.powered()
+    }
+
+    /// Whether it has the power for its screens.
+    fn powered(&self) -> bool {
+        self.whole() && !self.hull.dark()
     }
 
     /// Its numbers with everything fitted.
@@ -345,17 +350,18 @@ impl Craft {
 
     /// Its part of a scene, for a camera at `eye`.
     pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, reach: f32) {
-        let shine = if self.lit() { water::shine(self.pos, eye, reach) } else { 0.0 };
+        let lamps = |at: Vec3| if self.lit() { water::shine(at, eye, reach) } else { 0.0 };
         match self.kind {
             CraftKind::Tender => {
+                let screens = if self.powered() { water::shine(self.pos, eye, reach) } else { 0.0 };
                 let eye = self.pose(tick).to_local(eye);
                 let inside = eye.x.abs() < 45.0 && eye.x > 2.0 && eye.y.abs() < 17.0 && eye.z < 33.0;
-                boat::draw(self, d, part, tick, inside, shine);
+                boat::draw(self, d, part, tick, inside, (lamps(self.pos), screens));
             }
-            CraftKind::Pike => sub::draw(self, d, shine),
+            CraftKind::Pike => sub::draw(self, d, &lamps),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
-                outside::draw(d, &self.fits, &self.look, at, self.prop, shine, self.id);
+                outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id);
                 if let Some(born) = self.gear.arc {
                     gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick, water::shine(self.pos, eye, reach));
                 }

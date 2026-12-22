@@ -201,7 +201,7 @@ def tank(tier):
     else:
         s.soft_box((back, 0, 2.6), (1.9, 3.8, 5.6), SHELL_LIGHT, cut=0.8, axis="z", ends=(None, STEEL_LIGHT))
         for y in (-1.0, 1.0):
-            s.box((back - 1.0, y, 2.6), (0.25, 0.5, 3.4), "6")
+            s.box((back - 1.0, y, 2.6), (0.25, 0.5, 3.4), SCREEN)
     s.box((back + 0.95, 0, 2.4), (0.6, 1.9, 2.6), BLACK)
     return s
 
@@ -209,7 +209,7 @@ def tank(tier):
 def fin(tier):
     s = Solid(f"diver_fin_{tier}", ["A short fin.", "A long fin with ribs.", "A split fin that glows at its edge."][tier] + " Its origin is at the ankle and it runs along +x, ahead of the foot.")
     long, wide = [(4.4, 1.0), (6.2, 1.15), (6.8, 1.35)][tier]
-    key, edge = [(("5", None), "6"), (HAZARD, "r"), (BLACK, "6")][tier]
+    key, edge = [(("5", None), "6"), (HAZARD, "r"), (BLACK, SCREEN)][tier]
     s.box((0.9, 0, -0.3), (2.3, 1.5, 0.9), edge if tier < 2 else IRON, taper=(0.7, 0.8))
     blade = [(1.6, -0.55), (long, -wide), (long + 0.5, -wide * 0.4), (long + 0.5, wide * 0.4), (long, wide), (1.6, 0.55)]
     if tier < 2:
