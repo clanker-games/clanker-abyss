@@ -46,8 +46,10 @@ fn swim(world: &mut World, member: u8, at: Vec3, look: Vec3) {
     diver.vel = Vec3::ZERO;
 }
 
-/// Each picture's name and the world it is of.
-const SHOTS: [(&str, fn() -> World); 12] = [
+/// A picture's name and the world it is of.
+type Shot = (&'static str, fn() -> World);
+
+const SHOTS: [Shot; 12] = [
     ("crewmate", || {
         let mut world = played(started("grampus"), "wait:2 | a:1");
         let id = large(&mut world).id;
