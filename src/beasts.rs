@@ -24,6 +24,10 @@ pub enum Beast {
     Clamper,
     /// A ray of the vents, 62 across.
     Emberwing,
+    /// A calm ray of the sand, 40 across.
+    Skate,
+    /// Armored and low, of the vents, 26 long. Its place is 4 over the ground.
+    Cinder,
     /// The old one of the trench, about 260 long. Its place is its neck.
     Warden,
     /// A jelly, 16 tall, its place under its bell; and its lit kin.
@@ -34,13 +38,15 @@ pub enum Beast {
 }
 
 impl Beast {
-    pub const ALL: [Beast; 10] = [
+    pub const ALL: [Beast; 12] = [
         Beast::Snapper,
         Beast::Lancer,
         Beast::Maw,
         Beast::Coiler,
         Beast::Clamper,
         Beast::Emberwing,
+        Beast::Skate,
+        Beast::Cinder,
         Beast::Warden,
         Beast::Jelly,
         Beast::JellyGlow,
@@ -203,26 +209,28 @@ pub fn draw(
             }
         }
         Beast::Emberwing => {
-            let (flap, _) = trig::sin_cos(beat);
-            let (late, _) = trig::sin_cos(beat - 0.9);
-            rig.solid(
-                "emberwing",
-                vec3(0.0, 0.0, -flap * 1.2),
-                Turn3::NONE,
-                1.0,
-                true,
-            );
+            let parts = ("emberwing", "emberwing_wing", "emberwing_tip");
+            rig.ray(parts, beat, 1.2, vec3(0.0, 5.0, 0.0), 9.0);
+        }
+        Beast::Skate => {
+            let parts = ("skate", "skate_wing", "skate_tip");
+            rig.ray(parts, beat, 0.8, vec3(0.0, 3.4, 0.0), 8.0);
+        }
+        Beast::Cinder => {
+            let (roll, _) = trig::sin_cos(beat);
+            rig.solid("cinder", vec3(0.0, 0.0, 0.0), Turn3::about_z(roll * 0.05), 1.0, true);
             for side in 0..2 {
-                let inner = Turn3::about(X, flap * 0.42);
-                let root = vec3(0.0, 5.0, -flap * 1.2);
-                rig.pair("emberwing_wing", root, inner, side == 1);
-                let joint = root + inner.apply(vec3(0.0, 9.0, 0.2));
-                rig.pair(
-                    "emberwing_tip",
-                    joint,
-                    inner * Turn3::about(X, late * 0.5),
-                    side == 1,
-                );
+                for leg in 0..4 {
+                    // A wave of steps runs up each side.
+                    let phase = beat + leg as f32 * 1.6 + side as f32 * TAU / 2.0;
+                    let (swing, lift) = trig::sin_cos(phase);
+                    let turn = Turn3::about_z(swing * 0.4 + leg as f32 * 0.16 - 0.24)
+                        * Turn3::about(X, lift.max(0.0) * 0.35);
+                    let hip = vec3(7.0 - leg as f32 * 5.6, 4.6, -0.8);
+                    rig.pair("cinder_leg", hip, turn, side == 1);
+                }
+                let open = Turn3::about_z(0.1 + bite * 0.6);
+                rig.pair("cinder_jaw", vec3(15.0, 1.6, -1.2), open, side == 1);
             }
         }
         Beast::Jelly | Beast::JellyGlow => {
@@ -327,6 +335,28 @@ impl Rig<'_> {
         }
     }
 
+    /// A ray: a body that lifts as its wings beat down, each wing an inner
+    /// part from `root` and an outer one, `wide` farther out, that lags it.
+    fn ray(
+        &mut self,
+        (body, wing, tip): (&'static str, &'static str, &'static str),
+        beat: f32,
+        lift: f32,
+        root: Vec3,
+        wide: f32,
+    ) {
+        let (flap, _) = trig::sin_cos(beat);
+        let (late, _) = trig::sin_cos(beat - 0.9);
+        let rise = vec3(0.0, 0.0, -flap * lift);
+        self.solid(body, rise, Turn3::NONE, 1.0, true);
+        for other in [false, true] {
+            let inner = Turn3::about(X, flap * 0.42);
+            self.pair(wing, root + rise, inner, other);
+            let joint = root + rise + inner.apply(vec3(0.0, wide, 0.0));
+            self.pair(tip, joint, inner * Turn3::about(X, late * 0.5), other);
+        }
+    }
+
     /// Links one behind another from `start`, each `long` at a scale of 1 and
     /// smaller from `scales.0` to `scales.1`, a wave going down them.
     #[allow(clippy::too_many_arguments)]
@@ -378,6 +408,10 @@ fn mirrored_name(name: &'static str) -> &'static str {
         "clamper_claw" => "clamper_claw_l",
         "emberwing_wing" => "emberwing_wing_l",
         "emberwing_tip" => "emberwing_tip_l",
+        "skate_wing" => "skate_wing_l",
+        "skate_tip" => "skate_tip_l",
+        "cinder_leg" => "cinder_leg_l",
+        "cinder_jaw" => "cinder_jaw_l",
         "drifter_fore" => "drifter_fore_l",
         "drifter_hind" => "drifter_hind_l",
         _ => name,

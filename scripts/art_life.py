@@ -329,6 +329,76 @@ def emberwing_tip():
     return s
 
 
+# The skate: a calm ray of the reef, 40 across.
+
+SKATE = [("a", (-4, -4)), ("b", (-6, 0)), ("c", (-6, 0)), ("d", None)]
+
+
+def skate():
+    s = Solid("skate", "A skate, a calm ray of the sand: its body and tail.")
+    c = SKATE
+    s.loft([ring(11, 0.6, 0.4, 0, 0.3), ring(7.5, 3.4, 1.5, 0, 0.8), ring(0, 3.8, 2.1, 0, 1.1), ring(-7, 2.4, 1.3, 0, 0.8), ring(-10.5, 0.8, 0.6, 0, 0.4)], skin(c), ends=(c[1], None))
+    s.tube([(-10, 0, 0), (-18, 0, 0.6), (-28, 0, 0)], [0.6, 0.35, 0.0], 4, c[1])
+    s.flat((-17, 0, 0.6), (-20.5, 0, 0.5), (-20, 0, 2.6), c[0])
+    for side in (-1, 1):
+        s.gem((6.6, side * 1.9, 1.5), 0.6, AMBER)
+        for x, y in ((3.4, 1.4), (0.4, 1.7), (-2.8, 1.4)):
+            s.gem((x, side * y, 1.62 - abs(x) * 0.02), (0.6, 0.5, 0.3), c[3])
+    return s
+
+
+def skate_wing():
+    s = Solid("skate_wing", "A skate's inner wing for +y, from its root at its origin to its joint at (0, 8, 0).")
+    c = SKATE
+    s.quad((8.6, 0, 0.5), (-8, 0, 0.5), (-6.5, 8, 0.2), (3.4, 8, 0.2), c[1])
+    s.quad((8.6, 0, -0.5), (-8, 0, -0.5), (-6.5, 8, 0.1), (3.4, 8, 0.1), PALE)
+    s.flat((8.6, 0, 0.5), (8.6, 0, -0.5), (3.4, 8, 0.15), c[2])
+    for x, y in ((3.0, 2.0), (-2.0, 3.0), (0.6, 5.4)):
+        s.gem((x, y, 0.45 - y * 0.03), (0.9, 0.7, 0.16), c[3])
+    return s
+
+
+def skate_tip():
+    s = Solid("skate_tip", "A skate's outer wing for +y, from the joint.")
+    c = SKATE
+    s.flat((3.4, 0, 0.1), (-6.5, 0, 0.1), (-4.6, 8.5, 0), c[2])
+    return s
+
+
+# The cinder: armored and low, of the vents, 26 long.
+
+
+def cinder():
+    s = Solid("cinder", "A cinder of the vents: a low back of plates with the heat showing between them; its origin is 4 over the ground.")
+    c = ABYSS
+    plates = [(9.5, 4.6, 3.2), (4.2, 6.4, 4.8), (-1.8, 6.8, 5.2), (-7.4, 5.4, 4.2), (-12.0, 3.2, 2.8)]
+    for k, (x, wide, high) in enumerate(plates):
+        front, back = ring(x + 3.4, wide * 0.84, high * 0.84, -0.6, 2.2), ring(x - 2.9, wide, high, -0.6, 2.4)
+        s.loft([front, back], lambda _span, side, k=k: (c[1] if k % 2 else ("K", (0, 4))) if side in (1, 2) else c[2] if side in (0, 3) else ("u", (14, -8)), ends=(EMBER_LINE, EMBER_LINE))
+        s.flat((x + 1.0, 0, high * 0.86 - 0.6), (x - 2.8, 0, high - 0.8), (x - 3.4, 0, high + 1.8), c[3])
+        for side in (-1, 1):
+            s.flat((x + 0.8, side * wide * 0.92, -0.4), (x - 2.6, side * wide, -0.4), (x - 3.4, side * (wide + 2.4), -1.4), c[0])
+    s.loft([ring(15.6, 1.8, 1.0, -1.0, 0.8), ring(12.6, 3.4, 2.3, -0.8, 1.6)], c[1], ends=(EMBER_LINE, None))
+    eyes(s, 13.6, 2.9, 0.6, 0.7, AMBER, BLACK)
+    s.tube([(-14.5, 0, -0.4), (-18, 0, 0.6), (-21, 0, 3.4)], [1.6, 1.0, 0.0], 5, c[2])
+    return s
+
+
+EMBER_LINE = ("s", (-24, -2))
+
+
+def cinder_leg():
+    s = Solid("cinder_leg", "A cinder's leg for +y, from its hip at its origin, to the ground at (0, 5, -3.4).")
+    s.tube([(0, 0, 0), (0, 3.0, 1.2), (0, 5.0, -3.4)], [1.0, 0.9, 0.3], 4, lambda span, _side: ABYSS[2] if span == 0 else ABYSS[1])
+    return s
+
+
+def cinder_jaw():
+    s = Solid("cinder_jaw", "A cinder's side jaw for +y, at (15, 1.6, -1.2): it opens about z.")
+    s.prism([(0, -0.6), (0.4, 1.4), (3.4, 1.2), (5.0, -0.8), (2.6, 0.0)], -0.6, 0.6, ("e", (0, -8)), axis="z")
+    return s
+
+
 # The warden: the old one of the trench, 210 long, a head and a chain of links.
 
 
@@ -528,7 +598,7 @@ def with_mirror(solid):
     return [solid, other]
 
 
-SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "drifter_fore", "drifter_hind")
+SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind")
 
 SOLIDS = [
     snapper(),
@@ -552,6 +622,12 @@ SOLIDS = [
     emberwing(),
     emberwing_wing(),
     emberwing_tip(),
+    skate(),
+    skate_wing(),
+    skate_tip(),
+    cinder(),
+    cinder_leg(),
+    cinder_jaw(),
     warden_head(),
     warden_jaw(),
     warden_link(),
