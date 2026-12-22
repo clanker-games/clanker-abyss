@@ -263,12 +263,29 @@ def blades(name, note, keys, count, high, lean, wide, bend=0.35):
 
 
 def weed_red():
-    s = Solid("weed_red", "A red weed of broad lobes.")
-    for k in range(7):
-        a = TAU * k * 0.382
+    s = Solid("weed_red", "A red weed: forked fronds, flat and broad at the tips.")
+    dark, mid, light = ("u", (4, -8)), ("u", (8, 2)), ("v", (8, 0))
+
+    def frond(root, a, tilt, long, wide, depth):
+        """A blade that widens to a notched tip, and forks."""
         c, n = math.cos(a), math.sin(a)
-        h = 7.5 - k * 0.5
-        s.fan([(0, 0, -0.5), (c * 1.4 - n * 1.6, n * 1.4 + c * 1.6, h * 0.55), (c * 3.0 - n * 0.8, n * 3.0 + c * 0.8, h), (c * 3.0 + n * 1.2, n * 3.0 - c * 1.2, h * 0.94), (c * 1.4 + n * 1.7, n * 1.4 - c * 1.7, h * 0.5)], ("v", (10, -4)) if k % 2 else ("u", (8, 2)))
+        end = (root[0] + c * math.sin(tilt) * long, root[1] + n * math.sin(tilt) * long, root[2] + math.cos(tilt) * long)
+        side = (-n, c, 0)
+
+        def at(p, w, lift=0.0):
+            return tuple(p[k] + side[k] * w + (lift if k == 2 else 0) for k in range(3))
+
+        slim, broad = wide * 0.45, wide
+        s.quad(at(root, -slim), at(root, slim), at(end, broad), at(end, -broad), [dark, mid, light][depth])
+        if depth == 2:
+            s.flat(at(end, -broad), at(end, 0.0), at(end, -broad * 0.8, long * 0.4), light)
+            s.flat(at(end, 0.0), at(end, broad), at(end, broad * 0.8, long * 0.4), light)
+            return
+        for way in (-1, 1):
+            frond(at(end, way * broad * 0.5), a + way * 0.5, tilt + 0.1, long * 0.75, wide * 0.8, depth + 1)
+
+    for k in range(6):
+        frond((0, 0, -0.5), TAU * k / 6 + 0.2, 0.3 + 0.25 * (k % 2), 3.4 - 0.4 * (k % 2), 0.75, 0)
     return s
 
 
