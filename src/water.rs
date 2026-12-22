@@ -143,12 +143,15 @@ pub enum Side {
 /// The whole of a frame's scene: the sky and the waves or the murk, and
 /// between them what `things` draws of each side, none of it farther from the
 /// eye than the reach it is given. An eye over the water sees down into it.
+/// What stands or drifts where `hides` says is left out: under a base's floor
+/// and in dry rooms.
 pub fn draw_scene(
     d: &mut DrawList,
     camera: Camera3,
     eye: Vec3,
     tick: u32,
     tuning: &WaterTuning,
+    hides: &dyn Fn(Vec3) -> bool,
     things: &dyn Fn(&mut DrawList, Side, f32),
 ) {
     let (day, _) = daylight(tick);
@@ -170,7 +173,7 @@ pub fn draw_scene(
             .soft()
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW);
-        seabed::draw(d, eye, SEEN_BELOW, tick);
+        seabed::draw(d, eye, SEEN_BELOW, tick, hides);
         shoals::draw(d, eye, SEEN_BELOW, tick);
         things(d, Side::Under, SEEN_BELOW);
         d.end_scene();
@@ -200,15 +203,25 @@ pub fn draw_scene(
         .tint(lit, shade)
         .haze(look.far, look.from, look.full)
         .sky(look.up, look.far);
-    // No sun comes down to cast a shadow in a tunnel or in the deep.
-    if tuning.shadow_steps > 0 && eye.z > -SUNLESS && !in_cave(eye) {
+    // No sun comes down to cast a shadow in a tunnel or in the deep, and none
+    // comes into a room.
+    if tuning.shadow_steps > 0 && eye.z > -SUNLESS && !in_cave(eye) && !hides(eye) {
         scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
     }
-    seabed::draw(d, eye, look.full, tick);
+    seabed::draw(d, eye, look.full, tick, hides);
     surface::draw_under(d, eye, look.full, tick);
     things(d, Side::Under, look.full);
     things(d, Side::Over, look.full);
     shoals::draw(d, eye, look.full, tick);
+    draw_specks(d, eye, tick, hides);
+    d.end_scene();
+}
+
+/// A frame's scene in a room with no window: only what `things` draws.
+pub fn draw_dry(d: &mut DrawList, camera: Camera3, things: &dyn Fn(&mut DrawList)) {
+    d.clear(Color::rgb(10, 14, 24));
+    d.scene(camera).light(LIGHT).soft().tint(LIT, SHADE);
+    things(d);
     d.end_scene();
 }
 
@@ -234,7 +247,7 @@ const SPECK_CELL: i32 = 44;
 
 /// Specks that sink slowly, one in each cube of water round the eye: they
 /// are what shows the sub moving where there is nothing else to see.
-pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32) {
+pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
     let cell = SPECK_CELL as f32;
     let sunk = (tick % 1760) as f32 * 0.025;
     let (cx, cy, cz) = (
@@ -257,7 +270,7 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32) {
                 );
                 id += 1;
                 let near = (at - eye).length() < 14.0;
-                if near || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 {
+                if near || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at) {
                     continue;
                 }
                 d.block(at, vec3(0.8, 0.8, 0.8), SPECK)

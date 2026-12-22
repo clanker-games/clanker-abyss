@@ -544,6 +544,12 @@ impl Crafts {
         craft.map(|craft| craft.id).or_else(|| base().map(|base| base.id))
     }
 
+    /// Whether nothing of the sea may be drawn at a place: in dry rooms, or
+    /// where a base stands over it.
+    pub fn hides(&self, at: Vec3) -> bool {
+        self.bases.iter().any(|base| base.covers(at)) || self.within(at).is_some()
+    }
+
     /// The boat the crew lives on: the first there is.
     pub fn home(&self) -> &Craft {
         (self.list.iter().find(|craft| craft.kind == CraftKind::Tender))

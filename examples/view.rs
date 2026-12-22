@@ -13,7 +13,7 @@ use abyss::seabed::floor_height;
 use abyss::sub::facing;
 use abyss::life::{Around, Life};
 use abyss::mining::Mining;
-use abyss::water::{Side, draw_scene, draw_specks, over_water};
+use abyss::water::{Side, draw_scene};
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -81,13 +81,10 @@ fn main() {
             life.step(Around { prey: &[], walls: &|_, _| false }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
         }
         let mut list = DrawList::new();
-        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|d, side, reach| {
+        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_| false, &|d, side, reach| {
             if side == Side::Under {
-                Mining::default().draw(d, eye, reach, tick as u32);
+                Mining::default().draw(d, eye, reach, tick as u32, &|_| false);
                 life.draw(d, eye, reach, tick as u32);
-                if !over_water(eye, tick as u32) {
-                    draw_specks(d, eye, tick as u32);
-                }
             }
         });
         // The least of three, so a busy machine says less.

@@ -24,13 +24,11 @@ const AMBER: Color = Color::hex(0xff_c8_5a);
 const GOOD: Color = Color::hex(0x6a_e0_a0);
 const BACK: Color = Color::rgba(4, 14, 24, 150);
 
-/// The large sub's rooms as an eye in them sees them.
-fn draw_rooms(d: &mut DrawList, craft: &Craft, eye: Vec3, tick: u32) {
-    let Some(deck) = craft.deck() else {
-        return;
-    };
+/// Do something with the large sub's rooms, as they are drawn.
+fn rooms_of<T>(craft: &Craft, tick: u32, work: impl FnOnce(&Inside) -> T) -> Option<T> {
+    let deck = craft.deck()?;
     let lit = !craft.hull.dark() && !craft.dead;
-    let inside = Inside {
+    Some(work(&Inside {
         frame: craft.frame(),
         deck: &deck,
         windows: &grampus::WINDOWS,
@@ -41,8 +39,7 @@ fn draw_rooms(d: &mut DrawList, craft: &Craft, eye: Vec3, tick: u32) {
         skin: base::draw::skin(craft.look.trim.color(), lit),
         tag: craft.id,
         tick,
-    };
-    inside.draw(d, craft.frame().to_local(eye));
+    }))
 }
 
 /// A breach: water that comes in through a wall.
@@ -74,6 +71,23 @@ fn draw_breaches(d: &mut DrawList, aboard: &Aboard, tick: u32) {
 }
 
 impl World {
+    /// Whether an eye is in rooms where nothing of the sea can show.
+    pub(crate) fn blind(&self, eye: Vec3) -> bool {
+        let Some(aboard) = self.crafts.within(eye).and_then(|id| self.crafts.aboard(id)) else {
+            return false;
+        };
+        let sees = match aboard {
+            Aboard::Craft(craft) => {
+                let local = craft.frame().to_local(eye);
+                rooms_of(craft, self.tick, |inside| inside.sees_out(local)).unwrap_or(true)
+            }
+            Aboard::Base(base) => base::draw::with_rooms(base, self.tick, |inside| {
+                inside.sees_out(base.frame.to_local(eye))
+            }),
+        };
+        !sees
+    }
+
     /// The bases, the decoys, the rooms the eye is in, and a builder's ghost:
     /// their part of a scene under the water.
     pub(crate) fn draw_vessels(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
@@ -82,7 +96,10 @@ impl World {
         gear::draw_decoys(d, &self.crafts.decoys, self.tick);
         if let Some(aboard) = within.and_then(|id| self.crafts.aboard(id)) {
             match aboard {
-                Aboard::Craft(craft) => draw_rooms(d, craft, eye, self.tick),
+                Aboard::Craft(craft) => {
+                    let local = craft.frame().to_local(eye);
+                    let _ = rooms_of(craft, self.tick, |inside| inside.draw(d, local));
+                }
                 Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick),
             }
             draw_breaches(d, &aboard, self.tick);
