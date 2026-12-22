@@ -80,3 +80,38 @@ damage = 24
 sight = 190.0
 radius = 17.0
 count = 5
+
+[supply]
+credits = 0               # what the crew begins with
+queue = 6                 # the makings one diver may have waiting
+
+[supply.drop]
+fee = 20                  # credits a pod costs to send, whatever is in it
+load = 16                 # the load one pod takes: a pack's places, and 4 for a fitting or a base part
+wait = 480                # steps from the order to the first sight of a pod
+wait_vessel = 900         # the same for a vessel in its cradle
+apart = 90                # steps between two drops of one order
+fall = 540                # steps it falls for
+height = 1500.0           # how high over the water it is first seen
+chute_at = 0.45           # the share of the fall after which its chute opens
+chute_height = 230.0      # the height it opens at
+near = 110.0              # how near the boat a drop lands, and how far
+far = 230.0
+reach = 26.0              # how near a diver opens a pod
+haul_reach = 70.0         # how near the boat hauls one in
+haul = 90                 # the steps that takes
+most = 16                 # the most drops on their way or on the water
+
+[supply.gear]             # a list a slot, from nothing worn to the best
+air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
+depth = [110.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
+armor = [0.0, 0.2, 0.4, 0.45, 0.55]             # the share of a bite it stops
+warmth = [0.0, 0.15, 0.35, 0.95, 1.0]           # the share of the cold it stops
+speed = [1.0, 1.25, 1.55]
+lamp = [0.0, 170.0, 320.0]                      # how far it lights
+pack = [12, 20, 32]                             # places
+cut = [1.0, 2.5, 5.0]                           # times faster than the hand pick
+cold_from = 240.0         # the water is cold from here down
+cold_over = 260.0         # and wholly so this much deeper
+cold_air = 2.5            # how many times faster air goes in wholly cold water
+crush = 6.0               # health a second, for each 10 units past the suit

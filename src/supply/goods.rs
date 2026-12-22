@@ -1,0 +1,251 @@
+//! The goods: everything the crew gathers, makes, buys or fits, one list of
+//! plain data. A good's title, its kind, what it weighs in a pack, what orbit
+//! pays for it and what it costs to have dropped are all here; what opens it
+//! is in [`super::contracts`], and what it is made of in [`super::craft`].
+
+use serde::{Deserialize, Serialize};
+
+/// A good, by name. The order is the order lists show them in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Good {
+    // Gathered.
+    Scrap,
+    Kelp,
+    Silica,
+    Copper,
+    Cobalt,
+    Sulfur,
+    Lumen,
+    Biogel,
+    // Made at a workshop, and what contracts and recipes ask for.
+    Plate,
+    Wire,
+    Glass,
+    Weave,
+    Cell,
+    Alloy,
+    Core,
+    // Used up in the field.
+    Medgel,
+    AirFlask,
+    Flare,
+    Patch,
+    Torpedo,
+    // Worn and carried by a diver.
+    RibbedSuit,
+    PlatedSuit,
+    ThermalSuit,
+    AbyssalSuit,
+    SteelTank,
+    TwinTank,
+    CompositeTank,
+    Rebreather,
+    Fins,
+    JetFins,
+    HandLamp,
+    ArcLamp,
+    Satchel,
+    CargoHarness,
+    Cutter,
+    HeavyCutter,
+    BoltGun,
+    ShockLance,
+    RailSpear,
+    // Vessels, and what they are fitted with.
+    Pike,
+    Grampus,
+    PikePlating,
+    PikeHold,
+    PlatingOne,
+    PlatingTwo,
+    PlatingThree,
+    Hold,
+    Tubes,
+    Workshop,
+    Medbay,
+    Sonar,
+    DockingBay,
+    SilentDrive,
+    Decoys,
+    // Parts of a base.
+    Foundation,
+    Room,
+    Tube,
+    Hatch,
+    Window,
+    Locker,
+    Fabricator,
+    Turbine,
+    BaseLamp,
+    DockPool,
+    HeatTap,
+}
+
+/// What a good is for, which says where it may go and which page lists it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Class {
+    /// Gathered from the sea.
+    Raw,
+    /// Made at a workshop.
+    Part,
+    /// Carried in a pack and used up.
+    Field,
+    /// Worn by one diver.
+    Gear,
+    /// A boat or a sub: it comes down by itself, in a cradle.
+    Vessel,
+    /// Fitted to a vessel.
+    Fitting,
+    /// Placed on the seabed.
+    Base,
+}
+
+impl Class {
+    pub const fn title(self) -> &'static str {
+        match self {
+            Class::Raw => "RAW GOODS",
+            Class::Part => "PARTS",
+            Class::Field => "FIELD GEAR",
+            Class::Gear => "DIVE GEAR",
+            Class::Vessel => "VESSELS",
+            Class::Fitting => "FITTINGS",
+            Class::Base => "BASE PARTS",
+        }
+    }
+}
+
+/// A line of the list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct About {
+    pub good: Good,
+    pub title: &'static str,
+    /// What it does, in a line that fits a page.
+    pub note: &'static str,
+    pub class: Class,
+    /// The places of a pack one takes. 0 for what no diver carries.
+    pub bulk: u32,
+    /// The credits orbit pays for one; 0 for what orbit does not take back.
+    pub worth: u32,
+    /// The credits one costs, dropped; 0 for what is not sold.
+    pub price: u32,
+}
+
+const fn about(
+    good: Good,
+    title: &'static str,
+    class: Class,
+    (bulk, worth, price): (u32, u32, u32),
+    note: &'static str,
+) -> About {
+    About {
+        good,
+        title,
+        note,
+        class,
+        bulk,
+        worth,
+        price,
+    }
+}
+
+use Class::{Base, Fitting, Gear, Part, Raw, Vessel};
+
+/// Every good, in the order of [`Good`], which a test holds.
+pub const GOODS: &[About] = &[
+    about(Good::Scrap, "Scrap", Raw, (1, 3, 0), "Torn hull metal. Makes plate."),
+    about(Good::Kelp, "Kelp", Raw, (1, 3, 0), "Tough fiber. Makes weave."),
+    about(Good::Silica, "Silica", Raw, (1, 3, 0), "Clean sand crystal. Makes glass."),
+    about(Good::Copper, "Copper", Raw, (1, 6, 0), "Reef ore. Makes wire."),
+    about(Good::Cobalt, "Cobalt", Raw, (1, 22, 0), "Ore of the slope. Makes alloy."),
+    about(Good::Sulfur, "Sulfur", Raw, (1, 24, 0), "Yellow crust from the vents."),
+    about(Good::Lumen, "Lumen", Raw, (1, 70, 0), "Glowing ore of the trench. Makes cores."),
+    about(Good::Biogel, "Biogel", Raw, (1, 14, 0), "What is left of a creature. Makes cells."),
+    about(Good::Plate, "Plate", Part, (1, 9, 18), "Rolled scrap, for hulls and frames."),
+    about(Good::Wire, "Wire", Part, (1, 14, 28), "Drawn copper, for anything with power."),
+    about(Good::Glass, "Glass", Part, (1, 9, 18), "Pressed silica, for lamps and ports."),
+    about(Good::Weave, "Weave", Part, (1, 9, 18), "Woven kelp, for suits and straps."),
+    about(Good::Cell, "Cell", Part, (1, 34, 70), "A charge that keeps under water."),
+    about(Good::Alloy, "Alloy", Part, (1, 60, 130), "Cobalt and plate. It holds at depth."),
+    about(Good::Core, "Core", Part, (1, 200, 0), "Lumen in glass. It never runs down."),
+    about(Good::Medgel, "Medgel", Class::Field, (1, 8, 30), "Heals a diver."),
+    about(Good::AirFlask, "Air flask", Class::Field, (1, 6, 24), "A breath in hand: air when it runs low."),
+    about(Good::Flare, "Flare", Class::Field, (1, 3, 12), "Light that sinks slowly."),
+    about(Good::Patch, "Patch kit", Class::Field, (1, 8, 30), "Mends a hull or a wall."),
+    about(Good::Torpedo, "Torpedo", Class::Field, (2, 12, 45), "For the tubes of a sub."),
+    about(Good::RibbedSuit, "Ribbed suit", Gear, (2, 60, 260), "Dive to 200. Turns a small bite."),
+    about(Good::PlatedSuit, "Plated suit", Gear, (3, 180, 750), "Dive to 320. Hard to bite through."),
+    about(Good::ThermalSuit, "Thermal suit", Gear, (3, 450, 1900), "Dive to 660. Warm in the cold deep."),
+    about(Good::AbyssalSuit, "Abyssal suit", Gear, (4, 1100, 4800), "Dive to 1100, to the trench floor."),
+    about(Good::SteelTank, "Steel tank", Gear, (2, 20, 90), "75 seconds of air."),
+    about(Good::TwinTank, "Twin tank", Gear, (2, 80, 340), "Two minutes of air."),
+    about(Good::CompositeTank, "Composite tank", Gear, (2, 260, 1100), "Three and a half minutes of air."),
+    about(Good::Rebreather, "Rebreather", Gear, (2, 700, 3000), "Six minutes of air, and no bubbles."),
+    about(Good::Fins, "Fins", Gear, (1, 15, 60), "Swim a quarter faster."),
+    about(Good::JetFins, "Jet fins", Gear, (1, 200, 850), "Swim more than half as fast again."),
+    about(Good::HandLamp, "Hand lamp", Gear, (1, 15, 60), "Light for a dusk dive."),
+    about(Good::ArcLamp, "Arc lamp", Gear, (1, 170, 700), "A long white beam."),
+    about(Good::Satchel, "Satchel", Gear, (1, 20, 80), "Carry 8 more."),
+    about(Good::CargoHarness, "Cargo harness", Gear, (1, 140, 600), "Carry 20 more."),
+    about(Good::Cutter, "Cutter", Gear, (1, 40, 160), "Cuts ore fast, and loud."),
+    about(Good::HeavyCutter, "Heavy cutter", Gear, (2, 260, 1100), "Cuts any ore, twice as fast."),
+    about(Good::BoltGun, "Bolt gun", Gear, (1, 50, 220), "A quick, light shot."),
+    about(Good::ShockLance, "Shock lance", Gear, (1, 180, 780), "Stuns what comes close."),
+    about(Good::RailSpear, "Rail spear", Gear, (2, 480, 2000), "One shot through anything."),
+    about(Good::Pike, "Pike", Vessel, (0, 0, 1200), "A quick little sub with tubes."),
+    about(Good::Grampus, "Grampus", Vessel, (0, 0, 9000), "A great sub to live in. Walk its decks."),
+    about(Good::PikePlating, "Pike plating", Fitting, (0, 0, 700), "The Pike dives to 700."),
+    about(Good::PikeHold, "Pike hold", Fitting, (0, 0, 500), "Room for more ore in the Pike."),
+    about(Good::PlatingOne, "Grampus plating I", Fitting, (0, 0, 900), "The Grampus dives to 500."),
+    about(Good::PlatingTwo, "Grampus plating II", Fitting, (0, 0, 2200), "The Grampus dives to 800."),
+    about(Good::PlatingThree, "Grampus plating III", Fitting, (0, 0, 4500), "The Grampus dives to 1200."),
+    about(Good::Hold, "Cargo hold", Fitting, (0, 0, 800), "Stores aboard the Grampus."),
+    about(Good::Tubes, "Torpedo tubes", Fitting, (0, 0, 1100), "The Grampus shoots back."),
+    about(Good::Workshop, "Workshop", Fitting, (0, 0, 900), "Make goods aboard."),
+    about(Good::Medbay, "Medbay", Fitting, (0, 0, 1400), "Divers heal aboard."),
+    about(Good::Sonar, "Sonar", Fitting, (0, 0, 1500), "Shows what the murk hides."),
+    about(Good::DockingBay, "Docking bay", Fitting, (0, 0, 2400), "Carries a Pike in its belly."),
+    about(Good::SilentDrive, "Silent drive", Fitting, (0, 0, 3200), "Run past what hunts by ear."),
+    about(Good::Decoys, "Decoys", Fitting, (0, 0, 1600), "Something else for them to chase."),
+    about(Good::Foundation, "Foundation", Base, (0, 0, 80), "Level footing for a base."),
+    about(Good::Room, "Room", Base, (0, 0, 160), "Dry, with air to breathe."),
+    about(Good::Tube, "Passage", Base, (0, 0, 60), "Joins two rooms."),
+    about(Good::Hatch, "Hatch", Base, (0, 0, 50), "The way in and out."),
+    about(Good::Window, "Window", Base, (0, 0, 70), "See who is outside."),
+    about(Good::Locker, "Locker", Base, (0, 0, 90), "The crew's stores, at your base."),
+    about(Good::Fabricator, "Fabricator", Base, (0, 0, 260), "A workshop for a base."),
+    about(Good::Turbine, "Tide turbine", Base, (0, 0, 240), "Power from the current."),
+    about(Good::BaseLamp, "Flood lamp", Base, (0, 0, 60), "Lights the water round a base."),
+    about(Good::DockPool, "Dock pool", Base, (0, 0, 1200), "Berth and mend a Pike under water."),
+    about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
+];
+
+impl Good {
+    /// Every good, in order.
+    pub fn all() -> impl Iterator<Item = Good> {
+        GOODS.iter().map(|about| about.good)
+    }
+
+    pub fn about(self) -> &'static About {
+        &GOODS[self as usize]
+    }
+
+    pub fn title(self) -> &'static str {
+        self.about().title
+    }
+
+    pub fn class(self) -> Class {
+        self.about().class
+    }
+
+    /// The places of a pack one takes.
+    pub fn bulk(self) -> u32 {
+        self.about().bulk
+    }
+
+    /// Whether a diver can carry it.
+    pub fn carried(self) -> bool {
+        self.bulk() > 0
+    }
+}

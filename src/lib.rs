@@ -19,6 +19,7 @@ pub mod life;
 pub mod mining;
 pub mod seabed;
 pub mod sub;
+pub mod supply;
 pub mod water;
 
 use std::f32::consts::PI;
@@ -31,6 +32,7 @@ use life::{Kind, Life, LifeTuning};
 use mining::{LaserTuning, Mining};
 use seabed::{DEEPEST, DOCK, Ore, SHALLOWS_END, SLOPE_END, Zone};
 use sub::{CameraTuning, Sub, SubTuning, pointing};
+use supply::SupplyTuning;
 use water::{Bubble, WaterTuning};
 
 /// The canvas: a scene wants the room.
@@ -65,6 +67,7 @@ pub struct Tuning {
     pub torpedo: TorpedoTuning,
     pub dock: DockTuning,
     pub life: LifeTuning,
+    pub supply: SupplyTuning,
 }
 
 impl Default for Tuning {

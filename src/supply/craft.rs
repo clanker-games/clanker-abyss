@@ -1,0 +1,126 @@
+//! Making goods: the recipes, and what a good comes to when the parts it is
+//! made of have to be made first.
+//!
+//! What the crew could make with their hands and a small workshop has a
+//! recipe; what needs a yard is bought and dropped. A few simple things are
+//! made by hand, anywhere, from the pack.
+
+use super::goods::Good;
+use super::stock::Stock;
+
+/// How a good is made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Recipe {
+    pub makes: Good,
+    /// How many one making gives.
+    pub count: u32,
+    pub from: &'static [(Good, u32)],
+    /// The steps it takes at a workshop.
+    pub steps: u32,
+    /// Whether it can be made by hand, away from a workshop.
+    pub by_hand: bool,
+}
+
+const fn recipe(makes: Good, count: u32, steps: u32, from: &'static [(Good, u32)]) -> Recipe {
+    Recipe {
+        makes,
+        count,
+        from,
+        steps,
+        by_hand: false,
+    }
+}
+
+const fn by_hand(makes: Good, count: u32, steps: u32, from: &'static [(Good, u32)]) -> Recipe {
+    Recipe {
+        makes,
+        count,
+        from,
+        steps,
+        by_hand: true,
+    }
+}
+
+pub const RECIPES: &[Recipe] = &[
+    recipe(Good::Plate, 1, 60, &[(Good::Scrap, 2)]),
+    recipe(Good::Wire, 1, 60, &[(Good::Copper, 2)]),
+    recipe(Good::Glass, 1, 60, &[(Good::Silica, 2)]),
+    recipe(Good::Weave, 1, 60, &[(Good::Kelp, 2)]),
+    recipe(Good::Cell, 1, 90, &[(Good::Wire, 1), (Good::Biogel, 1)]),
+    recipe(Good::Alloy, 1, 90, &[(Good::Cobalt, 2), (Good::Plate, 1)]),
+    recipe(Good::Core, 1, 150, &[(Good::Lumen, 2), (Good::Glass, 1), (Good::Cell, 1)]),
+    by_hand(Good::Medgel, 1, 60, &[(Good::Kelp, 3)]),
+    by_hand(Good::Flare, 2, 60, &[(Good::Scrap, 1), (Good::Kelp, 1)]),
+    by_hand(Good::Patch, 1, 60, &[(Good::Scrap, 2), (Good::Kelp, 1)]),
+    recipe(Good::AirFlask, 1, 60, &[(Good::Plate, 1)]),
+    recipe(Good::Torpedo, 2, 90, &[(Good::Plate, 1), (Good::Wire, 1)]),
+    recipe(Good::RibbedSuit, 1, 240, &[(Good::Weave, 6), (Good::Plate, 2)]),
+    recipe(Good::SteelTank, 1, 180, &[(Good::Plate, 3), (Good::Wire, 1)]),
+    recipe(Good::Fins, 1, 120, &[(Good::Weave, 1), (Good::Plate, 1)]),
+    recipe(Good::HandLamp, 1, 120, &[(Good::Glass, 1), (Good::Wire, 1)]),
+    recipe(Good::Satchel, 1, 120, &[(Good::Weave, 3)]),
+    recipe(Good::Cutter, 1, 180, &[(Good::Plate, 2), (Good::Wire, 2), (Good::Glass, 1)]),
+    recipe(Good::BoltGun, 1, 180, &[(Good::Plate, 3), (Good::Wire, 2)]),
+    recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
+];
+
+/// The recipe of a good, if it has one.
+pub fn recipe_of(good: Good) -> Option<&'static Recipe> {
+    RECIPES.iter().find(|recipe| recipe.makes == good)
+}
+
+/// What one making takes from the stores, and the steps of all of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plan {
+    pub takes: Stock,
+    /// Parts made on the way and not used, which go back in the stores.
+    pub over: Stock,
+    pub steps: u32,
+}
+
+/// The plan of one making of `good` from `stores`: its parts from the shelf
+/// first, and a part that is short made from what is there, when `may` says
+/// that part is open. None when something is short all the way down.
+pub fn plan(good: Good, stores: &Stock, may: &impl Fn(Good) -> bool) -> Option<Plan> {
+    let mut left = stores.clone();
+    let mut plan = Plan {
+        takes: Stock::new(),
+        over: Stock::new(),
+        steps: 0,
+    };
+    let recipe = recipe_of(good)?;
+    make(recipe, 1, &mut left, &mut plan, may).then_some(plan)
+}
+
+fn make(
+    recipe: &Recipe,
+    times: u32,
+    left: &mut Stock,
+    plan: &mut Plan,
+    may: &impl Fn(Good) -> bool,
+) -> bool {
+    for &(good, count) in recipe.from {
+        let mut wanted = count * times;
+        // Parts already made on the way, then the shelf.
+        let spare = plan.over.count(good).min(wanted);
+        plan.over.take(good, spare);
+        wanted -= spare;
+        let shelf = left.count(good).min(wanted);
+        left.take(good, shelf);
+        plan.takes.add(good, shelf);
+        wanted -= shelf;
+        if wanted == 0 {
+            continue;
+        }
+        let Some(part) = recipe_of(good).filter(|_| may(good)) else {
+            return false;
+        };
+        let rounds = wanted.div_ceil(part.count);
+        if !make(part, rounds, left, plan, may) {
+            return false;
+        }
+        plan.over.add(good, rounds * part.count - wanted);
+    }
+    plan.steps += recipe.steps * times;
+    true
+}
