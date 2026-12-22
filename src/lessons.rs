@@ -12,7 +12,6 @@
 use engine::prelude::*;
 
 use crate::craft::{Craft, Does};
-use crate::crew::At;
 use crate::ways::wrapped;
 use crate::{CANVAS_SIZE, World};
 
@@ -24,7 +23,7 @@ const FIRST_DAY: Lesson<World> = Lesson::new(
     |w| w.mined == 0 && !w.crew.here().is_empty(),
     &[
         Step::new("first_dive", "Dive off the side of the boat", |w| {
-            w.crew.divers.iter().any(|diver| diver.here() && diver.at == At::Water)
+            w.crew.here().iter().any(|&member| w.body(member).z < 0.0)
         }),
         Step::new("first_cut", "Hold {mine} on ore to cut it loose", |w| w.mined > 0),
         Step::new("first_stow", "Stow the ore in the locker aboard", World::has_banked),

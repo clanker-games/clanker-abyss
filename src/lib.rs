@@ -29,6 +29,7 @@ pub mod hud;
 pub mod landmarks;
 pub mod lessons;
 pub mod life;
+pub mod marks;
 pub mod mining;
 pub mod pieces;
 pub mod save;
@@ -121,6 +122,8 @@ pub enum Event {
     /// A diver went from a deck into the water, or came out of it.
     Dived { member: u8, at: Place3 },
     Boarded { member: u8, craft: u32, at: Place3 },
+    /// A diver marked a thing for the crew.
+    Marked { member: u8, at: Place3 },
     /// A shot left.
     Fired { shot: Shot, member: u8, at: Place3 },
     /// A member tried to fire with none left.
@@ -176,6 +179,7 @@ pub struct World {
     pub mining: Mining,
     pub arms: Arms,
     pub bubbles: Vec<Bubble>,
+    pub marks: Vec<marks::Mark>,
     /// How far the crew is through what a new one is shown.
     pub lessons: Lessons,
     pub kills: u32,
@@ -197,6 +201,7 @@ pub const LAMP: Act = Act::of(World::ACTIONS, "lamp");
 pub const PING: Act = Act::of(World::ACTIONS, "ping");
 pub const DECOY: Act = Act::of(World::ACTIONS, "decoy");
 pub const VIEW: Act = Act::of(World::ACTIONS, "view");
+pub const MARK: Act = Act::of(World::ACTIONS, "mark");
 
 impl World {
     /// The cutter in a diver's hand, or the laser of the sub they pilot. None
@@ -394,6 +399,11 @@ impl World {
         if diver.presses(LAMP) {
             let diver = self.crew.get_mut(member);
             diver.lamp = !diver.lamp;
+        }
+        if self.crew.get(member).presses(MARK)
+            && let Some(at) = self.set_mark(member)
+        {
+            events.push(Event::Marked { member, at: at.into() });
         }
         if fires {
             self.fire(member, events);
@@ -720,6 +730,7 @@ impl Game for World {
         Action::new("ping", "Sonar").key(Bind::Q).pad(Bind::PadLeftStick),
         Action::new("decoy", "Decoy").key(Bind::C).pad(Bind::PadRightStick),
         Action::new("view", "Outside view").key(Bind::V),
+        Action::new("mark", "Mark for the crew").key(Bind::MouseMiddle).key(Bind::G).pad(Bind::PadUp),
     ];
 
     /// Every file in `assets/`, by its path from that folder,
@@ -829,6 +840,7 @@ impl Game for World {
             mining: Mining::default(),
             arms: Arms::new(),
             bubbles: Vec::new(),
+            marks: Vec::new(),
             lessons: Lessons::default(),
             kills: 0,
             losses: 0,
@@ -921,6 +933,7 @@ impl Game for World {
 
         self.tend(false);
         self.bubble();
+        self.step_marks();
         Lessons::step_in(self, lessons::LESSONS, |world| &mut world.lessons);
     }
 
@@ -933,6 +946,7 @@ impl Game for World {
         let (eye, camera) = self.view(seat);
         self.draw_sea(d, eye, camera);
         if let Some(diver) = self.crew.seated(seat) {
+            marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);
             lessons::draw(self, diver.member, &camera, d);
             self.draw_vessel_lines(diver.member, &camera, eye, d);
@@ -1013,6 +1027,7 @@ impl Game for World {
             Event::Bitten { .. } => Some("bitten"),
             Event::CraftLost { .. } | Event::BlackedOut { .. } => Some("lost"),
             Event::Banked { .. } => Some("banked"),
+            Event::Marked { .. } => Some("scanned"),
             Event::Joined { .. } => Some("horn"),
             Event::Dived { .. } => Some("splash_in"),
             Event::Boarded { .. } => Some("board"),
@@ -1045,7 +1060,7 @@ impl Game for World {
             | Event::CraftLost { at, .. }
             | Event::Banked { at, .. } => Some(at),
             Event::Vessel(ref event) => Some(event.at()),
-            Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
+            Event::Marked { .. } | Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
         }
     }
 
