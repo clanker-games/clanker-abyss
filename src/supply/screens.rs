@@ -95,6 +95,8 @@ const SAID_STEPS: u32 = 150;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Screen {
     pub page: Option<Page>,
+    /// The page of the terminal they last had open.
+    pub last: Page,
     pub cursor: Vec2,
     pub shelf: Shelf,
     /// The tier the contracts page shows, from 1.
@@ -111,6 +113,7 @@ impl Default for Screen {
     fn default() -> Screen {
         Screen {
             page: None,
+            last: Page::Contracts,
             cursor: vec2(320.0, 180.0),
             shelf: SHELVES[0],
             tier: 1,
@@ -402,6 +405,9 @@ impl Screen {
     /// Open a page, its pointer on the first thing to press there.
     pub fn open(&mut self, page: Page, supply: &Supply) {
         self.page = Some(page);
+        if matches!(page, Page::Contracts | Page::Orders) {
+            self.last = page;
+        }
         self.tier = supply.contracts.tier();
         self.said = None;
         // The press that opened it is not a press on it.

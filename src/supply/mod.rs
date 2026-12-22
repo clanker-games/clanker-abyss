@@ -13,6 +13,7 @@
 //! - [`gear`]: what a diver wears and what it comes to. [`hands`]: their
 //!   weapons, and what floats loose.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
+//! - [`turn`]: one diver's turn at all of it in a step.
 //! - [`show`]: the drops in the scene. [`gauges`]: a diver's own numbers.
 
 pub mod contracts;
@@ -26,6 +27,7 @@ pub mod pages;
 pub mod screens;
 pub mod show;
 pub mod stock;
+pub mod turn;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -69,6 +71,8 @@ pub enum SupplyEvent {
     PodHauled { drop: u32, pieces: u32 },
     /// A vessel came down here, facing this way, and floats free.
     Arrived { good: Good, x: f32, y: f32, heading: f32 },
+    /// A diver took up goods that floated loose.
+    Took { by: u32, good: Good, count: u32 },
     Sold { by: u32, credits: u32 },
     /// Goods were sent up for a contract.
     Sent { by: u32, contract: ContractId, pieces: u32 },
@@ -95,6 +99,7 @@ impl SupplyEvent {
         match self {
             SupplyEvent::Ordered { by, .. }
             | SupplyEvent::PodOpened { by, .. }
+            | SupplyEvent::Took { by, .. }
             | SupplyEvent::Sold { by, .. }
             | SupplyEvent::Made { by, .. }
             | SupplyEvent::Wore { by, .. }
@@ -112,6 +117,7 @@ impl SupplyEvent {
             SupplyEvent::DropSeen { .. } => "drop_seen",
             SupplyEvent::DropLanded { .. } => "splash",
             SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } => "pod_open",
+            SupplyEvent::Took { .. } => "mined",
             SupplyEvent::Arrived { .. } => return None,
             SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "send_up",
             SupplyEvent::ContractMet { .. } => "contract",
@@ -234,6 +240,10 @@ pub struct Kit {
     pub screen: Screen,
     /// The feed of what came in.
     pub notes: Vec<Note>,
+    /// Steps until they may strike again, and the steps use has been held
+    /// with nothing near.
+    pub strike_wait: u32,
+    pub heal_held: u32,
 }
 
 impl Kit {
