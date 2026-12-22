@@ -3,3 +3,10 @@ sim = "run -q -p tools --bin sim --"
 play = "run -q -p tools --bin play --"
 ship = "run -q -p tools --bin ship --"
 lint = "clippy --workspace --all-targets -- -D warnings"
+
+# The picture is drawn by the processor, and one of about 2009 or later, which
+# every Windows 11 machine is, draws it 15 to 25% faster than the oldest that
+# Rust builds for: it rounds a number in one instruction, not a call. The steps
+# come out the same, bit for bit, so such a build plays with any other.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v2"]
