@@ -778,9 +778,10 @@ impl World {
         let angle = self.tuning.camera.view_angle;
         let Some(diver) = self.crew.seated(seat) else {
             let boat = self.crafts.home();
-            let round = facing(boat.heading + 2.5, 0.0);
-            let eye = boat.pos + round * 190.0 + vec3(0.0, 0.0, 62.0);
-            return (eye, Camera3::look(eye, boat.pos + vec3(0.0, 0.0, 14.0)).angle(angle));
+            // Near enough that her bow and stern show past the title's panel.
+            let round = facing(boat.heading + 2.0, 0.0);
+            let eye = boat.pos + round * 104.0 + vec3(0.0, 0.0, 24.0);
+            return (eye, Camera3::look(eye, boat.pos + vec3(0.0, 0.0, 12.0)).angle(angle));
         };
         let craft = diver.helm().and_then(|id| self.crafts.get(id));
         if let Some(craft) = craft.filter(|craft| !craft.kind.walked()) {
