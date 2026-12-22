@@ -188,6 +188,14 @@ pub struct Prey {
     pub radius: f32,
 }
 
+/// What a step's creatures have round them besides the sea itself.
+#[derive(Clone, Copy)]
+pub struct Around<'a> {
+    pub prey: &'a [Prey],
+    /// Whether a ball is in something the crew has built.
+    pub walls: &'a dyn Fn(Vec3, f32) -> bool,
+}
+
 /// One bite, sting, blow or burn of a step.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bite {
@@ -436,6 +444,7 @@ fn nearest(at: Vec3, eyes: &[Vec3]) -> f32 {
 /// What a step of the creatures works with.
 struct Hunt<'a> {
     prey: &'a [Prey],
+    walls: &'a dyn Fn(Vec3, f32) -> bool,
     tuning: &'a LifeTuning,
     tick: u32,
     rng: &'a mut Rng,
@@ -572,7 +581,7 @@ impl Life {
     /// The bites of this step, each with whom it struck.
     pub fn step(
         &mut self,
-        prey: &[Prey],
+        Around { prey, walls }: Around,
         tuning: &LifeTuning,
         tick: u32,
         rng: &mut Rng,
@@ -581,6 +590,7 @@ impl Life {
     ) -> Vec<Bite> {
         let mut hunt = Hunt {
             prey,
+            walls,
             tuning,
             tick,
             rng,
@@ -595,7 +605,7 @@ impl Life {
             .collect();
         for creature in &mut self.creatures {
             hunt.creature(creature);
-            advance(creature, tuning.breed(creature.kind), &were, tuning.agility);
+            advance(creature, tuning.breed(creature.kind), &were, tuning.agility, walls);
         }
         self.embers.retain_mut(|ember| hunt.ember(ember));
         for (kind, pos, vel) in hunt.embers {
@@ -905,7 +915,7 @@ impl Hunt<'_> {
             self.bite(index, ember.pos, ember.kind, ember.id);
             return false;
         }
-        ember.left > 0 && ember.pos.z < CEILING && !solid(ember.pos, 1.0)
+        ember.left > 0 && ember.pos.z < CEILING && !solid(ember.pos, 1.0) && !(self.walls)(ember.pos, 1.0)
     }
 }
 
@@ -970,7 +980,13 @@ const ROUND: [(f32, f32); 8] = [
 
 /// Move a creature by its speed, round what stands in its way and pushed off
 /// the others it overlaps, and face it the way it goes.
-fn advance(creature: &mut Creature, breed: &Breed, were: &[(u32, Vec3, f32)], agility: f32) {
+fn advance(
+    creature: &mut Creature,
+    breed: &Breed,
+    were: &[(u32, Vec3, f32)],
+    agility: f32,
+    walls: &dyn Fn(Vec3, f32) -> bool,
+) {
     let mut push = vec3(0.0, 0.0, 0.0);
     for &(id, pos, radius) in were {
         if id == creature.id {
@@ -991,6 +1007,7 @@ fn advance(creature: &mut Creature, breed: &Breed, were: &[(u32, Vec3, f32)], ag
         }
     }
     let body = body(breed);
+    let in_way = |at: Vec3, body: f32| in_way(at, body) || walls(at, body);
     let from = creature.pos;
     let stands = creature.kind.stands();
     let springs = matches!(creature.mood, Mood::Charge { .. });

@@ -31,6 +31,7 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
+- Rooms aboard and in bases are lived in: each kind has its own things on its walls, and no two are the same.
 - The sea has its sounds: engines, breath, sonar, a drop out of the sky, and the deep itself.
 - From the boat you see down through the water to the reef.
 - Gauges show depth, air, health and what you carry, marks show who hunts and from where, where the boat is, and where your friends are.

@@ -11,6 +11,8 @@ use std::f32::consts::FRAC_PI_2;
 use engine::prelude::*;
 
 use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
+use super::dress::{self, Nook, Theme};
+use crate::surface::mix;
 
 /// What stands in the rooms, as it is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +24,8 @@ pub enum What {
     Bench,
     Locker,
     Bunk,
+    /// A bed under a scanning arch, in the bunks' place.
+    Medbay,
     /// The power room's column.
     Core,
     Engine,
@@ -30,6 +34,8 @@ pub enum What {
     Suits,
     /// Water, open to the sea below.
     Pool,
+    /// What fills an empty corner of a base's room.
+    Nook(Nook),
 }
 
 /// A wall of a room, by the way out through it.
@@ -190,13 +196,44 @@ impl Inside<'_> {
         }
     }
 
+    /// What stands in a room.
+    fn whats_in(&self, index: usize) -> Vec<What> {
+        (self.deck.stands.iter().zip(self.whats))
+            .filter(|(stand, _)| stand.room == index)
+            .map(|(_, what)| *what)
+            .collect()
+    }
+
+    /// The tones of a room, by what it is for.
+    fn room_skin(&self, index: usize) -> Skin {
+        let theme = Theme::of(&self.deck.rooms[index], &self.whats_in(index));
+        if self.lit { theme.skin(&self.skin) } else { self.skin }
+    }
+
+    /// What hangs on a room's walls.
+    fn draw_hung(&self, d: &mut DrawList, index: usize) {
+        let room = &self.deck.rooms[index];
+        let taken = |side| self.holes(index, side).iter().map(|(along, _)| (along.0 - 1.0, along.1 + 1.0)).collect();
+        for thing in dress::hang(room, &self.whats_in(index), self.deck, index, taken) {
+            let (line, out, _) = self.wall(index, thing.side);
+            let line = line - out * 0.16;
+            let (at, quarter) = match thing.side {
+                Side::Fore => (vec2(line, thing.along), 2.0),
+                Side::Aft => (vec2(line, thing.along), 0.0),
+                Side::Left => (vec2(thing.along, line), 1.0),
+                Side::Right => (vec2(thing.along, line), 3.0),
+            };
+            self.solid(d, thing.solid, at.at_height(room.floor), quarter, 1.0);
+        }
+    }
+
     fn draw_room(&self, d: &mut DrawList, index: usize) {
         let room = &self.deck.rooms[index];
         let (low, high) = (
             vec3(room.x.0, room.y.0, room.floor),
             vec3(room.x.1, room.y.1, room.ceiling),
         );
-        let skin = &self.skin;
+        let skin = &self.room_skin(index);
         // The floor in strips round a pool, or whole.
         let pool = (self.deck.stands.iter().enumerate())
             .find(|(at, stand)| stand.room == index && self.whats.get(*at) == Some(&What::Pool))
@@ -220,16 +257,20 @@ impl Inside<'_> {
                 skin.floor,
             ),
         }
-        // Plates' seams across the floor, which give a walk its speed.
-        let mut x = (low.x / 16.0).ceil() * 16.0;
+        // Plates' seams across the floor, which give a walk its speed, or the
+        // joints of its boards.
+        let theme = Theme::of(room, &self.whats_in(index));
+        let homely = theme.homely() && self.lit;
+        let (apart, seam) = if homely { (5.0, mix(skin.floor, skin.dark, 0.35)) } else { (16.0, skin.dark) };
+        let mut x = (low.x / apart).ceil() * apart;
         while x < high.x - 1.0 && pool.is_none() {
             self.cuboid(
                 d,
-                vec3(x - 0.3, low.y, low.z),
-                vec3(x + 0.3, high.y, low.z + 0.08),
-                skin.dark,
+                vec3(x - if homely { 0.12 } else { 0.3 }, low.y, low.z),
+                vec3(x + if homely { 0.12 } else { 0.3 }, high.y, low.z + 0.08),
+                seam,
             );
-            x += 16.0;
+            x += apart;
         }
         self.cuboid(
             d,
@@ -240,11 +281,32 @@ impl Inside<'_> {
         // Lamps along the ceiling: two long ones, red with no power.
         let mid = (low.y + high.y) / 2.0;
         let (long, wide) = (high.x - low.x, high.y - low.y);
+        if homely {
+            // A rug in the middle, in the craft's paint.
+            let middle = room.middle();
+            for (share, high, color) in [(0.27, 0.1, skin.trim), (0.24, 0.14, mix(skin.wall, skin.trim, 0.2)), (0.17, 0.18, mix(skin.trim, skin.dark, 0.25))] {
+                let half = vec3(long * share, wide * share * 0.8, 0.0);
+                self.cuboid(d, middle - half, middle + half + vec3(0.0, 0.0, high), color);
+            }
+        } else if theme != Theme::Way {
+            // Beams across the ceiling, and pipes along two of its edges.
+            let mut x = (low.x / 16.0).ceil() * 16.0 + 8.0;
+            while x < high.x - 2.0 {
+                self.cuboid(d, vec3(x - 0.8, low.y, high.z - 0.9), vec3(x + 0.8, high.y, high.z), mix(skin.steel, skin.dark, 0.3));
+                x += 16.0;
+            }
+            if theme != Theme::Command {
+                for (y, thick, color) in [(low.y + 3.0, 0.6, skin.trim), (low.y + 4.8, 0.45, skin.wall), (high.y - 3.0, 0.7, skin.steel)] {
+                    let z = high.z - 1.7;
+                    self.cuboid(d, vec3(low.x, y - thick, z - thick), vec3(high.x, y + thick, z + thick), color);
+                }
+            }
+        }
         for side in [-0.27, 0.27] {
             let y = mid + wide * side;
             self.cuboid(
                 d,
-                vec3(low.x + long * 0.15, y - 1.2, high.z - 0.6),
+                vec3(low.x + long * 0.15, y - 1.2, high.z - 1.0),
                 vec3(high.x - long * 0.15, y + 1.2, high.z),
                 skin.lamp,
             );
@@ -252,6 +314,7 @@ impl Inside<'_> {
         for side in [Side::Fore, Side::Aft, Side::Left, Side::Right] {
             self.draw_wall(d, index, side);
         }
+        self.draw_hung(d, index);
         // The water that stands in it.
         let share = self.water.get(index).copied().unwrap_or(0.0);
         if share > 0.002 {
@@ -320,7 +383,7 @@ impl Inside<'_> {
             self.cuboid(d, low, high, color);
         };
         let holes = self.holes(index, side);
-        let skin = &self.skin;
+        let skin = &self.room_skin(index);
         let (floor, ceiling) = (room.floor, room.ceiling);
         let mut from = run.0;
         for (along, z) in &holes {
@@ -346,16 +409,31 @@ impl Inside<'_> {
             from = along.1;
         }
         part((from, run.1), (floor, ceiling), 0.0, THICK, skin.wall);
-        // A band of the craft's paint at the height of a hand, and a skirting,
-        // between the holes that cut them.
-        for (z, color) in [((floor + 5.6, floor + 7.0), skin.trim), ((floor, floor + 1.2), skin.dark)] {
+        // A band of the craft's paint at the height of a hand, a skirting, a
+        // panel between the two and a rail under the ceiling, between the
+        // holes that cut them.
+        let low = mix(skin.wall, skin.floor, 0.35);
+        for (z, near, color) in [
+            ((floor + 5.6, floor + 7.0), -0.15, skin.trim),
+            ((floor + 1.2, floor + 5.6), -0.05, low),
+            ((floor, floor + 1.2), -0.15, skin.dark),
+            ((ceiling - 1.1, ceiling), -0.3, skin.steel),
+        ] {
             let mut from = run.0;
-            for (along, hole) in holes.iter().filter(|(_, hole)| hole.0 < z.1) {
-                let _ = hole;
-                part((from, along.0 - 1.0), z, -0.15, 0.0, color);
+            for (along, _) in holes.iter().filter(|(_, hole)| hole.0 < z.1 && hole.1 + 1.0 > z.0) {
+                part((from, along.0 - 1.0), z, near, 0.0, color);
                 from = along.1 + 1.0;
             }
-            part((from, run.1), z, -0.15, 0.0, color);
+            part((from, run.1), z, near, 0.0, color);
+        }
+        // The joints of the wall's plates.
+        let joint = mix(skin.wall, skin.dark, 0.3);
+        let mut at = (run.0 / 12.0).ceil() * 12.0;
+        while at < run.1 - 1.0 {
+            if at > run.0 + 1.0 && !holes.iter().any(|(along, _)| at > along.0 - 1.5 && at < along.1 + 1.5) {
+                part((at - 0.12, at + 0.12), (floor + 7.0, ceiling - 1.1), -0.06, 0.0, joint);
+            }
+            at += 12.0;
         }
     }
 
@@ -372,7 +450,7 @@ impl Inside<'_> {
         self.cuboid(
             d,
             low.at_height(floor - THICK),
-            high.at_height(floor + 0.1),
+            high.at_height(floor),
             if door.thick > 3.0 { self.skin.floor } else { self.skin.trim },
         );
         // A long way through is a passage: walls with a rail and glass over
@@ -517,6 +595,9 @@ impl Inside<'_> {
                 let scale = (long / 28.0).max(0.62);
                 self.solid(d, ("in_bunk", "in_bunk_dark"), place(10.0 * scale, 0.0), quarter, scale);
             }
+            What::Medbay => {
+                self.solid(d, ("in_medbay", "in_medbay_dark"), place(10.0, 0.0), quarter, (long / 28.0).min(1.0));
+            }
             What::Core => {
                 let own = own.at_height(low.z);
                 self.solid(d, ("in_core", "in_core_dark"), own, 0.0, 1.0);
@@ -564,6 +645,10 @@ impl Inside<'_> {
                         self.solid(d, kind, at, quarter - 1.0, 1.12);
                     }
                 }
+            }
+            What::Nook(nook) => {
+                let to = middle - own;
+                self.solid(d, nook.solid(), own.at_height(low.z), trig::atan2(to.y, to.x) / FRAC_PI_2, 1.0);
             }
             What::Pool => {
                 // A lip round the water, and the water a little under it.

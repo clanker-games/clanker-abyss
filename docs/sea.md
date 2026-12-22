@@ -1,0 +1,44 @@
+# The sea
+
+A drowned crater 6,144 units a side, 8 units to a metre, so 768 m across and 136 m deep. North is up the map and deeper. `src/heights.rs` is its shape, `src/seabed.rs` what stands on it, `src/dens.rs` who lives in it. `python scripts/sea_map.py` draws it from above, and `cargo run -q --release --example view -- list` from its best places.
+
+## Zones, and what each is for
+
+Depths are of the floor, but for the shallowest and the deepest twentieth.
+
+| Zone | Depth in units | What it looks like | What it gives | What lives there | The tier it feeds |
+| --- | --- | --- | --- | --- | --- |
+| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose | Drifters, skates, jellies; a few snappers at its edge | The first contracts, by hand from the boat |
+| Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica | Snapper packs, skates, a clamper | The first base and suit |
+| Kelp forest | 105 to 180 | Stands of kelp 50 tall, green water | Kelp, copper | Snappers in packs, a coiler | Weave |
+| Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes | Scrap in heaps, cobalt | Clampers, lancers | Hulls and the first sub |
+| Blue hole | 35 to 330 | A round shaft in the reef; its throat leads to the wall | Silica, cobalt | Lights, a coiler | A short way down for a good suit |
+| The wall | 200 to 675 | Terraces, spires, whips | Cobalt | Lancers that charge | Alloy |
+| The hollows | 210 to 550 | Caves and a great hall of columns; a door the large sub fits | Cobalt, silica | Coilers, clampers, lights | Alloy, with nowhere to flee |
+| The vents | 480 to 670 | Smoke, tube worms, hot rock; the kiln under them | Sulfur, a little lumen | Cinders, emberwings | The thermal suit's tier |
+| The trench | 420 to 1090 | Black water, lit stalks, whale falls, an arch over the lane | Lumen | Maws, lancers in packs, and one warden | The last tier, in the large sub |
+
+- The large sub's lane, `heights::LANE`, runs from the base's ground to the trench, 300 wide and free of anything that stands.
+- Nothing that hunts lives within 480 units of where the boat starts, or 340 of the base's ground.
+
+## Taking things
+
+A node of ore is cut, a shard at a time and loudly. A loose piece, scrap and kelp are taken by hand with `use`, and nothing hears it. `Mining` keeps only what has been touched. Kelp has grown again after 8 minutes and the rest after 48, where nobody is near.
+
+## Creatures
+
+Each kind has one way of going about it, `Kind::way`:
+
+- Snapper, coiler, maw: swim at their prey, bite, fall back, come again. A pack comes from both sides.
+- Lancer, warden: hold off, line up with their jaws open, then charge along a line. Whoever steps across the line is missed.
+- Clamper: walks the floor, and springs at what is near over it.
+- Cinder: walks, and spits embers from afar. Emberwing: flies over and lets them fall.
+- Jelly and glow: drift, and sting what touches them. Skate and drifter: flee.
+
+The small leave a hull wider than 24 alone. The warden goes for a hull before a diver, and every hunter for a decoy before either. A creature sees nobody through rock, goes round rock, wrecks, a base and the large sub, and gives up when something has held it for 4 seconds.
+
+Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 660 units of somebody are awake, and a den that was thinned fills again after 5 minutes, unseen.
+
+## The surface and the day
+
+`surface::swell(at, tick)` is the height of the waves anywhere, a unit or three. A day is 24 minutes, a fifth of it night; the game starts in the morning. Both are worked from the step, so every machine has the same.

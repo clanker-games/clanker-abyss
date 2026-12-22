@@ -9,6 +9,7 @@ use engine::prelude::*;
 use super::parts::{Goes, Part};
 use super::{Base, CELL, LEVEL, Piece, cell_at};
 use crate::craft::deck::{Deck, Door, Ladder, Room, Stand, Through};
+use crate::craft::dress::{self, NOOK};
 use crate::craft::interior::{Side, What, Window};
 use crate::craft::station::{Post, Station};
 
@@ -238,6 +239,30 @@ fn fit_out(base: &Base, index: usize, piece: &Piece, out: &mut Inside) {
             }
             _ => {}
         }
+    }
+    // The corners no part is in, once what the room is for is known.
+    let whats: Vec<What> = (out.stands.iter().zip(&out.whats))
+        .filter(|(stand, _)| stand.room == index)
+        .map(|(_, what)| *what)
+        .collect();
+    let room = out.rooms[index];
+    for spot in 0..4 {
+        let held = |held: &Piece| held.cell == piece.cell && held.part.goes() == Goes::Corner && held.side % 4 == spot;
+        // By a pool, the console and the suits have the other two.
+        if base.pieces.iter().any(held) || piece.part == Part::DockPool && spot > 1 {
+            continue;
+        }
+        let Some(nook) = dress::nook(&room, &whats, spot) else {
+            continue;
+        };
+        let way = (corner(at, spot) - at).ground();
+        let (x, y) = (at.x + way.x.signum() * (half - 0.5 - NOOK / 2.0), at.y + way.y.signum() * (half - 0.5 - NOOK / 2.0));
+        out.stands.push(Stand {
+            room: index,
+            x: (x - NOOK / 2.0, x + NOOK / 2.0),
+            y: (y - NOOK / 2.0, y + NOOK / 2.0),
+        });
+        out.whats.push(What::Nook(nook));
     }
 }
 

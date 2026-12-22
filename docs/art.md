@@ -264,6 +264,38 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_core` | 16 x 16 x 22 | 0 | The power room's column, 16 a side and 22 high: a cage, its glass drawn by the game. |
 | `in_engine` | 14 x 45 x 23 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's. |
 | `in_pump` | 12 x 16 x 22 | 0 | A bilge pump, 16 long and 12 deep: a drum, a motor and pipes to floor and ceiling. |
+| `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
+
+## dress.mesh
+
+What makes the rooms of Abyss Miner's subs and bases lived in.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `hang_books` | 2 x 10 x 8 | 8 | Two shelves of books and a shell, 10 wide. |
+| `hang_jars` | 2 x 10 x 5 | 9 | A shelf of jars with what was caught in them, lit, 10 wide. |
+| `hang_board` | 1 x 10 x 6 | 9 | A board with notes, prints and a string between them, 10 wide. |
+| `hang_map` | 1 x 13 x 7 | 9 | A framed chart of the sea, 13 wide. |
+| `hang_screen` | 2 x 9 x 6 | 10 | Two screens on an arm, 9 wide. |
+| `hang_tools` | 2 x 12 x 7 | 9 | Tools on a board, each on its peg, 11 wide. |
+| `hang_pipes` | 4 x 8 x 22 | 0 | Pipes from the floor to the ceiling with a wheel and a gauge, 8 wide, 22 high. |
+| `hang_panel` | 3 x 5 x 14 | 8 | A fuse box with its lids open and its cables, 7 wide. |
+| `hang_lamp` | 3 x 3 x 3 | 14 | A round lamp in a cage on the wall, 4 wide: a warm light. |
+| `hang_vent` | 4 x 9 x 4 | 17 | An air duct's grille under the ceiling, 9 wide. |
+| `hang_bottle` | 2 x 3 x 8 | 6 | A fire bottle on its hook under its sign, 3 wide. |
+| `hang_masks` | 2 x 10 x 5 | 9 | Hooks with a mask, fins and a belt, 10 wide. |
+| `hang_print` | 1 x 7 x 5 | 11 | A picture of a fish in a frame, 7 wide. |
+| `hang_reef_print` | 1 x 5 x 7 | 10 | A tall picture of the reef under the sun, 5 wide. |
+| `hang_clock` | 1 x 7 x 4 | 13 | A brass clock and a depth gauge side by side, 7 wide. |
+| `hang_fern` | 4 x 7 x 7 | 9 | A plant that hangs over the edge of its box, 8 wide. |
+| `hang_rack` | 3 x 9 x 10 | 0 | Air bottles in a rack on the wall, 9 wide, on the floor. |
+| `nook_plant` | 7 x 7 x 11 | 0 | A tall plant in a tub, 13 high. |
+| `nook_palm` | 7 x 6 x 11 | 0 | Broad leaves in a square box, 12 high. |
+| `nook_tank` | 5 x 5 x 15 | 0 | A round tank of water with coral and two fish in it, lit, 15 high. |
+| `nook_barrels` | 5 x 6 x 7 | 0 | Two drums and a coil of hose on them, 8 high. |
+| `nook_crates` | 5 x 7 x 8 | -0 | Boxes, one on another, and a rope, 9 high. |
+| `nook_seat` | 6 x 7 x 8 | 0 | A soft chair with a cushion, 8 high, its front to +x. |
+| `nook_lamp` | 6 x 6 x 15 | 0 | A standing lamp by a small table with a cup, 15 high: a warm light. |
 
 ## reef.mesh
 

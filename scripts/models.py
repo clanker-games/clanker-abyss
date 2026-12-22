@@ -3,7 +3,7 @@
 
 The shapes are in `mesh.py`, the colors in `colors.py`, and the solids in a
 file for each kind of thing: `art_gear.py`, `art_boat.py`, `art_diver.py`,
-`art_life.py`, `art_rooms.py` and `art_reef.py`. `docs/art.md` is written too: every solid's
+`art_life.py`, `art_rooms.py`, `art_dress.py` and `art_reef.py`. `docs/art.md` is written too: every solid's
 name, its size and what it is.
 """
 
@@ -11,6 +11,7 @@ import os
 
 import art_boat
 import art_diver
+import art_dress
 import art_gear
 import art_life
 import art_reef
@@ -23,6 +24,7 @@ FILES = [
     ("diver.mesh", "Abyss Miner's divers and what they hold", art_diver),
     ("life.mesh", "Abyss Miner's creatures", art_life),
     ("rooms.mesh", "What stands in the rooms of Abyss Miner's subs and bases", art_rooms),
+    ("dress.mesh", "What makes the rooms of Abyss Miner's subs and bases lived in", art_dress),
     ("reef.mesh", "What stands on Abyss Miner's seabed", art_reef),
 ]
 

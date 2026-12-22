@@ -17,6 +17,7 @@
 
 pub mod deck;
 pub mod dock;
+pub mod dress;
 pub mod drive;
 pub mod fit;
 pub mod gear;
@@ -560,6 +561,15 @@ impl Crafts {
     pub fn hold(&self, at: Vec3, radius: f32, tick: u32) -> bool {
         self.list.iter().any(|craft| craft.holds(at, radius, tick))
             || self.bases.iter().any(|base| base.holds(at, radius))
+    }
+
+    /// Whether a ball is in what a creature goes round: a base, or the large
+    /// sub. What is smaller it bites, and swims over.
+    pub fn walls(&self, at: Vec3, radius: f32, tick: u32) -> bool {
+        self.bases.iter().any(|base| base.holds(at, radius))
+            || (self.list.iter())
+                .filter(|craft| craft.kind == CraftKind::Grampus)
+                .any(|craft| craft.holds(at, radius, tick))
     }
 
     /// One step of every craft. `helm` is the input of whoever is at a craft's

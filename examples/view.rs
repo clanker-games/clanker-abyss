@@ -11,6 +11,7 @@ use std::time::Instant;
 
 use abyss::seabed::floor_height;
 use abyss::sub::facing;
+use abyss::life::{Around, Life};
 use abyss::mining::Mining;
 use abyss::water::{Side, draw_scene};
 use abyss::{CANVAS_SIZE, Tuning, World};
@@ -73,10 +74,17 @@ fn main() {
         let eye = vec3(x, y, z.max(floor_height(x, y) + 14.0));
         let way = facing(heading.to_radians(), tilt.to_radians());
         let camera = Camera3::look(eye, eye + way * 100.0).angle(tuning.camera.view_angle);
+        // What lives there, two seconds after it woke.
+        let (mut life, mut ids, mut rng) = (Life::default(), Ids::new(), Rng::new(1));
+        life.tend_now(&[eye], &tuning.life, 0, &mut ids);
+        for step in 1..=120 {
+            life.step(Around { prey: &[], walls: &|_, _| false }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
+        }
         let mut list = DrawList::new();
         draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_| false, &|d, side, reach| {
             if side == Side::Under {
                 Mining::default().draw(d, eye, reach, tick as u32, &|_| false);
+                life.draw(d, eye, reach, tick as u32);
             }
         });
         // The least of three, so a busy machine says less.

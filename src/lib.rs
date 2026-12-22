@@ -56,7 +56,7 @@ use boat::BoatTuning;
 use craft::fit::Fitting;
 use craft::{Craft, CraftKind, Crafts, Part};
 use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
-use life::{Bite, Kind, Life, LifeTuning, Prey, Quarry};
+use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use seabed::{DEEPEST, Ore, Ores, START_BOAT, Zone};
 use store::Store;
@@ -596,11 +596,14 @@ impl World {
         }
     }
 
-    /// The creatures near the crew and their boat awake, the rest asleep: now,
+    /// The creatures near the crew awake, or near the boat with nobody here,
+    /// and the rest asleep: now,
     /// or when it is time to look.
     fn tend(&mut self, now: bool) {
         let mut eyes: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
-        eyes.push(self.crafts.home().pos);
+        if eyes.is_empty() {
+            eyes.push(self.crafts.home().pos);
+        }
         if self.tick.is_multiple_of(600) {
             self.mining.regrow(self.played, &eyes, &self.tuning.laser);
         }
@@ -738,6 +741,10 @@ impl Game for World {
     /// embedded with `include_bytes!`. A test fails on a file there that this list
     /// leaves out.
     const ASSETS: &'static [AssetFile<'static>] = &[
+        AssetFile {
+            name: "dress.mesh",
+            bytes: include_bytes!("../assets/dress.mesh"),
+        },
         AssetFile {
             name: "pieces.mesh",
             bytes: include_bytes!("../assets/pieces.mesh"),
@@ -902,7 +909,11 @@ impl Game for World {
 
         // The creatures, and their bites.
         let prey = self.prey();
-        let bites = self.life.step(&prey, &self.tuning.life, self.tick, &mut self.rng, &mut self.ids, events);
+        let (crafts, tick) = (&self.crafts, self.tick);
+        let walls = |at: Vec3, radius: f32| crafts.walls(at, radius, tick);
+        let life = &self.tuning.life;
+        let around = Around { prey: &prey, walls: &walls };
+        let bites = self.life.step(around, life, tick, &mut self.rng, &mut self.ids, events);
         self.bitten(&bites, events);
 
         // The shots.

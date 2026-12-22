@@ -5,6 +5,7 @@ use std::f32::consts::PI;
 
 use abyss::World;
 use abyss::craft::deck::{DIVER_EYE, Frame};
+use abyss::craft::fit::{Class, Fits, Fitting};
 use abyss::craft::grampus;
 use abyss::craft::interior::{Inside, Skin};
 use abyss::water::{LIGHT, LIT, SHADE};
@@ -17,6 +18,8 @@ fn main() {
     let assets = Assets::load(World::ASSETS).unwrap_or_else(|errors| panic!("{errors}"));
     std::fs::create_dir_all("out/aboard").expect("the folder can be made");
     let deck = grampus::deck(true);
+    let mut fits = Fits::bare(Class::Grampus);
+    fits.slots[0] = Some(Fitting::Medbay);
     let mut water = vec![0.0; deck.rooms.len()];
     water[grampus::PUMPS] = 0.25;
     let frame = Frame::new(vec3(3480.0, 2620.0, -150.0), 0.4);
@@ -33,7 +36,7 @@ fn main() {
         frame,
         deck: &deck,
         windows: &grampus::WINDOWS,
-        whats: &grampus::WHATS,
+        whats: grampus::whats(&fits),
         water: &water,
         shut: 1 << 3,
         lit: true,
@@ -46,6 +49,7 @@ fn main() {
         ("helm", vec3(128.0, 6.0, up), -0.1, 0.05),
         ("command", vec3(56.0, -8.0, up), 0.25, 0.12),
         ("workshop", vec3(-12.0, -10.0, up), 0.5, 0.12),
+        ("medbay", vec3(-10.0, 12.0, up), -1.2, 0.15),
         ("power", vec3(-24.0, 14.0, up), PI + 0.4, 0.1),
         ("engine", vec3(-84.0, 4.0, up), PI, 0.1),
         ("dive", vec3(68.0, -14.0, low), 0.6, 0.25),
