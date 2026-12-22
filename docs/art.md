@@ -175,6 +175,10 @@ Abyss Miner's divers and what they hold.
 | `tool_torch` | 5 x 2 x 2 | -1 | A hand lamp. |
 | `tool_builder` | 5 x 2 x 3 | -1 | The builder, which sets base parts: a frame round a lit coil. |
 | `tool_speargun` | 11 x 4 x 3 | -1 | A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8). |
+| `tool_bolt_gun` | 8 x 2 x 3 | -1 | The bolt gun: short, a drum of bolts under it. Its muzzle is at (6.6, 0, 0.9). |
+| `tool_shock_lance` | 16 x 3 x 2 | -1 | The shock lance: a long pole, two prongs and the arc's coil between. Its tip is at (12.4, 0, 0). |
+| `tool_rail_spear` | 17 x 2 x 3 | -1 | The rail spear: two rails, coils along them and the spear between. Its tip is at (13.0, 0, 1.0). |
+| `tool_flare` | 7 x 2 x 2 | -1 | A flare, lit: its flame is at (3.6, 0, 0). |
 | `dart` | 7 x 2 x 2 | -1 | The dart gun's dart. |
 | `tool_scooter` | 8 x 6 x 5 | -2 | A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0). |
 
@@ -243,7 +247,7 @@ Abyss Miner's creatures.
 | `drifter_hind_l` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, for the other side. |
 | `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
-| `urchin` | 7 x 4 x 4 | 0 | An urchin of long spines. |
+| `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
 
 ## rooms.mesh
 
@@ -277,6 +281,9 @@ What stands on Abyss Miner's seabed.
 | `coral_tube_o` | 15 x 14 x 16 | -1 | The tubes in orange. |
 | `coral_brain` | 17 x 14 x 10 | -2 | A dome of grooved coral. |
 | `coral_brain_g` | 17 x 15 x 10 | -2 | The dome in green. |
+| `puff_0` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
+| `puff_1` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
+| `puff_2` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
 | `coral_table` | 27 x 22 x 15 | -2 | A table coral: three plates on a stem, 27 wide. |
 | `coral_table_p` | 27 x 21 x 15 | -2 | The table coral in pink. |
 | `coral_shelf` | 14 x 16 x 17 | -2 | Shelves of coral climbing a stone. |
@@ -296,7 +303,7 @@ What stands on Abyss Miner's seabed.
 | `sea_grass` | 7 x 7 x 8 | -1 | A tuft of sea grass, 7 tall. |
 | `sea_grass_tall` | 8 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
 | `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
-| `weed_red` | 6 x 6 x 8 | -0 | A red weed of broad lobes. |
+| `weed_red` | 8 x 8 x 8 | -0 | A red weed: forked fronds, flat and broad at the tips. |
 | `glow_weed` | 8 x 8 x 18 | -1 | Bright blades of the trench with a lit bud at the tip of the tallest. |
 | `glow_bulb` | 17 x 13 x 26 | -1 | A stalk of the deep with a hanging lit bulb, 26 tall. |
 | `lantern_stalk` | 9 x 8 x 44 | -1 | A stalk of the trench, 40 tall, with lit pods up it. |

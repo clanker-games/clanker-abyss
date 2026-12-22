@@ -16,7 +16,7 @@ const POSES: [Pose; 6] = [
     Pose::Climb,
 ];
 
-const TOOLS: [Tool; 8] = [
+const TOOLS: [Tool; 12] = [
     Tool::Cutter,
     Tool::Knife,
     Tool::Scanner,
@@ -24,6 +24,10 @@ const TOOLS: [Tool; 8] = [
     Tool::Torch,
     Tool::Builder,
     Tool::Speargun,
+    Tool::BoltGun,
+    Tool::ShockLance,
+    Tool::RailSpear,
+    Tool::Flare,
     Tool::Scooter,
 ];
 
