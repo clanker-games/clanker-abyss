@@ -174,6 +174,7 @@ fn main() {
         }
         let mut d = DrawList::new();
         make().draw_seat(0, &mut d);
+        abyss::hud::name_buttons(&mut d, Device::Keyboard);
         let picture = rasterize_at(&d, &assets, CANVAS_SIZE, Overlay::Off);
         println!("out/vessels/{name}.png");
         picture.write_png(format!("out/vessels/{name}.png"), 1).expect("a picture");

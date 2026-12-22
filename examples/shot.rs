@@ -31,6 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         world.draw(&mut list);
         list.name_marks(&Names::begin(World::ACTIONS, Device::Keyboard));
         let path = format!("{out}_{}.png", at + 1);
+        abyss::hud::name_buttons(&mut list, Device::Keyboard);
         rasterize_at(&list, &assets, World::CANVAS_SIZE, Overlay::Off).write_png(std::path::Path::new(&path), 1)?;
         println!("{path}: {} events, frame {}", runner.events().len(), world.tick);
     }

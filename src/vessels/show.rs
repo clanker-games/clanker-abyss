@@ -473,7 +473,7 @@ fn power_and_depth(craft: &Craft, stats: &Stats) -> Vec<(String, Color)> {
 
 /// Lines in the lower left corner, over the bar of what the buttons do.
 fn strip(d: &mut DrawList, lines: &[(String, Color)]) {
-    let wide = lines.iter().map(|(line, _)| buttons::shown_len(line)).max().unwrap_or(0) as f32;
+    let wide = lines.iter().map(|(line, _)| crate::hud::shown_len(line)).max().unwrap_or(0) as f32;
     let high = lines.len() as f32 * 12.0 + 6.0;
     let top = 282.0 - high;
     d.rect(Rect::new(6.0, top, wide * 8.0 + 12.0, high), BACK).tag("hud", 0);

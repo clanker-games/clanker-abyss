@@ -15,6 +15,7 @@ use crate::base::parts::Part;
 use crate::base::plan::hatch_out;
 use crate::base::Base;
 use crate::craft::{Craft, CraftKind, Does, grampus};
+use crate::crew::At;
 use crate::seabed::BASE_SITE;
 use crate::supply::contracts::ContractId;
 use crate::supply::gear::Slot;
@@ -203,6 +204,31 @@ fn station(craft: &Craft, does: Does, tick: u32) -> Option<Vec3> {
     Some(craft.pose(tick).to_world(station.at + vec3(0.0, 0.0, 14.0)))
 }
 
+/// What a step says to one diver, who may be somewhere else than whoever does
+/// it: its own words where they can do it or go to it, the dive before it from
+/// the boat's deck, and nothing in the rooms of a sub or a base, where it is
+/// not to be done, or with a kit in their hands.
+fn said_to(world: &World, member: u8, step: &Step) -> Option<&'static str> {
+    let diver = world.crew.get(member);
+    let builds = step.name.starts_with("base_");
+    if diver.build.is_some() && !builds {
+        return None;
+    }
+    let aboard = diver.aboard();
+    let base = aboard.is_some_and(|id| world.crafts.base(id).is_some());
+    let large = aboard.is_some_and(|id| large(world).is_some_and(|craft| craft.id == id));
+    let wet = diver.at == At::Water || diver.helm().is_some_and(|id| {
+        world.crafts.get(id).is_some_and(|craft| !craft.kind.walked())
+    });
+    match step.name {
+        "first_wear" => Some(step.text),
+        "large_helm" => large.then_some(step.text),
+        _ if large || (base && !builds) => None,
+        "first_cut" | "first_fill" if !wet => Some("Dive off the side of the boat"),
+        _ => Some(step.text),
+    }
+}
+
 /// The line of what is next and its mark, for one diver.
 pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
     let diver = world.crew.get(member);
@@ -211,13 +237,16 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
         return;
     };
     let (wide, high) = (CANVAS_SIZE.0 as f32, CANVAS_SIZE.1 as f32);
+    let Some(text) = said_to(world, member, now.step) else {
+        return;
+    };
     let body = world.body(member);
-    let to = place(world, now.step.name, body);
-    let mut said = now.step.text.to_string();
+    let to = place(world, now.step.name, body).filter(|_| text == now.step.text);
+    let mut said = text.to_string();
     if let Some(to) = to {
         said = format!("{said}  {}m", ((to - body).length() / 8.0) as i32);
     }
-    let long = buttons::shown_len(&said) as f32 * 8.0;
+    let long = crate::hud::shown_len(&said) as f32 * 8.0;
     let x = (wide / 2.0 - long / 2.0).floor();
     d.rect(Rect::new(x - 5.0, 63.0, long + 10.0, 13.0), BACK).tag("lesson", 0);
     d.text(vec2(x, 66.0), said, LINE).tag("lesson", 0);

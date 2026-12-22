@@ -33,6 +33,7 @@ fn main() {
         };
         let mut d = DrawList::new();
         world.draw_seat(seat, &mut d);
+        abyss::hud::name_buttons(&mut d, Device::Keyboard);
         let picture = rasterize_at(&d, &assets, CANVAS_SIZE, Overlay::Off);
         println!("out/scene/{name}.png");
         picture.write_png(format!("out/scene/{name}.png"), 1).expect("a picture");
