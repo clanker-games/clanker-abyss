@@ -38,6 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             goods,
             vessel,
             hauled: 0,
+            line: false,
         });
         let lands = 10 + tuning.drop.fall;
         let ticks = [90, 230, 330, 460, lands - 20, lands + 14, lands + 45, lands + 150];

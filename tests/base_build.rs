@@ -136,6 +136,11 @@ fn a_part_is_refused_with_the_reason() {
     assert_eq!(try_at(&bases, Part::Room, [0, 1, 0], false), Ok(()));
     assert_eq!(try_at(&bases, Part::Room, [1, 0, 0], false), Err(Why::WallTaken));
     assert_eq!(try_at(&bases, Part::Room, [0, 0, 0], false), Err(Why::Occupied));
+    // Nothing may stand before a hatch, nor a hatch open on a platform.
+    assert_eq!(try_at(&bases, Part::Foundation, [1, 0, 0], false), Err(Why::HatchShut));
+    let (mut shut, mut more) = yard(20.0);
+    add(&mut shut, &mut more, Part::Foundation, [1, 0, 0], 0);
+    assert_eq!(try_at(&shut, Part::Hatch, [0, 0, 0], false), Err(Why::HatchShut));
     assert_eq!(try_at(&bases, Part::Room, [0, 1, 0], true), Err(Why::Occupied));
     assert_eq!(try_at(&bases, Part::HeatTap, [0, 1, 0], false), Err(Why::NeedsHotGround));
     assert_eq!(try_at(&bases, Part::Room, [0, 1, -1], false), Err(Why::Ground));

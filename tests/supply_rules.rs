@@ -275,9 +275,19 @@ fn the_boat_hauls_in_a_pod_it_lies_beside_and_what_no_diver_can_carry_comes_so()
     let drop = crew.supply.drops[0].clone();
     crew.steps(drop.lands + 1, &[ABOARD.boat]);
     let (tick, at) = (crew.tick, drop.at.at_height(0.0));
-    let open = crew.supply.open_pod(0, at, &mut crew.kits[0], tick, &crew.tuning, &mut crew.events);
-    assert_eq!(open, Err(Refusal::TooBig));
-    crew.steps(crew.tuning.drop.haul + 1, &[drop.at + vec2(50.0, 0.0)]);
+    // With no line on it, only from beside it.
+    let mut near = crew.supply.clone();
+    for step in 1..=crew.tuning.drop.haul {
+        near.step(tick + step, &[drop.at + vec2(50.0, 0.0)], &crew.tuning, &mut Vec::new());
+        crew.supply.step(tick + step, &[drop.at + vec2(200.0, 0.0)], &crew.tuning, &mut Vec::new());
+    }
+    assert_eq!((near.stores.count(Good::Room), near.drops.len()), (1, 0));
+    assert_eq!((crew.supply.stores.count(Good::Room), crew.supply.drops.len()), (0, 1));
+    // A diver puts a line on it, and it comes in from where the boat lies.
+    let mut open = || crew.supply.open_pod(0, at, &mut crew.kits[0], tick, &crew.tuning, &mut crew.events);
+    assert_eq!(open(), Ok(()));
+    assert_eq!(open(), Err(Refusal::TooBig));
+    crew.steps(crew.tuning.drop.haul + 1, &[drop.at + vec2(200.0, 0.0)]);
     assert_eq!(crew.supply.stores.count(Good::Room), 1);
     assert!(crew.supply.drops.is_empty());
 }

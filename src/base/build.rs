@@ -13,6 +13,7 @@ use super::{Base, BaseTuning, CELL, LEVEL, Piece, cell_at};
 use crate::craft::deck::Frame;
 use crate::craft::hull::Hull;
 use crate::craft::look::Paint;
+use crate::crew::FIGURE;
 use crate::seabed;
 use crate::sub::wrapped;
 
@@ -38,6 +39,9 @@ pub enum Why {
     NoWayBelow,
     /// Something in that wall is in the way of the join.
     WallTaken,
+    /// A diver could not swim to it: something stands before that wall, or
+    /// would stand before one.
+    HatchShut,
     /// A diver or a sub is there.
     Occupied,
     /// It holds things up, or holds the base together.
@@ -59,6 +63,7 @@ impl Why {
             Why::NeedsHotGround => "it needs hot ground, by a vent",
             Why::NoWayBelow => "a sub must fit in from below",
             Why::WallTaken => "a hatch or window is in that wall",
+            Why::HatchShut => "a hatch wants open water before it",
             Why::Occupied => "someone is in the way",
             Why::Holds => "the base hangs on it",
             Why::NotEmpty => "take out what is in it first",
@@ -171,7 +176,9 @@ pub fn aim(
                                 && (held.cell, held.side) == (piece.cell, side)
                         });
                         let open = part.goes() == Goes::Corner || !base.joined(piece, side as usize);
-                        if free && open {
+                        let hatch = Piece { id: 0, part, cell: piece.cell, side };
+                        // A hatch goes to a wall one can swim to.
+                        if free && open && !(part == Part::Hatch && shut(base, &hatch)) {
                             offer(base, piece.cell, side);
                         }
                     }
@@ -310,6 +317,17 @@ pub fn may_place(
         if piece.airy() && walls_toward(base, &piece) {
             return Err(Why::WallTaken);
         }
+        // A hatch opens on water a diver can swim in, and it stays so.
+        if piece.part == Part::Hatch {
+            if shut(base, &piece) {
+                return Err(Why::HatchShut);
+            }
+        } else if piece.part.goes() == Goes::Yard {
+            let shuts = |held: &Piece| held.part == Part::Hatch && piece.cells().any(|cell| cell == before(held));
+            if base.pieces.iter().any(shuts) {
+                return Err(Why::HatchShut);
+            }
+        }
         // What hangs under a pool room is a sub's way in.
         let under_pool = |cell: [i8; 3]| {
             base.at([cell[0], cell[1], cell[2] + 1])
@@ -356,6 +374,18 @@ pub fn may_place(
         return Err(Why::TooDeep);
     }
     Ok(())
+}
+
+/// The cell before the wall that a piece is in.
+fn before(piece: &Piece) -> [i8; 3] {
+    let (_, way) = SIDES[piece.side as usize % 4];
+    [piece.cell[0] + way[0], piece.cell[1] + way[1], piece.cell[2]]
+}
+
+/// Whether a hatch would open on a piece, the ground or a rock.
+fn shut(base: &Base, hatch: &Piece) -> bool {
+    let out = base.frame.to_world(plan::hatch_out(hatch));
+    base.at(before(hatch)).is_some() || seabed::blocked(out, FIGURE.radius + 1.0)
 }
 
 /// Whether a hatch or a window is in a wall a new piece would join.

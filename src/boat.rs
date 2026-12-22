@@ -1,8 +1,8 @@
 //! The TENDER: the boat the crew starts on, lives on and dives from.
 //!
 //! It rides on the surface with a swell under it. At its helm, up and down
-//! are the throttle and left and right the rudder, which bites only under
-//! way, while the mouse looks round. Its deck, wheelhouse and stern platform
+//! are the throttle and left and right the wheel, which turns it at a stand too,
+//! slower, while the mouse looks round. Its deck, wheelhouse and stern platform
 //! are [`BLOCKS`]; its helm, ladder, store and order console are
 //! [`STATIONS`]. Its solids are the `boat_*` of `assets/boat.mesh`, from
 //! `scripts/art_boat.py`, to the same measures: change both together.
@@ -26,8 +26,10 @@ use crate::ways::{aside, facing, wrapped};
 pub struct BoatTuning {
     /// The share of the speed asked for that it gains a step.
     pub response: f32,
-    /// Radians a second it turns at full speed.
+    /// Radians a second it turns at full speed, and what its bow jet turns it
+    /// at a stand.
     pub turn: f32,
+    pub turn_still: f32,
     /// How near the boat nothing hunts, and how near a craft is mended,
     /// loaded and emptied.
     pub safe: f32,
@@ -166,6 +168,12 @@ const KEEL: [Vec3; 7] = [
     vec3(-80.0, 16.0, -9.0),
 ];
 
+/// The speed at which the bow jet no longer helps.
+const BOW_JET: f32 = 60.0;
+
+/// How far a step takes her that is dragged over the ground.
+const SCRAPE: f32 = 0.25;
+
 /// Its length, as the waves lift it.
 const LONG: f32 = 150.0;
 
@@ -194,9 +202,25 @@ pub fn pose(craft: &Craft, tick: u32) -> Pose {
     }
 }
 
-fn aground(pos: Vec3, heading: f32) -> bool {
+pub fn aground(pos: Vec3, heading: f32) -> bool {
     let turn = Turn3::about_z(heading);
     KEEL.iter().any(|at| seabed::solid(pos + turn.apply(*at), 1.0))
+}
+
+/// The way off the ground for her at a heading, and with a `step` she would
+/// make one that does not take her back: at once where it is a hand's breadth,
+/// and a scrape of a step toward it where it is farther. None when it is
+/// farther than she can be dragged.
+fn slide(pos: Vec3, heading: f32, step: Vec3) -> Option<Vec3> {
+    if step == Vec3::ZERO && !aground(pos, heading) {
+        return Some(Vec3::ZERO);
+    }
+    [0.15, 0.4, 0.8, 2.0, 4.0, 8.0, 14.0, 20.0, 28.0].into_iter().find_map(|far| {
+        (0..16)
+            .map(|way| Vec2::from_angle(way as f32 * TAU / 16.0).at_height(0.0))
+            .find(|way| way.dot(step) >= 0.0 && !aground(pos + *way * far, heading))
+            .map(|way| way * if far > 1.0 { SCRAPE } else { far })
+    })
 }
 
 /// One step of the boat, under a hand at its helm or none.
@@ -206,18 +230,22 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
     let throttle = -input.axis_y();
     let wanted = stats.speed * if throttle < 0.0 { throttle / 3.0 } else { throttle };
     let way = way + (wanted - way) * tuning.response;
-    // The rudder bites with the water past it, and the screw gives a little.
+    // The rudder bites with the water past it, and slower than that a jet at
+    // her bow brings her round, so she turns on the spot among the corals.
+    // Astern both go the other way, as a wheel does.
     let bite = (way / stats.speed).clamp(-0.4, 1.0);
-    let bite = if input.axis_y() != 0.0 && bite.abs() < 0.25 {
-        0.25 * throttle.signum()
-    } else {
-        bite
-    };
-    let turn = input.axis_x() * bite * tuning.turn * DT;
+    let still = tuning.turn_still * (1.0 - way.abs() / BOW_JET).max(0.0);
+    let still = if way < -4.0 { -still } else { still };
+    let turn = input.axis_x() * (bite * tuning.turn + still) * DT;
     craft.lean.x += (-input.axis_x() * bite * 0.05 - craft.lean.x) * 0.05;
     let heading = wrapped(craft.heading + turn);
-    if !aground(craft.pos, heading) || aground(craft.pos, craft.heading) {
-        craft.heading = heading;
+    if turn != 0.0 {
+        // Where the ground is in the way of her bow or her stern, she slides
+        // off it as she comes round, so no shore holds her for good.
+        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO) {
+            craft.heading = heading;
+            craft.pos = craft.pos + off;
+        }
     }
     // Drift to the side dies out fast.
     let side = aside(craft.heading);
@@ -227,11 +255,15 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
     if craft.vel.length() < 0.05 {
         craft.vel = Vec3::ZERO;
     }
-    let next = craft.pos + craft.vel * DT;
-    if aground(next, craft.heading) && !aground(craft.pos, craft.heading) {
-        craft.vel = craft.vel * -0.2;
+    let step = craft.vel * DT;
+    if step == Vec3::ZERO || !aground(craft.pos + step, craft.heading) {
+        craft.pos = craft.pos + step;
+    } else if let Some(along) = slide(craft.pos, craft.heading, step) {
+        // Along the shore, scraping.
+        craft.pos = craft.pos + along;
+        craft.vel = craft.vel * 0.97;
     } else {
-        craft.pos = next;
+        craft.vel = craft.vel * -0.2;
     }
     craft.prop = (craft.prop + (way.abs() * 0.4) as u32) % 256;
 }

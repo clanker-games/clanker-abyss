@@ -42,6 +42,8 @@ pub struct DropTuning {
     /// one in, and the steps that takes.
     pub reach: f32,
     pub haul_reach: f32,
+    /// The same of one a diver has put a line on.
+    pub line_reach: f32,
     pub haul: u32,
     /// The most pods on their way or on the water.
     pub most: usize,
@@ -68,6 +70,17 @@ pub struct Drop {
     pub vessel: Option<Good>,
     /// The steps the boat has hauled at it.
     pub hauled: u32,
+    /// Whether a diver has made it fast to the boat, which then hauls it in
+    /// from as far as its line goes.
+    #[serde(default)]
+    pub line: bool,
+}
+
+impl Drop {
+    /// Whether some of it is too big for a diver.
+    pub fn heavy(&self) -> bool {
+        self.goods.lines().any(|(good, _)| !good.carried())
+    }
 }
 
 /// What a drop is doing.
