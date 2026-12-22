@@ -28,6 +28,41 @@ pub fn draw(
     }
 }
 
+/// The plainer solid that stands for `name` far off, or itself.
+pub fn far(name: &'static str) -> &'static str {
+    let found = FAR.binary_search_by(|(whole, _)| (*whole).cmp(name));
+    found.map_or(name, |at| FAR[at].1)
+}
+
+/// Each solid that has a plainer one for far off, in order of name.
+pub const FAR: &[(&str, &str)] = &[
+    ("anemone", "anemone_far"),
+    ("anemone_o", "anemone_o_far"),
+    ("barrel", "barrel_far"),
+    ("clam", "clam_far"),
+    ("clam_shut", "clam_shut_far"),
+    ("coral_brain", "coral_brain_far"),
+    ("coral_bubble", "coral_bubble_far"),
+    ("coral_pillar", "coral_pillar_far"),
+    ("coral_pillar_p", "coral_pillar_p_far"),
+    ("coral_stag", "coral_stag_far"),
+    ("coral_stag_b", "coral_stag_b_far"),
+    ("coral_stag_p", "coral_stag_p_far"),
+    ("coral_table", "coral_table_far"),
+    ("coral_table_p", "coral_table_p_far"),
+    ("coral_tube", "coral_tube_far"),
+    ("coral_tube_o", "coral_tube_o_far"),
+    ("rock_spire", "rock_spire_far"),
+    ("rock_stack", "rock_stack_far"),
+    ("scrap_heap", "scrap_heap_far"),
+    ("sponge_barrel", "sponge_barrel_far"),
+    ("stalagmite", "stalagmite_far"),
+    ("stalagmite_tall", "stalagmite_tall_far"),
+    ("tube_worms", "tube_worms_far"),
+    ("vent", "vent_far"),
+    ("vent_small", "vent_small_far"),
+];
+
 /// Each solid that is cut, in order of name, and its pieces.
 pub const PIECES: &[(&str, &[&str])] = &[
     ("base_brace", &["base_brace__1", "base_brace__2", "base_brace__3", "base_brace__4"]),

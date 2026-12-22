@@ -754,6 +754,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/dress.mesh"),
         },
         AssetFile {
+            name: "far.mesh",
+            bytes: include_bytes!("../assets/far.mesh"),
+        },
+        AssetFile {
             name: "pieces.mesh",
             bytes: include_bytes!("../assets/pieces.mesh"),
         },

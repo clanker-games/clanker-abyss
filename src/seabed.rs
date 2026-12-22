@@ -195,7 +195,8 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     if tunnel {
         return match draw {
             0..=11 => 'M',
-            12..=17 => '2',
+            // Never on a wall, which draws a cell out into a long band.
+            12..=17 if steep <= STEEP => '2',
             _ => 'L',
         };
     }
@@ -209,15 +210,14 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     };
     if steep > STEEP {
         return match (zone, draw) {
-            (Zone::Reef, 0..=2) => 'v',
-            (Zone::Reef, 3..=22) => 'M',
-            (Zone::Vents, 0..=8) => 'p',
+            (Zone::Reef, 0..=22) => 'M',
+            (Zone::Vents, 0..=8) if steep < 2 * STEEP => 'p',
             _ => rock,
         };
     }
     match zone {
         Zone::Reef if depth > 50 => 'e',
-        Zone::Reef if fine > 0.74 => 'v',
+        Zone::Reef if fine > 0.74 && steep < 7 => 'v',
         Zone::Reef if fine < -0.56 => 'c',
         Zone::Reef if patch > 0.35 => 'N',
         Zone::Reef if patch < -0.45 => 'c',
@@ -327,9 +327,10 @@ pub fn caves_mesh() -> String {
                     let (low, high) = span(cell.map(|c| c.1));
                     let (x, y) = middle(i, j);
                     let key = ground_key(x, y, low, high, false);
+                    let (from, to) = span(cell.map(|c| c.0));
                     let dark = match mixed(i, j, 12) % 100 {
                         0..=13 => 'M',
-                        14..=21 => '2',
+                        14..=21 if to - from <= STEEP => '2',
                         _ => 'L',
                     };
                     faces.push(([top(0), top(1), top(3)], key));
@@ -1129,6 +1130,9 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
 /// it for an eye under the water: a pattern costs by the pixel.
 const RIPPLES: f32 = 175.0;
 
+/// The same for the grain of a deeper floor and the layers of its cliffs.
+const GRAIN: f32 = 400.0;
+
 /// Whether a piece of the floor is shallow enough for the light through the
 /// waves to show on it.
 fn lit_by_waves(piece: u32) -> bool {
@@ -1162,6 +1166,8 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
         // Near and shallow, the light through the waves plays on the floor.
         if off < RIPPLES && eye.z < 0.0 && lit_by_waves(piece.index) {
             solid.surface("ripples").surface_at(piece.at + still).tag("sea", piece.index);
+        } else if off < GRAIN && eye.z < 0.0 && !lit_by_waves(piece.index) {
+            solid.surface("ground").surface_at(piece.at).tag("sea", piece.index);
         } else {
             solid.tag("sea", piece.index);
         }
@@ -1170,7 +1176,12 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
         let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());
         if dx < reach + half && dy < reach + half {
-            d.solid(name, at).no_shadow().tag("cave", index as u32);
+            let solid = d.solid(name, at).no_shadow();
+            if dx < GRAIN && dy < GRAIN && eye.z < 0.0 {
+                solid.surface("ground").surface_at(at).tag("cave", index as u32);
+            } else {
+                solid.tag("cave", index as u32);
+            }
         }
     }
     wreck::draw(d, eye, reach);
@@ -1188,6 +1199,9 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
 /// How far off a thing on the floor still casts its shadow.
 const CASTS: f32 = 85.0;
 
+/// How far off a thing of many faces has its plainer twin in its place.
+const PLAINER: f32 = 200.0;
+
 /// One thing that stands on the floor, whole.
 pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
     let pos = spot.pos() + vec3(0.0, 0.0, -1.0);
@@ -1195,7 +1209,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
     if off > spot.stands.seen_from() {
         return;
     }
-    let name = spot.name();
+    let name = if off > PLAINER { pieces::far(spot.name()) } else { spot.name() };
     let turn = Turn3::about_z(spot.angle());
     // A stand of kelp is three stalks, each leaning its own way.
     let stalks = if spot.stands == Stands::Kelp { 3 } else { 1 };
