@@ -49,7 +49,16 @@ fn swim(world: &mut World, member: u8, at: Vec3, look: Vec3) {
 /// A picture's name and the world it is of.
 type Shot = (&'static str, fn() -> World);
 
-const SHOTS: [Shot; 12] = [
+const SHOTS: [Shot; 13] = [
+    ("crew", || {
+        let mut world = started("grampus");
+        let floor = grampus::UPPER;
+        for (member, x, y, heading) in [(1, 56.0, -4.0, 0.1), (2, 66.0, 14.0, FRAC_PI_2), (3, 97.0, -2.0, PI), (4, 92.0, 14.0, -2.4)] {
+            stand(&mut world, member, vec3(x, y, floor), heading, 0.12);
+            world.crew.get_mut(member).known = true;
+        }
+        played(world, "wait:3 | a:1 wait:2 | up:1 wait:2 | a:1 wait:2")
+    }),
     ("crewmate", || {
         let mut world = played(started("grampus"), "wait:2 | a:1");
         let id = large(&mut world).id;

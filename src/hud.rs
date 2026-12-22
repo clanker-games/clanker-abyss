@@ -232,8 +232,11 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         let bearing = wrapped(trig::atan2(to.y, to.x) - heading);
         // On the canvas's edge line along the top, by how far round it is.
         let x = middle.x + (bearing / 1.2).clamp(-1.0, 1.0) * 70.0;
-        d.triangle(vec2(x - 4.0, 8.0), vec2(x + 4.0, 8.0), vec2(x, 15.0), GOOD).tag("home", 0);
         let said = format!("BOAT {}m", (away / 8.0) as i32);
+        // On a dark back: over the bright water of the reef it cannot be read.
+        let wide = said.len() as f32 * 8.0 + 10.0;
+        d.round_rect(Rect::new(x - wide * 0.5, 5.0, wide, 23.0), 4.0, BACK).tag("home", 0);
+        d.triangle(vec2(x - 4.0, 8.0), vec2(x + 4.0, 8.0), vec2(x, 15.0), GOOD).tag("home", 0);
         d.text(vec2(x - said.len() as f32 * 4.0, 18.0), said, GOOD).tag("home", 0);
     }
 

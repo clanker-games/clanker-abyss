@@ -245,3 +245,38 @@ fn a_rock_stops_a_ball_and_kelp_does_not() {
         .expect("kelp");
     assert!(!blocked(kelp.pos() + vec3(0.0, 0.0, 12.0), 8.0));
 }
+
+#[test]
+fn the_layers_and_the_cut_corners_lie_on_the_floor() {
+    let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
+    let mut seen = 0;
+    for mesh in assets.meshes() {
+        // Its cells a side.
+        let (name, size) = match mesh.name().split_once('_') {
+            Some(("trim", rest)) => (rest, 10),
+            Some(("layer", rest)) => (rest, 6),
+            _ => continue,
+        };
+        let (column, row) = name.split_once('_').expect("a column and a row");
+        let [x, y] = [column, row].map(|n| n.parse::<i32>().expect("a number") * size * CELL);
+        let origin = vec2(x as f32, y as f32).at_height(floor_height(x as f32, y as f32));
+        for facet in mesh.triangles() {
+            // The middle of each: a corner may reach over the edge of a cell.
+            let middle = facet.corners.iter().fold(origin, |sum, &index| {
+                let corner = &mesh.corners()[index];
+                sum + vec3(corner.x, corner.y, corner.height) * (1.0 / 3.0)
+            });
+            let floor = floor_height(middle.x, middle.y);
+            // Square to the ground there, since a cliff falls far in a little.
+            let falls = vec2(
+                floor_height(middle.x + 0.1, middle.y) - floor,
+                floor_height(middle.x, middle.y + 0.1) - floor,
+            ) * 10.0;
+            let over = (middle.z - floor) / (1.0 + falls.dot(falls)).sqrt();
+            assert!(over > 0.0 && over < 1.0, "{}: {middle:?} is {over} over the floor", mesh.name());
+            seen += 1;
+        }
+    }
+    println!("{seen} triangles");
+    assert!(seen > 20_000);
+}

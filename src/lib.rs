@@ -442,9 +442,9 @@ impl World {
                     return;
                 };
                 let kit = &mut self.crew.get_mut(member).kit;
-                kit.gather(Good::of_ore(ore), 1, &self.tuning.supply);
-                kit.note_goods(Good::of_ore(ore), 1);
-                self.mined += 1;
+                let took = kit.gather(Good::of_ore(ore), ore.a_handful(), &self.tuning.supply);
+                kit.note_goods(Good::of_ore(ore), took);
+                self.mined += took;
                 events.push(Event::Took { member, ore, at });
             }
             Prompt::Find { find } => self.open_find(member, find, events),
@@ -803,16 +803,16 @@ impl Game for World {
             bytes: include_bytes!("../assets/caves.mesh"),
         },
         AssetFile {
+            name: "trim.mesh",
+            bytes: include_bytes!("../assets/trim.mesh"),
+        },
+        AssetFile {
             name: "surface.mesh",
             bytes: include_bytes!("../assets/surface.mesh"),
         },
         AssetFile {
             name: "ship.mesh",
             bytes: include_bytes!("../assets/ship.mesh"),
-        },
-        AssetFile {
-            name: "surfaces.txt",
-            bytes: include_bytes!("../assets/surfaces.txt"),
         },
         AssetFile {
             name: "models.mesh",
@@ -986,6 +986,15 @@ impl Game for World {
                 events.push(Event::AirLow { member, at });
             }
             self.deepest = self.deepest.max(-self.body(member).z);
+            // Whose rooms they are in, to wake or come back there.
+            if let Some(id) = self.crew.get(member).aboard()
+                && let Some(aboard) = self.crafts.aboard(id)
+            {
+                let rooms = aboard.roomy().then_some(id);
+                if rooms.is_some() || id == self.crafts.home().id {
+                    self.crew.get_mut(member).quarters = rooms;
+                }
+            }
         }
         self.service(events);
 

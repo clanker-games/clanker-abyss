@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use abyss::crew::At;
-use abyss::seabed::{caves_mesh, floor_height, sea_land};
+use abyss::seabed::{caves_mesh, floor_height, sea_land, trim_mesh};
 use abyss::surface::surface_mesh;
 use abyss::wreck::wreck_mesh;
 use abyss::{Event, Tuning, World};
@@ -33,6 +33,7 @@ fn the_sea_s_files_are_what_its_shape_gives() {
     for (name, file, text) in [
         ("sea.land", include_str!("../assets/sea.land"), sea_land()),
         ("caves.mesh", include_str!("../assets/caves.mesh"), caves_mesh()),
+        ("trim.mesh", include_str!("../assets/trim.mesh"), trim_mesh()),
         ("surface.mesh", include_str!("../assets/surface.mesh"), surface_mesh()),
         ("ship.mesh", include_str!("../assets/ship.mesh"), wreck_mesh()),
     ] {

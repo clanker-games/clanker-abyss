@@ -36,7 +36,9 @@ fn ground(good: Good) -> Ground {
         swim,
     };
     match good {
-        Good::Scrap | Good::Silica => of(45.0, 0.0, 1.5, 5.0),
+        // Scrap comes two pieces to a grab.
+        Good::Scrap => of(45.0, 0.0, 0.75, 3.5),
+        Good::Silica => of(45.0, 0.0, 1.5, 5.0),
         Good::Copper => of(60.0, 0.0, 4.0, 5.0),
         Good::Kelp => of(110.0, 40.0, 1.5, 4.0),
         Good::Biogel => of(110.0, 40.0, 12.0, 14.0),
@@ -49,7 +51,7 @@ fn ground(good: Good) -> Ground {
 
 /// How fast a diver swims, in units a second, and the seconds between two
 /// dives: aboard, at the pages, back in the water.
-const SWIM: f32 = 60.0;
+const SWIM: f32 = 46.0;
 const TURNAROUND: f32 = 35.0;
 
 struct Evening {

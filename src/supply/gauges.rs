@@ -200,19 +200,17 @@ pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats) {
     }
 }
 
-/// The contract the crew is on: the open one nearest to being met.
+/// How much nearer to met another contract is than the first that is open,
+/// for it to be the one the crew is on.
+const NEARER: f32 = 0.4;
+
+/// The contract the crew is on: the first that is open, till another is much
+/// nearer to being met.
 pub fn current(supply: &Supply) -> Option<ContractId> {
-    let share = |id: ContractId| {
-        let wants: u32 = id.contract().wants.iter().map(|(_, count)| count).sum();
-        let short: u32 = (supply.contracts.owed(id).iter())
-            .map(|&(good, count)| count.saturating_sub(supply.stores.count(good)))
-            .sum();
-        1.0 - short as f32 / wants.max(1) as f32
-    };
     let mut best: Option<(ContractId, f32)> = None;
     for contract in CONTRACTS.iter().filter(|contract| supply.contracts.is_open(contract.id)) {
-        let share = share(contract.id);
-        if best.is_none_or(|(_, most)| share > most) {
+        let share = supply.share(contract.id);
+        if best.is_none_or(|(_, most)| share > most + NEARER) {
             best = Some((contract.id, share));
         }
     }

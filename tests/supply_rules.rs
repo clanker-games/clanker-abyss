@@ -524,3 +524,51 @@ fn a_drop_shows_from_the_sky_to_the_water_and_not_before() {
         }
     }
 }
+
+#[test]
+fn a_contract_says_what_is_to_be_found_and_one_press_makes_its_parts() {
+    let mut crew = Crew::new();
+    let id = ContractId::WorkingKit;
+    let none = Stock::new();
+    let needs = crew.supply.needs(id, &none);
+    assert_eq!(needs.gather, [(Good::Scrap, 6), (Good::Copper, 6), (Good::Silica, 4)]);
+    assert_eq!(needs.make, [(Good::Plate, 3), (Good::Wire, 3), (Good::Glass, 2)]);
+    assert_eq!(crew.supply.share(id), 0.0);
+    assert_eq!(crew.act(Command::MakeFor(id)), Err(Refusal::Goods));
+    // What a diver carries counts, and a part that is there wants no ore.
+    crew.supply.stores.add(Good::Plate, 1);
+    crew.supply.stores.add(Good::Scrap, 4);
+    crew.supply.stores.add(Good::Copper, 6);
+    let pack = Stock::of(&[(Good::Silica, 3)]);
+    assert_eq!(crew.supply.needs(id, &pack).gather, [(Good::Silica, 1)]);
+    // As far as the goods go, and nothing twice.
+    assert_eq!(crew.act(Command::MakeFor(id)), Ok(()));
+    assert_eq!(crew.supply.needs(id, &none).making, 5);
+    assert_eq!(crew.supply.needs(id, &none).make, [(Good::Glass, 2)]);
+    assert_eq!(crew.act(Command::MakeFor(id)), Err(Refusal::Goods));
+    crew.supply.stores.add(Good::Silica, 4);
+    assert_eq!(crew.act(Command::MakeFor(id)), Ok(()));
+    crew.steps(600, &[]);
+    assert!(crew.supply.needs(id, &none).gather.is_empty() && crew.supply.jobs.is_empty());
+    assert_eq!(crew.supply.share(id), 1.0);
+    // Alloy is made of plate and cobalt, and plate of scrap: down to the ore.
+    let deep = crew.supply.needs(ContractId::VentWorks, &none).gather;
+    assert!(deep.contains(&(Good::Cobalt, 16)) && deep.iter().any(|(good, _)| *good == Good::Scrap), "{deep:?}");
+}
+
+#[test]
+fn gear_for_a_mate_goes_to_the_stores_as_a_diver_comes_aboard() {
+    let mut crew = Crew::new();
+    let kit = &mut crew.kits[0];
+    kit.pack = Stock::of(&[(Good::SteelTank, 3), (Good::Medgel, 2), (Good::Copper, 1)]);
+    crew.supply.stow(0, kit, &mut crew.events);
+    // One tank to put on stays, and what they carry to use.
+    assert_eq!(kit.pack, Stock::of(&[(Good::SteelTank, 1), (Good::Medgel, 2)]));
+    assert_eq!(crew.supply.stores.count(Good::SteelTank), 2);
+    assert_eq!(crew.act(Command::Wear(Good::SteelTank)), Ok(()));
+    let kit = &mut crew.kits[0];
+    kit.pack.add(Good::SteelTank, 1);
+    crew.supply.stow(0, kit, &mut crew.events);
+    assert_eq!(kit.pack, Stock::of(&[(Good::Medgel, 2)]), "no better than what they wear");
+    assert_eq!(crew.act_at(1, &ABOARD, Command::Wear(Good::SteelTank)), Ok(()));
+}

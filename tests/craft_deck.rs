@@ -3,6 +3,7 @@
 
 use std::f32::consts::PI;
 
+use abyss::craft::grampus;
 use abyss::craft::deck::{Deck, DIVER_RADIUS, Door, Frame, Ladder, Room, Stand, Through};
 use engine::prelude::*;
 
@@ -69,4 +70,23 @@ fn a_place_in_a_frame_is_the_same_place_however_the_frame_turns() {
     }
     let quarter = Frame::new(vec3(0.0, 0.0, 0.0), PI / 2.0);
     assert!((quarter.to_world(vec3(1.0, 0.0, 0.0)) - vec3(0.0, 1.0, 0.0)).length() < 0.001);
+}
+
+/// One who walks at a door a little off its middle is eased through it, and
+/// one who walks at the wall beside it is not.
+#[test]
+fn a_walker_does_not_catch_on_a_door_s_edge() {
+    let deck = grampus::deck(true);
+    let walked = |y: f32, shut: u64| {
+        let mut at = vec3(44.0, y, grampus::UPPER);
+        for _ in 0..60 {
+            at = deck.walk(at, vec2(0.7, 0.0), DIVER_RADIUS, shut);
+        }
+        at.x
+    };
+    for y in [-7.5, -4.0, -2.01, 0.0, 3.0, 7.5] {
+        assert!(walked(y, 0) > 60.0, "caught at {y}: {}", walked(y, 0));
+    }
+    assert!(walked(12.0, 0) < 50.0);
+    assert!(walked(3.0, 1 << 1) < 50.0, "through a shut door");
 }

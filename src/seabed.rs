@@ -23,9 +23,8 @@ use crate::finds;
 use crate::landmarks;
 use crate::shoals;
 use crate::pieces;
-use crate::surface;
 use crate::wreck;
-use crate::heights::{Over, corner, noise};
+use crate::heights::{Over, corner, from_shore, noise};
 
 pub use crate::heights::{
     BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CELL, CELLS, LAND, LANE, LANE_HALF, START_BOAT, WRECK,
@@ -172,10 +171,13 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     let depth = -(low + high) / 2;
     let steep = high - low;
     let draw = mixed(i, j, 9) % 100;
-    let patch = noise(f64::from(x), f64::from(y), 120.0, 97);
-    // Ragged at the edge, so no patch is a square.
-    let fine = noise(f64::from(x), f64::from(y), 46.0, 98) + f64::from(draw) / 250.0 - 0.2;
-    let patch = patch + f64::from(draw) / 400.0 - 0.125;
+    // Patches with winding edges: the places the noise is read at are pushed
+    // about by another, or every patch would lie along the grid.
+    let (x, y) = (f64::from(x), f64::from(y));
+    let push = |salt: u32| noise(x, y, 70.0, salt) * 34.0;
+    let (px, py) = (x + push(95), y + push(96));
+    let patch = noise(px, py, 120.0, 97);
+    let fine = noise(px, py, 60.0, 98);
     if depth < 0 {
         // Out of the water: beach, then grass on what is not cliff.
         return match (steep, depth) {
@@ -186,14 +188,14 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
         };
     }
     if tunnel {
-        return match draw {
-            0..=11 => 'M',
+        return match fine {
+            0.42.. => 'M',
             // Never on a wall, which draws a cell out into a long band.
-            12..=17 if steep <= STEEP => '2',
+            ..-0.62 if steep <= STEEP => '2',
             _ => 'L',
         };
     }
-    let zone = Zone::at(vec2(x, y));
+    let zone = Zone::at(vec2(x as f32, y as f32));
     let rock = match zone {
         Zone::Reef => 'N',
         Zone::Vents => 'L',
@@ -202,35 +204,46 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
         _ => 'M',
     };
     if steep > STEEP {
-        return match (zone, draw) {
-            (Zone::Reef, 0..=22) => 'M',
-            (Zone::Vents, 0..=8) if steep < 2 * STEEP => 'p',
+        return match zone {
+            Zone::Reef if patch > 0.4 => 'M',
+            Zone::Vents if fine > 0.6 && steep < 2 * STEEP => 'p',
             _ => rock,
         };
     }
     match zone {
-        Zone::Reef if depth > 50 => 'e',
         Zone::Reef if fine > 0.74 && steep < 7 => 'v',
         Zone::Reef if fine < -0.56 => 'c',
         Zone::Reef if patch > 0.35 => 'N',
         Zone::Reef if patch < -0.45 => 'c',
+        Zone::Reef if fine > 0.45 => 'e',
         Zone::Reef => 'd',
+        Zone::BlueHole if patch > 0.3 => 'c',
         Zone::BlueHole => 'd',
         Zone::Flats if patch + fine * 0.3 > 0.28 => 'h',
+        Zone::Flats if fine > 0.45 => 'e',
         Zone::Flats => 'd',
+        Zone::Kelp if patch > 0.2 && fine > 0.3 => 'h',
         Zone::Kelp if patch > 0.2 => 'g',
+        Zone::Kelp if fine > 0.4 => 'd',
         Zone::Kelp => 'c',
-        Zone::Graveyard if patch > 0.35 => 'a',
+        Zone::Graveyard if patch > 0.35 => 'b',
+        Zone::Graveyard if fine > 0.4 => 'd',
         Zone::Graveyard => 'c',
-        Zone::Wall if fine > 0.2 => 'M',
+        Zone::Wall if patch > 0.2 => 'M',
+        Zone::Wall if fine > 0.4 => 'c',
         Zone::Wall => 'b',
-        Zone::Hollows if patch > 0.25 => '2',
-        Zone::Hollows => 'b',
-        Zone::Vents if fine > 0.45 => 'p',
+        Zone::Hollows if patch > 0.35 => '2',
+        Zone::Hollows if fine > 0.4 => 'N',
+        Zone::Hollows if fine < -0.4 => 'L',
+        Zone::Hollows => 'M',
+        Zone::Vents if fine > 0.6 => 'p',
+        Zone::Vents if patch > 0.1 && fine < -0.3 => 'N',
         Zone::Vents if patch > 0.1 => 'M',
+        Zone::Vents if fine < -0.4 => 'b',
         Zone::Vents => 'a',
-        Zone::Trench if fine > 0.4 => 'a',
-        Zone::Trench if patch > 0.25 => 'N',
+        Zone::Trench if patch > 0.55 => 'a',
+        Zone::Trench if fine > 0.35 => 'N',
+        Zone::Trench if fine < -0.45 => 'L',
         Zone::Trench => 'M',
     }
 }
@@ -243,6 +256,40 @@ fn middle(i: i32, j: i32) -> (f32, f32) {
 fn span(heights: [i32; 4]) -> (i32, i32) {
     let [a, b, c, d] = heights;
     (a.min(b).min(c).min(d), a.max(b).max(c).max(d))
+}
+
+/// The key of the cell (i, j), `at` its corners.
+fn cell_key(at: &dyn Fn(i32, i32) -> (i32, Over), i: i32, j: i32) -> char {
+    let cell = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)];
+    let (low, high) = span(cell.map(|c| c.0));
+    let tunnel = cell.iter().any(|c| c.1 != Over::None);
+    let (x, y) = middle(i, j);
+    ground_key(x, y, low, high, tunnel)
+}
+
+/// A key a cell, row by row. A cell alone among others, or at the end of a
+/// spike, takes the color most of those beside it have, twice over.
+fn floor_keys(at: &dyn Fn(i32, i32) -> (i32, Over)) -> Vec<char> {
+    let mut keys: Vec<char> = (0..CELLS * CELLS).map(|n| cell_key(at, n % CELLS, n / CELLS)).collect();
+    for _ in 0..3 {
+        let was = keys.clone();
+        for (n, key) in keys.iter_mut().enumerate() {
+            let (i, j) = (n as i32 % CELLS, n as i32 / CELLS);
+            let beside: Vec<char> = [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
+                .into_iter()
+                .filter(|(i, j)| (0..CELLS).contains(i) && (0..CELLS).contains(j))
+                .map(|(i, j)| was[(j * CELLS + i) as usize])
+                .collect();
+            let like = |key: char| beside.iter().filter(|other| **other == key).count();
+            if like(*key) < 2
+                && let Some(most) = beside.iter().copied().max_by_key(|other| like(*other))
+                && like(most) > like(*key)
+            {
+                *key = most;
+            }
+        }
+    }
+    keys
 }
 
 /// `sea.land`: the floor's heights and a key a cell.
@@ -264,17 +311,229 @@ pub fn sea_land() -> String {
         text.push('\n');
     }
     text.push_str("keys\n");
-    for j in 0..CELLS {
-        for i in 0..CELLS {
-            let cell = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)];
-            let (low, high) = span(cell.map(|c| c.0));
-            let tunnel = cell.iter().any(|c| c.1 != Over::None);
-            let (x, y) = middle(i, j);
-            text.push(ground_key(x, y, low, high, tunnel));
-        }
+    for row in floor_keys(&at).chunks(CELLS as usize) {
+        text.extend(row);
         text.push('\n');
     }
     text
+}
+
+/// The cells a side of one solid of `trim.mesh`: of the cut corners, and of
+/// the layers.
+const TRIM_PIECE: i32 = 10;
+const LAYER_PIECE: i32 = 6;
+
+/// How far the trim lies off the ground, so the ground never shows through.
+const TRIM_LIFT: f32 = 0.1;
+
+/// How far a cut corner reaches over the edges of its cell onto what has its
+/// color already, of a cell, so no line shows between the two.
+const TRIM_OVER: f32 = 0.04;
+
+/// `trim.mesh`: what is laid on the floor, thin as paint: the corners of the
+/// ground's patches cut off, and the layers of its cliffs. A land has one
+/// color a cell, so a patch's edge is a stair of squares; where a cell has the
+/// same other color on both sides of a corner, that corner takes it too, half
+/// a cell deep, and the stairs of a slanting edge are one straight line. The
+/// solids are `trim_COLUMN_ROW` and, the layers, `layer_COLUMN_ROW` of
+/// [`TRIM_PIECE`] and [`LAYER_PIECE`] cells a side, each with its origin on the ground at its first corner.
+pub fn trim_mesh() -> String {
+    let across = CELLS + 1;
+    let corners: Vec<(i32, Over)> = (0..across * across)
+        .map(|n| corner(n % across, n / across))
+        .collect();
+    let at = |i: i32, j: i32| corners[(j * across + i) as usize];
+    let keys = floor_keys(&at);
+    let key = |i: i32, j: i32| {
+        let on = (0..CELLS).contains(&i) && (0..CELLS).contains(&j);
+        on.then(|| keys[(j * CELLS + i) as usize])
+    };
+    let mut text = String::from(
+        "# The corners of the patches of Abyss Miner's floor, written by\n\
+         # `cargo run -q --release --example seabed` from `abyss::seabed::trim_mesh`.\n\
+         # A test fails when this file is not that.\n",
+    );
+    let squares = |size: i32| {
+        let pieces = (CELLS + size - 1) / size;
+        (0..pieces).flat_map(move |row| (0..pieces).map(move |column| (column, row)))
+    };
+    let kinds = [("trim", TRIM_PIECE), ("layer", LAYER_PIECE)];
+    for (name, size, (column, row)) in kinds.iter().flat_map(|&(name, size)| squares(size).map(move |at| (name, size, at))) {
+        let (ci, cj) = (column * size, row * size);
+        let mut solid = Trim {
+            origin: vec3((ci * CELL) as f32, (cj * CELL) as f32, at(ci, cj).0 as f32),
+            places: Vec::new(),
+            faces: String::new(),
+        };
+        for (i, j) in (cj..cj + size).flat_map(|j| (ci..ci + size).map(move |i| (i, j))) {
+            let Some(own) = key(i, j) else {
+                continue;
+            };
+            // Nobody comes behind the crater's crest.
+            let (x, y) = middle(i, j);
+            if from_shore(f64::from(x), f64::from(y)) < -40.0 {
+                continue;
+            }
+            let place = |(di, dj): (i32, i32)| {
+                let (i, j) = (i + di, j + dj);
+                vec3((i * CELL) as f32, (j * CELL) as f32, at(i, j).0 as f32)
+            };
+            // A cell is two triangles, cut from its first corner to its last.
+            let halves = [[(0, 0), (1, 0), (1, 1)], [(0, 0), (1, 1), (0, 1)]].map(|half| half.map(place));
+            let (low, high) = span([at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)].map(|c| c.0));
+            if name == "layer" {
+                if let (true, Some(dark)) = (high - low > LAYERED && low < 0, darker(own)) {
+                    for half in halves {
+                        layers(half, |band| solid.lay(half, band, 0.12, dark));
+                    }
+                }
+                continue;
+            }
+            for (right, down) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                let beside = key(i + right * 2 - 1, j);
+                let other = key(i, j + down * 2 - 1);
+                let (Some(taken), true) = (beside, beside == other && beside != Some(own)) else {
+                    continue;
+                };
+                // Places in the cell, 0 to 1 each way: the corner, a little
+                // out over the cell's edges, and half way along both.
+                let (u, v) = (right as f32, down as f32);
+                // Less on a cliff, where a little way out is a long way off.
+                let over = TRIM_OVER * (12.0 / (high - low).max(1) as f32).min(1.0);
+                let (over_u, over_v) = ((u * 2.0 - 1.0) * over, (v * 2.0 - 1.0) * over);
+                let tip = (u + over_u, v + over_v);
+                let (one, two) = ((0.5 - over_u, tip.1), (tip.0, 0.5 - over_v));
+                let half = (0.25 + u * 0.5, 0.25 + v * 0.5);
+                let first = halves[0][0].ground();
+                let on = |(u, v): (f32, f32)| first + vec2(u, v) * CELL as f32;
+                match (right, down) {
+                    (1, 0) => solid.lay(halves[0], &[on(tip), on(one), on(two)], TRIM_LIFT, taken),
+                    (0, 1) => solid.lay(halves[1], &[on(tip), on(one), on(two)], TRIM_LIFT, taken),
+                    (0, 0) => {
+                        solid.lay(halves[0], &[on(tip), on(one), on(half)], TRIM_LIFT, taken);
+                        solid.lay(halves[1], &[on(tip), on(half), on(two)], TRIM_LIFT, taken);
+                    }
+                    _ => {
+                        solid.lay(halves[1], &[on(tip), on(one), on(half)], TRIM_LIFT, taken);
+                        solid.lay(halves[0], &[on(tip), on(half), on(two)], TRIM_LIFT, taken);
+                    }
+                }
+            }
+        }
+        if solid.places.is_empty() {
+            continue;
+        }
+        let _ = writeln!(text, "\nsolid {name}_{column}_{row}");
+        for (index, place) in solid.places.iter().enumerate() {
+            let _ = writeln!(text, "corner c{index} {place}");
+        }
+        text.push_str(&solid.faces);
+    }
+    text
+}
+
+/// One solid of `trim.mesh` as it is made.
+struct Trim {
+    origin: Vec3,
+    places: Vec<String>,
+    faces: String,
+}
+
+impl Trim {
+    /// Lays a flat shape with no dents, its corners' places along the ground,
+    /// on the plane of a triangle of the floor, `lift` off it.
+    fn lay(&mut self, on: [Vec3; 3], shape: &[Vec2], lift: f32, key: char) {
+        let (one, two) = (on[1] - on[0], on[2] - on[0]);
+        let across = one.x * two.y - two.x * one.y;
+        // What the plane rises by a unit along x and along y.
+        let along = (one.z * two.y - two.z * one.y) / across;
+        let down = (two.z * one.x - one.z * two.x) / across;
+        let up = vec3(-along, -down, 1.0);
+        let up = up * (lift / up.length());
+        let corners: Vec<Vec3> = (shape.iter())
+            .map(|&at| {
+                let off = at - on[0].ground();
+                let lifted = at.at_height(on[0].z + along * off.x + down * off.y) + up - self.origin;
+                vec3(short(lifted.x), short(lifted.y), short(lifted.z))
+            })
+            .collect();
+        for pair in corners[1..].windows(2) {
+            let (a, b, c) = (corners[0], pair[0], pair[1]);
+            // A sliver is left out: none is ever a pixel wide.
+            let (one, two) = ((b - a).ground(), (c - a).ground());
+            if (one.x * two.y - one.y * two.x).abs() < 0.4 {
+                continue;
+            }
+            let _ = write!(self.faces, "triangle");
+            for corner in [a, b, c] {
+                let place = format!("{} {} {}", corner.x, corner.y, corner.z);
+                let index = self.places.iter().position(|known| *known == place).unwrap_or_else(|| {
+                    self.places.push(place);
+                    self.places.len() - 1
+                });
+                let _ = write!(self.faces, " c{index}");
+            }
+            let _ = writeln!(self.faces, " {key}");
+        }
+    }
+}
+
+/// A number to a fiftieth, with no more digits than it needs.
+fn short(value: f32) -> f32 {
+    (value * 50.0).round() / 50.0
+}
+
+/// How far a cell's corners differ, at least, for its rock to show layers.
+const LAYERED: i32 = 32;
+
+/// The layers of the rock: where each dark one starts and ends going up, of
+/// every [`LAYERS_OVER`] units.
+const LAYERS: [(f32, f32); 2] = [(10.0, 24.0), (104.0, 111.0)];
+const LAYERS_OVER: f32 = 190.0;
+
+/// The next color down of a rock's.
+const fn darker(key: char) -> Option<char> {
+    match key {
+        'N' => Some('M'),
+        'M' => Some('L'),
+        'L' => Some('K'),
+        _ => None,
+    }
+}
+
+/// Gives `lay` what of a triangle of the floor lies in each dark layer: the
+/// layers are level but for a slow wave, so they run on from cell to cell.
+fn layers(half: [Vec3; 3], mut lay: impl FnMut(&[Vec2])) {
+    let height = half.map(|at| {
+        at.z + 16.0 * noise(f64::from(at.x), f64::from(at.y), 150.0, 91) as f32
+            + 5.0 * noise(f64::from(at.x), f64::from(at.y), 40.0, 92) as f32
+    });
+    let low = height[0].min(height[1]).min(height[2]);
+    let high = height[0].max(height[1]).max(height[2]);
+    let first = (low / LAYERS_OVER).floor() as i32;
+    let last = (high / LAYERS_OVER).floor() as i32;
+    for (from, to) in (first..=last).flat_map(|n| LAYERS.map(|(a, b)| (a + n as f32 * LAYERS_OVER, b + n as f32 * LAYERS_OVER))) {
+        // The triangle cut by the layer's floor, then by its top.
+        let mut shape: Vec<(Vec2, f32)> = half.iter().zip(height).map(|(at, z)| (at.ground(), z)).collect();
+        for (edge, way) in [(from, 1.0), (to, -1.0)] {
+            let mut kept = Vec::new();
+            for n in 0..shape.len() {
+                let ((a, za), (b, zb)) = (shape[n], shape[(n + 1) % shape.len()]);
+                let (ina, inb) = ((za - edge) * way >= 0.0, (zb - edge) * way >= 0.0);
+                if ina {
+                    kept.push((a, za));
+                }
+                if ina != inb {
+                    kept.push((a + (b - a) * ((edge - za) / (zb - za)), edge));
+                }
+            }
+            shape = kept;
+        }
+        if shape.len() >= 3 {
+            let shape: Vec<Vec2> = shape.into_iter().map(|(at, _)| at).collect();
+            lay(&shape);
+        }
+    }
 }
 
 /// The cells a side of one solid of `caves.mesh`.
@@ -389,6 +648,18 @@ pub(crate) fn named_pieces(prefix: &str, cells: i32) -> Vec<(&'static str, Vec3)
         .collect()
 }
 
+/// The solids of `trim.mesh`, each with its place and half its side.
+fn trim_solids() -> &'static [(&'static str, Vec3, f32)] {
+    static SOLIDS: OnceLock<Vec<(&'static str, Vec3, f32)>> = OnceLock::new();
+    SOLIDS.get_or_init(|| {
+        [("trim_", TRIM_PIECE), ("layer_", LAYER_PIECE)]
+            .into_iter()
+            .flat_map(|(prefix, size)| named_pieces(prefix, size).into_iter().map(move |(name, at)| (name, at, size)))
+            .map(|(name, at, size)| (name, at.ground().at_height(floor_height(at.x, at.y)), (size * CELL) as f32 * 0.5))
+            .collect()
+    })
+}
+
 /// The solids of the rock over the tunnels, each with its place.
 fn cave_solids() -> &'static [(&'static str, Vec3)] {
     static SOLIDS: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
@@ -412,6 +683,15 @@ pub enum Ore {
 pub type Ores = [u32; Ore::COUNT];
 
 impl Ore {
+    /// How many pieces of it a diver has in one grab at what lies loose or
+    /// grows. Scrap is the scarcest of what a crew needs first.
+    pub const fn a_handful(self) -> u32 {
+        match self {
+            Ore::Scrap => 2,
+            _ => 1,
+        }
+    }
+
     pub const ALL: [Ore; 7] = [
         Ore::Scrap,
         Ore::Kelp,
@@ -1137,62 +1417,31 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
     Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
 }
 
-/// How far off the middle of a piece of floor the light of the waves plays on
-/// it for an eye under the water: a pattern costs by the pixel.
-const RIPPLES: f32 = 175.0;
-
-/// The same for the grain of a deeper floor and the layers of its cliffs.
-const GRAIN: f32 = 400.0;
-
-/// Whether a piece of the floor is shallow enough for the light through the
-/// waves to show on it.
-fn lit_by_waves(piece: u32) -> bool {
-    static LIT: OnceLock<Vec<bool>> = OnceLock::new();
-    LIT.get_or_init(|| {
-        let span = sea().piece_cells();
-        (sea().pieces())
-            .map(|piece| {
-                (0..=piece.cells.1).all(|j| {
-                    (0..=piece.cells.0).all(|i| {
-                        let (i, j) = (piece.column * span + i, piece.row * span + j);
-                        sea().height(i, j).is_none_or(|height| height > -130)
-                    })
-                })
-            })
-            .collect()
-    })[piece as usize]
-}
+/// How far off the corners of the floor's patches are still cut.
+const TRIM: f32 = 480.0;
 
 /// The seabed's part of the scene: the floor, the rock over its tunnels, and
 /// what stands on it but the ore, each no farther than `reach` from `eye`
 /// along the ground, since the water hides the rest.
 pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
-    let still = surface::drifted_light(tick);
     for piece in sea().pieces_near(eye.x, eye.y, reach) {
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
         let off = (middle.ground() - eye.ground()).length();
         let name = if off < reach * 0.55 + side { piece.name } else { piece.coarse[0] };
-        let solid = d.solid(name, piece.at).no_shadow();
-        // Near and shallow, the light through the waves plays on the floor.
-        if off < RIPPLES && eye.z < 0.0 && lit_by_waves(piece.index) {
-            solid.surface("ripples").surface_at(piece.at + still).tag("sea", piece.index);
-        } else if off < GRAIN && eye.z < 0.0 && !lit_by_waves(piece.index) {
-            solid.surface("ground").surface_at(piece.at).tag("sea", piece.index);
-        } else {
-            solid.tag("sea", piece.index);
+        d.solid(name, piece.at).no_shadow().tag("sea", piece.index);
+    }
+    for (index, &(name, at, half)) in trim_solids().iter().enumerate() {
+        let off = (vec2(at.x + half, at.y + half) - eye.ground()).length();
+        if off < TRIM.min(reach * 0.55) {
+            d.solid(name, at).no_shadow().tag("trim", index as u32);
         }
     }
     let half = (CAVE_PIECE * CELL) as f32 / 2.0;
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
         let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());
         if dx < reach + half && dy < reach + half {
-            let solid = d.solid(name, at).no_shadow();
-            if dx < GRAIN && dy < GRAIN && eye.z < 0.0 {
-                solid.surface("ground").surface_at(at).tag("cave", index as u32);
-            } else {
-                solid.tag("cave", index as u32);
-            }
+            d.solid(name, at).no_shadow().tag("cave", index as u32);
         }
     }
     wreck::draw(d, eye, reach);

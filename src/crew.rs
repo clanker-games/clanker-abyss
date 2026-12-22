@@ -19,7 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::base::parts::Part;
-use crate::craft::{Aboard, Craft, Crafts, Does, Figure, deck, grampus};
+use crate::craft::{Aboard, Craft, CraftKind, Crafts, Does, Figure, deck, grampus};
 use crate::seabed::{self, Ore, floor_height};
 use crate::surface::swell;
 use crate::figure::{self, Pose, Stance, Tool};
@@ -151,6 +151,9 @@ pub struct Diver {
     pub outside: bool,
     /// The bunk they wake in, by the piece of a base it is.
     pub bunk: Option<u32>,
+    /// The large sub or the base whose rooms they were last in, unless they
+    /// have been on the boat since: where they wake with no bunk.
+    pub quarters: Option<u32>,
     /// This step's input, and the last one's.
     pub input: Input,
     pub prev: Input,
@@ -267,6 +270,7 @@ impl Diver {
             build: None,
             outside: false,
             bunk: None,
+            quarters: None,
             input: Input::NONE,
             prev: Input::NONE,
         }
@@ -441,6 +445,9 @@ fn stops(crafts: &Crafts, at: Vec3, tick: u32) -> bool {
     at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius) || crafts.hold(at, FIGURE.radius, tick)
 }
 
+/// How far from the boat the crew is still by it, to a friend who joins.
+const BY_THE_BOAT: f32 = 500.0;
+
 /// How many whole pieces of `share` a step fall on step `tick`: 2.5 is 2 and
 /// 3 by turns, and 0.1 is one step in ten.
 fn often(share: f32, tick: u32) -> u32 {
@@ -517,7 +524,7 @@ impl World {
                 continue;
             }
             if self.crew.get(member).seat.is_none() {
-                self.come_aboard(member, seat as u8);
+                self.come_back(member, seat as u8);
                 came.push(member);
             }
             let diver = self.crew.get_mut(member);
@@ -527,13 +534,83 @@ impl World {
         (came, went)
     }
 
-    /// Put a diver on the boat's deck, or by the bunk they sleep in, whole and
-    /// with a full tank.
+    /// Bring in a member who takes a seat: to where they left the crew, if it
+    /// is still a place to stand; else to where the crew is, if it is far
+    /// from the boat; else as one who wakes.
+    fn come_back(&mut self, member: u8, seat: u8) {
+        let (at, pos, heading) = {
+            let diver = self.crew.get(member);
+            (diver.at, diver.pos, diver.heading)
+        };
+        self.come_aboard(member, seat);
+        if let Some(at) = self.kept_place(at, pos) {
+            let diver = self.crew.get_mut(member);
+            (diver.at, diver.pos, diver.heading) = (at, pos, heading);
+            return;
+        }
+        let own = self.crew.get(member);
+        if own.bunk.is_some() || own.quarters.is_some() || self.crew_by_the_boat(member) {
+            return;
+        }
+        let mates = self.crew.divers.iter().filter(|mate| mate.here() && mate.member != member);
+        let rooms = mates.filter_map(|mate| mate.quarters).find_map(|id| self.quarters(id, member));
+        if let Some((id, feet)) = rooms {
+            let diver = self.crew.get_mut(member);
+            (diver.at, diver.pos) = (At::Deck { craft: id }, feet);
+        }
+    }
+
+    /// Whether anyone but `member` is by the boat, or nobody else is here.
+    fn crew_by_the_boat(&self, member: u8) -> bool {
+        let home = self.crafts.home().pos;
+        let mut mates = self.crew.here().into_iter().filter(|mate| *mate != member).peekable();
+        mates.peek().is_none() || mates.any(|mate| (self.body(mate) - home).length() < BY_THE_BOAT)
+    }
+
+    /// The place in a craft or a base a diver was at when they left, if they
+    /// may stand there now: at a small sub's helm, or on a floor with air. A
+    /// post of the large sub is left to whoever took it since.
+    fn kept_place(&self, at: At, pos: Vec3) -> Option<At> {
+        let (At::Deck { craft: id } | At::Helm { craft: id } | At::Guns { craft: id }) = at else {
+            return None;
+        };
+        let aboard = self.crafts.aboard(id)?;
+        if !aboard.roomy() {
+            let Aboard::Craft(craft) = aboard else { return None };
+            let free = craft.kind == CraftKind::Pike
+                && craft.whole()
+                && craft.docked.is_none()
+                && self.crew.pilot(id).is_none();
+            return free.then_some(At::Helm { craft: id });
+        }
+        let stands = aboard.rooms(|deck, _, _| {
+            deck.on_ladder(pos).is_some() || deck.stands(pos, deck::DIVER_RADIUS, 0)
+        });
+        // To the neck in water they still stand, and are of use.
+        (stands == Some(true) && self.livable(id, pos, 11.0)).then_some(At::Deck { craft: id })
+    }
+
+    /// Where a diver comes to in the rooms of a craft or a base: by a station
+    /// with air over it. None when it is lost or flooded.
+    fn quarters(&self, id: u32, member: u8) -> Option<(u32, Vec3)> {
+        let feet = self.crafts.aboard(id)?.rooms(|_, stations, _| {
+            stations.iter().map(|station| station.feet).filter(|feet| self.livable(id, *feet, 8.0)).collect::<Vec<_>>()
+        });
+        // Each at a post of their own, and nobody at the helm before others.
+        let feet = feet?;
+        let last = feet.len().checked_sub(1)?;
+        Some((id, feet[last - usize::from(member) % (last + 1)]))
+    }
+
+    /// Put a diver by the bunk they sleep in, or in the rooms they were last
+    /// in, or on the boat's deck, whole and with a full tank.
     pub(crate) fn come_aboard(&mut self, member: u8, seat: u8) {
         let home = self.crafts.home().id;
-        let bunk = self.crew.get(member).bunk.and_then(|bunk| self.berth_for(bunk));
+        let diver = self.crew.get(member);
+        let bunk = diver.bunk.and_then(|bunk| self.berth_for(bunk));
+        let rooms = diver.quarters.and_then(|id| self.quarters(id, member));
         let deck = (home, boat::BERTHS[usize::from(seat) % boat::BERTHS.len()]);
-        let (aboard, feet) = bunk.unwrap_or(deck);
+        let (aboard, feet) = bunk.or(rooms).unwrap_or(deck);
         let tuning = &self.tuning;
         let diver = self.crew.get_mut(member);
         let gear = diver.gear(tuning);
@@ -678,10 +755,19 @@ impl World {
                 // A craft has come over the diver: they are pushed down from
                 // it, or out to its side where the floor is near.
                 if was && crafts.hold(pos, FIGURE.radius, tick) {
-                    let away = (crafts.list.iter())
-                        .find(|craft| craft.holds(pos, FIGURE.radius, tick))
-                        .map_or(Vec2::ZERO, |craft| (pos - craft.pos).ground().normalized());
-                    for push in [vec3(0.0, 0.0, -1.2), away.at_height(0.0) * 2.0] {
+                    let over = crafts.list.iter().find(|craft| craft.holds(pos, FIGURE.radius, tick));
+                    let away = over.map_or(Vec2::ZERO, |craft| (pos - craft.pos).ground().normalized());
+                    let mut ways = vec![vec3(0.0, 0.0, -1.2), away.at_height(0.0) * 2.0];
+                    // The large sub's hull is round: out the shortest way, or
+                    // along her side where that is into the floor.
+                    if let Some(craft) = over.filter(|craft| craft.kind == CraftKind::Grampus) {
+                        let frame = craft.frame();
+                        let out = grampus::outward(frame.to_local(pos));
+                        let side = vec3(0.0, if out.y < 0.0 { -1.0 } else { 1.0 }, 0.0);
+                        let turned = [out, (out + side) * 0.7, side, vec3(0.0, 0.0, 1.0)];
+                        ways = turned.map(|way| frame.way_out(way) * 2.5).to_vec();
+                    }
+                    for push in ways {
                         let next = pos + push;
                         if next.z <= SWIM_TOP && !seabed::solid(next, FIGURE.radius) {
                             diver.pos = next;

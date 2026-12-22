@@ -23,6 +23,7 @@ const STATS: Stats = Stats {
 
 fn tuning() -> HullTuning {
     HullTuning {
+        thick: 4,
         breach_every: 40,
         breach_most: 6,
         leak: 1500.0,

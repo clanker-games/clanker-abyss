@@ -267,7 +267,7 @@ fn a_diver_takes_what_lies_loose_by_hand_until_the_pack_is_full() {
     assert!(matches!(prompt, Some(Prompt::Take { ore: Ore::Scrap, .. })), "{prompt:?}");
     let (mut world, events) = played(world, "use:1 wait:2");
     let took = events.iter().filter(|e| matches!(e, Event::Took { member: 1, ore: Ore::Scrap, .. })).count();
-    assert_eq!((took, world.crew.get(1).kit.pack.count(Good::Scrap), world.mined), (1, 1, 1));
+    assert_eq!((took, world.crew.get(1).kit.pack.count(Good::Scrap), world.mined), (1, 2, 2), "two pieces to a grab");
     assert_eq!(world.mining.touched.len(), 1);
     assert_eq!(world.mining.noise, 0.0, "a hand makes no noise");
     let gone = world.mining.touched[0].spot;
@@ -439,4 +439,19 @@ fn a_swimmer_goes_along_a_shore_they_swim_against() {
     let went = (after.crew.get(1).pos - there).ground().length();
     assert!((there.ground() - from).length() > 40.0, "they came to {there:?}");
     assert!(went > 20.0, "the shore holds them at {there:?}: {went} in 3 seconds");
+}
+
+#[test]
+fn the_stern_steps_are_climbed_from_wherever_a_walk_begins() {
+    use abyss::boat::{BLOCKS, DECK, PLATFORM};
+    use abyss::craft::walk;
+    use abyss::crew::FIGURE;
+    let stride = Tuning::default().diver.walk / 60.0;
+    for start in 0..60 {
+        let mut at = vec3(-80.0 + start as f32 * 0.05, 0.0, PLATFORM);
+        for _ in 0..60 {
+            at = walk(BLOCKS, FIGURE, at, vec2(stride, 0.0), 0.0).at;
+        }
+        assert!(at.x > -60.0 && at.z == DECK, "from {start}: held at {at:?}");
+    }
 }
