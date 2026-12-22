@@ -14,11 +14,12 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, CraftKind};
+use crate::crew::At;
 use crate::mining::Node;
 use crate::seabed::all_spots;
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
-use crate::vessels::kept::{self, KeptBase, KeptVessel};
+use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
 use crate::{Tuning, World};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,6 +59,12 @@ pub struct KeptDiver {
     /// The bunk they wake in: the base's place in the list, and the piece's.
     #[serde(default)]
     pub bunk: Option<(usize, usize)>,
+    /// Where they were aboard a sub or in a base, to come back to, and the
+    /// rooms they were last in.
+    #[serde(default)]
+    pub place: Option<KeptPlace>,
+    #[serde(default)]
+    pub quarters: Option<KeptHome>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -87,6 +94,11 @@ impl World {
                     member: diver.member,
                     kit: diver.kit.kept(),
                     bunk: diver.bunk.and_then(|bunk| kept::piece_at(&self.crafts.bases, bunk)),
+                    place: (diver.aboard())
+                        .filter(|id| *id != self.crafts.home().id)
+                        .and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases))
+                        .map(|home| KeptPlace { home, pos: diver.pos, heading: diver.heading }),
+                    quarters: diver.quarters.and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases)),
                 })
                 .collect(),
             crafts: (whole.iter())
@@ -124,12 +136,14 @@ impl World {
         world.played = kept.played;
         world.supply = kept.supply.from_kept(&mut world.ids);
         world.crafts.bases = kept.bases.into_iter().map(|base| base.base(&mut world.ids)).collect();
+        let mut homes = Vec::new();
         for diver in kept.crew {
             if diver.member == 0 || usize::from(diver.member) > crate::crew::MEMBERS {
                 return Err(format!("the save has a diver of member {}", diver.member));
             }
             let mine = world.crew.get_mut(diver.member);
             mine.known = true;
+            homes.push((diver.member, diver.place, diver.quarters));
             mine.kit = diver.kit;
             mine.air = mine.gear(&world.tuning).air;
             mine.bunk = diver.bunk.and_then(|at| kept::piece_id(&world.crafts.bases, at));
@@ -150,6 +164,14 @@ impl World {
             world.crafts.list.push(made);
         }
         kept::redock(&mut world.crafts, &docked);
+        for (member, place, quarters) in homes {
+            let diver = world.crew.get_mut(member);
+            diver.quarters = quarters.and_then(|home| home.id(&world.crafts));
+            if let Some((id, place)) = place.and_then(|p| p.home.id(&world.crafts).map(|id| (id, p))) {
+                diver.at = At::Deck { craft: id };
+                (diver.pos, diver.heading) = (place.pos, place.heading);
+            }
+        }
         for (spot, left, gone) in kept.cut {
             // The sea may have changed since: what is no spot now is left out.
             if spot as usize >= all_spots().len() {

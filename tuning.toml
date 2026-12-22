@@ -275,6 +275,7 @@ stun = 30
 heard = 260.0
 
 [vessels.hull]            # a craft's hull and a base's, docs/vessels.md
+thick = 4                 # what the large sub's plates turn of each bite, of which 1 always gets through
 breach_every = 40         # damage that opens one more breach
 breach_most = 6           # breaches open at once, at most
 leak = 1500.0             # cubic units of water a second through a breach at the surface
@@ -309,7 +310,7 @@ ping_wait = 300           # steps between two
 ping_uses = 5.0           # power each takes
 ping_heard = 0.45         # share of its reach it is heard within
 arc_reach = 46.0          # units from the hull the shock reaches
-arc_damage = 4            # hits it takes from each
+arc_damage = 5            # hits it takes from each: a lancer has 5
 arc_wait = 360            # steps between two
 arc_uses = 30.0           # power each takes
 decoy_life = 1200         # steps a decoy calls for
@@ -349,7 +350,7 @@ torpedoes = 12            # torpedoes in the racks
 [vessels.grampus]         # the large sub's
 speed = 62.0
 lift = 26.0
-hull = 600
+hull = 800
 rated = 380.0
 power = 400.0
 makes = 0.8

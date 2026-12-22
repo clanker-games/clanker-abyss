@@ -668,3 +668,113 @@ fn a_first_base_is_founded_by_hand_as_the_lessons_say() {
     assert_eq!(world.crew.get(1).at, At::Deck { craft: id });
     assert_eq!(asked(&world), None);
 }
+
+/// `world` for `steps`, member `gone` out of their seat, every step checked.
+fn without(mut world: World, members: &[u8], steps: u32) -> World {
+    for _ in 0..steps {
+        let seat = |at: usize| members.get(at).filter(|member| **member > 0);
+        let inputs: [Input; 4] = std::array::from_fn(|at| {
+            seat(at).map_or(Input::AWAY, |member| Input { member: *member, ..Input::NONE })
+        });
+        world.step_players(&inputs, &mut Vec::new());
+        assert_eq!(world.check_invariants(), Ok(()));
+    }
+    world
+}
+
+/// The large sub far from the boat and under way, member 1 at her helm and
+/// member 2 walking aft.
+fn under_way() -> World {
+    let mut world = started("grampus");
+    let id = large(&world).id;
+    large_mut(&mut world).order = 3;
+    world.crafts.list[0].pos = vec3(1000.0, 5000.0, 0.0);
+    world.crew.get_mut(1).at = At::Helm { craft: id };
+    world.crew.get_mut(2).known = true;
+    stand(&mut world, 2, id, vec3(-29.0, 16.0, grampus::UPPER), 1.0);
+    without(world, &[1, 2], 30)
+}
+
+#[test]
+fn who_drops_out_of_a_voyage_comes_back_where_they_were() {
+    let world = under_way();
+    let id = large(&world).id;
+    let feet = world.crew.get(2).pos;
+    let gone = without(world, &[1], 200);
+    assert!(!gone.crew.get(2).here());
+    let back = without(gone, &[1, 2], 5);
+    assert_eq!((back.crew.get(2).at, back.crew.get(2).pos), (At::Deck { craft: id }, feet));
+    // One who has never been here comes in where the crew is.
+    let new = without(back, &[1, 2, 5], 5);
+    assert_eq!(new.crew.get(5).at, At::Deck { craft: id });
+    // The helm of one who left is free, and they come back beside it.
+    let taken = without(new, &[0, 2, 5], 5);
+    assert_eq!(taken.crew.pilot(id).map(|pilot| pilot.member), None);
+    let back = without(taken, &[1, 2, 5], 5);
+    assert_eq!(back.crew.get(1).at, At::Deck { craft: id });
+    assert_eq!(back.prompt(1), Some(Prompt::Helm { craft: id }));
+}
+
+#[test]
+fn a_voyage_goes_on_from_its_save() {
+    let mut world = under_way();
+    let sub = small(&world).id;
+    // Member 3 is out in the small sub.
+    let at = large(&world).pos + vec3(0.0, 150.0, 0.0);
+    let pike = world.crafts.get_mut(sub).expect("the small sub");
+    (pike.docked, pike.pos) = (None, at);
+    let diver = world.crew.get_mut(3);
+    (diver.known, diver.at, diver.pos) = (true, At::Helm { craft: sub }, Vec3::ZERO);
+    let world = without(world, &[1, 2, 3], 2);
+    let feet = world.crew.get(2).pos;
+    let again = without(saved(&world), &[1, 2, 3], 3);
+    let (id, sub) = (large(&again).id, small(&again).id);
+    assert_eq!((again.crew.get(1).at, again.crew.get(2).at), (At::Deck { craft: id }, At::Deck { craft: id }));
+    assert_eq!(again.crew.get(2).pos, feet);
+    assert_eq!(again.crew.get(3).at, At::Helm { craft: sub });
+    assert_eq!(large(&again).order, 3, "she goes on as she was going");
+}
+
+#[test]
+fn she_stops_when_the_last_of_the_crew_is_off_her() {
+    let world = under_way();
+    let alone = without(world, &[0, 2], 5);
+    assert_eq!(large(&alone).order, 3, "one is still aboard");
+    let empty = without(alone, &[0, 0, 5], 300);
+    assert!(large(&empty).vel.length() < 5.0, "{:?}", large(&empty).vel);
+}
+
+#[test]
+fn who_goes_out_cold_on_a_voyage_wakes_aboard_her() {
+    let mut world = under_way();
+    let id = large(&world).id;
+    let at = large(&world).frame().to_world(vec3(0.0, 70.0, 0.0));
+    let diver = world.crew.get_mut(2);
+    (diver.at, diver.pos, diver.health) = (At::Water, at, 1);
+    diver.air = 0;
+    let out = without(world, &[1, 2], 60);
+    assert!(out.crew.get(2).out > 0);
+    let left = out.crew.get(2).out;
+    let woke = without(out, &[1, 2], left + 2);
+    assert_eq!(woke.crew.get(2).at, At::Deck { craft: id });
+}
+
+/// A diver in the way of the large sub is pushed aside and not swallowed.
+#[test]
+fn she_pushes_a_swimmer_out_of_her_way() {
+    for (ahead, aside, up) in [(230.0, 0.0, 0.0), (230.0, 12.0, 10.0), (230.0, -20.0, -15.0), (230.0, 5.0, 25.0)] {
+        let mut world = under_way();
+        large_mut(&mut world).order = 4;
+        let at = large(&world).frame().to_world(vec3(ahead, aside, up));
+        let diver = world.crew.get_mut(2);
+        (diver.at, diver.pos, diver.vel) = (At::Water, at, Vec3::ZERO);
+        let mut inside = 0;
+        for _ in 0..500 {
+            world = without(world, &[1, 2], 1);
+            let local = large(&world).frame().to_local(world.crew.get(2).pos);
+            inside = if grampus::out_of(local) < 0.0 { inside + 1 } else { 0 };
+            assert!(inside < 30, "in her hull at {local:?}");
+        }
+        assert_eq!(world.crew.get(2).at, At::Water);
+    }
+}
