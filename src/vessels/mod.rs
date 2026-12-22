@@ -273,6 +273,38 @@ fn pushed_out(crafts: &Crafts, craft: &Craft, tuning: &Tuning) -> Option<Vec3> {
     (tries.map(|off| craft.pos + off)).find(|at| !holds(*at) && !seabed::blocked(*at, radius))
 }
 
+/// A step out of the large subs and the bases for a creature at `at` that is
+/// in one, a ball of `body`. No creature swims through a wall.
+fn kept_out(crafts: &Crafts, at: Vec3, body: f32) -> Option<Vec3> {
+    /// Units a step it is pushed: faster than any swims.
+    const PUSH: f32 = 3.0;
+    let out = crafts.list.iter().filter(|craft| craft.kind == CraftKind::Grampus).find_map(|craft| {
+        if (at - craft.pos).length() > 190.0 + body {
+            return None;
+        }
+        let frame = craft.frame();
+        let local = frame.to_local(at);
+        let deep = body - grampus::out_of(local);
+        let axis = vec3(local.x.clamp(-150.0, 152.0), 0.0, 0.0);
+        (deep > 0.0).then(|| at + frame.way_out(unit(local - axis)) * deep.min(PUSH))
+    });
+    let out = out.or_else(|| {
+        let base = crafts.bases.iter().find(|base| base.holds(at, body))?;
+        // Out by the nearest side of the piece it is in, or over the top.
+        let local = base.frame.to_local(at);
+        let middle = |piece: &crate::base::Piece| plan::middle(piece.part, piece.cell);
+        let far = |piece: &&crate::base::Piece| (middle(piece) - local).length();
+        let piece = (base.pieces.iter())
+            .filter(|piece| piece.cells().next().is_some())
+            .min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        let off = local - middle(piece);
+        let way = if off.z > 14.0 { vec3(0.0, 0.0, 1.0) } else { unit(off.ground().at_height(0.0)) };
+        Some(at + base.frame.way_out(way) * PUSH)
+    })?;
+    let free = !seabed::blocked(out, body.min(8.0));
+    free.then_some(out)
+}
+
 impl World {
     /// One step of every craft past its own moving: the large sub's way, each
     /// one's power, water and waits, the docked subs, the bases and the
@@ -376,6 +408,12 @@ impl World {
             tell(id, &base.frame, &inside.deck(), &woes, events);
         }
         gear::step_decoys(&mut crafts.decoys);
+        for creature in &mut life.creatures {
+            let body = tuning.life.breed(creature.kind).radius * 0.7;
+            if let Some(out) = kept_out(crafts, creature.pos, body) {
+                creature.pos = out;
+            }
+        }
         for id in lost {
             self.lose(id, events);
         }
