@@ -1,54 +1,59 @@
-//! Abyss Miner: a sub in a small sea, seen in 3D. It mines ore with a laser,
-//! the noise of mining calls the creatures of its depth, and it fights them
-//! off with torpedoes. The deeper the water, the richer the ore and the
-//! harder what guards it. Ore taken to the dock is banked.
+//! Abyss Miner: a crew of up to four divers on a boat, seen in 3D. They dive
+//! for ore, the noise of cutting it calls the creatures of its depth, and
+//! they fight those off. The deeper the water, the richer the ore and the
+//! harder what guards it. What is brought aboard is banked, and buys more.
 //!
-//! Each part is a module: [`seabed`] the floor and what stands on it, [`sub`]
-//! the sub and its camera, [`life`] the creatures, [`mining`] the ore, the
-//! laser and its noise, [`arms`] the torpedoes, [`water`] the water's look
-//! and what drifts in it, and [`hud`] what is drawn over the scene. This file
-//! holds the state, the tuning, the events and the order of a step.
+//! Each part is a module: [`crew`] the divers, [`craft`] whatever they board,
+//! drive or walk in, [`boat`] and [`sub`] two kinds of it, [`seabed`] the
+//! floor and what stands on it, [`life`] the creatures, [`mining`] the ore,
+//! the cutters and their noise, [`arms`] darts and torpedoes, [`water`] the
+//! water's look, [`store`] what the crew owns, [`screens`] the panels a
+//! station opens, [`save`] what is kept between sessions, and [`hud`] what is
+//! drawn over the scene. This file holds the state, the tuning, the events
+//! and the order of a step.
 //!
 //! Its tuning is `tuning.toml`, its asset files are in `assets/`, and its
 //! tests are in `tests/`. `cargo sim` runs it headless; `cargo play` opens
 //! its window.
 
 pub mod arms;
+pub mod boat;
 pub mod craft;
+pub mod crew;
 pub mod hud;
 pub mod life;
 pub mod mining;
+pub mod save;
+pub mod screens;
 pub mod seabed;
+pub mod store;
 pub mod sub;
 pub mod water;
+pub mod ways;
 
 use std::f32::consts::PI;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use arms::{Arms, TorpedoTuning};
-use life::{Kind, Life, LifeTuning};
-use mining::{LaserTuning, Mining};
-use seabed::{DEEPEST, DOCK, Ore, SHALLOWS_END, SLOPE_END, Zone};
-use sub::{CameraTuning, Sub, SubTuning, pointing};
+use arms::{Arms, DartTuning, Shot, TorpedoTuning};
+use boat::BoatTuning;
+use craft::{Craft, CraftKind, Crafts, Part};
+use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
+use life::{Kind, Life, LifeTuning, Prey, Quarry};
+use mining::{Cutter, LaserTuning, Mining};
+use seabed::{DEEPEST, Ore, SHALLOWS_END, SLOPE_END, START_BOAT, Zone};
+use store::Store;
+use sub::{CameraTuning, SubTuning};
 use water::{Bubble, WaterTuning};
+use ways::{facing, pointing};
 
 /// The canvas: a scene wants the room.
 pub const CANVAS_SIZE: (u32, u32) = (640, 360);
 
-/// The dock's numbers.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DockTuning {
-    /// How near the sub comes to bank its ore and be mended.
-    pub reach: f32,
-    /// How near the dock nothing hunts.
-    pub safe: f32,
-    /// The steps a point of hull takes to mend, and a torpedo to load.
-    pub mend_every: u32,
-    pub load_every: u32,
-}
+/// Where a game begins: the crew comes aboard the boat as their seats are
+/// taken. Any other start is a scenario of [`World::stage`].
+pub const START: &str = "boat";
 
 /// The numbers a person tunes while watching, a table a system.
 ///
@@ -57,14 +62,16 @@ pub struct DockTuning {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
-    /// Where the game starts: `dock`, or a scenario of [`World::stage`].
+    /// Where the game starts: `boat`, or a scenario of [`World::stage`].
     pub start: String,
+    pub diver: DiverTuning,
+    pub boat: BoatTuning,
     pub sub: SubTuning,
     pub camera: CameraTuning,
     pub water: WaterTuning,
     pub laser: LaserTuning,
     pub torpedo: TorpedoTuning,
-    pub dock: DockTuning,
+    pub dart: DartTuning,
     pub life: LifeTuning,
 }
 
@@ -79,38 +86,53 @@ impl Default for Tuning {
     }
 }
 
-/// A fact the game emits during a step.
+/// A place in an event, for its sound: x, y and z.
+pub type Place3 = [f32; 3];
+
+/// A fact the game emits during a step. One that concerns a diver names the
+/// member; one that is heard where it happens has the place.
 ///
-/// As JSON: `{"type":"mined","node":4,"ore":"copper","left":3}`.
+/// As JSON: `{"type":"mined","member":1,"node":4,"ore":"copper","left":3,"at":[..]}`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
-    /// A torpedo left the sub.
-    Fired { torpedo: u32 },
-    /// The sub tried to fire with none left.
-    Dry,
+    /// A member took a seat and came aboard, or left theirs.
+    Joined { member: u8, seat: u8 },
+    Left { member: u8 },
+    /// A diver went from a deck into the water, or came out of it.
+    Dived { member: u8, at: Place3 },
+    Boarded { member: u8, craft: u32, at: Place3 },
+    /// A shot left.
+    Fired { shot: Shot, member: u8, at: Place3 },
+    /// A member tried to fire with none left.
+    Dry { member: u8, at: Place3 },
     /// A torpedo burst here.
-    Exploded { x: f32, y: f32, z: f32 },
-    /// A blast hurt a creature, which has this much left.
-    Hit { creature: u32, hp: i32 },
-    Killed { creature: u32, kind: Kind },
-    /// The laser cut a shard from a node, which has this many left.
-    Mined { node: u32, ore: Ore, left: u32 },
-    /// The laser was held on a node with the hold full.
-    HoldFull,
+    Exploded { at: Place3 },
+    /// A shot hurt a creature, which has this much left.
+    Hit { creature: u32, hp: i32, at: Place3 },
+    Killed { creature: u32, kind: Kind, at: Place3 },
+    /// A cutter cut a shard from a node, which has this many left.
+    Mined { member: u8, node: u32, ore: Ore, left: u32, at: Place3 },
+    /// A cutter was held on a node with no room for what it cuts.
+    HoldFull { member: u8 },
     /// This many creatures heard the cutting, or a blast, and hunt.
-    Alerted { count: u32 },
-    /// A creature saw the sub and hunts.
-    Spotted { creature: u32, kind: Kind },
+    Alerted { count: u32, at: Place3 },
+    /// A creature saw prey and hunts.
+    Spotted { creature: u32, kind: Kind, at: Place3 },
     /// A shard cut in deep water called a creature from out of sight.
-    Called { creature: u32, kind: Kind },
-    Bitten { creature: u32, kind: Kind, damage: i32 },
-    /// The hull was lost, and the ore in the hold with it.
-    SubLost { ore: u32 },
-    /// A new sub was launched from the dock.
-    Launched,
-    /// The hold was emptied at the dock.
-    Banked { copper: u32, cobalt: u32, lumen: u32, credits: u32 },
+    Called { creature: u32, kind: Kind, at: Place3 },
+    Bitten { creature: u32, kind: Kind, damage: i32, who: Quarry, at: Place3 },
+    /// A diver's tank is down to a quarter.
+    AirLow { member: u8, at: Place3 },
+    /// A diver went out cold, with this many pieces of ore lost.
+    BlackedOut { member: u8, ore: u32, at: Place3 },
+    /// They woke aboard, or a friend revived them.
+    Woke { member: u8 },
+    Revived { member: u8, by: u8, at: Place3 },
+    /// A craft's hull was lost.
+    CraftLost { craft: u32, kind: CraftKind, at: Place3 },
+    /// Ore was put in the crew's store and paid for.
+    Banked { copper: u32, cobalt: u32, lumen: u32, credits: u32, at: Place3 },
 }
 
 /// The whole state of the game, a field or two a system.
@@ -118,89 +140,186 @@ pub enum Event {
 pub struct World {
     pub rng: Rng,
     pub tuning: Tuning,
-    /// The steps taken.
+    /// The steps taken this session, and in every session of this world.
     pub tick: u32,
+    pub played: u32,
     pub ids: Ids,
-    pub sub: Sub,
+    pub crew: Crew,
+    pub crafts: Crafts,
+    pub store: Store,
     pub life: Life,
     pub mining: Mining,
     pub arms: Arms,
     pub bubbles: Vec<Bubble>,
-    /// The pieces of ore in the hold, and those banked, each by [`Ore::index`].
-    pub hold: [u32; 3],
-    pub banked: [u32; 3],
-    /// What the banked ore was worth.
-    pub credits: u32,
-    /// Whether the sub is at the dock.
-    pub docked: bool,
-    /// Whether the laser found the hold full at the last step.
-    pub hold_full: bool,
     pub kills: u32,
+    /// Times a diver went out cold or a craft was lost.
     pub losses: u32,
-    /// The pieces of ore ever cut, and the deepest the sub has been.
+    /// The pieces of ore ever cut, and the deepest a diver has been.
     pub mined: u32,
     pub deepest: f32,
-    /// The input of the last step.
-    pub prev: Input,
 }
 
-/// The game's own actions: a torpedo and the mining laser.
+/// The game's own actions, by name. New ones go at the end of
+/// [`World::ACTIONS`].
 pub const FIRE: Act = Act::of(World::ACTIONS, "fire");
 pub const MINE: Act = Act::of(World::ACTIONS, "mine");
+pub const USE: Act = Act::of(World::ACTIONS, "use");
+pub const TABLET: Act = Act::of(World::ACTIONS, "tablet");
+pub const BUILD: Act = Act::of(World::ACTIONS, "build");
+pub const LAMP: Act = Act::of(World::ACTIONS, "lamp");
 
 impl World {
-    /// Where the sub banks and is mended: over the dock's deck.
-    pub fn dock_point() -> Vec3 {
-        DOCK + vec3(0.0, 0.0, 30.0)
+    /// The cutter in a diver's hand, or the laser of the sub they pilot. None
+    /// for one who has neither to hand: on a deck, or at the boat's wheel.
+    pub fn cutter(&self, member: u8) -> Option<Cutter> {
+        let diver = self.crew.get(member);
+        if !diver.awake() {
+            return None;
+        }
+        match diver.at {
+            At::Water => {
+                let gear = diver.gear(&self.tuning.diver);
+                let way = facing(diver.heading, diver.tilt);
+                Some(Cutter {
+                    by: member,
+                    nose: diver.pos + way * 6.0,
+                    from: diver.pos,
+                    facing: way,
+                    range: gear.cut_range,
+                    power: gear.cut_power,
+                })
+            }
+            At::Helm { craft } => {
+                let craft = self.crafts.get(craft).filter(|c| c.kind == CraftKind::Pike && c.whole())?;
+                Some(Cutter {
+                    by: member,
+                    nose: sub::nose(craft),
+                    from: craft.pos,
+                    facing: facing(craft.heading, craft.tilt),
+                    range: self.tuning.laser.range,
+                    power: 10,
+                })
+            }
+            At::Deck { .. } => None,
+        }
     }
 
-    /// The pieces of ore in the hold.
-    pub fn held(&self) -> u32 {
-        self.hold.iter().sum()
+    /// The pieces of ore a diver has room for: in the sub they pilot, or on
+    /// them.
+    pub fn room(&self, member: u8) -> u32 {
+        let diver = self.crew.get(member);
+        match diver.helm().and_then(|id| self.crafts.get(id)) {
+            Some(craft) => self.tuning.sub.hold.saturating_sub(craft.held()),
+            None => diver.gear(&self.tuning.diver).carry.saturating_sub(diver.carried()),
+        }
     }
 
-    /// The camera, behind the sub.
-    pub fn camera(&self) -> Camera3 {
-        self.sub.camera(&self.tuning.camera)
+    /// Whether a craft is near enough the boat to be mended, loaded and
+    /// emptied.
+    pub fn serviced(&self, craft: &Craft) -> bool {
+        craft.whole()
+            && craft.kind != CraftKind::Tender
+            && (craft.pos - self.crafts.home().pos).length() <= self.tuning.boat.reach
     }
 
-    /// Set a scenario up, for a test, a screenshot or a try in the window:
-    /// `ore`, the sub at a node of copper, facing it; `slope` and `trench`,
-    /// the same at cobalt and at lumen; `hunt`, at the copper with a snapper
-    /// coming.
+    /// Whether nothing hunts at a place: it is by the boat.
+    fn safe(&self, at: Vec3) -> bool {
+        (at - self.crafts.home().pos).length() <= self.tuning.boat.safe
+    }
+
+    /// What the creatures may hunt now: divers in the water, and subs with
+    /// someone in them.
+    fn prey(&self) -> Vec<Prey> {
+        let divers = (self.crew.divers.iter())
+            .filter(|diver| diver.awake() && diver.at == At::Water)
+            .map(|diver| Prey {
+                who: Quarry::Diver(diver.member),
+                pos: diver.pos,
+                radius: crew::FIGURE.radius,
+            });
+        let crafts = (self.crafts.list.iter())
+            .filter(|craft| craft.kind == CraftKind::Pike && craft.whole())
+            .filter(|craft| self.crew.pilot(craft.id).is_some())
+            .map(|craft| Prey {
+                who: Quarry::Craft(craft.id),
+                pos: craft.pos,
+                radius: self.tuning.sub.radius,
+            });
+        divers.chain(crafts).filter(|prey| !self.safe(prey.pos)).collect()
+    }
+
+    /// Put a craft in the sea: the way every new one comes. Its id.
+    pub fn add_craft(&mut self, kind: CraftKind, pos: Vec3, heading: f32) -> u32 {
+        let id = self.ids.next_id();
+        self.crafts.list.push(Craft::new(id, kind, pos, heading, &self.tuning));
+        id
+    }
+
+    /// Set a scenario up, for a test, a screenshot or a try in the window,
+    /// with member 1 in seat 0: `deck`, on the boat; `dive`, a diver at a node
+    /// of copper, facing it; `sub`, on the boat with a sub beside it; `ore`,
+    /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
+    /// `hunt`, in the sub at the copper with a snapper coming.
     fn stage(&mut self, name: &str) {
+        self.come_aboard(1, 0);
         let ore = match name {
-            "ore" | "hunt" => Ore::Copper,
+            "deck" => return,
+            "sub" => {
+                let boat = self.crafts.home().pos;
+                self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
+                return;
+            }
+            "ore" | "hunt" | "dive" => Ore::Copper,
             "slope" => Ore::Cobalt,
             "trench" => Ore::Lumen,
-            _ => panic!("tuning.toml: start = \"{name}\" is no scenario: dock, ore, slope, trench or hunt"),
+            _ => panic!(
+                "tuning.toml: start = \"{name}\" is no scenario: \
+                 boat, deck, dive, sub, ore, slope, trench or hunt"
+            ),
         };
-        let radius = self.tuning.sub.radius;
-        // The node nearest the basin's middle line that is well away from
-        // the dock, where nothing hunts, and has room beside it.
-        let away = self.tuning.dock.safe + 120.0;
+        let dive = name == "dive";
+        let (radius, off) = if dive { (3.0, 26.0) } else { (self.tuning.sub.radius, 56.0) };
+        // The node nearest the boat that is well away from it, where things
+        // hunt, and has room beside it.
+        let boat = self.crafts.home().pos;
+        let away = self.tuning.boat.safe + 120.0;
         let mut nodes: Vec<&mining::Node> = (self.mining.nodes.iter())
-            .filter(|node| node.ore == ore && (node.pos() - DOCK).length() > away)
+            .filter(|node| node.ore == ore && (node.pos() - boat).length() > away)
             .collect();
         nodes.sort_by(|a, b| {
-            let off = |node: &mining::Node| (node.pos().x - seabed::LAND / 2.0).abs();
-            off(a).total_cmp(&off(b)).then(a.id.cmp(&b.id))
+            let far = |node: &mining::Node| (node.pos() - boat).length();
+            far(a).total_cmp(&far(b)).then(a.id.cmp(&b.id))
         });
         let found = nodes.into_iter().find_map(|node| {
             let heart = node.heart();
             (0..8).find_map(|way| {
-                let off = Vec2::from_angle(PI / 2.0 + way as f32 * PI / 4.0) * 56.0;
-                let at = heart + off.at_height(20.0);
+                let out = Vec2::from_angle(PI / 2.0 + way as f32 * PI / 4.0) * off;
+                let at = heart + out.at_height(off * 0.35);
                 (!seabed::blocked(at, radius) && !seabed::floor_between(at, heart))
                     .then_some((at, heart))
             })
         });
         let Some((at, heart)) = found else {
-            panic!("no node of {ore:?} has room beside it for the sub");
+            panic!("no node of {ore:?} has room beside it");
         };
-        self.sub.pos = at;
-        self.sub.face(heart, &self.tuning.sub);
-        // Nothing starts on top of the sub.
+        if dive {
+            let (heading, tilt) = ways::heading_tilt(heart - at);
+            let diver = self.crew.get_mut(1);
+            diver.at = At::Water;
+            diver.pos = at;
+            diver.heading = heading;
+            diver.tilt = tilt;
+        } else {
+            let id = self.add_craft(CraftKind::Pike, at, 0.0);
+            let tuning = self.tuning.sub.clone();
+            if let Some(craft) = self.crafts.get_mut(id) {
+                sub::face(craft, heart, &tuning);
+            }
+            let diver = self.crew.get_mut(1);
+            diver.at = At::Helm { craft: id };
+            diver.pos = Vec3::ZERO;
+        }
+        // Nothing starts on top of them.
         let keep = self.tuning.life.lose * 0.5;
         self.life.creatures.retain(|creature| (creature.pos - at).length() > keep);
         if name == "hunt" {
@@ -211,33 +330,284 @@ impl World {
         }
     }
 
-    /// The dock's part of a step: the hold banked, the hull mended and the
-    /// tubes loaded while the sub is there.
-    fn dock(&mut self, events: &mut Vec<Event>) {
-        if !self.docked {
+    /// What a diver's hands do this step: the trigger and `use`.
+    fn act(&mut self, member: u8, events: &mut Vec<Event>) {
+        let diver = self.crew.get(member);
+        let (fires, uses) = (diver.holds(FIRE), diver.presses(USE));
+        if diver.presses(LAMP) {
+            let diver = self.crew.get_mut(member);
+            diver.lamp = !diver.lamp;
+        }
+        if fires {
+            self.fire(member, events);
+        }
+        if !uses {
             return;
         }
-        if self.held() > 0 {
-            let credits: u32 = Ore::ALL.iter().map(|ore| self.hold[ore.index()] * ore.worth()).sum();
-            for ore in Ore::ALL {
-                self.banked[ore.index()] += self.hold[ore.index()];
+        let Some(prompt) = self.prompt(member) else {
+            return;
+        };
+        self.use_prompt(member, prompt);
+        let at = self.body(member).into();
+        match prompt {
+            Prompt::Climb { craft } | Prompt::Board { craft } => {
+                events.push(Event::Boarded { member, craft, at });
             }
-            self.credits += credits;
-            events.push(Event::Banked {
-                copper: self.hold[0],
-                cobalt: self.hold[1],
-                lumen: self.hold[2],
-                credits,
-            });
-            self.hold = [0; 3];
+            Prompt::Store => {
+                let mut pack = std::mem::take(&mut self.crew.get_mut(member).pack);
+                self.bank(&mut pack, at, events);
+            }
+            Prompt::Revive { member: mate } => {
+                events.push(Event::Revived { member: mate, by: member, at });
+            }
+            Prompt::LeaveHelm { .. } if self.crew.get(member).at == At::Water => {
+                events.push(Event::Dived { member, at });
+            }
+            Prompt::Helm { .. } | Prompt::LeaveHelm { .. } | Prompt::Orders => {}
         }
-        let (dock, sub) = (&self.tuning.dock, &self.tuning.sub);
-        if self.tick.is_multiple_of(dock.mend_every.max(1)) && self.sub.hull < sub.hull {
-            self.sub.hull += 1;
+    }
+
+    /// Put ore in the crew's store, which pays for it.
+    fn bank(&mut self, ore: &mut [u32; 3], at: Place3, events: &mut Vec<Event>) {
+        let [copper, cobalt, lumen] = *ore;
+        if copper + cobalt + lumen == 0 {
+            return;
         }
-        if self.tick.is_multiple_of(dock.load_every.max(1)) && self.sub.torpedoes < sub.torpedoes {
-            self.sub.torpedoes += 1;
+        let credits = self.store.take(ore);
+        events.push(Event::Banked { copper, cobalt, lumen, credits, at });
+    }
+
+    fn fire(&mut self, member: u8, events: &mut Vec<Event>) {
+        let diver = self.crew.get_mut(member);
+        match diver.at {
+            At::Water if diver.fire_wait == 0 => {
+                diver.fire_wait = self.tuning.dart.wait;
+                let way = facing(diver.heading, diver.tilt);
+                let from = diver.pos + way * 7.0;
+                let life = self.tuning.dart.life;
+                self.arms.fire(&mut self.ids, Shot::Dart, member, from, way, life, events);
+            }
+            At::Helm { craft } => {
+                let tuning = &self.tuning.torpedo;
+                let Some(craft) = (self.crafts.get_mut(craft))
+                    .filter(|craft| craft.kind == CraftKind::Pike && craft.whole() && craft.fire_wait == 0)
+                else {
+                    return;
+                };
+                craft.fire_wait = tuning.wait;
+                let from = sub::nose(craft);
+                if craft.torpedoes == 0 {
+                    events.push(Event::Dry { member, at: from.into() });
+                    return;
+                }
+                craft.torpedoes -= 1;
+                let way = facing(craft.heading, craft.tilt);
+                self.arms.fire(&mut self.ids, Shot::Torpedo, member, from, way, tuning.life, events);
+            }
+            _ => {}
         }
+    }
+
+    /// The cutters' part of a step, and what hears them.
+    fn cut(&mut self, here: &[u8], events: &mut Vec<Event>) {
+        let mut cutters = Vec::new();
+        for &member in here {
+            let mines = self.crew.get(member).holds(MINE);
+            let cutter = self.cutter(member).filter(|_| mines);
+            let room = self.room(member) > 0;
+            let full = !room && cutter.is_some_and(|c| self.mining.target(&c, &self.tuning.laser).is_some());
+            let diver = self.crew.get_mut(member);
+            if full && !diver.full {
+                events.push(Event::HoldFull { member });
+            }
+            diver.full = full;
+            cutters.extend(cutter.filter(|_| room));
+        }
+        for cut in self.mining.step(&cutters, &self.tuning.laser, events) {
+            let safe = self.safe(cut.at);
+            if !safe {
+                let count = self.life.alert(cut.at, self.mining.heard(&self.tuning.laser));
+                if count > 0 {
+                    events.push(Event::Alerted { count, at: cut.at.into() });
+                }
+            }
+            if self.tick.is_multiple_of(6) {
+                water::bubble(&mut self.bubbles, cut.at, self.tick);
+            }
+            let Some(ore) = cut.loose else {
+                continue;
+            };
+            let craft = self.crew.get(cut.by).helm();
+            match craft.and_then(|id| self.crafts.get_mut(id)) {
+                Some(craft) => craft.hold[ore.index()] += 1,
+                None => self.crew.get_mut(cut.by).pack[ore.index()] += 1,
+            }
+            self.mined += 1;
+            // The deeper the cut, the likelier it calls one more from the dark.
+            let body = self.body(cut.by);
+            let chance = self.tuning.laser.calls * (-body.z / DEEPEST).clamp(0.0, 1.0);
+            let angle = self.rng.range_f32(-PI, PI);
+            let called = self.rng.chance(chance);
+            if called && !safe && self.life.creatures.len() < self.tuning.life.most {
+                let kind = Kind::of(Zone::of(-body.z));
+                let from = body + Vec2::from_angle(angle).at_height(0.2) * 330.0;
+                let creature = self.life.loose(&mut self.ids, &self.tuning.life, kind, from);
+                events.push(Event::Called { creature, kind, at: from.into() });
+            }
+        }
+    }
+
+    /// Take the bites of a step from what they bit.
+    fn bitten(&mut self, bites: &[(Quarry, i32)], events: &mut Vec<Event>) {
+        for &(who, damage) in bites {
+            match who {
+                // One who is hurt past the last goes out cold as they breathe.
+                Quarry::Diver(member) => self.crew.get_mut(member).health -= damage,
+                Quarry::Craft(id) => {
+                    let Some(craft) = self.crafts.get_mut(id).filter(|craft| craft.whole()) else {
+                        continue;
+                    };
+                    craft.hull = (craft.hull - damage).max(0);
+                    if craft.hull > 0 {
+                        continue;
+                    }
+                    craft.sinking = self.tuning.sub.sinks.max(1);
+                    let craft = craft.clone();
+                    self.losses += 1;
+                    events.push(Event::CraftLost { craft: id, kind: craft.kind, at: craft.pos.into() });
+                    // Whoever was in it swims.
+                    let aboard: Vec<u8> = (self.crew.divers.iter())
+                        .filter(|diver| diver.aboard() == Some(id))
+                        .map(|diver| diver.member)
+                        .collect();
+                    for member in aboard {
+                        self.leave_sub(member, &craft);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Each craft by the boat emptied, mended and loaded.
+    fn service(&mut self, events: &mut Vec<Event>) {
+        let near: Vec<u32> = (self.crafts.list.iter())
+            .filter(|craft| self.serviced(craft))
+            .map(|craft| craft.id)
+            .collect();
+        for id in near {
+            let tick = self.tick;
+            let (boat, sub) = (self.tuning.boat.clone(), self.tuning.sub.clone());
+            let Some(craft) = self.crafts.get_mut(id) else {
+                continue;
+            };
+            if tick.is_multiple_of(boat.mend_every.max(1)) && craft.hull < sub.hull {
+                craft.hull += 1;
+            }
+            if tick.is_multiple_of(boat.load_every.max(1)) && craft.torpedoes < sub.torpedoes {
+                craft.torpedoes += 1;
+            }
+            let at = craft.pos.into();
+            let mut hold = std::mem::take(&mut craft.hold);
+            self.bank(&mut hold, at, events);
+        }
+    }
+
+    /// Bubbles behind what goes through the water.
+    fn bubble(&mut self) {
+        let tick = self.tick;
+        for craft in &self.crafts.list {
+            if craft.kind == CraftKind::Pike && craft.vel.length() > 25.0 && tick.is_multiple_of(5) {
+                let tail = pointing(craft.heading, craft.tilt).apply(vec3(-19.0, 0.0, 0.0));
+                water::bubble(&mut self.bubbles, craft.pos + tail, tick);
+            }
+        }
+        for diver in self.crew.divers.iter().filter(|diver| diver.awake() && diver.at == At::Water) {
+            // A breath now and then, from the mouth.
+            let breath = tick.wrapping_add(u32::from(diver.member) * 37) % 150;
+            if breath < 24 && breath.is_multiple_of(6) && diver.pos.z < SWIM_TOP - 2.0 {
+                let mouth = diver.pos + facing(diver.heading, diver.tilt) * 5.0;
+                water::bubble(&mut self.bubbles, mouth, tick);
+            }
+        }
+        if tick.is_multiple_of(3) {
+            for torpedo in self.arms.torpedoes.iter().filter(|t| t.shot == Shot::Torpedo) {
+                water::bubble(&mut self.bubbles, torpedo.pos, tick);
+            }
+        }
+        water::step_bubbles(&mut self.bubbles, tick);
+    }
+
+    /// What is under the water, for a camera at `eye` that sees `reach`.
+    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
+        seabed::draw(d, eye, reach, self.tick);
+        seabed::draw_dock(d, self.tick);
+        self.mining.draw(d, eye, reach);
+        self.life.draw(d, eye, reach, self.tick);
+        self.arms.draw(d, self.tick);
+        water::draw_bubbles(d, &self.bubbles, self.tick);
+        water::draw_schools(d, eye, reach, self.tick);
+        self.mining.draw_beams(d, self.tick);
+    }
+
+    fn draw_crafts(&self, d: &mut DrawList, part: Part) {
+        for craft in &self.crafts.list {
+            // A sub is under the water, or lies in it.
+            if part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0 {
+                craft.draw(d, part, self.tick);
+            }
+        }
+    }
+
+    /// The scene from under the water.
+    fn draw_from_under(&self, d: &mut DrawList, eye: Vec3, camera: Camera3) {
+        let water = &self.tuning.water;
+        let look = water::look(-eye.z, water);
+        d.clear(look.far);
+        d.scene(camera)
+            .light(water::LIGHT)
+            .shadows(water.shadow_reach)
+            .shadow_steps(water.shadow_steps)
+            .soft()
+            .tint(water::LIT, water::SHADE)
+            .haze(Color::rgba(look.far.r, look.far.g, look.far.b, 255), look.from, look.full)
+            .sky(look.up, look.far);
+        // The murk hides everything past its end, so nothing past it is drawn.
+        self.draw_deep(d, eye, look.full);
+        water::draw_specks(d, eye, self.tick);
+        water::draw_ceiling(d, eye, look.full);
+        self.draw_crafts(d, Part::Under);
+        self.draw_crew(d);
+        d.end_scene();
+    }
+
+    /// The scene from over the water: what is under it, the water's skin over
+    /// that, and then what stands out of it.
+    fn draw_from_over(&self, d: &mut DrawList, eye: Vec3, camera: Camera3) {
+        let water = &self.tuning.water;
+        let under = water::FROM_ABOVE;
+        d.clear(under);
+        d.scene(camera)
+            .light(water::LIGHT)
+            .soft()
+            .tint(water::LIT, water::SHADE)
+            .haze(Color::rgba(under.r, under.g, under.b, 255), 20.0, water::ABOVE_REACH);
+        self.draw_deep(d, eye, water::ABOVE_REACH);
+        self.draw_crafts(d, Part::Under);
+        self.draw_crew(d);
+        d.end_scene();
+        water::draw_skin(d, eye, camera.at, self.tuning.camera.view_angle, CANVAS_SIZE);
+        let far = water::HORIZON;
+        d.scene(camera)
+            .light(water::LIGHT)
+            .shadows(water.shadow_reach)
+            .shadow_steps(water.shadow_steps)
+            .soft()
+            .tint(water::SUN, water::COOL)
+            .haze(Color::rgba(far.r, far.g, far.b, 220), 300.0, 2600.0);
+        water::draw_crests(d, eye, self.tick);
+        self.draw_crafts(d, Part::Over);
+        self.draw_crew(d);
+        d.end_scene();
     }
 }
 
@@ -247,19 +617,35 @@ impl Game for World {
 
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;
 
+    /// Four divers at once, by rollback over iroh. A friend may join a match
+    /// that runs, and a world may be shared by twice as many.
+    const PLAYERS: u32 = SEATS as u32;
+    const NETCODE: Netcode = Netcode::Rollback;
+    /// Two frames, a thirtieth of a second, for the others' inputs to arrive:
+    /// co-op does not turn on a frame.
+    const ROLLBACK_DELAY: u32 = 2;
+    const JOIN_RUNNING: Joining = Joining::Friends;
+    const SHARED_WORLDS: u32 = 3;
+
+    /// The shipped game opens on a title screen with three saves, and its menu
+    /// saves at any moment.
+    const SLOTS: u32 = 3;
+    const SAVE_ANYWHERE: bool = true;
+
     /// Mouse look: the window holds the mouse, and each step's input has how
     /// far it moved.
     const LOOK: bool = true;
 
+    /// How far a sound carries.
+    const HEARING: f32 = 520.0;
+
     const ACTIONS: &'static [Action] = &[
-        Action::new("fire", "Torpedo")
-            .key(Bind::MouseLeft)
-            .key(Bind::F)
-            .pad(Bind::PadRT),
-        Action::new("mine", "Mining laser")
-            .key(Bind::MouseRight)
-            .key(Bind::E)
-            .pad(Bind::PadLT),
+        Action::new("fire", "Fire").key(Bind::MouseLeft).key(Bind::F).pad(Bind::PadRT),
+        Action::new("mine", "Cut ore").key(Bind::MouseRight).key(Bind::R).pad(Bind::PadLT),
+        Action::new("use", "Use").key(Bind::E).pad(Bind::PadWest),
+        Action::new("tablet", "Tablet").key(Bind::Tab).pad(Bind::PadNorth).menu(),
+        Action::new("build", "Build").key(Bind::B).pad(Bind::PadLB),
+        Action::new("lamp", "Lamp").key(Bind::L).pad(Bind::PadRB),
     ];
 
     /// Every file in `assets/`, by its path from that folder,
@@ -279,6 +665,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/models.mesh"),
         },
         AssetFile {
+            name: "boat.mesh",
+            bytes: include_bytes!("../assets/boat.mesh"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },
@@ -291,174 +681,144 @@ impl Game for World {
     fn new(seed: u64, tuning: Tuning) -> Self {
         let mut rng = Rng::new(seed);
         let mut ids = Ids::new();
+        let boat = START_BOAT.at_height(0.0);
+        let id = ids.next_id();
+        let crafts = Crafts {
+            list: vec![Craft::new(id, CraftKind::Tender, boat, -PI / 2.0, &tuning)],
+        };
         let mining = Mining::new(&mut ids);
-        let sub = Sub::launched(&tuning.sub);
-        let life = Life::stocked(&mut rng, &mut ids, &tuning.life, sub.pos);
+        let life = Life::stocked(&mut rng, &mut ids, &tuning.life, boat);
         let start = tuning.start.clone();
         let mut world = World {
             rng,
+            crew: Crew::new(&tuning.diver),
             tuning,
             tick: 0,
+            played: 0,
             ids,
-            sub,
+            crafts,
+            store: Store::default(),
             life,
             mining,
             arms: Arms::new(),
             bubbles: Vec::new(),
-            hold: [0; 3],
-            banked: [0; 3],
-            credits: 0,
-            docked: true,
-            hold_full: false,
             kills: 0,
             losses: 0,
             mined: 0,
             deepest: 0.0,
-            prev: Input::NONE,
         };
-        if start != "dock" {
+        if start != START {
             world.stage(&start);
-            world.docked = false;
+            world.deepest = (-world.body(1).z).max(0.0);
         }
-        world.deepest = world.sub.depth();
         world
     }
 
+    /// Seat 0 alone.
     fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
+        self.step_players(&[*input], events);
+    }
+
+    /// Every player moves, then every one acts, in the order of their seats.
+    fn step_players(&mut self, inputs: &[Input], events: &mut Vec<Event>) {
         self.tick = self.tick.wrapping_add(1);
-        let tick = self.tick;
+        self.played = self.played.wrapping_add(1);
 
-        // The sub: under the player's hand, or sinking with its hull lost.
-        if self.sub.alive() {
-            self.sub.steer(input, &self.tuning.sub);
-            self.sub.fire_wait = self.sub.fire_wait.saturating_sub(1);
-            if input.held(FIRE) {
-                self.arms.fire(&mut self.sub, &mut self.ids, &self.tuning.torpedo, events);
-            }
-        } else {
-            self.sub.sink(&self.tuning.sub);
-            self.sub.lost_wait -= 1;
-            if self.sub.lost_wait == 0 {
-                self.sub = Sub::launched(&self.tuning.sub);
-                events.push(Event::Launched);
-            }
+        // Who is here, each with their input of this step.
+        let seats: [Input; SEATS] = std::array::from_fn(|seat| inputs.get(seat).copied().unwrap_or(Input::AWAY));
+        let (came, went) = self.seat(&seats);
+        events.extend(went.into_iter().map(|member| Event::Left { member }));
+        for member in came {
+            let seat = self.crew.get(member).seat.unwrap_or(0);
+            events.push(Event::Joined { member, seat });
         }
-        let from_dock = (self.sub.pos - World::dock_point()).length();
-        self.docked = self.sub.alive() && from_dock <= self.tuning.dock.reach;
-        let safe = from_dock <= self.tuning.dock.safe;
+        let here = self.crew.here();
 
-        // The laser, and what hears it.
-        let room = self.held() < self.tuning.sub.hold;
-        let mining = input.held(MINE);
-        let cut = self.mining.step(&self.sub, mining, room, &self.tuning.laser, events);
-        let full = mining && !room && self.mining.target(&self.sub, &self.tuning.laser).is_some();
-        if full && !self.hold_full {
-            events.push(Event::HoldFull);
-        }
-        self.hold_full = full;
-        if let Some(at) = cut.at {
-            if !safe {
-                let count = self.life.alert(at, self.mining.heard(&self.tuning.laser));
-                if count > 0 {
-                    events.push(Event::Alerted { count });
-                }
-            }
-            if tick.is_multiple_of(6) {
-                water::bubble(&mut self.bubbles, at, tick);
+        // The craft, each under the hand at its helm, then the divers.
+        let crew = &self.crew;
+        let helm = |craft: u32| crew.pilot(craft).map_or(Input::NONE, |diver| diver.moves());
+        self.crafts.step(helm, &self.tuning);
+        for &member in &here {
+            if self.move_diver(member) {
+                let at = self.body(member).into();
+                events.push(Event::Dived { member, at });
             }
         }
-        if let Some(ore) = cut.loose {
-            self.hold[ore.index()] += 1;
-            self.mined += 1;
-            // The deeper the cut, the likelier it calls one more from the dark.
-            let depth = self.sub.depth();
-            let chance = self.tuning.laser.calls * (depth / DEEPEST).clamp(0.0, 1.0);
-            let angle = self.rng.range_f32(-PI, PI);
-            let called = self.rng.chance(chance);
-            if called && !safe && self.life.creatures.len() < self.tuning.life.most {
-                let kind = Kind::of(Zone::of(depth));
-                let from = self.sub.pos + Vec2::from_angle(angle).at_height(0.2) * 330.0;
-                let creature = self.life.loose(&mut self.ids, &self.tuning.life, kind, from);
-                events.push(Event::Called { creature, kind });
+
+        // What they do: an open panel has the input alone.
+        for &member in &here {
+            if self.crew.get(member).screen.is_some() {
+                screens::step(self, member, events);
+            } else {
+                self.act(member, events);
             }
         }
+        self.cut(&here, events);
 
         // The creatures, and their bites.
-        let prey = (self.sub.alive() && !safe).then_some((self.sub.pos, self.tuning.sub.radius));
-        let bitten = self.life.step(prey, &self.tuning.life, &mut self.rng, events);
-        if bitten > 0 && self.sub.alive() {
-            self.sub.hull = (self.sub.hull - bitten).max(0);
-            if self.sub.hull == 0 {
-                events.push(Event::SubLost { ore: self.held() });
-                self.hold = [0; 3];
+        let prey = self.prey();
+        let bites = self.life.step(&prey, &self.tuning.life, &mut self.rng, events);
+        self.bitten(&bites, events);
+
+        // The shots.
+        let (torpedo, dart) = (&self.tuning.torpedo, &self.tuning.dart);
+        self.kills += self.arms.step(&mut self.life, self.tick, torpedo, dart, &self.tuning.life, events);
+
+        for &member in &here {
+            let (out, woke, low) = self.breathe(member);
+            let at = self.body(member).into();
+            if out {
+                let ore = self.crew.get(member).carried();
+                self.crew.get_mut(member).pack = [0; 3];
                 self.losses += 1;
-                self.sub.lost_wait = self.tuning.sub.relaunch.max(1);
-                self.docked = false;
+                events.push(Event::BlackedOut { member, ore, at });
             }
+            if woke {
+                events.push(Event::Woke { member });
+            }
+            if low {
+                events.push(Event::AirLow { member, at });
+            }
+            self.deepest = self.deepest.max(-self.body(member).z);
         }
+        self.service(events);
 
-        // The torpedoes.
-        self.kills += self.arms.step(&mut self.life, tick, &self.tuning.torpedo, &self.tuning.life, events);
-
-        self.dock(events);
-
-        // The sea kept stocked, out of the sub's sight.
-        if tick.is_multiple_of(self.tuning.life.upkeep_every.max(1)) {
+        // The sea kept stocked, out of everyone's sight.
+        if self.tick.is_multiple_of(self.tuning.life.upkeep_every.max(1)) {
+            let eyes: Vec<Vec3> = here.iter().map(|&member| self.body(member)).collect();
+            let from = eyes.first().copied().unwrap_or(self.crafts.home().pos);
             for kind in Kind::ALL {
                 let have = self.life.creatures.iter().filter(|c| c.kind == kind).count();
                 if have < self.tuning.life.breed(kind).count as usize {
                     let keep = self.tuning.life.lose;
-                    self.life.add(&mut self.rng, &mut self.ids, &self.tuning.life, kind, self.sub.pos, keep);
+                    let life = &self.tuning.life;
+                    let id = self.life.add(&mut self.rng, &mut self.ids, life, kind, from, keep);
+                    // One that would show to someone else is not put there.
+                    self.life.creatures.retain(|c| {
+                        Some(c.id) != id || eyes.iter().all(|eye| (c.pos - *eye).length() >= keep)
+                    });
                 }
             }
         }
-
-        // Bubbles: behind the sub under way, and behind each torpedo.
-        if self.sub.alive() && self.sub.vel.length() > 25.0 && tick.is_multiple_of(5) {
-            let tail = pointing(self.sub.heading, self.sub.tilt).apply(vec3(-19.0, 0.0, 0.0));
-            water::bubble(&mut self.bubbles, self.sub.pos + tail, tick);
-        }
-        if tick.is_multiple_of(3) {
-            for torpedo in &self.arms.torpedoes {
-                water::bubble(&mut self.bubbles, torpedo.pos, tick);
-            }
-        }
-        water::step_bubbles(&mut self.bubbles, tick);
-
-        self.deepest = self.deepest.max(self.sub.depth());
-        self.prev = *input;
+        self.bubble();
     }
 
+    /// Seat 0's view.
     fn draw(&self, d: &mut DrawList) {
-        let camera = self.camera();
-        let eye = self.sub.eye(&self.tuning.camera);
-        let water = &self.tuning.water;
-        let look = water::look(-eye.z, water);
-        d.clear(look.far);
-        d.scene(camera)
-            .light(water::LIGHT)
-            .shadows(water.shadow_reach)
-            .shadow_steps(water.shadow_steps)
-            .soft()
-            .tint(water::LIT, water::SHADE)
-            .haze(Color::rgba(look.far.r, look.far.g, look.far.b, 255), look.from, look.full)
-            .sky(look.up, look.far);
-        // The murk hides everything past its end, so nothing past it is drawn.
-        let reach = look.full;
-        seabed::draw(d, eye, reach, self.tick);
-        seabed::draw_dock(d, self.tick);
-        self.mining.draw(d, eye, reach);
-        self.life.draw(d, eye, reach, self.tick);
-        self.arms.draw(d, self.tick);
-        water::draw_bubbles(d, &self.bubbles, self.tick);
-        water::draw_schools(d, eye, reach, self.tick);
-        water::draw_specks(d, eye, self.tick);
-        self.sub.draw(d);
-        if self.sub.alive() {
-            self.mining.draw_beam(d, &self.sub, self.tick);
+        self.draw_seat(0, d);
+    }
+
+    fn draw_seat(&self, seat: u32, d: &mut DrawList) {
+        let (eye, camera) = self.view(seat);
+        if eye.z > 0.0 {
+            self.draw_from_over(d, eye, camera);
+        } else {
+            self.draw_from_under(d, eye, camera);
         }
-        d.end_scene();
-        hud::draw(self, &camera, eye, d);
+        if let Some(diver) = self.crew.seated(seat) {
+            hud::draw(self, diver.member, &camera, eye, d);
+            screens::draw(self, diver.member, d);
+        }
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {
@@ -466,41 +826,9 @@ impl Game for World {
     }
 
     fn check_invariants(&self) -> Result<(), String> {
-        let (sub, tuning) = (&self.sub, &self.tuning);
-        let pos = sub.pos;
-        if !(pos.is_finite() && sub.vel.is_finite()) {
-            return Err(format!(
-                "the sub is at ({}, {}, {}) moving ({}, {}, {})",
-                pos.x, pos.y, pos.z, sub.vel.x, sub.vel.y, sub.vel.z
-            ));
-        }
-        if !(-PI..=PI).contains(&sub.heading) || sub.tilt.abs() > tuning.sub.tilt_most {
-            return Err(format!(
-                "the sub faces {} tilted {}, outside -pi to pi or past {}",
-                sub.heading, sub.tilt, tuning.sub.tilt_most
-            ));
-        }
-        if seabed::blocked(pos, tuning.sub.radius) {
-            return Err(format!(
-                "the sub at ({}, {}, {}) is in the floor, a rock or the dock, above the surface or out of the basin",
-                pos.x, pos.y, pos.z
-            ));
-        }
-        if !(0..=tuning.sub.hull).contains(&sub.hull) || sub.torpedoes > tuning.sub.torpedoes {
-            return Err(format!(
-                "the sub has {} hull of {} and {} torpedoes of {}",
-                sub.hull, tuning.sub.hull, sub.torpedoes, tuning.sub.torpedoes
-            ));
-        }
-        if sub.alive() == (sub.hull == 0) {
-            return Err(format!(
-                "the sub has {} hull and {} steps to its launch: one and only one is 0",
-                sub.hull, sub.lost_wait
-            ));
-        }
-        if self.held() > tuning.sub.hold {
-            return Err(format!("{} pieces in a hold of {}", self.held(), tuning.sub.hold));
-        }
+        self.crafts.check(&self.tuning)?;
+        self.crew.check(self)?;
+        let tuning = &self.tuning;
         if self.life.creatures.len() > tuning.life.most {
             return Err(format!(
                 "{} creatures, more than {}",
@@ -524,9 +852,9 @@ impl Game for World {
             }
         }
         for node in &self.mining.nodes {
-            if node.left > mining::SHARDS || node.cut >= tuning.laser.shard_steps.max(1) {
+            if node.left > mining::SHARDS || node.cut >= tuning.laser.shard_steps.max(1) * 10 {
                 return Err(format!(
-                    "node {} has {} shards and {} steps of cutting",
+                    "node {} has {} shards and {} tenths of cutting",
                     node.id, node.left, node.cut
                 ));
             }
@@ -554,33 +882,93 @@ impl Game for World {
     fn sound(event: &Event) -> Option<&'static str> {
         match event {
             Event::Fired { .. } => Some("fire"),
-            Event::Dry => Some("dry"),
+            Event::Dry { .. } => Some("dry"),
             Event::Exploded { .. } => Some("blast"),
             Event::Killed { .. } => Some("killed"),
             Event::Mined { .. } => Some("mined"),
             Event::Alerted { .. } | Event::Spotted { .. } | Event::Called { .. } => Some("alerted"),
             Event::Bitten { .. } => Some("bitten"),
-            Event::SubLost { .. } => Some("lost"),
+            Event::CraftLost { .. } | Event::BlackedOut { .. } => Some("lost"),
             Event::Banked { .. } => Some("banked"),
-            Event::Hit { .. } | Event::HoldFull | Event::Launched => None,
+            Event::Joined { .. }
+            | Event::Left { .. }
+            | Event::Dived { .. }
+            | Event::Boarded { .. }
+            | Event::Hit { .. }
+            | Event::HoldFull { .. }
+            | Event::AirLow { .. }
+            | Event::Woke { .. }
+            | Event::Revived { .. } => None,
         }
+    }
+
+    fn sound_place(event: &Event) -> Option<[f32; 3]> {
+        match *event {
+            Event::Dived { at, .. }
+            | Event::Boarded { at, .. }
+            | Event::Fired { at, .. }
+            | Event::Dry { at, .. }
+            | Event::Exploded { at }
+            | Event::Hit { at, .. }
+            | Event::Killed { at, .. }
+            | Event::Mined { at, .. }
+            | Event::Alerted { at, .. }
+            | Event::Spotted { at, .. }
+            | Event::Called { at, .. }
+            | Event::Bitten { at, .. }
+            | Event::AirLow { at, .. }
+            | Event::BlackedOut { at, .. }
+            | Event::Revived { at, .. }
+            | Event::CraftLost { at, .. }
+            | Event::Banked { at, .. } => Some(at),
+            Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
+        }
+    }
+
+    /// Each seat hears from its diver's head, or from the sub they are in.
+    fn listener(&self, seat: u32) -> Option<Listener> {
+        let (eye, camera) = self.view(seat);
+        let head = self.crew.seated(seat).map_or(eye, |diver| self.head(diver.member));
+        Some(camera.listener(head))
+    }
+
+    fn saves(event: &Event) -> bool {
+        matches!(event, Event::Banked { .. })
+    }
+
+    fn save(&self) -> Option<Save> {
+        Some(Save::of(&self.kept()))
+    }
+
+    fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<Self, String> {
+        World::from_kept(seed, tuning, save.read()?)
+    }
+
+    fn summary(&self) -> Option<String> {
+        let minutes = self.played / 3600;
+        Some(format!("{}h{:02} {} cr", minutes / 60, minutes % 60, self.store.credits))
     }
 
     fn goals(&self, goals: &mut Goals) {
         goals.reach("mined", self.mined > 0);
-        goals.reach("banked", self.credits > 0);
+        goals.reach("banked", self.store.credits > 0);
         goals.reach("kill", self.kills > 0);
         goals.reach("slope", self.deepest >= SHALLOWS_END);
         goals.reach("trench", self.deepest >= SLOPE_END);
         goals.reach("lost", self.losses > 0);
+        goals.reach("dived", self.crew.divers.iter().any(|d| d.here() && d.at == At::Water));
+        goals.reach("helm", self.crew.divers.iter().any(|d| d.here() && d.helm().is_some()));
     }
 
-    /// The cube of water the sub is in, and which of eight ways it faces.
+    /// The cube of water seat 0's diver is in, and which of eight ways they
+    /// face.
     fn place(&self, place: &mut Place) {
-        place.key("x", (self.sub.pos.x / 64.0) as i32);
-        place.key("y", (self.sub.pos.y / 64.0) as i32);
-        place.key("z", (self.sub.pos.z / 64.0) as i32);
-        place.key("way", ((self.sub.heading + PI) / (2.0 * PI) * 8.0) as i32 % 8);
-        place.at(self.sub.pos.x as i32, self.sub.pos.y as i32);
+        let member = self.crew.seated(0).map_or(1, |diver| diver.member);
+        let (at, (heading, _)) = (self.body(member), self.view_of(member));
+        place.key("x", (at.x / 64.0) as i32);
+        place.key("y", (at.y / 64.0) as i32);
+        place.key("z", (at.z / 64.0) as i32);
+        place.key("way", ((heading + PI) / (2.0 * PI) * 8.0) as i32 % 8);
+        place.at(at.x as i32, at.y as i32);
     }
 }

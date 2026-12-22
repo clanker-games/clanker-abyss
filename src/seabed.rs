@@ -573,13 +573,22 @@ pub fn all_spots() -> &'static [Spot] {
 /// The edge a swimmer is kept from, each way, whatever the walls do.
 pub const MARGIN: f32 = CELL as f32;
 
-/// Whether a ball of `radius` at `at` is where nothing can be: in the floor,
-/// above [`CEILING`], past the basin's margin, or in a rock.
+/// Where the crew's boat lies when a game begins.
+pub const START_BOAT: Vec2 = vec2(440.0, 1000.0);
+
+/// Whether a ball of `radius` at `at` is where nothing under water can be:
+/// [`solid`], or above [`CEILING`].
 pub fn blocked(at: Vec3, radius: f32) -> bool {
+    at.z > CEILING || solid(at, radius)
+}
+
+/// Whether a ball of `radius` at `at` is in something: in the floor, past the
+/// basin's margin, in the dock or in a rock. For what may be at the surface.
+pub fn solid(at: Vec3, radius: f32) -> bool {
     if at.x < MARGIN || at.y < MARGIN || at.x > LAND - MARGIN || at.y > LAND - MARGIN {
         return true;
     }
-    if at.z > CEILING || at.z < floor_height(at.x, at.y) + radius {
+    if at.z < floor_height(at.x, at.y) + radius {
         return true;
     }
     in_dock(at, radius) || in_rock(at, radius)

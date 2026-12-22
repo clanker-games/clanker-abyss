@@ -1,12 +1,13 @@
-//! The rules of play: how the sub is steered and stopped, mining and its
-//! noise, the creatures' hunt and bite, torpedoes, and the dock.
+//! The rules of play in a sub: how it is steered and stopped, mining and its
+//! noise, the creatures' hunt and bite, torpedoes, and the boat's service.
+//! `tests/crew.rs` has the divers and the boat.
 
 use std::f32::consts::PI;
 
-use abyss::life::{Kind, Mood};
-use abyss::seabed::{CEILING, DOCK, DOCK_HALF, LAND, Ore, Zone, floor_height, in_dock};
-use abyss::sub::{START, START_HEADING};
-use abyss::{Event, FIRE, MINE, Tuning, World};
+use abyss::craft::Craft;
+use abyss::life::{Kind, Mood, Quarry};
+use abyss::seabed::{CEILING, LAND, Ore, Zone, floor_height};
+use abyss::{Event, FIRE, Tuning, World, sub};
 use engine::prelude::*;
 
 fn tuned(start: &str) -> Tuning {
@@ -14,6 +15,17 @@ fn tuned(start: &str) -> Tuning {
         start: start.into(),
         ..Tuning::default()
     }
+}
+
+/// The sub member 1 pilots.
+fn my_sub(world: &World) -> &Craft {
+    let id = world.crew.get(1).helm().expect("member 1 is at a helm");
+    world.crafts.get(id).expect("the sub")
+}
+
+fn my_sub_mut(world: &mut World) -> &mut Craft {
+    let id = world.crew.get(1).helm().expect("member 1 is at a helm");
+    world.crafts.get_mut(id).expect("the sub")
 }
 
 /// A run of `script` from `world`, to its end: the world then, and the
@@ -45,50 +57,43 @@ fn empty_sea(start: &str) -> World {
 
 #[test]
 fn up_drives_the_sub_the_way_it_faces_and_the_mouse_turns_it() {
-    let world = World::new(1, tuned("dock"));
-    assert_eq!((world.sub.pos, world.sub.heading), (START, START_HEADING));
+    let mut world = empty_sea("ore");
+    let start = vec3(LAND / 2.0, LAND / 2.0 + 200.0, -60.0);
+    let craft = my_sub_mut(&mut world);
+    (craft.pos, craft.heading, craft.tilt) = (start, -PI / 2.0, 0.0);
     let (north, _) = played(world.clone(), "up:90");
-    assert!(north.sub.pos.y < START.y - 60.0, "north to {}", north.sub.pos.y);
-    assert!((north.sub.pos.x - START.x).abs() < 1.0);
+    let at = my_sub(&north).pos;
+    assert!(at.y < start.y - 60.0, "north to {}", at.y);
+    assert!((at.x - start.x).abs() < 1.0);
     // A quarter turn to the right, then ahead: east.
     let counts = (PI / 2.0 / world.tuning.sub.sensitivity) as i32;
     let (east, _) = played(world, &format!("~{counts},0 up:90"));
-    assert!(east.sub.pos.x > START.x + 60.0, "east to {}", east.sub.pos.x);
-    assert!((east.sub.heading - 0.0).abs() < 0.01);
+    let craft = my_sub(&east);
+    assert!(craft.pos.x > start.x + 60.0, "east to {}", craft.pos.x);
+    assert!(craft.heading.abs() < 0.01);
 }
 
 #[test]
 fn a_look_down_is_a_dive_and_the_floor_stops_it() {
-    let world = World::new(1, tuned("dock"));
+    let world = empty_sea("slope");
     let radius = world.tuning.sub.radius;
-    let (dived, _) = played(world, "~0,600 up:600");
-    let pos = dived.sub.pos;
-    assert!(pos.z < START.z - 40.0, "dived to {}", pos.z);
-    let floor = floor_height(pos.x, pos.y);
-    assert!(pos.z >= floor + radius - 0.01, "the sub at {} over a floor at {floor}", pos.z);
+    let from = my_sub(&world).pos;
+    let (dived, _) = played(world, "a:200 ~0,900 up:900");
+    let craft = my_sub(&dived);
+    let floor = floor_height(craft.pos.x, craft.pos.y);
+    assert!(craft.pos.z >= floor + radius - 0.01, "the sub at {} over a floor at {floor}", craft.pos.z);
+    assert!(craft.pos.z < floor + radius + 14.0, "from {} it dived only to {}", from.z, craft.pos.z);
     // The tilt is held to its most, however far the mouse goes.
-    assert_eq!(dived.sub.tilt, dived.tuning.sub.tilt_most);
+    assert_eq!(craft.tilt, dived.tuning.sub.tilt_most);
 }
 
 #[test]
 fn the_sub_rises_to_the_ceiling_and_no_further_and_sinks_with_b() {
-    let (risen, _) = played(World::new(1, tuned("dock")), "a:300");
-    assert!(risen.sub.pos.z > CEILING - 1.5 && risen.sub.pos.z <= CEILING);
+    let (risen, _) = played(empty_sea("ore"), "a:400");
+    let z = my_sub(&risen).pos.z;
+    assert!(z > CEILING - 1.5 && z <= CEILING, "risen to {z}");
     let (sunk, _) = played(risen, "b:60");
-    assert!(sunk.sub.pos.z < CEILING - 20.0);
-}
-
-#[test]
-fn the_dock_stops_the_sub() {
-    // Sunk to the floor at the launch, turned round and driven south, at
-    // the dock's legs.
-    let world = World::new(1, tuned("dock"));
-    let counts = (PI / world.tuning.sub.sensitivity) as i32;
-    let (south, _) = played(world, &format!("b:90 ~{counts},0 up:300"));
-    let pos = south.sub.pos;
-    assert!(!in_dock(pos, south.tuning.sub.radius));
-    assert!(pos.y < DOCK.y - DOCK_HALF, "the sub passed into the dock, to {}", pos.y);
-    assert!(pos.y > DOCK.y - DOCK_HALF - 12.0, "the sub stopped short, at {}", pos.y);
+    assert!(my_sub(&sunk).pos.z < CEILING - 20.0);
 }
 
 // Mining.
@@ -103,11 +108,11 @@ fn the_laser_cuts_a_shard_in_its_time_and_the_noise_rises_and_falls() {
         .collect();
     assert_eq!(mined.len(), 1, "{events:?}");
     assert!(matches!(mined[0], (40, Event::Mined { ore: Ore::Copper, left: 3, .. })));
-    assert_eq!((cut.hold, cut.mined), ([1, 0, 0], 1));
+    assert_eq!((my_sub(&cut).hold, cut.mined), ([1, 0, 0], 1));
     assert!(cut.mining.noise > 0.25, "noise {}", cut.mining.noise);
     let (quiet, _) = played(cut, "wait:200");
     assert_eq!(quiet.mining.noise, 0.0);
-    assert_eq!(quiet.mining.cutting, None);
+    assert!(quiet.mining.beams.is_empty());
 }
 
 #[test]
@@ -115,8 +120,7 @@ fn the_laser_cuts_nothing_it_does_not_face() {
     let world = empty_sea("ore");
     // Turned half round first.
     let counts = (PI / world.tuning.sub.sensitivity) as i32;
-    let (turned, events) = played(world, &format!("~{counts},0 mine:120"));
-    assert!(events.is_empty(), "{events:?}");
+    let (turned, _) = played(world, &format!("~{counts},0 mine:120"));
     assert_eq!((turned.mined, turned.mining.noise), (0, 0.0));
 }
 
@@ -126,12 +130,12 @@ fn a_full_hold_cuts_no_more_and_says_so_once() {
     world.tuning.laser.shard_steps = 20;
     world.tuning.sub.hold = 2;
     let (full, events) = played(world, "mine:120");
-    assert_eq!(full.held(), 2);
+    assert_eq!(my_sub(&full).held(), 2);
     let said = (events.iter())
-        .filter(|(_, event)| *event == Event::HoldFull)
+        .filter(|(_, event)| *event == Event::HoldFull { member: 1 })
         .count();
     assert_eq!(said, 1, "{events:?}");
-    assert!(full.hold_full);
+    assert!(full.crew.get(1).full);
 }
 
 #[test]
@@ -140,16 +144,18 @@ fn cutting_is_heard_further_the_longer_it_lasts() {
     // A snapper roams well past what it sees and past where cutting is heard
     // as it starts, but within what a long cut is heard.
     let middle = vec2(LAND / 2.0, LAND / 2.0);
-    let far = world.sub.pos + (middle - world.sub.pos.ground()).normalized().at_height(0.0) * 280.0;
+    let from = my_sub(&world).pos;
+    let far = from + (middle - from.ground()).normalized().at_height(0.0) * 280.0;
     let id = world.life.loose(&mut world.ids, &world.tuning.life.clone(), Kind::Snapper, far);
     world.life.creatures[0].mood = Mood::Roam;
     let at = world.life.creatures[0].pos;
-    let apart = (at - world.sub.pos).length();
+    let apart = (at - from).length();
     assert!(apart > world.tuning.laser.hear_near + 110.0, "{apart} apart");
     assert!(apart < world.tuning.laser.hear_far - 110.0, "{apart} apart");
 
     let (quiet, events) = played(world.clone(), "wait:200");
-    assert!(events.is_empty(), "with no cutting: {events:?}");
+    let alerts = |events: &[(u64, Event)]| events.iter().any(|(_, e)| matches!(e, Event::Alerted { .. }));
+    assert!(!alerts(&events), "with no cutting: {events:?}");
     assert_eq!(quiet.life.hunters(), 0);
 
     let (loud, events) = played(world, "mine:200");
@@ -157,7 +163,7 @@ fn cutting_is_heard_further_the_longer_it_lasts() {
         .find(|(_, event)| matches!(event, Event::Alerted { .. }))
         .unwrap_or_else(|| panic!("nothing heard the cutting: {events:?}"));
     assert!(heard.0 > 15, "heard at once, at frame {}", heard.0);
-    assert_eq!(heard.1, Event::Alerted { count: 1 });
+    assert!(matches!(heard.1, Event::Alerted { count: 1, .. }));
     let snapper = (loud.life.creatures.iter()).find(|c| c.id == id).expect("the snapper");
     assert!(snapper.hunting());
 }
@@ -182,30 +188,34 @@ fn a_shard_cut_in_the_trench_can_call_a_maw_and_one_on_the_shelf_calls_nothing()
 }
 
 #[test]
-fn the_dock_banks_the_hold_mends_the_hull_and_loads_the_tubes() {
-    let mut world = World::new(1, tuned("dock"));
-    world.hold = [2, 1, 1];
-    world.sub.hull = 40;
-    world.sub.torpedoes = 3;
-    let (docked, events) = played(world, "wait:400");
-    let banked = Event::Banked {
-        copper: 2,
-        cobalt: 1,
-        lumen: 1,
-        credits: 2 + 3 + 8,
-    };
-    assert_eq!(events, [(1, banked)]);
-    assert_eq!((docked.credits, docked.banked, docked.hold), (13, [2, 1, 1], [0; 3]));
-    assert_eq!(docked.sub.hull, docked.tuning.sub.hull);
-    assert_eq!(docked.sub.torpedoes, docked.tuning.sub.torpedoes);
-    assert!(docked.docked);
+fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
+    let mut world = empty_sea("ore");
+    let boat = world.crafts.home().pos;
+    let craft = my_sub_mut(&mut world);
+    craft.pos = boat + vec3(0.0, 90.0, -30.0);
+    (craft.hold, craft.hull, craft.torpedoes) = ([2, 1, 1], 40, 3);
+    let (served, events) = played(world, "wait:400");
+    let banked: Vec<_> = (events.iter())
+        .filter_map(|(frame, event)| match event {
+            Event::Banked { copper, cobalt, lumen, credits, .. } => {
+                Some((*frame, *copper, *cobalt, *lumen, *credits))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(banked, [(1, 2, 1, 1, 2 + 3 + 8)]);
+    assert_eq!((served.store.credits, served.store.ore), (13, [2, 1, 1]));
+    let craft = my_sub(&served);
+    assert_eq!(craft.hold, [0; 3]);
+    assert_eq!(craft.hull, served.tuning.sub.hull);
+    assert_eq!(craft.torpedoes, served.tuning.sub.torpedoes);
 }
 
 // The creatures.
 
 #[test]
 fn the_sea_is_stocked_with_each_kind_in_its_zone_and_each_harder_than_the_last() {
-    let world = World::new(3, tuned("dock"));
+    let world = World::new(3, tuned("boat"));
     let life = &world.tuning.life;
     for kind in Kind::ALL {
         let of_kind: Vec<_> = (world.life.creatures.iter())
@@ -228,17 +238,17 @@ fn the_sea_is_stocked_with_each_kind_in_its_zone_and_each_harder_than_the_last()
 fn a_hunter_swims_at_the_sub_bites_it_and_falls_back() {
     let world = World::new(1, tuned("hunt"));
     assert_eq!(world.life.hunters(), 1);
-    let hull = world.sub.hull;
+    let hull = my_sub(&world).hull;
     let (after, events) = played(world, "wait:240");
     let bites: Vec<_> = (events.iter())
         .filter_map(|(frame, event)| match event {
-            Event::Bitten { kind: Kind::Snapper, damage, .. } => Some((*frame, *damage)),
+            Event::Bitten { kind: Kind::Snapper, damage, who: Quarry::Craft(_), .. } => Some((*frame, *damage)),
             _ => None,
         })
         .collect();
     assert!(!bites.is_empty(), "no bite in 240 steps: {events:?}");
     let taken: i32 = bites.iter().map(|(_, damage)| damage).sum();
-    assert_eq!(after.sub.hull, hull - taken);
+    assert_eq!(my_sub(&after).hull, hull - taken);
     // Bites of one creature are apart by its wait at least.
     for pair in bites.windows(2) {
         assert!(pair[1].0 - pair[0].0 >= u64::from(after.tuning.life.bite_wait));
@@ -246,32 +256,31 @@ fn a_hunter_swims_at_the_sub_bites_it_and_falls_back() {
 }
 
 #[test]
-fn nothing_hunts_by_the_dock() {
-    let mut world = World::new(1, tuned("dock"));
-    let near = world.sub.pos + vec3(60.0, 0.0, 10.0);
+fn nothing_hunts_by_the_boat() {
+    let mut world = empty_sea("hunt");
+    let boat = world.crafts.home().pos;
+    my_sub_mut(&mut world).pos = boat + vec3(0.0, 90.0, -30.0);
+    let near = boat + vec3(0.0, 150.0, -30.0);
     world.life.loose(&mut world.ids, &world.tuning.life.clone(), Kind::Snapper, near);
     let (after, events) = played(world, "wait:300");
-    assert!(events.is_empty(), "{events:?}");
+    assert!(!events.iter().any(|(_, e)| matches!(e, Event::Bitten { .. } | Event::Spotted { .. })), "{events:?}");
     assert_eq!(after.life.hunters(), 0);
-    assert_eq!(after.sub.hull, after.tuning.sub.hull);
 }
 
 #[test]
-fn a_lost_hull_loses_the_hold_and_a_new_sub_is_launched_at_the_dock() {
+fn a_lost_hull_puts_the_pilot_in_the_water_and_the_sub_sinks_and_is_gone() {
     let mut world = World::new(1, tuned("hunt"));
-    world.sub.hull = 4;
-    world.hold = [3, 0, 0];
-    world.tuning.sub.relaunch = 60;
-    let (after, events) = played(world, "wait:400");
+    my_sub_mut(&mut world).hull = 4;
+    world.tuning.sub.sinks = 60;
+    let id = my_sub(&world).id;
+    let (after, events) = played(world, "wait:300");
     let lost = (events.iter())
-        .find(|(_, event)| matches!(event, Event::SubLost { .. }))
+        .find(|(_, event)| matches!(event, Event::CraftLost { .. }))
         .unwrap_or_else(|| panic!("the hull was not lost: {events:?}"));
-    assert_eq!(lost.1, Event::SubLost { ore: 3 });
-    assert!(events.contains(&(lost.0 + 60, Event::Launched)), "{events:?}");
-    assert_eq!((after.losses, after.hold), (1, [0; 3]));
-    assert!(after.sub.alive() && after.sub.hull == after.tuning.sub.hull);
-    assert!((after.sub.pos - START).length() < 30.0);
-    assert_eq!(after.life.hunters(), 0);
+    assert!(lost.0 + 60 < 300);
+    assert!(after.crafts.get(id).is_none(), "the wreck is still there");
+    assert_eq!(after.crew.get(1).aboard(), None);
+    assert!(after.losses >= 1);
 }
 
 // Torpedoes.
@@ -287,7 +296,7 @@ fn a_torpedo_kills_the_snapper_it_strikes() {
         let at = world.life.creatures.iter().find(|c| c.hunting()).map(|c| c.pos);
         if let Some(at) = at {
             let tuning = world.tuning.sub.clone();
-            world.sub.face(at, &tuning);
+            sub::face(my_sub_mut(&mut world), at, &tuning);
         }
         world.step(&Input::NONE.holding(FIRE), &mut events);
         steps += 1;
@@ -295,14 +304,14 @@ fn a_torpedo_kills_the_snapper_it_strikes() {
     assert_eq!(world.kills, 1, "no kill in {steps} steps: {events:?}");
     assert!(events.iter().any(|e| matches!(e, Event::Killed { kind: Kind::Snapper, .. })));
     assert_eq!(world.life.hunters(), 0);
-    assert_eq!(world.sub.hull, world.tuning.sub.hull, "it was struck before it bit");
+    assert_eq!(my_sub(&world).hull, world.tuning.sub.hull, "it was struck before it bit");
 }
 
 #[test]
 fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
     let mut world = empty_sea("ore");
     world.tuning.sub.torpedoes = 2;
-    world.sub.torpedoes = 2;
+    my_sub_mut(&mut world).torpedoes = 2;
     let wait = world.tuning.torpedo.wait;
     let (after, events) = played(world, &format!("~0,200 fire:{}", wait * 3));
     let fired: Vec<u64> = (events.iter())
@@ -311,12 +320,13 @@ fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
         .collect();
     // The first step is the look down.
     assert_eq!(fired, [2, 2 + u64::from(wait)]);
-    assert!(events.contains(&(2 + 2 * u64::from(wait), Event::Dry)));
-    assert_eq!(after.sub.torpedoes, 0);
+    let dry = 2 + 2 * u64::from(wait);
+    assert!(events.iter().any(|(frame, e)| *frame == dry && matches!(e, Event::Dry { .. })), "{events:?}");
+    assert_eq!(my_sub(&after).torpedoes, 0);
     // Fired down at the floor, each bursts on it.
     let bursts: Vec<_> = (events.iter())
         .filter_map(|(_, event)| match event {
-            Event::Exploded { x, y, z } => Some(vec3(*x, *y, *z)),
+            Event::Exploded { at: [x, y, z] } => Some(vec3(*x, *y, *z)),
             _ => None,
         })
         .collect();
@@ -324,13 +334,13 @@ fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
     for at in bursts {
         assert!((at.z - floor_height(at.x, at.y)).abs() < 12.0, "a burst at {} over the floor", at.z);
     }
-    let _ = MINE;
 }
 
 #[test]
 fn a_blast_hurts_what_it_strikes_more_than_what_is_near_and_is_heard() {
     let mut world = empty_sea("ore");
-    let ahead = world.sub.nose() + world.sub.facing() * 40.0;
+    let craft = my_sub(&world);
+    let ahead = sub::nose(craft) + sub::facing(craft.heading, craft.tilt) * 40.0;
     let tuning = world.tuning.life.clone();
     let struck = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead);
     let near = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead + vec3(0.0, 0.0, 30.0));
