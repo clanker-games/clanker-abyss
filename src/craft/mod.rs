@@ -399,8 +399,13 @@ pub fn walk(blocks: &[Block], figure: Figure, at: Vec3, go: Vec2, fall: f32) -> 
     // One that is in a box already, a craft having come over it, may leave.
     let was = stopped(at);
     for part in [vec3(go.x, 0.0, 0.0), vec3(0.0, go.y, 0.0)] {
-        if was || !stopped(at + part) {
-            at = at + part;
+        // Less than a whole step where that is stopped: right up to it, so a
+        // stair whose next step is in the way is stood on first.
+        for share in [1.0, 0.5, 0.25] {
+            if was || !stopped(at + part * share) {
+                at = at + part * share;
+                break;
+            }
         }
     }
     let floor = (blocks.iter())
