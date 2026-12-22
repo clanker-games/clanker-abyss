@@ -28,7 +28,7 @@ The night of 2026-12-21 builds the second pass, several sessions at once.
   - `src/save.rs`: what a save keeps, `Kept`, and the world made from it.
   - The sea is laid out in `docs/sea.md`: its zones, what each gives, and who lives there.
   - `src/heights.rs`: the shape of the sea as whole numbers, `corner`: the table of depths, the reef, the blue hole, the rises, the tunnels, the large sub's lane, the crater's rim, and `Zone::at`. The named places are its constants.
-  - `src/seabed.rs`: that shape as the game meets it: the files written from it, `floor_height` and `roof` read back from them, what stands on the floor, `all_spots` and `spots_near`, the dock's place and drawing, and `solid` and `blocked`, what stops a ball.
+  - `src/seabed.rs`: that shape as the game meets it: the files written from it, `floor_height` and `roof` read back from them, what stands on the floor, `all_spots` and `spots_near`, and `solid` and `blocked`, what stops a ball.
   - `src/wreck.rs`: the wrecked freighter as plates in a frame of its own, from which both `assets/ship.mesh` and what stops a diver are worked, and the salvage in its holds. `src/landmarks.rs`: the arches, columns and older wrecks, placed by hand, each with capsules that stop things.
   - `src/shoals.rs`: the fish and the vents' smoke, which are in no state.
   - `src/life.rs`: the creatures: kinds, moods, and how each way of hunting goes, at a list of `Prey` whose bites come back as `Bite`s; rock stops them. `src/dens.rs`: where they live, worked from the shape of the sea and in no state. Only dens near the crew are awake.

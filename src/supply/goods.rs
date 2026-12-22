@@ -94,6 +94,7 @@ pub enum Good {
     Dome,
     DockPool,
     HeatTap,
+    Sentry,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -244,6 +245,7 @@ pub const GOODS: &[About] = &[
     about(Good::Dome, "Dome", Base, (0, 0, 420), "Glass all round. Weak in the deep."),
     about(Good::DockPool, "Dock pool", Base, (0, 0, 1200), "Berth and mend a Pike under water."),
     about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
+    about(Good::Sentry, "Sentry", Base, (0, 0, 380), "Shoots what hunts near a base."),
 ];
 
 impl Good {
@@ -319,6 +321,7 @@ impl Good {
             Good::Dome => BasePart::Dome,
             Good::DockPool => BasePart::DockPool,
             Good::HeatTap => BasePart::HeatTap,
+            Good::Sentry => BasePart::Sentry,
             _ => return None,
         })
     }

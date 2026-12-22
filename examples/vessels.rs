@@ -116,7 +116,7 @@ const SHOTS: [Shot; 12] = [
     ("refit", || {
         let mut world = started("grampus");
         for fitting in Fitting::ALL {
-            world.yard_stock.add(Good::of_fitting(fitting).expect("a good"), 1);
+            world.supply.stores.add(Good::of_fitting(fitting).expect("a good"), 1);
         }
         stand(&mut world, 1, vec3(66.0, -16.0, grampus::UPPER), -FRAC_PI_2, 0.0);
         played(world, "use:1 wait:1 right:1 wait:1")
