@@ -219,7 +219,7 @@ fn the_pieces_are_the_solids_they_are_cut_from() {
         faces_of(&std::fs::read_to_string(path).expect("a mesh file"))
     };
     let mut whole = std::collections::BTreeMap::new();
-    for file in ["boat", "models", "diver", "vessels", "base"] {
+    for file in ["boat", "models", "diver", "vessels", "base", "reef"] {
         whole.extend(read(file));
     }
     let pieces = read("pieces");
