@@ -56,6 +56,7 @@ const LOOKS: [&str; 4] = ["PAINT", "TRIM", "NAME", ""];
 /// they hold.
 pub fn choices(fits: &Fits, slot: usize, have: &dyn Fn(Fitting) -> u32) -> Vec<Fitting> {
     (Fitting::ALL.into_iter())
+        .filter(|fitting| fits.slots.get(slot) != Some(&Some(*fitting)))
         .filter(|fitting| have(*fitting) > 0 && fits.may(slot, *fitting).is_ok())
         .collect()
 }
@@ -188,30 +189,29 @@ impl Panel {
         for (line, words) in wrapped_words(note, 24).iter().enumerate() {
             say(d, vec2(x, 83.0 + line as f32 * 11.0), words, DIM);
         }
-        for (line, (title, a, b, unit)) in [
-            ("SPEED", now.speed, then.speed, 1.0),
-            ("RATED TO", now.rated, then.rated, 1.0),
-            ("HULL", now.hull as f32, then.hull as f32, 1.0),
-            ("POWER", now.power, then.power, 1.0),
-            ("MAKES", now.makes, then.makes, 10.0),
-            ("NOISE", now.noise, then.noise, 10.0),
-            ("LAMPS", now.lamp, then.lamp, 1.0),
-            ("CARGO", now.hold as f32, then.hold as f32, 1.0),
-            ("TORPEDOES", now.torpedoes as f32, then.torpedoes as f32, 1.0),
+        // In metres, 8 units to one, where a player reads metres elsewhere.
+        for (line, (title, a, b, (over, places, unit))) in [
+            ("SPEED", now.speed, then.speed, (8.0, 1, " M/S")),
+            ("RATED TO", now.rated, then.rated, (8.0, 0, "M")),
+            ("HULL", now.hull as f32, then.hull as f32, (1.0, 0, "")),
+            ("POWER", now.power, then.power, (1.0, 0, "")),
+            ("MAKES", now.makes, then.makes, (1.0, 1, "")),
+            ("NOISE", now.noise, then.noise, (1.0, 1, "")),
+            ("LAMPS", now.lamp, then.lamp, (8.0, 0, "M")),
+            ("CARGO", now.hold as f32, then.hold as f32, (1.0, 0, "")),
+            ("TORPEDOES", now.torpedoes as f32, then.torpedoes as f32, (1.0, 0, "")),
         ]
         .into_iter()
         .enumerate()
         {
             let y = 124.0 + line as f32 * 13.0;
-            let shown = |v: f32| {
-                if unit > 1.0 { format!("{v:.1}") } else { format!("{v:.0}") }
-            };
+            let shown = |v: f32| format!("{:.*}{unit}", places, v / over);
             say(d, vec2(x, y), title, DIM);
             say(d, vec2(x + 84.0, y), &shown(a), INK);
             if (a - b).abs() > 0.01 {
                 // Quieter is better; more of anything else is.
                 let better = (b > a) != (title == "NOISE");
-                say(d, vec2(x + 124.0, y), &format!("> {}", shown(b)), if better { GOOD } else { WARN });
+                say(d, vec2(x + 148.0, y), &format!("> {}", shown(b)), if better { GOOD } else { WARN });
             }
         }
     }

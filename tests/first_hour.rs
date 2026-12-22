@@ -1,7 +1,8 @@
 //! The first hour in the real sea, played by a bot with a player's inputs
 //! alone: off the boat, scrap and copper for the first contract, aboard, sent
 //! up, a tank ordered, the pod fetched and the tank put on. It says how long
-//! each part takes: `cargo test --test first_hour -- --nocapture`.
+//! each part takes: `cargo test --test first_hour -- --nocapture`. With
+//! `HOUR_SHOTS=out/hour` it draws each part there too.
 
 use abyss::crew::{At, Prompt};
 use abyss::lessons::LESSONS;
@@ -10,10 +11,13 @@ use abyss::supply::contracts::ContractId;
 use abyss::supply::gear::Slot;
 use abyss::supply::goods::Good;
 use abyss::supply::screens::{Page, Press, View, widgets};
-use abyss::craft::Does;
+use abyss::craft::{CraftKind, Does};
 use abyss::ways::{heading_tilt, wrapped};
 use abyss::{Event, FIRE, MINE, TABLET, Tuning, USE, World};
+use engine::assets::Assets;
+use engine::buttons::Names;
 use engine::prelude::*;
+use engine::{Device, Overlay, rasterize_at};
 
 struct Bot {
     world: World,
@@ -230,6 +234,21 @@ impl Bot {
 
     fn say(&self, what: &str) {
         eprintln!("{:>5.1} min  {what}", self.world.tick as f32 / 3600.0);
+        self.shot(what);
+    }
+
+    /// A picture of what they see now, where pictures are asked for.
+    fn shot(&self, name: &str) {
+        let Ok(folder) = std::env::var("HOUR_SHOTS") else { return };
+        let folder = std::path::Path::new(&folder);
+        std::fs::create_dir_all(folder).expect("a folder");
+        let assets = Assets::load(World::ASSETS).expect("the assets");
+        let mut list = DrawList::new();
+        self.world.draw(&mut list);
+        list.name_marks(&Names::begin(World::ACTIONS, Device::Keyboard));
+        let file = format!("{:05} {name}.png", self.world.tick).replace(' ', "_");
+        let frame = rasterize_at(&list, &assets, World::CANVAS_SIZE, Overlay::Off);
+        frame.write_png(folder.join(file), 1).expect("a picture");
     }
 }
 
@@ -253,6 +272,7 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
     assert_eq!(bot.asked(), Some("first_send"));
     bot.station(Does::Orders);
     assert_eq!(bot.world.crew.get(1).kit.screen.page, Some(Page::Contracts));
+    bot.shot("contracts");
     bot.press(Press::Send(ContractId::FirstClaim));
     assert!(bot.world.supply.contracts.is_met(ContractId::FirstClaim));
     bot.say("the first contract");
@@ -264,10 +284,22 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
         bot.press(Press::Shelf(gear));
     }
     bot.press(Press::Buy(Good::SteelTank));
+    bot.shot("orders");
     bot.press(Press::Launch);
+    bot.shot("ordered");
     bot.tap(USE);
     assert_eq!(bot.asked(), Some("first_fetch"));
-    // It falls while they go in again.
+    // It falls, and they watch it from the stern.
+    bot.walk(vec2(-66.0, 0.0));
+    while bot.world.supply.drops[0].lands > bot.world.tick {
+        let drop = &bot.world.supply.drops[0];
+        let sky = drop.pos(bot.world.tick, &bot.world.tuning.supply.drop);
+        let look = sky.map_or((0, 0), |sky| bot.look_at(sky).0);
+        if sky.is_some() && drop.seconds(bot.world.tick).is_multiple_of(2) && bot.world.tick.is_multiple_of(60) {
+            bot.shot("drop");
+        }
+        bot.step(Input { look, ..Input::NONE });
+    }
     bot.walk(vec2(-66.0, 0.0));
     bot.walk(vec2(-130.0, 0.0));
     while bot.world.crew.get(1).kit.pack.count(Good::SteelTank) == 0 {
@@ -283,6 +315,7 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
     bot.say("the pod is open");
     assert_eq!(bot.asked(), Some("first_wear"));
     bot.tap(TABLET);
+    bot.shot("pack");
     bot.press(Press::Packed(Good::SteelTank));
     assert_eq!(bot.world.crew.get(1).kit.worn.at(Slot::Tank), Some(Good::SteelTank));
     bot.tap(TABLET);
@@ -290,4 +323,76 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
     assert_eq!(bot.asked(), Some("workshop_make"));
     assert!(bot.world.crew.get(1).gear(&bot.world.tuning).air > 45 * 60);
     assert_eq!(bot.world.losses, 0, "they went out cold on the way");
+}
+
+#[test]
+fn a_patch_kit_mends_the_hull_beside_a_diver_and_is_kept_where_none_needs_it() {
+    let tuning = Tuning {
+        start: "sub".into(),
+        ..Tuning::default()
+    };
+    let mut bot = Bot::new();
+    bot.world = World::new(1, tuning);
+    let sub = bot.world.crafts.list.iter().position(|craft| !craft.kind.walked()).expect("the sub");
+    let at = bot.world.crafts.list[sub].pos + vec3(0.0, 26.0, 0.0);
+    let diver = bot.world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Water, at);
+    diver.kit.pack.add(Good::Patch, 2);
+    let whole = bot.world.crafts.list[sub].hull.points;
+    let used = |bot: &mut Bot| {
+        bot.tap(TABLET);
+        bot.press(Press::Packed(Good::Patch));
+        bot.tap(TABLET);
+    };
+    used(&mut bot);
+    assert_eq!(bot.world.crew.get(1).kit.pack.count(Good::Patch), 2);
+    bot.world.crafts.list[sub].hull.points = 10;
+    used(&mut bot);
+    assert_eq!(bot.world.crew.get(1).kit.pack.count(Good::Patch), 1);
+    assert!(bot.world.crafts.list[sub].hull.points >= 70.min(whole));
+}
+
+/// Order a vessel at the console and let it land: the bot, and the craft.
+fn delivered(good: Good, lengths: f32) -> Bot {
+    let mut bot = Bot::new();
+    bot.world = World::new(1, Tuning {
+        start: "shop".into(),
+        ..Tuning::default()
+    });
+    for contract in abyss::supply::contracts::CONTRACTS {
+        bot.world.supply.contracts.met.insert(contract.id);
+    }
+    // Where the boat lies among the reef there may be no room for a large one.
+    bot.world.crafts.list[0].pos = abyss::seabed::BLUE_HOLE.at_height(0.0) + vec3(0.0, lengths, 0.0);
+    bot.step(Input::NONE);
+    bot.station(Does::Orders);
+    bot.press(Press::Page(Page::Orders));
+    bot.press(Press::Shelf(abyss::supply::screens::Shelf::Of(good.class())));
+    bot.press(Press::Buy(good));
+    bot.shot(&format!("order {good:?}"));
+    bot.press(Press::Launch);
+    bot.tap(USE);
+    assert!(bot.world.supply.drops.iter().any(|drop| drop.vessel == Some(good)), "{:?}", bot.world.crew.get(1).kit.screen.said);
+    while let Some(drop) = bot.world.supply.drops.first() {
+        let tick = bot.world.tick;
+        let sky = drop.pos(tick, &bot.world.tuning.supply.drop);
+        let left = drop.lands.saturating_sub(tick);
+        let look = sky.map_or((0, 0), |sky| bot.look_at(sky).0);
+        if left > 0 && left < 400 && left.is_multiple_of(120) {
+            bot.shot(&format!("{good:?} comes down"));
+        }
+        bot.step(Input { look, ..Input::NONE });
+    }
+    bot
+}
+
+#[test]
+fn a_small_and_a_large_sub_come_down_from_orbit_and_float() {
+    for (good, kind, off) in [(Good::Pike, CraftKind::Pike, 0.0), (Good::Grampus, CraftKind::Grampus, 0.0)] {
+        let bot = delivered(good, off);
+        let craft = bot.world.crafts.list.iter().find(|craft| craft.kind == kind);
+        let craft = craft.unwrap_or_else(|| panic!("the {good:?} is a craft"));
+        assert!(craft.whole() && craft.pos.z > -40.0, "{:?}", craft.pos);
+        bot.shot(&format!("{good:?} floats"));
+    }
 }

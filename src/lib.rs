@@ -296,8 +296,10 @@ impl World {
     }
 
     /// Set a scenario up, for a test, a screenshot or a try in the window,
-    /// with member 1 in seat 0: `deck`, on the boat; `dive`, a diver at a node
-    /// of copper, facing it; `sub`, on the boat with a sub beside it; `ore`,
+    /// with member 1 in seat 0: `deck`, on the boat; `shop`, there with
+    /// credits, full stores and three tiers met; `dive`, a diver at a node of
+    /// copper, facing it; `dusk` and `deep`, one at cobalt and at lumen in the
+    /// gear for it; `sub`, on the boat with a sub beside it; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
@@ -306,6 +308,7 @@ impl World {
         self.come_aboard(1, 0);
         let ore = match name {
             "deck" => return,
+            "shop" => return self.stock_up(),
             "grampus" => return self.stage_grampus(),
             "base" => return self.stage_base(),
             "sub" => {
@@ -314,14 +317,14 @@ impl World {
                 return;
             }
             "ore" | "hunt" | "dive" => Ore::Copper,
-            "slope" => Ore::Cobalt,
-            "trench" => Ore::Lumen,
+            "slope" | "dusk" => Ore::Cobalt,
+            "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, dive, sub, ore, slope, trench, hunt, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, sub, ore, slope, trench, hunt, grampus or base"
             ),
         };
-        let dive = name == "dive";
+        let dive = matches!(name, "dive" | "dusk" | "deep");
         let (radius, off) = if dive { (3.0, 26.0) } else { (self.tuning.sub.radius, 56.0) };
         // The node nearest the boat, or the trench's end of the large sub's
         // lane, that is well away from the boat, where things hunt, and has
@@ -361,6 +364,7 @@ impl World {
             diver.pos = at;
             diver.heading = heading;
             diver.tilt = tilt;
+            self.outfit(1, name);
         } else {
             let id = self.add_craft(CraftKind::Pike, at, 0.0);
             // Plated for where it is, so that a try is not cut short.
@@ -665,8 +669,27 @@ impl World {
         supply::show::draw(d, &self.supply, &[boat], eye, reach, self.tick, &self.tuning.supply.drop);
     }
 
+    /// How far the light of a diver reaches, or of what they are in: 0 for
+    /// none lit.
+    fn lamp(&self, member: u8) -> f32 {
+        let diver = self.crew.get(member);
+        let aboard = diver.aboard().and_then(|id| self.crafts.get(id));
+        let own = match aboard {
+            Some(craft) if craft.lamps && craft.whole() && !craft.hull.dark() => craft.stats(&self.tuning).lamp,
+            Some(_) => 0.0,
+            None if diver.lamp => diver.kit.stats(&self.tuning.supply).lamp,
+            None => 0.0,
+        };
+        // A flare burning near is a lamp too.
+        let body = self.body(member);
+        let flare = (self.supply.hands.flares.iter())
+            .map(|flare| 230.0 - (flare.at - body).length())
+            .fold(0.0, f32::max);
+        own.max(flare)
+    }
+
     /// The scene, from over the water or under it.
-    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, water: &WaterTuning, swimmer: Option<Vec3>) {
+    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, swimmer: Option<Vec3>, lamp: f32) {
         // In a room with no way to see out, only the room.
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
@@ -682,7 +705,7 @@ impl World {
         let hides = |at: Vec3| {
             self.crafts.hides(at) || swimmer.is_some_and(|body| seabed::growth_between(at, eye, body))
         };
-        water::draw_scene(d, camera, eye, self.tick, water, &hides, &|d, side, reach| {
+        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &hides, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
                     self.draw_deep(d, eye, reach);
@@ -972,7 +995,8 @@ impl Game for World {
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {
         let (eye, camera) = self.view(seat);
         let swimmer = self.crew.seated(seat).filter(|diver| diver.at == At::Water).map(|diver| diver.pos);
-        self.draw_sea(d, eye, camera, &self.lit_water(seat), swimmer);
+        let lamp = self.crew.seated(seat).map_or(0.0, |diver| self.lamp(diver.member));
+        self.draw_sea(d, eye, camera, swimmer, lamp);
         if let Some(diver) = self.crew.seated(seat) {
             marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);

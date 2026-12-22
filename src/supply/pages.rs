@@ -5,6 +5,7 @@ use engine::prelude::*;
 
 use super::contracts::{ContractId, TIERS, opened_by};
 use super::craft::recipe_of;
+use super::gauges::METRE;
 use super::gear::Slot;
 use super::goods::{Class, GOODS, Good};
 use super::screens::{
@@ -420,7 +421,7 @@ fn pack(p: &mut Pencil, view: &View) {
     p.panel(Rect::new(PACK_AT.x, y, wide - 1.0, 107.0), 4.0, CARD_OFF);
     let lines = [
         ("AIR", format!("{} s", stats.air / 60)),
-        ("DEPTH", format!("{:.0}", stats.depth)),
+        ("DEPTH", format!("{:.0} m", stats.depth / METRE)),
         ("SPEED", format!("{:.0}%", stats.speed * 100.0)),
         ("CUTTING", format!("x{}", stats.cut)),
         ("LIGHT", if stats.lamp > 0.0 { format!("{:.0}", stats.lamp) } else { "none".into() }),

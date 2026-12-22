@@ -14,6 +14,9 @@ use super::gear::{Slot, Stats, Strain};
 use super::goods::Good;
 use super::{Kit, Supply, SupplyTuning};
 
+/// The units of a metre: all that a player reads is in metres.
+pub const METRE: f32 = 8.0;
+
 const INK: Color = Color::hex(0xe6_f4_f1);
 const DIM: Color = Color::hex(0x9c_c0_ca);
 const GOLD: Color = Color::hex(0xff_c8_5a);
@@ -134,7 +137,10 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     // Air, in the seconds it lasts at this depth.
     let share = vitals.air.map_or(1.0, |air| air / stats.air.max(1) as f32);
     let low = share < 0.25;
-    p.text(x + 7.0, y + 7.0, "AIR", DIM);
+    // In the cold each breath takes more of it.
+    let cold = vitals.air.is_some() && vitals.strain.air > 1.35;
+    let (name, color) = if cold && tick % 120 < 60 { ("COLD", GOLD) } else { ("AIR", DIM) };
+    p.text(x + 7.0, y + 7.0, name, color);
     let bar = Rect::new(x + 66.0, y + 6.0, 74.0, 10.0);
     p.bar(bar, share, if low { BAD } else { AIR });
     match vitals.air {
@@ -162,20 +168,7 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     };
     p.text(x + 7.0, y + 39.0, "DEPTH", DIM);
     p.bar(Rect::new(x + 66.0, y + 38.0, 74.0, 10.0), deep, color);
-    p.ends(x + 172.0, y + 39.0, &format!("{:.0}", vitals.depth.max(0.0)), color);
-    // What the water does to them, over the gauges.
-    let word = if vitals.strain.crush > 0.0 {
-        Some(("TOO DEEP FOR THIS SUIT", BAD))
-    } else if vitals.air.is_some() && low {
-        Some(("AIR IS LOW", BAD))
-    } else if vitals.air.is_some() && vitals.strain.air > 1.35 {
-        Some(("COLD: AIR GOES FASTER", GOLD))
-    } else {
-        None
-    };
-    if let Some((text, color)) = word.filter(|_| blink) {
-        p.text(x + 7.0, y - 13.0, text, color);
-    }
+    p.ends(x + 172.0, y + 39.0, &format!("{:.0}m", vitals.depth.max(0.0) / METRE), color);
 }
 
 /// The pack and what is in hand, at the lower right.
@@ -305,7 +298,7 @@ pub fn draw_drop_marks(
             Phase::Waiting => continue,
             Phase::Down => {
                 let at = drop.at.at_height(16.0);
-                (at, format!("{:.0}", (at - eye).length()), GOLD)
+                (at, format!("{:.0}m", (at - eye).length() / METRE), GOLD)
             }
             _ => {
                 let Some(pos) = drop.pos(tick, tuning) else {

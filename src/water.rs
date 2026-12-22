@@ -125,6 +125,13 @@ pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
     }
 }
 
+/// The depth from which a swimmer with no lamp sees less and less of what is
+/// near, and over how many units more; and the reach of a lamp that makes up
+/// for all of it.
+const GLOOM_FROM: f32 = 170.0;
+const GLOOM_OVER: f32 = 280.0;
+const LAMP_WHOLE: f32 = 260.0;
+
 /// How far ahead of the eye the middle of the shadows is.
 const SHADES_AT: f32 = 75.0;
 
@@ -144,7 +151,9 @@ pub enum Side {
 /// between them what `things` draws of each side, none of it farther from the
 /// eye than the reach it is given. An eye over the water sees down into it.
 /// What stands or drifts where `hides` says is left out: under a base's floor
-/// and in dry rooms.
+/// and in dry rooms. `lamp` is how far the light the eye's diver or vessel has
+/// lit reaches, 0 for none: where it is dark it is what shows the way.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_scene(
     d: &mut DrawList,
     camera: Camera3,
@@ -152,6 +161,7 @@ pub fn draw_scene(
     tick: u32,
     tuning: &WaterTuning,
     hides: &dyn Fn(Vec3) -> bool,
+    lamp: f32,
     things: &dyn Fn(&mut DrawList, Side, f32),
 ) {
     let (day, _) = daylight(tick);
@@ -191,10 +201,14 @@ pub fn draw_scene(
         d.end_scene();
         return;
     }
-    let look = look(eye, tick, tuning);
+    let mut look = look(eye, tick, tuning);
     // Night is only near the surface: the deep has none of the day either way.
     let night = (1.0 - day) * (1.0 + eye.z / 420.0).clamp(0.0, 1.0);
-    let (lit, shade) = tints(LIT, SHADE, night * 0.85);
+    let gloom = night.max(((-eye.z - GLOOM_FROM) / GLOOM_OVER).clamp(0.0, 1.0));
+    let lit_up = (lamp / LAMP_WHOLE).clamp(0.0, 1.0);
+    look.full += lamp * 0.55 * gloom;
+    look.from += lamp * 0.14 * gloom;
+    let (lit, shade) = tints(LIT, SHADE, gloom * (0.85 - 0.7 * lit_up));
     d.clear(look.far);
     let scene = d
         .scene(camera)
