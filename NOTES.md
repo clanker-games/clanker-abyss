@@ -37,6 +37,9 @@ v0.3, dated today, and commits nothing. -->
 - Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod and open it; what is too big to carry you put on a line, and the boat hauls it in. Subs come down in a cradle on rockets.
 - Fifteen contracts in five tiers, from the reef to the trench. Send up what one wants and it pays, and opens new goods to buy and make.
 - A workshop on deck: make parts, medgels, flares, flasks and gear out of what you find.
+- Divers move like divers: they roll into a stroke, bank into a turn and rock to a stop.
+- Every weapon has a strike to see: the knife slashes, the lance is thrust, and the bolt gun and the rail spear kick back.
+- A bite throws a diver away from what bit them. One who goes out cold rolls limp onto their back, and a friend reaches out a hand to revive them.
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.
 - A knife to begin with, then a bolt gun, a shock lance and a rail spear. What you kill leaves biogel.
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.

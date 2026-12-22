@@ -22,14 +22,12 @@ use crate::base::parts::Part;
 use crate::craft::{Aboard, Craft, CraftKind, Crafts, Does, Figure, deck, grampus};
 use crate::seabed::{self, Ore, floor_height};
 use crate::surface::swell;
-use crate::figure::{self, Pose, Stance, Tool};
+use crate::figure;
 use crate::supply::Kit;
-use crate::supply::gear::Slot;
-use crate::supply::goods::Good;
 use crate::vessels::hands::Open;
 use crate::water::Hides;
-use crate::ways::{aside, between, facing, pointing, wrapped};
-use crate::{Event, MINE, Tuning, World, boat, sub};
+use crate::ways::{aside, between, facing, wrapped};
+use crate::{Event, Tuning, World, boat, sub};
 
 /// The players at once, and the members a shared world may have.
 pub const SEATS: usize = 4;
@@ -1093,47 +1091,7 @@ impl World {
                 continue;
             }
             let gear = diver.kit.figure(usize::from(diver.member) - 1, usize::from(diver.member) % 4);
-            let arm = match diver.kit.worn.at(Slot::Weapon) {
-                None => Tool::Knife,
-                Some(Good::BoltGun) => Tool::BoltGun,
-                Some(Good::ShockLance) => Tool::ShockLance,
-                Some(_) => Tool::RailSpear,
-            };
-            let (heading, tilt) = self.view_of(diver.member);
-            let mut stance = Stance::new(Pose::Stand, diver.stride);
-            stance.aim = tilt.clamp(-0.6, 0.6);
-            let (at, turn) = match (diver.at, craft) {
-                (At::Deck { .. } | At::Helm { .. } | At::Guns { .. }, Some(craft)) => {
-                    stance.pose = match diver.at {
-                        At::Helm { .. } | At::Guns { .. } => Pose::Helm,
-                        _ if diver.vel.ground().length() > 1.0 => Pose::Walk,
-                        _ => Pose::Stand,
-                    };
-                    let pose = craft.pose(self.tick);
-                    let own = match diver.at {
-                        At::Deck { .. } => diver.heading,
-                        _ => 0.0,
-                    };
-                    (pose.to_world(diver.pos), pose.turn * Turn3::about_z(own))
-                }
-                _ if diver.out > 0 => {
-                    // Limp, face up, turning slowly.
-                    stance.pose = Pose::Tread;
-                    let drift = Turn3::about_z(heading + diver.out as f32 * 0.002);
-                    (diver.pos, drift * Turn3::about(vec3(0.0, 1.0, 0.0), -1.1))
-                }
-                _ => {
-                    let mines = diver.input.held(MINE) && diver.free();
-                    stance.tool = Some(if mines { Tool::Cutter } else { arm });
-                    if diver.vel.length() > 9.0 {
-                        stance.pose = Pose::Swim;
-                        (diver.pos, pointing(heading, tilt))
-                    } else {
-                        stance.pose = Pose::Tread;
-                        (diver.pos, Turn3::about_z(heading))
-                    }
-                }
-            };
+            let (at, turn, stance) = self.figure(diver.member);
             let shine = crate::water::shine(at, eye, reach);
             let shine = (if diver.lamp { shine } else { 0.0 }, shine);
             figure::draw(d, at, turn, &gear, &stance, shine, ("diver", u32::from(diver.member)));

@@ -7,15 +7,6 @@ use abyss::figure::{self, Gear, PAINTS, Pose, Stance, Tool};
 use engine::assets::Assets;
 use engine::prelude::*;
 
-const POSES: [Pose; 6] = [
-    Pose::Swim,
-    Pose::Tread,
-    Pose::Stand,
-    Pose::Walk,
-    Pose::Helm,
-    Pose::Climb,
-];
-
 const TOOLS: [Tool; 12] = [
     Tool::Cutter,
     Tool::Knife,
@@ -71,7 +62,7 @@ fn heights(d: &DrawList) -> (f32, f32) {
 fn every_part_of_every_figure_is_in_the_assets() {
     let list = scene(|d| {
         for suit in 0..5 {
-            for (k, pose) in POSES.into_iter().enumerate() {
+            for (k, pose) in Pose::ALL.into_iter().enumerate() {
                 for (n, tool) in TOOLS.into_iter().enumerate() {
                     let gear = Gear {
                         suit,
@@ -81,8 +72,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                         paint: n,
                         skin: k % 4,
                     };
-                    let mut stance = Stance::new(pose, (k * 40) as u32);
-                    stance.tool = Some(tool);
+                    let stance = Stance::new(pose, (k * 40) as u32).holding(tool);
                     let at = vec3(0.0, 0.0, 0.0);
                     figure::draw(d, at, Turn3::NONE, &gear, &stance, (1.0, 1.0), ("diver", 0));
                     assert!(figure::tool_tip(at, Turn3::NONE, &stance).is_some());
@@ -154,8 +144,7 @@ fn a_diver_stands_14_tall_with_their_feet_on_the_ground() {
 
 #[test]
 fn a_held_tool_points_where_it_is_aimed() {
-    let mut stance = Stance::new(Pose::Tread, 0);
-    stance.tool = Some(Tool::Cutter);
+    let mut stance = Stance::new(Pose::Tread, 0).holding(Tool::Cutter);
     let tip = figure::tool_tip(vec3(0.0, 0.0, 0.0), Turn3::NONE, &stance).expect("a tool");
     assert!(tip.x > 7.0 && tip.z.abs() < 6.0, "level: {tip:?}");
     stance.aim = 0.8;

@@ -238,12 +238,13 @@ fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         (Pose::Walk, None),
         (Pose::Helm, None),
         (Pose::Climb, None),
+        (Pose::Limp, None),
     ];
     let mut d = DrawList::new();
-    let middle = vec3(4.5 * 22.0, 0.0, -2.0 * 25.0);
+    let middle = vec3(5.0 * 22.0, 0.0, -2.0 * 25.0);
     d.clear(Color::hex(0x2a_6f_88));
     let tipped = Turn3::about(vec3(1.0, 0.0, 0.0), -tilt.to_radians());
-    d.scene(Camera3::look(middle + vec3(0.0, 900.0, 0.0), middle).height(150.0))
+    d.scene(Camera3::look(middle + vec3(0.0, 900.0, 0.0), middle).height(160.0))
         .light(tipped.apply(LIGHT))
         .soft()
         .tint(LIT, SHADE);
@@ -257,10 +258,9 @@ fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
                 paint: (suit + column) % 8,
                 skin: column % 4,
             };
-            let mut stance = Stance::new(pose, phase);
-            stance.tool = tool;
-            let wet = matches!(pose, Pose::Swim | Pose::Tread);
-            let lift = if wet { 0.0 } else { -7.0 };
+            let stance = Stance::new(pose, phase);
+            let stance = tool.map_or(stance, |tool| stance.holding(tool));
+            let lift = if pose.wet() { 0.0 } else { -7.0 };
             let turn = tipped * Turn3::about_z(turn.to_radians());
             let at = vec3(column as f32 * 22.0, 0.0, -(suit as f32) * 25.0);
             let at = at + turn.apply(vec3(0.0, 0.0, lift));

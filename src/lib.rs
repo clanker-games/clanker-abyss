@@ -31,6 +31,7 @@ pub mod lessons;
 pub mod life;
 pub mod marks;
 pub mod mining;
+pub mod motion;
 pub mod pieces;
 pub mod save;
 pub mod seabed;
@@ -56,6 +57,7 @@ use craft::{Craft, CraftKind, Crafts, Part};
 use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
 use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
+use motion::Motions;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
 use supply::goods::Good;
@@ -89,6 +91,7 @@ pub struct Tuning {
     pub torpedo: TorpedoTuning,
     pub life: LifeTuning,
     pub supply: SupplyTuning,
+    pub moves: figure::MoveTuning,
     pub vessels: craft::VesselTuning,
     pub base: base::BaseTuning,
 }
@@ -196,6 +199,9 @@ pub struct World {
     pub deepest: f32,
     /// Which boxes of the earlier crew are open, a bit a box.
     pub finds: u32,
+    /// How the divers' figures move from step to step: only drawn.
+    #[serde(skip)]
+    pub(crate) motions: Decor<Motions>,
 }
 
 /// The game's own actions, by name. New ones go at the end of
@@ -911,6 +917,7 @@ impl Game for World {
             mined: 0,
             deepest: 0.0,
             finds: 0,
+            motions: Decor::new(),
         };
         if start != START {
             world.stage(&start);
@@ -1017,6 +1024,7 @@ impl Game for World {
         self.bubble();
         self.step_marks();
         Lessons::step_in(self, lessons::LESSONS, |world| &mut world.lessons);
+        self.motions.step(self.tick, Motions::default, |motions| motions.follow(&self.cues()));
     }
 
     /// Seat 0's view.

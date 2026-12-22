@@ -46,6 +46,17 @@ pub fn aside(heading: f32) -> Vec3 {
 }
 
 /// From `a` to `b` by `share` of the way.
+pub fn mix(a: f32, b: f32, share: f32) -> f32 {
+    a + (b - a) * share
+}
+
+/// `share`, held in 0 to 1, starting and ending gently.
+pub fn smooth(share: f32) -> f32 {
+    let share = share.clamp(0.0, 1.0);
+    share * share * (3.0 - 2.0 * share)
+}
+
+/// From `a` to `b` by `share` of the way.
 pub fn between(a: Vec3, b: Vec3, share: f32) -> Vec3 {
     a + (b - a) * share
 }
