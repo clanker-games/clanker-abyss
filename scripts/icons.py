@@ -463,6 +463,48 @@ def passage(p):
         p.box(DARK[2], x, 34, 12, 60, 4)
 
 
+def shaft(p):
+    p.box(STEEL[0], 34, 4, 60, 120, 10)
+    p.box(STEEL[1], 40, 8, 14, 112, 5)
+    p.box(DARK[0], 52, 16, 6, 100)
+    p.box(DARK[0], 76, 16, 6, 100)
+    for y in range(22, 116, 16):
+        p.box(DARK[0], 52, y, 30, 6)
+
+
+def brace(p):
+    p.box(STEEL[0], 10, 10, 108, 108, 8)
+    p.box(DARK[0], 24, 24, 80, 80, 4)
+    p.line(STEEL[2], 13, (26, 26), (102, 102))
+    p.line(STEEL[2], 13, (102, 26), (26, 102))
+    p.disc(GOLD[1], 64, 64, 14)
+
+
+def bunk(p):
+    p.box(DARK[2], 8, 24, 10, 92, 3)
+    p.box(DARK[2], 110, 24, 10, 92, 3)
+    for y in (36, 78):
+        p.box(DARK[1], 12, y + 18, 104, 10, 3)
+        p.box(BLUE[1], 18, y, 94, 20, 6)
+        p.box("#f2f0e6", 20, y - 4, 28, 17, 6)
+
+
+def power_cells(p):
+    p.box(DARK[1], 10, 20, 108, 100, 10)
+    for x in (20, 53, 86):
+        p.box(GOLD[1], x, 36, 22, 72, 5)
+        p.box(GOLD[2], x + 4, 58, 6, 46, 3)
+        p.box(STEEL[1], x + 5, 12, 12, 14, 3)
+
+
+def dome(p):
+    p.d.pieslice((12, 14, 116, 170), 180, 360, fill="#5fb7cf")
+    p.poly("#d9fbff", (34, 76), (52, 34), (64, 30), (48, 78))
+    p.arc(STEEL[2], 64, 92, 52, 180, 360, 7)
+    p.line(STEEL[2], 6, (64, 38), (64, 90))
+    p.box(STEEL[0], 6, 88, 116, 24, 8)
+
+
 def hatch(p):
     p.disc(STEEL[0], 64, 64, 54)
     p.disc(STEEL[1], 64, 64, 42)
@@ -571,8 +613,8 @@ ICONS = [
     fitting(crate), fitting(tubes), fitting(bench), fitting(cross),
     fitting(sonar), fitting(bay), fitting(silent), fitting(decoys),
     fitting(screws), fitting(bank), fitting(reactor), fitting(lights), fitting(arcs),
-    foundation, room, passage, hatch, window, locker, fabricator, turbine,
-    flood_lamp, dock_pool, heat_tap,
+    foundation, room, passage, shaft, hatch, window, brace, locker, bunk,
+    fabricator, power_cells, turbine, flood_lamp, dome, dock_pool, heat_tap,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

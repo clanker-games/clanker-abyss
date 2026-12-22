@@ -4,6 +4,8 @@
 use std::collections::BTreeSet;
 
 use abyss::Tuning;
+use abyss::base::parts::Part;
+use abyss::craft::fit::Fitting;
 use abyss::supply::contracts::{CONTRACTS, ContractId, OPEN, TIERS, opened_by};
 use abyss::supply::craft::{RECIPES, recipe_of};
 use abyss::supply::drops::{Phase, load_of, packed};
@@ -165,6 +167,22 @@ fn making_is_never_a_loss_and_never_a_way_to_print_credits() {
         }
         let names: BTreeSet<Good> = recipe.from.iter().map(|(good, _)| *good).collect();
         assert_eq!(names.len(), recipe.from.len(), "{:?} names a good twice", recipe.makes);
+    }
+}
+
+#[test]
+fn every_fitting_and_every_part_of_a_base_is_a_good_of_its_own() {
+    for good in Good::all() {
+        assert_eq!(good.fitting().is_some(), good.class() == Class::Fitting, "{good:?}");
+        assert_eq!(good.base_part().is_some(), good.class() == Class::Base, "{good:?}");
+    }
+    for fitting in Fitting::ALL {
+        let good = Good::of_fitting(fitting).expect("it is sold");
+        assert_eq!(good.fitting(), Some(fitting));
+    }
+    for part in Part::ALL {
+        let good = Good::of_part(part).expect("it is sold");
+        assert_eq!(good.base_part(), Some(part));
     }
 }
 

@@ -5,6 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::base::parts::Part as BasePart;
+use crate::craft::fit::Fitting as CraftFitting;
+
 /// A good, by name. The order is the order lists show them in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -78,12 +81,17 @@ pub enum Good {
     Foundation,
     Room,
     Tube,
+    Shaft,
     Hatch,
     Window,
+    Brace,
     Locker,
+    Bunk,
     Fabricator,
+    PowerCells,
     Turbine,
     BaseLamp,
+    Dome,
     DockPool,
     HeatTap,
 }
@@ -222,13 +230,18 @@ pub const GOODS: &[About] = &[
     about(Good::ArcRing, "Arc ring", Fitting, (0, 0, 1900), "A shock for all that is close."),
     about(Good::Foundation, "Foundation", Base, (0, 0, 80), "Level footing for a base."),
     about(Good::Room, "Room", Base, (0, 0, 160), "Dry, with air to breathe."),
-    about(Good::Tube, "Passage", Base, (0, 0, 60), "Joins two rooms."),
+    about(Good::Tube, "Tube", Base, (0, 0, 60), "Joins whatever is beside it."),
+    about(Good::Shaft, "Shaft", Base, (0, 0, 90), "A ladder to the shaft above or below."),
     about(Good::Hatch, "Hatch", Base, (0, 0, 50), "The way in and out."),
     about(Good::Window, "Window", Base, (0, 0, 70), "See who is outside."),
+    about(Good::Brace, "Brace", Base, (0, 0, 110), "Strength against the depth."),
     about(Good::Locker, "Locker", Base, (0, 0, 90), "The crew's stores, at your base."),
+    about(Good::Bunk, "Bunk", Base, (0, 0, 120), "Wake here after a loss."),
     about(Good::Fabricator, "Fabricator", Base, (0, 0, 260), "A workshop for a base."),
-    about(Good::Turbine, "Tide turbine", Base, (0, 0, 240), "Power from the current."),
-    about(Good::BaseLamp, "Flood lamp", Base, (0, 0, 60), "Lights the water round a base."),
+    about(Good::PowerCells, "Power cells", Base, (0, 0, 180), "Keeps more power."),
+    about(Good::Turbine, "Turbine", Base, (0, 0, 240), "Power from the current."),
+    about(Good::BaseLamp, "Lamp", Base, (0, 0, 60), "Lights the water round a base."),
+    about(Good::Dome, "Dome", Base, (0, 0, 420), "Glass all round. Weak in the deep."),
     about(Good::DockPool, "Dock pool", Base, (0, 0, 1200), "Berth and mend a Pike under water."),
     about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
 ];
@@ -259,5 +272,63 @@ impl Good {
     /// Whether a diver can carry it.
     pub fn carried(self) -> bool {
         self.bulk() > 0
+    }
+
+    /// What it is to a craft, for a fitting.
+    pub const fn fitting(self) -> Option<CraftFitting> {
+        Some(match self {
+            Good::PikePlating => CraftFitting::PikePlating,
+            Good::PikeRibs => CraftFitting::PikeRibs,
+            Good::PikeHold => CraftFitting::PikeHold,
+            Good::PlatingOne => CraftFitting::PlatingI,
+            Good::PlatingTwo => CraftFitting::PlatingII,
+            Good::PlatingThree => CraftFitting::PlatingIII,
+            Good::Hold => CraftFitting::Hold,
+            Good::Tubes => CraftFitting::Tubes,
+            Good::Workshop => CraftFitting::Workshop,
+            Good::Medbay => CraftFitting::Medbay,
+            Good::Sonar => CraftFitting::Sonar,
+            Good::DockingBay => CraftFitting::DockingBay,
+            Good::SilentDrive => CraftFitting::SilentDrive,
+            Good::Decoys => CraftFitting::Decoys,
+            Good::TwinScrews => CraftFitting::TwinScrews,
+            Good::CellBank => CraftFitting::CellBank,
+            Good::Reactor => CraftFitting::Reactor,
+            Good::Floodlights => CraftFitting::Floodlights,
+            Good::ArcRing => CraftFitting::ArcRing,
+            _ => return None,
+        })
+    }
+
+    /// What it is to a base, for a part of one.
+    pub const fn base_part(self) -> Option<BasePart> {
+        Some(match self {
+            Good::Foundation => BasePart::Foundation,
+            Good::Room => BasePart::Room,
+            Good::Tube => BasePart::Tube,
+            Good::Shaft => BasePart::Shaft,
+            Good::Hatch => BasePart::Hatch,
+            Good::Window => BasePart::Window,
+            Good::Brace => BasePart::Brace,
+            Good::Locker => BasePart::Locker,
+            Good::Bunk => BasePart::Bunk,
+            Good::Fabricator => BasePart::Fabricator,
+            Good::PowerCells => BasePart::Cells,
+            Good::Turbine => BasePart::Turbine,
+            Good::BaseLamp => BasePart::Lamp,
+            Good::Dome => BasePart::Dome,
+            Good::DockPool => BasePart::DockPool,
+            Good::HeatTap => BasePart::HeatTap,
+            _ => return None,
+        })
+    }
+
+    /// The good a fitting, or a part of a base, is bought as.
+    pub fn of_fitting(fitting: CraftFitting) -> Option<Good> {
+        Good::all().find(|good| good.fitting() == Some(fitting))
+    }
+
+    pub fn of_part(part: BasePart) -> Option<Good> {
+        Good::all().find(|good| good.base_part() == Some(part))
     }
 }

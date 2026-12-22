@@ -88,7 +88,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Leave to build on the seabed.",
         wants: &[(Good::Kelp, 8), (Good::Silica, 8), (Good::Plate, 4)],
         pays: 240,
-        opens: &[Good::Foundation, Good::Room, Good::Tube, Good::Hatch],
+        opens: &[Good::Foundation, Good::Room, Good::Tube, Good::Hatch, Good::Shaft],
     },
     Contract {
         id: ContractId::SeaLegs,
@@ -106,7 +106,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Suits for the graveyard floor.",
         wants: &[(Good::Weave, 8), (Good::Biogel, 4)],
         pays: 350,
-        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Cell],
+        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Cell, Good::Brace, Good::Bunk],
     },
     Contract {
         id: ContractId::PowerUp,
@@ -121,6 +121,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::Fabricator,
             Good::Turbine,
             Good::BaseLamp,
+            Good::PowerCells,
         ],
     },
     Contract {
@@ -168,6 +169,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::Hold,
             Good::Tubes,
             Good::Workshop,
+            Good::Dome,
         ],
     },
     Contract {
