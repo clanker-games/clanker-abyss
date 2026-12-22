@@ -307,6 +307,52 @@ def speargun():
     return s
 
 
+def bolt_gun():
+    s = Solid("tool_bolt_gun", "The bolt gun: short, a drum of bolts under it. Its muzzle is at (6.6, 0, 0.9).")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.8), BLACK, lean=(0.3, 0))
+    s.soft_box((1.2, 0, 0.8), (4.6, 1.3, 1.4), HAZARD, cut=0.35)
+    s.lathe([(3.4, 0.55, 0.55, 0, 0.9), (6.6, 0.45, 0.45, 0, 0.9)], 6, IRON, ends=(None, BLACK))
+    s.lathe([(1.4, 0.95, 0.95, 0, -0.5), (3.0, 0.95, 0.95, 0, -0.5)], 8, STEEL, ends=(STEEL_LIGHT, STEEL_LIGHT))
+    s.box((-1.4, 0, 0.9), (0.8, 1.0, 1.0), IRON)
+    s.box((0.8, 0, 1.7), (2.4, 0.4, 0.4), IRON)
+    return s
+
+
+def shock_lance():
+    s = Solid("tool_shock_lance", "The shock lance: a long pole, two prongs and the arc's coil between. Its tip is at (12.4, 0, 0).")
+    s.lathe([(-4.0, 0.35, 0.35), (7.0, 0.3, 0.3)], 5, IRON, ends=(BLACK, None))
+    for x in (-1.0, 3.2):
+        s.lathe([(x - 0.8, 0.5, 0.5), (x + 0.8, 0.5, 0.5)], 6, HAZARD)
+    s.lathe([(6.4, 0.5, 0.5), (7.2, 1.0, 1.0), (8.2, 1.0, 1.0), (8.8, 0.4, 0.4)], 6, lambda span, _side: SCREEN if span == 1 else STEEL)
+    for side in (-1, 1):
+        s.tube([(8.0, side * 0.8, 0), (9.6, side * 1.3, 0), (12.4, side * 0.5, 0)], 0.2, 3, STEEL_LIGHT)
+    s.gem((10.0, 0, 0), (1.0, 0.45, 0.45), LAMP)
+    return s
+
+
+def rail_spear():
+    s = Solid("tool_rail_spear", "The rail spear: two rails, coils along them and the spear between. Its tip is at (13.0, 0, 1.0).")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.8), BLACK, lean=(0.3, 0))
+    s.soft_box((-1.6, 0, 0.8), (3.6, 1.5, 1.8), CREAM, cut=0.4)
+    s.box((-3.6, 0, 0.6), (0.7, 1.2, 2.0), IRON)
+    for side in (-1, 1):
+        s.box((5.2, side * 0.75, 1.0), (10.6, 0.4, 0.7), IRON)
+    for x in (2.0, 5.0, 8.0):
+        s.box((x, 0, 1.0), (0.9, 2.3, 1.7), ORANGE)
+        s.box((x, 0, 1.95), (0.5, 1.2, 0.3), LAMP)
+    s.lathe([(0.6, 0.2, 0.2, 0, 1.0), (11.4, 0.2, 0.2, 0, 1.0), (11.5, 0.5, 0.5, 0, 1.0), (13.0, 0, 0, 0, 1.0)], 4, STEEL_LIGHT)
+    return s
+
+
+def flare():
+    s = Solid("tool_flare", "A flare, lit: its flame is at (3.6, 0, 0).")
+    s.lathe([(-2.0, 0.5, 0.5), (1.6, 0.5, 0.5)], 6, RED, ends=(IRON, None))
+    s.lathe([(1.6, 0.6, 0.6), (2.4, 0.6, 0.6)], 6, IRON)
+    s.gem((3.4, 0, 0), (1.5, 0.7, 0.7), HAZARD)
+    s.gem((3.2, 0, 0), (0.8, 0.9, 0.9), CREAM)
+    return s
+
+
 def dart():
     s = Solid("dart", "The dart gun's dart.")
     s.lathe([(-3, 0.16, 0.16), (2, 0.16, 0.16)], 4, STEEL_LIGHT)
@@ -342,5 +388,5 @@ SOLIDS = (
     + [tank(t) for t in range(5)]
     + [fin(t) for t in range(3)]
     + [lamp(t) for t in range(3)]
-    + [cutter(), knife(), scanner(), welder(), torch(), builder(), speargun(), dart(), scooter()]
+    + [cutter(), knife(), scanner(), welder(), torch(), builder(), speargun(), bolt_gun(), shock_lance(), rail_spear(), flare(), dart(), scooter()]
 )

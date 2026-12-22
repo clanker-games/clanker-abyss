@@ -175,6 +175,10 @@ Abyss Miner's divers and what they hold.
 | `tool_torch` | 5 x 2 x 2 | -1 | A hand lamp. |
 | `tool_builder` | 5 x 2 x 3 | -1 | The builder, which sets base parts: a frame round a lit coil. |
 | `tool_speargun` | 11 x 4 x 3 | -1 | A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8). |
+| `tool_bolt_gun` | 8 x 2 x 3 | -1 | The bolt gun: short, a drum of bolts under it. Its muzzle is at (6.6, 0, 0.9). |
+| `tool_shock_lance` | 16 x 3 x 2 | -1 | The shock lance: a long pole, two prongs and the arc's coil between. Its tip is at (12.4, 0, 0). |
+| `tool_rail_spear` | 17 x 2 x 3 | -1 | The rail spear: two rails, coils along them and the spear between. Its tip is at (13.0, 0, 1.0). |
+| `tool_flare` | 7 x 2 x 2 | -1 | A flare, lit: its flame is at (3.6, 0, 0). |
 | `dart` | 7 x 2 x 2 | -1 | The dart gun's dart. |
 | `tool_scooter` | 8 x 6 x 5 | -2 | A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0). |
 
@@ -277,6 +281,9 @@ What stands on Abyss Miner's seabed.
 | `coral_tube_o` | 15 x 14 x 16 | -1 | The tubes in orange. |
 | `coral_brain` | 17 x 14 x 10 | -2 | A dome of grooved coral. |
 | `coral_brain_g` | 17 x 15 x 10 | -2 | The dome in green. |
+| `puff_0` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
+| `puff_1` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
+| `puff_2` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
 | `coral_table` | 27 x 22 x 15 | -2 | A table coral: three plates on a stem, 27 wide. |
 | `coral_table_p` | 27 x 21 x 15 | -2 | The table coral in pink. |
 | `coral_shelf` | 14 x 16 x 17 | -2 | Shelves of coral climbing a stone. |

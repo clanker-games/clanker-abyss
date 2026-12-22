@@ -65,6 +65,10 @@ pub enum Tool {
     Torch,
     Builder,
     Speargun,
+    BoltGun,
+    ShockLance,
+    RailSpear,
+    Flare,
     /// Held in both hands, towing the diver.
     Scooter,
 }
@@ -79,6 +83,10 @@ impl Tool {
             Tool::Torch => "tool_torch",
             Tool::Builder => "tool_builder",
             Tool::Speargun => "tool_speargun",
+            Tool::BoltGun => "tool_bolt_gun",
+            Tool::ShockLance => "tool_shock_lance",
+            Tool::RailSpear => "tool_rail_spear",
+            Tool::Flare => "tool_flare",
             Tool::Scooter => "tool_scooter",
         }
     }
@@ -93,6 +101,10 @@ impl Tool {
             Tool::Torch => vec3(2.8, 0.0, 0.0),
             Tool::Builder => vec3(4.2, 0.0, 0.8),
             Tool::Speargun => vec3(8.4, 0.0, 1.3),
+            Tool::BoltGun => vec3(6.6, 0.0, 0.9),
+            Tool::ShockLance => vec3(12.4, 0.0, 0.0),
+            Tool::RailSpear => vec3(13.0, 0.0, 1.0),
+            Tool::Flare => vec3(3.6, 0.0, 0.0),
             Tool::Scooter => vec3(5.6, 0.0, 0.0),
         }
     }

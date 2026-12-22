@@ -22,7 +22,7 @@ PINK = coral()
 ORANGE_C = coral(30, 2)
 VIOLET_C = coral(-66, 0)
 GOLD_C = [("p", (4, 0)), ("q", (4, 0)), ("r", (2, 0)), ("s", None)]
-BLUE_C = [("5", (40, -16)), ("5", (36, -4)), ("6", (34, -6)), ("7", (24, -4))]
+BLUE_C = [("5", (32, -4)), ("5", (30, 2)), ("6", (30, -4)), ("7", (24, -4))]
 LIME_C = [("g", (-30, 0)), ("h", (-40, 0)), ("i", (-46, 4)), ("e", (14, 0))]
 
 
@@ -112,6 +112,14 @@ def coral_table(name, note, colors):
     for x, y, z, wide, deep, turn in ((0, 0, 8.0, 13.5, 11.0, 0), (4.5, 2.0, 12.0, 8.5, 7.5, 0.5), (-7.0, -3.5, 5.2, 6.2, 5.0, 0.9)):
         s.lathe([(z - 1.0, wide * 0.35, deep * 0.35, x, y), (z + 0.7, wide, deep, x, y), (z + 1.5, wide * 0.94, deep * 0.94, x, y), (z + 0.9, wide * 0.4, deep * 0.4, x, y)], 9, lambda span, side: [colors[0], colors[3], colors[2] if side % 2 else colors[1]][span], axis="z", phase=turn, ends=(None, colors[1]))
     s.rough(0.5, low=-1)
+    return s
+
+
+def puff(number, key):
+    """A lump of smoke 1 across, so its scale is its size."""
+    s = Solid(f"puff_{number}", "A lump of a vent's smoke, 1 across: its scale is its size.")
+    s.ball((0, 0, 0), (0.5, 0.46, 0.44), lambda span, side: key, sides=5, levels=2, phase=number)
+    s.rough(0.07, seed=number + 3)
     return s
 
 
@@ -729,6 +737,9 @@ SOLIDS = [
     coral_tube("coral_tube_o", "The tubes in orange.", ORANGE_C, ("u", (20, -12))),
     coral_brain("coral_brain", "A dome of grooved coral.", ORANGE_C),
     coral_brain("coral_brain_g", "The dome in green.", LIME_C),
+    puff(0, "K"),
+    puff(1, "L"),
+    puff(2, ("L", (0, 8))),
     coral_table("coral_table", "A table coral: three plates on a stem, 27 wide.", BLUE_C),
     coral_table("coral_table_p", "The table coral in pink.", PINK),
     coral_shelf("coral_shelf", "Shelves of coral climbing a stone.", ORANGE_C),

@@ -120,7 +120,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
     }
 }
 
-const SMOKE: [Color; 3] = [Color::hex(0x2a_27_2c), Color::hex(0x3a_36_3c), Color::hex(0x4d_47_4a)];
+const SMOKE: [&str; 3] = ["puff_0", "puff_1", "puff_2"];
 const SPARK: Color = Color::hex(0xff_9a_3c);
 
 /// The smoke over each vent within sight, rising and spreading, and sparks in
@@ -146,8 +146,9 @@ pub fn draw_smoke(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
                 continue;
             }
             let turn = Turn3::about(vec3(sin, cos, 0.4), t * 3.0 + (own % 6) as f32);
-            d.block(at, vec3(size, size, size), SMOKE[own as usize % 3])
+            d.solid(SMOKE[own as usize % 3], at)
                 .orient(turn)
+                .scale(size * 1.25)
                 .no_shadow()
                 .tag("smoke", id);
             if t < 0.35 {
