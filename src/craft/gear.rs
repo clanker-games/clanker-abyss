@@ -243,6 +243,7 @@ pub fn draw_decoys(d: &mut DrawList, decoys: &[Decoy], tick: u32) {
 
 /// The ping's marks over the scene: a ring on each creature it found, and on
 /// each place of `ore`, brighter the newer.
+#[allow(clippy::type_complexity)]
 pub fn draw_ping(
     d: &mut DrawList,
     ping: &Ping,
