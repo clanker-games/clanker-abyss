@@ -9,6 +9,7 @@ use abyss::surface::surface_mesh;
 use abyss::wreck::wreck_mesh;
 use abyss::{Event, Tuning, World};
 use engine::assets::check_folder;
+use engine::parts::check_gpu;
 use engine::prelude::*;
 use engine::seen;
 
@@ -179,4 +180,37 @@ fn the_hint_bar_names_what_the_buttons_do_where_the_diver_is() {
     assert!(line("deck").contains("jump"), "on deck: {}", line("deck"));
     assert!(line("dive").contains("cut ore"), "at a node: {}", line("dive"));
     assert!(line("ore").contains("torpedo"), "in a sub: {}", line("ore"));
+}
+
+#[test]
+fn every_frame_is_drawn_on_the_gpu_over_the_water_under_it_and_in_rooms() {
+    let boat = "wait:20 ~105,0:10 up:100 up:200 a:60 tablet wait:20 tablet";
+    let starts = [
+        ("boat", boat),
+        ("shop", "wait:20 tablet wait:30"),
+        ("dive", "mine:60 ~40,-6:20 fire:30 up:60"),
+        ("dusk", "up:60"),
+        ("deep", "up:60 lamp up:30"),
+        ("sub", "up:60"),
+        ("ore", "mine:60"),
+        ("slope", "up+fire:60"),
+        ("trench", "lamp up:60 ping up:30"),
+        ("hunt", "mine:120 fire:30"),
+        ("grampus", "up:120 ~200,0:4 up:60"),
+        ("base", "up:120 ~200,0:4 up:60"),
+    ];
+    for (start, script) in starts {
+        let tuning = Tuning { start: start.into(), ..Tuning::default() };
+        let script = Script::parse_for::<World>(script).expect("a valid script");
+        let run = Run::<World>::new(1, tuning, script);
+        let mut runner = run.runner();
+        for frame in (0..run.end()).step_by(10).chain([run.end()]) {
+            runner.run_to(frame);
+            let mut list = DrawList::new();
+            runner.state().draw(&mut list);
+            if let Err(why) = check_gpu::<World>(&list) {
+                panic!("start = {start}, frame {frame}: {why}");
+            }
+        }
+    }
 }

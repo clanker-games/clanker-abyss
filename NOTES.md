@@ -66,5 +66,6 @@ v0.3, dated today, and commits nothing. -->
 - From inside a sub or a base you look out by its windows, with your own eyes; at the GRAMPUS's helm, Outside view shows her from behind.
 - Hatches and docks near you are marked.
 - Gauges show depth, air, health and what you carry, marks show who hunts and from where, where the boat is, and where your friends are.
+- The picture is sharp at any window size, with smooth edges, and takes less of the computer to draw. F4 goes between the graphics card and the old way of drawing.
 
 ## Fixes

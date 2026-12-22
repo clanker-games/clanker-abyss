@@ -16,7 +16,7 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 
 ## What only you can check
 
-- **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The cloud machine shows 17 to 22 in the window and 32 to 42 frames a second, some of it lost to having no graphics card. The processor draws the picture on one core, so a better graphics card does not help. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.
+- **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.
 - **Two machines.** Host a match, have a friend join from their own computer, and look at `again` and `waited` on F3. Four players on one machine stayed in step over iroh; two machines have never tried.
 - **A shared world.** Sign in, make one, leave, and come back the next day. The sign-in and the hub were never reached from here.
 - **The sounds.** All 54 were made without being heard. No creature has a call: those are recordings to pick with `sound_pick.py`.

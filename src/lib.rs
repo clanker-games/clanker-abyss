@@ -751,6 +751,9 @@ impl Game for World {
 
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;
 
+    /// The window draws the scenes on the GPU, at its own size (the engine's A192).
+    const GPU_SCENE: bool = true;
+
     /// Four divers at once, by rollback over iroh. A friend may join a match
     /// that runs, and a world may be shared by twice as many.
     const PLAYERS: u32 = SEATS as u32;
