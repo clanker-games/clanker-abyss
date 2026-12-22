@@ -9,7 +9,10 @@
 //! `sim` gives for them.
 
 use std::process::ExitCode;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+// A clock is read here and nowhere in the game: this only times it.
+#[allow(clippy::disallowed_types)]
+use std::time::Instant;
 
 use abyss::{Tuning, World};
 use engine::prelude::*;
@@ -37,6 +40,7 @@ struct Client {
 }
 
 impl Client {
+    #[allow(clippy::disallowed_types)]
     fn tick(&mut self) -> Result<(), String> {
         let began = Instant::now();
         let mut events = Vec::new();
