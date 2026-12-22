@@ -200,7 +200,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
                 .tag("mate", u32::from(mate.member));
         }
     }
-    if diver.kit.screen.is_open() {
+    if diver.kit.screen.is_open() || diver.panel.is_some() {
         BAR.draw(&hints(world, member), d);
         return;
     }

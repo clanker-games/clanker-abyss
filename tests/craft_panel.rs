@@ -26,8 +26,9 @@ fn a_slot_offers_what_the_stores_have_for_it_and_taking_out_what_is_in_it() {
     let order = panel.refit(&A, &fits, &stores);
     assert_eq!(order, Some(Order::Fit { slot: 0, fitting: Fitting::PlatingI }));
     fits.put(0, Fitting::PlatingI).unwrap();
-    // Past the two platings is the empty slot. A Pike's plating is not offered.
-    for _ in 0..3 {
+    // Past the other plating is the empty slot: what is in it already is not
+    // offered, nor a Pike's plating.
+    for _ in 0..2 {
         panel.refit(&RIGHT, &fits, &stores);
     }
     assert_eq!(panel.refit(&A, &fits, &stores), Some(Order::Unfit { slot: 0 }));
