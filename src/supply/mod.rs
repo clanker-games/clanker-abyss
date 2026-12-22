@@ -125,7 +125,7 @@ impl SupplyEvent {
             SupplyEvent::DropSeen { .. } => "drop_seen",
             SupplyEvent::DropLanded { .. } => "splash",
             SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } => "pod_open",
-            SupplyEvent::Took { .. } => "mined",
+            SupplyEvent::Took { .. } => "gather",
             SupplyEvent::Arrived { .. } => return None,
             SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "send_up",
             SupplyEvent::ContractMet { .. } => "contract",

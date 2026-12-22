@@ -269,3 +269,32 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
     assert_eq!(back.crafts.home().pos, world.crafts.home().pos);
     assert_eq!(back.check_invariants(), Ok(()));
 }
+
+/// What a seat hears that goes on, by name, the loudest of each.
+fn heard(world: &World, seat: u32, name: &str) -> f32 {
+    engine::sound::sounding(world, seat)
+        .iter()
+        .filter(|voice| voice.name == name)
+        .fold(0.0, |most, voice| voice.heard.level.max(most))
+}
+
+#[test]
+fn the_waves_are_heard_on_deck_and_the_breath_under_water() {
+    let (deck, _) = played(started("deck"), "wait:5");
+    assert!(heard(&deck, 0, "waves") > 0.9);
+    assert_eq!(heard(&deck, 0, "breath") + heard(&deck, 0, "shallows"), 0.0);
+    let (dive, _) = played(started("dive"), "wait:5 | up:5");
+    assert!(heard(&dive, 0, "breath") > 0.9 && heard(&dive, 0, "shallows") > 0.0);
+    assert_eq!(heard(&dive, 0, "waves"), 0.0);
+    assert_eq!(heard(&dive, 0, "cutter"), 0.0);
+    let (cuts, _) = played(started("dive"), "mine:30");
+    assert!(heard(&cuts, 0, "cutter") > 0.9);
+}
+
+#[test]
+fn an_engine_is_heard_while_it_turns() {
+    let (still, _) = played(started("ore"), "wait:2");
+    let (under_way, _) = played(started("ore"), "up:90");
+    assert!(heard(&still, 0, "sub_motor") < heard(&under_way, 0, "sub_motor"));
+    assert_eq!(heard(&under_way, 0, "boat_engine"), 0.0);
+}
