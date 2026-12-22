@@ -285,6 +285,8 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         (Beast::Jelly, 20.0, 0.0),
         (Beast::JellyGlow, 20.0, 0.0),
         (Beast::Drifter, 30.0, 0.0),
+        (Beast::Skate, 44.0, 6.0),
+        (Beast::Cinder, 38.0, 0.0),
     ];
     let mut d = DrawList::new();
     let middle = vec3(150.0, 0.0, -100.0);

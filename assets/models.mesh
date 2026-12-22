@@ -5676,8 +5676,8 @@ triangle c35 c37 c39 O
 triangle c40 c41 c42 O nudge -170 16
 triangle c40 c42 c43 O nudge -170 16
 
-# An anchor, 14 tall, hung by its ring, which is at its origin.
-solid anchor
+# The boat's anchor, 14 tall, hung by its ring, which is at its origin.
+solid boat_anchor
 corner c0 0.8 -0.3 0
 corner c1 1.4 -0.3 0
 corner c2 0.7 -0.3 1.21

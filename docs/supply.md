@@ -36,7 +36,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
 | 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
-| | The abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
+| | Abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
 
 ## Drops
 

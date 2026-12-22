@@ -220,7 +220,7 @@ pub const CONTRACTS: &[Contract] = &[
     Contract {
         id: ContractId::AbyssCharter,
         tier: 5,
-        title: "The abyss charter",
+        title: "Abyss charter",
         note: "The sea is yours, signed and sealed.",
         wants: &[(Good::Core, 10), (Good::Alloy, 24), (Good::Sulfur, 16)],
         pays: 12000,

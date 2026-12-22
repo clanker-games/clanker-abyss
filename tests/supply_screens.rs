@@ -79,7 +79,7 @@ impl Player {
             tuning: &self.tuning,
             events: &mut self.events,
         };
-        self.supply.work_screen(0, &hands, &mut self.kit, &self.place, &mut asked, &|_| true);
+        self.supply.work_screen(0, &hands, &mut self.kit, &self.place, &mut asked, &|_, _| true);
         if let Err(problem) = self.supply.check(&[&self.kit], self.tick, &self.tuning) {
             panic!("{problem}");
         }
@@ -168,7 +168,7 @@ fn the_arrows_alone_reach_every_widget_of_every_page() {
                     ..Hands::default()
                 };
                 let mut supply = player.supply.clone();
-                supply.work_screen(0, &hands, &mut kit, &player.place, &mut asked, &|_| true);
+                supply.work_screen(0, &hands, &mut kit, &player.place, &mut asked, &|_, _| true);
                 let at = kit.screen.cursor;
                 let Some(on) = all.iter().find(|widget| widget.rect.contains(at)) else {
                     continue;

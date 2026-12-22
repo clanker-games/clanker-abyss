@@ -132,6 +132,11 @@ impl Drop {
         }
     }
 
+    /// The way it is turned: a vessel floats free with this heading.
+    pub fn heading(&self) -> f32 {
+        (self.id % 32) as f32 * PI / 16.0 - PI
+    }
+
     /// The seconds until it lands, rounded up.
     pub fn seconds(&self, tick: u32) -> u32 {
         self.lands.saturating_sub(tick).div_ceil(60)
@@ -188,27 +193,35 @@ pub fn packed(lines: &Stock, load: u32) -> (Vec<Stock>, Vec<Good>) {
     (pods, vessels)
 }
 
+/// The clear water a drop wants round where it lands, and how much farther
+/// from the boat than a pod it comes down.
+fn berth(vessel: Option<Good>) -> (f32, f32) {
+    match vessel {
+        None => (14.0, 0.0),
+        Some(Good::Grampus) => (200.0, 260.0),
+        Some(_) => (40.0, 90.0),
+    }
+}
+
 /// A place on the water round the boat for a drop to land on: at a distance
-/// the tuning allows, where `open` says the water is deep and clear, and off
-/// every place in `taken`. When no try finds one, the last tried.
+/// the tuning allows, with `open` water for as far round as it wants, and off
+/// every place in `taken`. None when no try finds one.
 pub fn landing(
     rng: &mut Rng,
     boat: Vec2,
-    vessel: bool,
+    vessel: Option<Good>,
     taken: &[Vec2],
     tuning: &DropTuning,
-    open: &impl Fn(Vec2) -> bool,
-) -> Vec2 {
-    let apart = if vessel { 120.0 } else { 40.0 };
-    let more = if vessel { 90.0 } else { 0.0 };
-    let mut at = boat + vec2(tuning.near + more, 0.0);
-    for _ in 0..24 {
+    open: &impl Fn(Vec2, f32) -> bool,
+) -> Option<Vec2> {
+    let (round, more) = berth(vessel);
+    let near = tuning.near + more;
+    // The tries go farther out as they fail.
+    (0..96).find_map(|tried| {
+        let far = tuning.far.max(tuning.near) + more + 1.0 + tried as f32 * 2.0;
         let angle = rng.range_f32(-PI, PI);
-        let far = rng.range_f32(tuning.near + more, tuning.far.max(tuning.near) + more + 1.0);
-        at = boat + Vec2::from_angle(angle) * far;
-        if open(at) && taken.iter().all(|other| (*other - at).length() >= apart) {
-            return at;
-        }
-    }
-    at
+        let at = boat + Vec2::from_angle(angle) * rng.range_f32(near, far);
+        let apart = taken.iter().all(|other| (*other - at).length() >= round + 26.0);
+        (apart && open(at, round)).then_some(at)
+    })
 }

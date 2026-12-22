@@ -284,7 +284,7 @@ def crate(name, note, key, light):
 
 
 def anchor():
-    s = Solid("anchor", "An anchor, 14 tall, hung by its ring, which is at its origin.")
+    s = Solid("boat_anchor", "The boat's anchor, 14 tall, hung by its ring, which is at its origin.")
     s.hoop((0, 0, 0), 1.1, 0.3, 6, IRON, axis="y")
     s.box((0, 0, -6.6), (1.2, 1.0, 11), IRON)
     s.box((0, 0, -2.8), (1.0, 6.0, 0.9), IRON)

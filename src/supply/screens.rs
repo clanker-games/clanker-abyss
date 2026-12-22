@@ -553,7 +553,7 @@ impl Supply {
         kit: &mut Kit,
         place: &Place,
         asked: &mut Asked,
-        open: &impl Fn(Vec2) -> bool,
+        open: &impl Fn(Vec2, f32) -> bool,
     ) {
         let mut screen = kit.screen.clone();
         let view = View {
