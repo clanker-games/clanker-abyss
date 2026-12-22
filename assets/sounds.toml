@@ -17,6 +17,7 @@ bitten = { preset = "body_hit", energy = -25.5, vary = 1.0 }                # th
 killed = { preset = "splat", pitch = 0.7, energy = -27, vary = 1.0 }        # a creature is done for
 lost = { preset = "thunder", pitch = 0.6, energy = -17 }                    # the hull gives way
 banked = { preset = "bar", energy = -24 }                                   # goods go into the stores
+wake = { preset = "pluck", pitch = 0.8, energy = -27 }                      # awake again: three strings, up
 
 [ping]               # the sonar: one clean note, and the sea giving it back
 energy = -25.7

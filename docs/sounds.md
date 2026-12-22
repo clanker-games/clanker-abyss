@@ -16,12 +16,13 @@ and the engine's library of them is on the owner's machine.
 | `lost`, `breach`, `weld`, `creak` | a hull gives way, is holed, is mended; deep water leans on it, now and then past nine tenths of what it bears |
 | `ping`, `arc`, `decoy` | the sonar, the arc ring, a decoy |
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |
-| `horn` | the boat's horn |
+| `horn` | the boat's horn: a friend has come aboard |
 | `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; goods sent up |
 | `contract`, `tier`, `made`, `wear`, `use` | a contract met, a tier opened, a thing made, put on, used up |
 | `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |
+| `wake` | a diver out cold is awake again, in a berth or by a friend |
 | `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck |
 | `scanned` | the scanner has it |
 | `place`, `remove`, `power_down`, `power_up` | a base's part set down or taken away; its power goes and comes back |

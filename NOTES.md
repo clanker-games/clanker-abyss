@@ -23,6 +23,7 @@ v0.3, dated today, and commits nothing. -->
 - Jellies, rays and shelled drifters that mean no harm, though a jelly stings.
 - Rock, wrecks and cave roofs stop creatures as they stop you.
 - A dart gun for divers, and torpedoes for subs. The boat empties, mends and loads a sub beside it.
+- A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
 - Three saves to play alone, and Save in the menu at any time.
 
 ## Interface
