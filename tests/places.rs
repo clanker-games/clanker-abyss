@@ -65,7 +65,7 @@ fn an_arch_stops_a_diver_at_its_foot_and_not_under_it() {
     let middle = vec2(3428.0, 4240.0);
     let floor = floor_height(middle.x, middle.y);
     assert!(!in_landmark(middle.at_height(floor + 10.0), DIVER));
-    let foot = middle + Vec2::from_angle(1.6 + 1.5708) * (26.0 * 1.05);
+    let foot = middle + Vec2::from_angle(1.6 + std::f32::consts::FRAC_PI_2) * (26.0 * 1.05);
     assert!(in_landmark(foot.at_height(floor + 6.0), DIVER));
     // The trench's arch lets the large sub under.
     let deep = vec2(3072.0, 730.0);

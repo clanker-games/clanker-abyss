@@ -156,3 +156,25 @@ fn a_held_tool_points_where_it_is_aimed() {
     let down = figure::tool_tip(vec3(0.0, 0.0, 0.0), Turn3::NONE, &stance).expect("a tool");
     assert!(down.z < tip.z - 3.0, "aimed down: {down:?} from {tip:?}");
 }
+
+/// docs/sounds.md has a row for every sound there is, and names none there is not.
+#[test]
+fn the_sounds_are_listed() {
+    let sounds = std::fs::read_to_string("assets/sounds.toml").expect("the sounds");
+    let there: std::collections::BTreeSet<&str> = sounds
+        .lines()
+        .filter(|line| !line.starts_with(['#', '[']) || line.starts_with('[') && !line.starts_with("[["))
+        .filter_map(|line| match line.strip_prefix('[') {
+            Some(rest) => rest.split(']').next(),
+            None => line.split_once(" = {").map(|(name, _)| name),
+        })
+        .collect();
+    let list = std::fs::read_to_string("docs/sounds.md").expect("the list");
+    let listed: std::collections::BTreeSet<&str> = list
+        .lines()
+        .filter(|line| line.starts_with("| `"))
+        .filter_map(|line| line.split('|').nth(1))
+        .flat_map(|cell| cell.split('`').skip(1).step_by(2))
+        .collect();
+    assert_eq!(there, listed);
+}

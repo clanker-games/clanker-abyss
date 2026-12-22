@@ -1,0 +1,301 @@
+//! Matches of the crew: clients of the game over a link in memory that is
+//! late, out of order and loses packets, as the shipped game's are over iroh.
+//! Each steps at once on guesses of what the others do. All must settle on
+//! one world, the one `sim` gives for the inputs they held, also when a
+//! friend leaves, another member takes the seat, or one comes in late.
+
+use abyss::{Tuning, World};
+use engine::prelude::*;
+use net::{DirectRelay, Message, PacketHub, Relay, Rollback, RollbackLink};
+
+const SEATS: u32 = World::PLAYERS;
+
+/// How far a client steps past what it knows, as the player's does.
+const WINDOW: u32 = 12;
+const DELAY: u32 = World::ROLLBACK_DELAY;
+const TOKEN: u64 = 0x00AB_1555;
+
+/// What each seat does, over and over: the first cuts, throws darts and
+/// swims, the second dives off the boat, the third takes the helm, the last
+/// walks about and dives.
+const TRACKS: [&str; SEATS as usize] = [
+    "up~1,0:20 mine~-2,1:30 fire up+a:25 right~7,-2:10 b+up:20",
+    "left:20 up~4,1:30 up+a:30 use up~-3,2:40 fire:5 b:30",
+    "~260,0 up:35 use wait:2 up+right~1,0:50 use left+a~-3,0:30",
+    "left~2,0:30 right+a:40 up~-5,3:50 mine:20 use",
+];
+
+fn track(seat: u32) -> Script {
+    let text = format!("{} ", TRACKS[seat as usize]).repeat(12);
+    Script::parse_for::<World>(&text).expect("a valid script")
+}
+
+struct Client {
+    link: RollbackLink<World>,
+    track: Script,
+    settled: Vec<Vec<Input>>,
+    /// The most frames it was past a guess, and the frames it made again.
+    deepest: u64,
+    again: u64,
+}
+
+impl Client {
+    /// The client of seat `seat` in a match begun from `world`, whose seats
+    /// are played by `members`, 0 for a seat no one took.
+    fn new(hub: &PacketHub, seat: u32, world: &World, members: &[u8]) -> Client {
+        let mut relay = DirectRelay::new(SEATS, seat, TOKEN, hub.packets(seat));
+        let mut rollback = Rollback::new(SEATS, seat, DELAY, WINDOW);
+        for (at, member) in (0..).zip(members) {
+            if *member == 0 {
+                relay.absent(at);
+                rollback.unseated(at);
+            } else {
+                rollback.member(at, *member);
+            }
+        }
+        Client::of(RollbackLink::new(rollback, Box::new(relay), world.clone()), seat)
+    }
+
+    fn of(link: RollbackLink<World>, seat: u32) -> Client {
+        Client {
+            link,
+            track: track(seat),
+            settled: Vec::new(),
+            deepest: 0,
+            again: 0,
+        }
+    }
+
+    fn done(&self, end: u64) -> bool {
+        self.link.frame() >= end && self.link.rollback().settled() >= end
+    }
+
+    fn tick(&mut self, end: u64) {
+        let mut events = Vec::new();
+        self.again += self.link.poll(&mut events, &mut self.settled).expect("a good link");
+        if self.link.frame() < end {
+            let local = self.track.input_at(self.link.frame());
+            self.link.step(local, &mut events, &mut self.settled);
+            self.deepest = self.deepest.max(self.link.rollback().guessed());
+        }
+    }
+}
+
+/// A thing that happens to a seat at a tick of the match.
+#[derive(Clone, Copy)]
+enum Happens {
+    /// Its client's window closes.
+    Leaves(u32),
+    /// A client comes to the seat, playing the member.
+    Comes(u32, u8),
+}
+
+/// A client coming to a match: its seat, its member, its link until it is in,
+/// and what the link gave before the match's state arrived.
+type Coming = (u32, u8, Option<Box<dyn Relay>>, Vec<Message>);
+
+/// What a match came to.
+struct Played {
+    clients: Vec<Option<Client>>,
+    /// The frame each seat was given at.
+    given: Vec<(u32, u64)>,
+    settled: Vec<Vec<Input>>,
+}
+
+/// Plays a match begun from `world` to frame `end` over packets that take up
+/// to `late` ticks with a tenth of them lost. Every client still in must end
+/// where the first does, and where `sim` does, every step checked.
+fn played(
+    world: &World,
+    members: [u8; SEATS as usize],
+    end: u64,
+    late: u64,
+    happens: &[(u64, Happens)],
+) -> Played {
+    let hub = PacketHub::new(SEATS, 5, (1, late), 100);
+    let mut clients: Vec<Option<Client>> = (0..SEATS)
+        .map(|seat| {
+            let taken = members[seat as usize] != 0;
+            taken.then(|| Client::new(&hub, seat, world, &members))
+        })
+        .collect();
+    let mut coming: Vec<Coming> = Vec::new();
+    let mut taken = members.map(|member| member != 0);
+    let mut given = Vec::new();
+    for tick in 0..end * 20 {
+        if clients.iter().flatten().all(|client| client.done(end)) && coming.is_empty() {
+            break;
+        }
+        hub.tick();
+        for (_, what) in happens.iter().filter(|(at, _)| *at == tick) {
+            match *what {
+                Happens::Leaves(seat) => {
+                    hub.close_seat(seat);
+                    clients[seat as usize] = None;
+                    taken[seat as usize] = false;
+                }
+                Happens::Comes(seat, member) => {
+                    let mut relay = DirectRelay::new(SEATS, seat, TOKEN, hub.reopen(seat));
+                    for other in (0..SEATS).filter(|other| *other != seat) {
+                        if !taken[other as usize] {
+                            relay.absent(other);
+                        }
+                    }
+                    taken[seat as usize] = true;
+                    coming.push((seat, member, Some(Box::new(relay)), Vec::new()));
+                }
+            }
+        }
+        // As the shipped player does: a seat coming pauses the match, and the
+        // lowest seat still in gives it the seat once all stand still.
+        for client in clients.iter_mut().flatten() {
+            if !client.link.rollback().coming().is_empty() {
+                client.link.pause_for_coming();
+            }
+        }
+        if let Some(first) = clients.iter_mut().flatten().next()
+            && first.link.rollback().still()
+        {
+            for seat in first.link.rollback().coming() {
+                let member = coming.iter().find(|(at, ..)| *at == seat).expect("it comes").1;
+                given.push((seat, first.link.frame()));
+                first.link.give_back(seat, member).expect("the seat is given");
+            }
+        }
+        for client in clients.iter_mut().flatten() {
+            client.tick(end);
+        }
+        for (seat, _, relay, held) in &mut coming {
+            let mine = relay.as_mut().expect("not yet in");
+            mine.poll(held);
+            if let Some(bytes) = mine.take_state() {
+                let link = RollbackLink::came_back(
+                    &bytes,
+                    *seat,
+                    (DELAY, WINDOW),
+                    relay.take().expect("not yet in"),
+                    std::mem::take(held),
+                );
+                clients[*seat as usize] = Some(Client::of(link.expect("the match sent"), *seat));
+            }
+        }
+        coming.retain(|(_, _, relay, _)| relay.is_some());
+    }
+
+    let first = clients.iter().flatten().next().expect("a client still in");
+    let settled = first.settled.clone();
+    for client in clients.iter().flatten() {
+        let link = &client.link;
+        assert!(client.done(end), "a client stopped at {}", link.frame());
+        assert_eq!(link.rollback().desync(), None);
+        let from = settled.len() - client.settled.len();
+        assert!(client.settled[..] == settled[from..], "the inputs differ");
+    }
+    // What `sim` makes of the same inputs, every step checked.
+    let mut script = Script::new();
+    for inputs in &settled {
+        script.add(inputs, 1);
+    }
+    let run = Run::from_state(world.clone(), 0, script);
+    if let Err(failure) = check_per_step(&run) {
+        panic!("{failure}");
+    }
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    for client in clients.iter().flatten() {
+        assert_eq!(state_hash(client.link.state()), state_hash(runner.state()));
+    }
+    Played { clients, given, settled }
+}
+
+fn at(start: &str) -> World {
+    let tuning = Tuning {
+        start: start.into(),
+        ..Tuning::default()
+    };
+    World::new(9, tuning)
+}
+
+#[test]
+fn four_friends_settle_on_one_world() {
+    let played = played(&at("boat"), [1, 2, 3, 4], 900, 5, &[]);
+    let world = played.clients[0].as_ref().unwrap().link.state();
+    assert_eq!(world.crew.here(), [1, 2, 3, 4]);
+    // The guesses were put to work: it is no lockstep match in disguise.
+    for client in played.clients.iter().flatten() {
+        assert!(client.deepest >= 2 && client.again > 20, "{} {}", client.deepest, client.again);
+    }
+}
+
+#[test]
+fn two_and_three_friends_settle_on_one_world() {
+    for members in [[1, 2, 0, 0], [3, 1, 8, 0]] {
+        let played = played(&at("boat"), members, 500, 4, &[]);
+        let world = played.clients[0].as_ref().unwrap().link.state();
+        let want: Vec<u8> = members.into_iter().filter(|member| *member != 0).collect();
+        assert_eq!(world.crew.here(), want);
+    }
+}
+
+/// A fight with a sub, a hunter and torpedoes, where a wrong guess shows.
+#[test]
+fn a_fight_settles_on_one_world() {
+    played(&at("hunt"), [1, 2, 3, 4], 700, 6, &[]);
+}
+
+#[test]
+fn a_friend_leaves_and_the_rest_play_on() {
+    let played = played(&at("boat"), [1, 2, 3, 0], 700, 4, &[(200, Happens::Leaves(1))]);
+    let world = played.clients[0].as_ref().unwrap().link.state();
+    assert_eq!(world.crew.here(), [1, 3]);
+    assert!(played.settled.last().unwrap()[1].away);
+}
+
+#[test]
+fn a_friend_comes_in_late_to_a_seat_no_one_took() {
+    let played = played(&at("boat"), [1, 2, 0, 0], 800, 4, &[(250, Happens::Comes(2, 5))]);
+    let world = played.clients[2].as_ref().expect("it came in").link.state();
+    assert_eq!(world.crew.here(), [1, 2, 5]);
+    assert_eq!(world.crew.get(5).seat, Some(2));
+    assert_eq!(played.given.len(), 1);
+}
+
+/// Members of a shared world come and go: 2 leaves, 6 takes the seat, then 2
+/// comes back to another. What is member 2's waits for them.
+#[test]
+fn members_change_seats_and_keep_what_is_theirs() {
+    let mut world = at("boat");
+    world.crew.get_mut(2).known = true;
+    world.crew.get_mut(2).pack[..2].copy_from_slice(&[3, 1]);
+    let happens = [
+        (150, Happens::Leaves(1)),
+        (300, Happens::Comes(1, 6)),
+        (500, Happens::Comes(3, 2)),
+    ];
+    let played = played(&world, [1, 2, 3, 0], 900, 4, &happens);
+    let world = played.clients[0].as_ref().unwrap().link.state();
+    assert_eq!(world.crew.here(), [1, 6, 3, 2]);
+    assert_eq!(world.crew.get(2).seat, Some(3));
+    assert_eq!(played.given.len(), 2);
+    let kept = world.kept();
+    let theirs = kept.crew.iter().find(|diver| diver.member == 2).expect("they are kept");
+    let aboard: u32 = world.store.ore.iter().sum();
+    assert!(theirs.pack.iter().sum::<u32>() + aboard >= 4, "the ore of member 2 is lost");
+}
+
+/// A shared world's session: made from the save of the one before, the same
+/// on every machine, and saved again.
+#[test]
+fn a_session_begins_from_the_last_ones_save() {
+    let before = played(&at("boat"), [1, 2, 3, 4], 400, 4, &[]);
+    let last = before.clients[0].as_ref().unwrap().link.state();
+    let save = last.save().expect("a world is saved at any step");
+    let load = || World::load(77, Tuning::default(), &save).expect("its own save");
+    assert_eq!(state_hash(&load()), state_hash(&load()));
+    let world = load();
+    assert_eq!(world.played, last.played);
+    let after = played(&world, [4, 1, 0, 0], 400, 4, &[]);
+    let world = after.clients[0].as_ref().unwrap().link.state();
+    assert_eq!(world.crew.here(), [4, 1]);
+    assert_eq!(world.kept().crew.len(), 4);
+}
