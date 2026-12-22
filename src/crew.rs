@@ -19,11 +19,13 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, Crafts, Does, Figure};
-use crate::screens::Screen;
 use crate::seabed::{self, floor_height};
 use crate::figure::{self, Pose, Stance, Tool};
+use crate::supply::gear::Slot;
+use crate::supply::goods::Good;
+use crate::supply::Kit;
 use crate::ways::{aside, between, facing, pointing, wrapped};
-use crate::{MINE, World, boat, sub};
+use crate::{MINE, Tuning, World, boat, sub};
 
 /// The players at once, and the members a shared world may have.
 pub const SEATS: usize = 4;
@@ -61,19 +63,16 @@ pub struct DiverTuning {
     pub sensitivity: f32,
     pub tilt_most: f32,
     pub health: i32,
-    /// The steps a full tank lasts, and the steps of air a step at the
-    /// surface gives back.
-    pub air: u32,
+    /// The steps of air a step at the surface gives back. How long a tank
+    /// lasts is `[supply.gear]`'s.
     pub breathe: u32,
     /// The steps between two hurts with no air, and what one takes.
     pub drown_every: u32,
     pub drown: i32,
     /// The steps aboard that mend a point of health.
     pub mend_every: u32,
-    /// The pieces of ore a diver carries.
-    pub carry: u32,
-    /// How far the hand cutter reaches, and how fast it cuts, in tenths of
-    /// the sub's laser.
+    /// How far the hand cutter reaches, and how fast the first of them cuts,
+    /// in tenths of the sub's laser.
     pub cut_range: f32,
     pub cut_power: u32,
     /// The steps a diver out cold drifts before waking aboard.
@@ -92,6 +91,7 @@ pub struct Gear {
     pub lift: f32,
     pub health: i32,
     pub air: u32,
+    /// The places in the pack.
     pub carry: u32,
     pub cut_range: f32,
     pub cut_power: u32,
@@ -127,10 +127,8 @@ pub struct Diver {
     pub health: i32,
     /// The steps of air left.
     pub air: u32,
-    /// The pieces of ore carried, each by `Ore::index`.
-    pub pack: [u32; 3],
-    /// Steps until the dart gun may fire again.
-    pub fire_wait: u32,
+    /// What they carry and wear, and the page they have open: `supply`'s.
+    pub kit: Kit,
     /// Steps until a diver out cold wakes aboard; 0 while awake.
     pub out: u32,
     /// How far through a stroke or a stride, in 256ths. It changes only the
@@ -140,7 +138,6 @@ pub struct Diver {
     pub lamp: bool,
     /// Whether the last step cut at ore with no room for it.
     pub full: bool,
-    pub screen: Option<Screen>,
     /// This step's input, and the last one's.
     pub input: Input,
     pub prev: Input,
@@ -156,6 +153,8 @@ pub enum Prompt {
     Store,
     Orders,
     Bench,
+    /// A pod from orbit, on the water beside them.
+    Pod,
     Revive { member: u8 },
 }
 
@@ -173,22 +172,29 @@ pub const COLORS: [Color; MEMBERS] = [
 ];
 
 impl Prompt {
+    /// Whether it is supply's to do, in `Supply::turn`.
+    pub const fn supplies(self) -> bool {
+        matches!(self, Prompt::Store | Prompt::Orders | Prompt::Bench | Prompt::Pod)
+    }
+
     pub const fn words(self) -> &'static str {
         match self {
             Prompt::Helm { .. } => "take the helm",
             Prompt::LeaveHelm { .. } => "leave the helm",
             Prompt::Climb { .. } => "climb aboard",
             Prompt::Board { .. } => "board",
-            Prompt::Store => "stow your ore",
-            Prompt::Orders => "order from orbit",
-            Prompt::Bench => "craft at the bench",
+            Prompt::Store => "open the crew's stores",
+            Prompt::Orders => "contracts and orders",
+            Prompt::Bench => "make things at the bench",
+            Prompt::Pod => "open the pod",
             Prompt::Revive { .. } => "revive",
         }
     }
 }
 
 impl Diver {
-    fn new(member: u8, tuning: &DiverTuning) -> Diver {
+    fn new(member: u8, tuning: &Tuning) -> Diver {
+        let kit = Kit::default();
         Diver {
             member,
             seat: None,
@@ -198,15 +204,13 @@ impl Diver {
             vel: Vec3::ZERO,
             heading: 0.0,
             tilt: 0.0,
-            health: tuning.health,
-            air: tuning.air,
-            pack: [0; 3],
-            fire_wait: 0,
+            health: tuning.diver.health,
+            air: kit.stats(&tuning.supply).air,
+            kit,
             out: 0,
             stride: 0,
             lamp: false,
             full: false,
-            screen: None,
             input: Input::NONE,
             prev: Input::NONE,
         }
@@ -219,15 +223,16 @@ impl Diver {
 
     /// What the diver can do with what they wear: the one place that gear,
     /// suits and tanks change the numbers.
-    pub fn gear(&self, tuning: &DiverTuning) -> Gear {
+    pub fn gear(&self, tuning: &Tuning) -> Gear {
+        let (diver, worn) = (&tuning.diver, self.kit.stats(&tuning.supply));
         Gear {
-            swim: tuning.swim,
-            lift: tuning.lift,
-            health: tuning.health,
-            air: tuning.air,
-            carry: tuning.carry,
-            cut_range: tuning.cut_range,
-            cut_power: tuning.cut_power,
+            swim: diver.swim * worn.speed,
+            lift: diver.lift * worn.speed,
+            health: diver.health,
+            air: worn.air,
+            carry: worn.pack,
+            cut_range: diver.cut_range,
+            cut_power: (diver.cut_power as f32 * worn.cut).round() as u32,
         }
     }
 
@@ -235,9 +240,9 @@ impl Diver {
         self.here() && self.out == 0
     }
 
-    /// Whether the diver's hands are free: awake, and with no panel open.
+    /// Whether the diver's hands are free: awake, and with no page open.
     pub fn free(&self) -> bool {
-        self.awake() && self.screen.is_none()
+        self.awake() && !self.kit.screen.is_open()
     }
 
     /// Whether the player holds an action, or has just pressed it.
@@ -269,8 +274,9 @@ impl Diver {
         }
     }
 
+    /// The pieces of goods in the pack.
     pub fn carried(&self) -> u32 {
-        self.pack.iter().sum()
+        self.kit.pack.lines().map(|(_, count)| count).sum()
     }
 }
 
@@ -281,7 +287,7 @@ pub struct Crew {
 }
 
 impl Crew {
-    pub fn new(tuning: &DiverTuning) -> Crew {
+    pub fn new(tuning: &Tuning) -> Crew {
         Crew {
             divers: (1..=MEMBERS as u8).map(|member| Diver::new(member, tuning)).collect(),
         }
@@ -312,7 +318,7 @@ impl Crew {
     pub fn check(&self, world: &World) -> Result<(), String> {
         for diver in self.divers.iter().filter(|diver| diver.here()) {
             let (member, at) = (diver.member, diver.pos);
-            let gear = diver.gear(&world.tuning.diver);
+            let gear = diver.gear(&world.tuning);
             if !(at.is_finite() && diver.vel.is_finite()) {
                 return Err(format!("diver {member} is at ({}, {}, {})", at.x, at.y, at.z));
             }
@@ -330,9 +336,6 @@ impl Crew {
                     "diver {member} has {} health and {} steps to wake: one and only one is 0",
                     diver.health, diver.out
                 ));
-            }
-            if diver.carried() > gear.carry {
-                return Err(format!("diver {member} carries {} of {}", diver.carried(), gear.carry));
             }
             if diver.at == At::Water && (at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius)) {
                 return Err(format!(
@@ -364,6 +367,14 @@ impl Crew {
 /// out of the water or in a craft.
 fn stops(crafts: &Crafts, at: Vec3, tick: u32) -> bool {
     at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius) || crafts.hold(at, FIGURE.radius, tick)
+}
+
+/// How many whole pieces of `share` a step fall on step `tick`: 2.5 is 2 and
+/// 3 by turns, and 0.1 is one step in ten.
+fn often(share: f32, tick: u32) -> u32 {
+    let parts = u64::from((share.clamp(0.0, 1000.0) * 1000.0) as u32);
+    let sum = |tick: u32| u64::from(tick) * parts / 1000;
+    (sum(tick) - sum(tick.saturating_sub(1))) as u32
 }
 
 impl World {
@@ -422,7 +433,7 @@ impl World {
         for diver in &mut self.crew.divers {
             if diver.seat.is_some_and(|seat| members[usize::from(seat)] != diver.member) {
                 diver.seat = None;
-                diver.screen = None;
+                diver.kit.screen.close();
                 went.push(diver.member);
             }
         }
@@ -445,7 +456,7 @@ impl World {
     /// Put a diver on the boat's deck, whole and with a full tank.
     pub(crate) fn come_aboard(&mut self, member: u8, seat: u8) {
         let home = self.crafts.home().id;
-        let tuning = &self.tuning.diver;
+        let tuning = &self.tuning;
         let diver = self.crew.get_mut(member);
         let gear = diver.gear(tuning);
         diver.seat = Some(seat);
@@ -458,7 +469,7 @@ impl World {
         diver.health = gear.health;
         diver.air = gear.air;
         diver.out = 0;
-        diver.screen = None;
+        diver.kit.screen.close();
     }
 
     /// One step of a diver's body: the view, then the walk or the swim. Who
@@ -513,7 +524,7 @@ impl World {
                 false
             }
             At::Water => {
-                let gear = diver.gear(tuning);
+                let gear = diver.gear(&self.tuning);
                 let out = diver.out > 0;
                 let rise = f32::from(u8::from(input.a)) - f32::from(u8::from(input.b));
                 let wanted = facing(diver.heading, diver.tilt) * (drive * gear.swim)
@@ -587,8 +598,8 @@ impl World {
                     Does::Helm => self.crew.pilot(id).is_none().then_some(Prompt::Helm { craft: id }),
                     Does::Store => Some(Prompt::Store),
                     Does::Orders => Some(Prompt::Orders),
-                    // The bench is Supply's to open.
-                    Does::Bench | Does::Ladder => None,
+                    Does::Bench => Some(Prompt::Bench),
+                    Does::Ladder => None,
                 }
             }
             At::Water => {
@@ -598,6 +609,9 @@ impl World {
                     .find(|mate| near(mate.pos) < 26.0);
                 if let Some(mate) = mate {
                     return Some(Prompt::Revive { member: mate.member });
+                }
+                if self.supply.pod_near(diver.pos, self.tick, &self.tuning.supply).is_some() {
+                    return Some(Prompt::Pod);
                 }
                 self.crafts.list.iter().find_map(|craft| {
                     if !craft.whole() {
@@ -670,12 +684,10 @@ impl World {
                 diver.pos = Vec3::ZERO;
                 diver.vel = Vec3::ZERO;
             }
-            Prompt::Store | Prompt::Bench => {}
-            Prompt::Orders => {
-                self.crew.get_mut(member).screen = Some(Screen::Orders { row: 0 });
-            }
+            // `Supply::turn` does these.
+            Prompt::Store | Prompt::Bench | Prompt::Orders | Prompt::Pod => {}
             Prompt::Revive { member: mate } => {
-                let gear = self.crew.get(mate).gear(&self.tuning.diver);
+                let gear = self.crew.get(mate).gear(&self.tuning);
                 let mate = self.crew.get_mut(mate);
                 mate.out = 0;
                 mate.health = (gear.health / 3).max(1);
@@ -710,11 +722,10 @@ impl World {
     /// this step, whether they woke, and whether their air has just run low.
     pub(crate) fn breathe(&mut self, member: u8) -> (bool, bool, bool) {
         let tick = self.tick;
-        let tuning = &self.tuning.diver;
         let diver = self.crew.get_mut(member);
-        let gear = diver.gear(tuning);
+        let gear = diver.gear(&self.tuning);
+        let tuning = &self.tuning.diver;
         let seat = diver.seat.unwrap_or(0);
-        diver.fire_wait = diver.fire_wait.saturating_sub(1);
         if diver.out > 0 {
             diver.out -= 1;
             let woke = diver.out == 0;
@@ -729,7 +740,12 @@ impl World {
             diver.air = (diver.air + tuning.breathe).min(gear.air);
         } else {
             let was = diver.air;
-            diver.air = diver.air.saturating_sub(1);
+            // The cold makes a breath cost more, and the deep crushes a suit
+            // that is not made for it.
+            let worn = diver.kit.stats(&self.tuning.supply);
+            let strain = worn.strain(-diver.pos.z, &self.tuning.supply.gear);
+            diver.air = diver.air.saturating_sub(often(strain.air, tick));
+            diver.health -= often(strain.crush, tick) as i32;
             low = was > gear.air / 4 && diver.air <= gear.air / 4;
             if diver.air == 0 && tick.is_multiple_of(tuning.drown_every.max(1)) {
                 diver.health -= tuning.drown;
@@ -741,7 +757,7 @@ impl World {
         if diver.health <= 0 {
             diver.health = 0;
             diver.out = tuning.out.max(1);
-            diver.screen = None;
+            diver.kit.screen.close();
             return (true, false, false);
         }
         (false, false, low)
@@ -805,10 +821,11 @@ impl World {
             if craft.is_some_and(|craft| !craft.kind.walked()) {
                 continue;
             }
-            let gear = figure::Gear {
-                paint: usize::from(diver.member) - 1,
-                skin: usize::from(diver.member) % 4,
-                ..figure::Gear::default()
+            let gear = diver.kit.figure(usize::from(diver.member) - 1, usize::from(diver.member) % 4);
+            let arm = match diver.kit.worn.at(Slot::Weapon) {
+                None => Tool::Knife,
+                Some(Good::ShockLance) => Tool::Torch,
+                Some(_) => Tool::Speargun,
             };
             let (heading, tilt) = self.view_of(diver.member);
             let mut stance = Stance::new(Pose::Stand, diver.stride);
@@ -832,7 +849,7 @@ impl World {
                 }
                 _ => {
                     let mines = diver.input.held(MINE) && diver.free();
-                    stance.tool = Some(if mines { Tool::Cutter } else { Tool::Speargun });
+                    stance.tool = Some(if mines { Tool::Cutter } else { arm });
                     if diver.vel.length() > 9.0 {
                         stance.pose = Pose::Swim;
                         (diver.pos, pointing(heading, tilt))

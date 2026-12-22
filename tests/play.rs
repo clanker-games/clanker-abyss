@@ -4,6 +4,8 @@
 
 use std::f32::consts::PI;
 
+use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
 use abyss::craft::Craft;
 use abyss::life::{Kind, Mood, Quarry};
 use abyss::seabed::{CEILING, LAND, Ore, Zone, floor_height};
@@ -108,7 +110,7 @@ fn the_laser_cuts_a_shard_in_its_time_and_the_noise_rises_and_falls() {
         .collect();
     assert_eq!(mined.len(), 1, "{events:?}");
     assert!(matches!(mined[0], (40, Event::Mined { ore: Ore::Copper, left: 3, .. })));
-    assert_eq!((my_sub(&cut).hold, cut.mined), ([1, 0, 0], 1));
+    assert_eq!((&my_sub(&cut).hold, cut.mined), (&Stock::of(&[(Good::Copper, 1)]), 1));
     assert!(cut.mining.noise > 0.25, "noise {}", cut.mining.noise);
     let (quiet, _) = played(cut, "wait:200");
     assert_eq!(quiet.mining.noise, 0.0);
@@ -193,22 +195,23 @@ fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
     let boat = world.crafts.home().pos;
     let craft = my_sub_mut(&mut world);
     craft.pos = boat + vec3(0.0, 90.0, -30.0);
-    (craft.hold, craft.hull, craft.torpedoes) = ([2, 1, 1], 40, 3);
+    let hold = Stock::of(&[(Good::Copper, 2), (Good::Cobalt, 1), (Good::Lumen, 1)]);
+    (craft.hold, craft.hull, craft.torpedoes) = (hold.clone(), 40, 3);
+    world.supply.stores.add(Good::Torpedo, 5);
     let (served, events) = played(world, "wait:400");
     let banked: Vec<_> = (events.iter())
         .filter_map(|(frame, event)| match event {
-            Event::Banked { copper, cobalt, lumen, credits, .. } => {
-                Some((*frame, *copper, *cobalt, *lumen, *credits))
-            }
+            Event::Banked { pieces, .. } => Some((*frame, *pieces)),
             _ => None,
         })
         .collect();
-    assert_eq!(banked, [(1, 2, 1, 1, 2 + 3 + 8)]);
-    assert_eq!((served.store.credits, served.store.ore), (13, [2, 1, 1]));
+    assert_eq!(banked, [(1, 4)]);
+    assert_eq!(served.supply.stores, hold);
     let craft = my_sub(&served);
-    assert_eq!(craft.hold, [0; 3]);
+    assert_eq!(craft.held(), 0);
     assert_eq!(craft.hull, served.tuning.sub.hull);
-    assert_eq!(craft.torpedoes, served.tuning.sub.torpedoes);
+    // Torpedoes are made or bought: it takes what the stores have.
+    assert_eq!(craft.torpedoes, 3 + 5);
 }
 
 // The creatures.

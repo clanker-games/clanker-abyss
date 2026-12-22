@@ -10,14 +10,12 @@ gravity = 130.0           # what a second of falling adds
 sensitivity = 0.003       # radians the view turns for one count of the mouse
 tilt_most = 1.35          # radians the view tilts up or down, at most
 health = 100
-air = 2700                # steps a full tank lasts
 breathe = 24              # steps of air a step at the surface gives back
 drown_every = 12          # steps between two hurts with no air
 drown = 4                 # what one takes
 mend_every = 12           # steps aboard that mend a point of health
-carry = 6                 # pieces of ore a diver carries
 cut_range = 42.0          # how far the hand cutter reaches
-cut_power = 5             # how fast it cuts, in tenths of the sub's laser
+cut_power = 5             # how fast the first cuts, in tenths of the sub's laser
 out = 900                 # steps a diver out cold drifts before waking aboard
 back = 34.0               # units the camera stands behind the diver
 up = 8.0                  # units the camera stands over them
@@ -75,12 +73,6 @@ splash = 36.0             # units round the blast that it hurts others
 splash_damage = 1         # hits it takes from each of those
 wait = 26                 # steps between two shots
 heard = 220.0             # how far a blast is heard
-
-[dart]                    # a diver's gun
-speed = 210.0             # units per second
-life = 60                 # steps it runs
-damage = 1                # hits it takes
-wait = 32                 # steps between two shots
 
 [life]
 agility = 0.07            # the share of the speed asked for that a creature gains a step

@@ -6,9 +6,8 @@
 //! Each part is a module: [`crew`] the divers, [`craft`] whatever they board,
 //! drive or walk in, [`boat`] and [`sub`] two kinds of it, [`seabed`] the
 //! floor and what stands on it, [`life`] the creatures, [`mining`] the ore,
-//! the cutters and their noise, [`arms`] darts and torpedoes, [`water`] the
-//! water's look, [`store`] what the crew owns, [`screens`] the panels a
-//! station opens, [`save`] what is kept between sessions, and [`hud`] what is
+//! the cutters and their noise, [`arms`] torpedoes, [`water`] the water's
+//! look, [`supply`] all that is bought, made, carried and worn, [`save`] what is kept between sessions, and [`hud`] what is
 //! drawn over the scene. This file holds the state, the tuning, the events
 //! and the order of a step.
 //!
@@ -27,9 +26,7 @@ pub mod hud;
 pub mod life;
 pub mod mining;
 pub mod save;
-pub mod screens;
 pub mod seabed;
-pub mod store;
 pub mod sub;
 pub mod supply;
 pub mod water;
@@ -40,16 +37,16 @@ use std::f32::consts::PI;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use arms::{Arms, DartTuning, Shot, Torpedo, TorpedoTuning};
+use arms::{Arms, Shot, Torpedo, TorpedoTuning};
 use boat::BoatTuning;
 use craft::{Craft, CraftKind, Crafts, Part};
 use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
 use life::{Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use seabed::{DEEPEST, Ore, SHALLOWS_END, SLOPE_END, START_BOAT, Zone};
-use store::Store;
 use sub::{CameraTuning, SubTuning};
-use supply::SupplyTuning;
+use supply::goods::Good;
+use supply::{Supply, SupplyEvent, SupplyTuning};
 use water::{Bubble, WaterTuning};
 use ways::{facing, pointing};
 
@@ -76,7 +73,6 @@ pub struct Tuning {
     pub water: WaterTuning,
     pub laser: LaserTuning,
     pub torpedo: TorpedoTuning,
-    pub dart: DartTuning,
     pub life: LifeTuning,
     pub supply: SupplyTuning,
     pub vessels: craft::VesselTuning,
@@ -139,8 +135,16 @@ pub enum Event {
     Revived { member: u8, by: u8, at: Place3 },
     /// A craft's hull was lost.
     CraftLost { craft: u32, kind: CraftKind, at: Place3 },
-    /// Ore was put in the crew's store and paid for.
-    Banked { copper: u32, cobalt: u32, lumen: u32, credits: u32, at: Place3 },
+    /// A sub's hold was emptied into the crew's stores.
+    Banked { pieces: u32, at: Place3 },
+    /// Something of supply, and where it is heard from. As JSON its type is
+    /// its own: `{"type":"ordered","by":1,"cost":40,"drops":1,"at":[..]}`.
+    #[serde(untagged)]
+    Supply {
+        #[serde(flatten)]
+        what: SupplyEvent,
+        at: Place3,
+    },
 }
 
 /// The whole state of the game, a field or two a system.
@@ -154,7 +158,7 @@ pub struct World {
     pub ids: Ids,
     pub crew: Crew,
     pub crafts: Crafts,
-    pub store: Store,
+    pub supply: Supply,
     pub life: Life,
     pub mining: Mining,
     pub arms: Arms,
@@ -186,7 +190,7 @@ impl World {
         }
         match diver.at {
             At::Water => {
-                let gear = diver.gear(&self.tuning.diver);
+                let gear = diver.gear(&self.tuning);
                 let way = facing(diver.heading, diver.tilt);
                 Some(Cutter {
                     by: member,
@@ -212,13 +216,13 @@ impl World {
         }
     }
 
-    /// The pieces of ore a diver has room for: in the sub they pilot, or on
+    /// The places a diver has room for: in the sub they pilot, or on
     /// them.
     pub fn room(&self, member: u8) -> u32 {
         let diver = self.crew.get(member);
         match diver.helm().and_then(|id| self.crafts.get(id)) {
             Some(craft) => self.tuning.sub.hold.saturating_sub(craft.held()),
-            None => diver.gear(&self.tuning.diver).carry.saturating_sub(diver.carried()),
+            None => diver.kit.room(&self.tuning.supply),
         }
     }
 
@@ -338,21 +342,26 @@ impl World {
         }
     }
 
-    /// What a diver's hands do this step: the trigger and `use`.
+    /// What a diver's hands do this step: supply's pages and weapons, the
+    /// torpedoes, and `use`. An open page has the input alone.
     fn act(&mut self, member: u8, events: &mut Vec<Event>) {
         let diver = self.crew.get(member);
+        if diver.out > 0 {
+            return;
+        }
         let (fires, uses) = (diver.holds(FIRE), diver.presses(USE));
         if diver.presses(LAMP) {
             let diver = self.crew.get_mut(member);
             diver.lamp = !diver.lamp;
         }
+        let prompt = self.prompt(member);
+        if self.supply_turn(member, events).busy {
+            return;
+        }
         if fires {
             self.fire(member, events);
         }
-        if !uses {
-            return;
-        }
-        let Some(prompt) = self.prompt(member) else {
+        let Some(prompt) = prompt.filter(|_| uses) else {
             return;
         };
         self.use_prompt(member, prompt);
@@ -361,72 +370,44 @@ impl World {
             Prompt::Climb { craft } | Prompt::Board { craft } => {
                 events.push(Event::Boarded { member, craft, at });
             }
-            Prompt::Store => {
-                let mut pack = std::mem::take(&mut self.crew.get_mut(member).pack);
-                self.bank(&mut pack, at, events);
-            }
             Prompt::Revive { member: mate } => {
                 events.push(Event::Revived { member: mate, by: member, at });
             }
             Prompt::LeaveHelm { .. } if self.crew.get(member).at == At::Water => {
                 events.push(Event::Dived { member, at });
             }
-            Prompt::Helm { .. } | Prompt::LeaveHelm { .. } | Prompt::Orders | Prompt::Bench => {}
-        }
-    }
-
-    /// Put ore in the crew's store, which pays for it.
-    fn bank(&mut self, ore: &mut [u32; 3], at: Place3, events: &mut Vec<Event>) {
-        let [copper, cobalt, lumen] = *ore;
-        if copper + cobalt + lumen == 0 {
-            return;
-        }
-        let credits = self.store.take(ore);
-        events.push(Event::Banked { copper, cobalt, lumen, credits, at });
-    }
-
-    fn fire(&mut self, member: u8, events: &mut Vec<Event>) {
-        let diver = self.crew.get_mut(member);
-        match diver.at {
-            At::Water if diver.fire_wait == 0 => {
-                diver.fire_wait = self.tuning.dart.wait;
-                let way = facing(diver.heading, diver.tilt);
-                let dart = Torpedo {
-                    id: 0,
-                    shot: Shot::Dart,
-                    by: member,
-                    pos: diver.pos + way * 7.0,
-                    way,
-                    left: self.tuning.dart.life,
-                };
-                self.arms.fire(&mut self.ids, dart, events);
-            }
-            At::Helm { craft } => {
-                let tuning = &self.tuning.torpedo;
-                let Some(craft) = (self.crafts.get_mut(craft))
-                    .filter(|craft| craft.kind == CraftKind::Pike && craft.whole() && craft.fire_wait == 0)
-                else {
-                    return;
-                };
-                craft.fire_wait = tuning.wait;
-                let from = sub::nose(craft);
-                if craft.torpedoes == 0 {
-                    events.push(Event::Dry { member, at: from.into() });
-                    return;
-                }
-                craft.torpedoes -= 1;
-                let torpedo = Torpedo {
-                    id: 0,
-                    shot: Shot::Torpedo,
-                    by: member,
-                    pos: from,
-                    way: facing(craft.heading, craft.tilt),
-                    left: tuning.life,
-                };
-                self.arms.fire(&mut self.ids, torpedo, events);
-            }
             _ => {}
         }
+    }
+
+    /// Fire a torpedo of the sub a diver pilots. What is in their own hand
+    /// is supply's.
+    fn fire(&mut self, member: u8, events: &mut Vec<Event>) {
+        let Some(id) = self.crew.get(member).helm() else {
+            return;
+        };
+        let tuning = &self.tuning.torpedo;
+        let Some(craft) = (self.crafts.get_mut(id))
+            .filter(|craft| craft.kind == CraftKind::Pike && craft.whole() && craft.fire_wait == 0)
+        else {
+            return;
+        };
+        craft.fire_wait = tuning.wait;
+        let from = sub::nose(craft);
+        if craft.torpedoes == 0 {
+            events.push(Event::Dry { member, at: from.into() });
+            return;
+        }
+        craft.torpedoes -= 1;
+        let torpedo = Torpedo {
+            id: 0,
+            shot: Shot::Torpedo,
+            by: member,
+            pos: from,
+            way: facing(craft.heading, craft.tilt),
+            left: tuning.life,
+        };
+        self.arms.fire(&mut self.ids, torpedo, events);
     }
 
     /// The cutters' part of a step, and what hears them.
@@ -458,10 +439,14 @@ impl World {
             let Some(ore) = cut.loose else {
                 continue;
             };
-            let craft = self.crew.get(cut.by).helm();
-            match craft.and_then(|id| self.crafts.get_mut(id)) {
-                Some(craft) => craft.hold[ore.index()] += 1,
-                None => self.crew.get_mut(cut.by).pack[ore.index()] += 1,
+            let good = Good::of_ore(ore);
+            let diver = self.crew.get_mut(cut.by);
+            diver.kit.note_goods(good, 1);
+            match diver.helm().and_then(|id| self.crafts.get_mut(id)) {
+                Some(craft) => craft.hold.add(good, 1),
+                None => {
+                    diver.kit.gather(good, 1, &self.tuning.supply);
+                }
             }
             self.mined += 1;
             // The deeper the cut, the likelier it calls one more from the dark.
@@ -483,7 +468,11 @@ impl World {
         for &(who, damage) in bites {
             match who {
                 // One who is hurt past the last goes out cold as they breathe.
-                Quarry::Diver(member) => self.crew.get_mut(member).health -= damage,
+                Quarry::Diver(member) => {
+                    let diver = self.crew.get_mut(member);
+                    let stops = diver.kit.stats(&self.tuning.supply).armor;
+                    diver.health -= ((damage as f32 * (1.0 - stops)).round() as i32).max(1);
+                }
                 Quarry::Craft(id) => {
                     let Some(craft) = self.crafts.get_mut(id).filter(|craft| craft.whole()) else {
                         continue;
@@ -524,12 +513,22 @@ impl World {
             if tick.is_multiple_of(boat.mend_every.max(1)) && craft.hull < sub.hull {
                 craft.hull += 1;
             }
-            if tick.is_multiple_of(boat.load_every.max(1)) && craft.torpedoes < sub.torpedoes {
+            if tick.is_multiple_of(boat.load_every.max(1))
+                && craft.torpedoes < sub.torpedoes
+                && self.supply.stores.take(Good::Torpedo, 1)
+            {
                 craft.torpedoes += 1;
             }
             let at = craft.pos.into();
-            let mut hold = std::mem::take(&mut craft.hold);
-            self.bank(&mut hold, at, events);
+            let hold = std::mem::take(&mut craft.hold);
+            let mut pieces = 0;
+            for (good, count) in hold.lines() {
+                self.supply.stores.add(good, count);
+                pieces += count;
+            }
+            if pieces > 0 {
+                events.push(Event::Banked { pieces, at });
+            }
         }
     }
 
@@ -565,6 +564,7 @@ impl World {
         self.mining.draw(d, eye, reach);
         self.life.draw(d, eye, reach, self.tick);
         self.arms.draw(d, self.tick);
+        self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
         water::draw_schools(d, eye, reach, self.tick);
         self.mining.draw_beams(d, self.tick);
@@ -597,8 +597,15 @@ impl World {
         water::draw_specks(d, eye, self.tick);
         water::draw_ceiling(d, eye, look.full);
         self.draw_crafts(d, Part::Under, eye);
+        self.draw_drops(d, eye, look.full);
         self.draw_crew(d);
         d.end_scene();
+    }
+
+    /// What orbit sent, and what goes up to it.
+    fn draw_drops(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
+        let boat = self.crafts.home().pos + vec3(0.0, 0.0, boat::DECK);
+        supply::show::draw(d, &self.supply, &[boat], eye, reach, self.tick, &self.tuning.supply.drop);
     }
 
     /// The scene from over the water: what is under it, the water's skin over
@@ -627,6 +634,7 @@ impl World {
             .haze(Color::rgba(far.r, far.g, far.b, 220), 300.0, 2600.0);
         water::draw_crests(d, eye, self.tick);
         self.draw_crafts(d, Part::Over, eye);
+        self.draw_drops(d, eye, 2600.0);
         self.draw_crew(d);
         d.end_scene();
     }
@@ -744,13 +752,13 @@ impl Game for World {
         let start = tuning.start.clone();
         let mut world = World {
             rng,
-            crew: Crew::new(&tuning.diver),
+            crew: Crew::new(&tuning),
+            supply: Supply::new(&tuning.supply),
             tuning,
             tick: 0,
             played: 0,
             ids,
             crafts,
-            store: Store::default(),
             life,
             mining,
             arms: Arms::new(),
@@ -798,13 +806,10 @@ impl Game for World {
             }
         }
 
-        // What they do: an open panel has the input alone.
+        // What orbit sends and the boat makes, then what each of them does.
+        self.supply_step(events);
         for &member in &here {
-            if self.crew.get(member).screen.is_some() {
-                screens::step(self, member, events);
-            } else {
-                self.act(member, events);
-            }
+            self.act(member, events);
         }
         self.cut(&here, events);
 
@@ -814,15 +819,14 @@ impl Game for World {
         self.bitten(&bites, events);
 
         // The shots.
-        let (torpedo, dart) = (&self.tuning.torpedo, &self.tuning.dart);
-        self.kills += self.arms.step(&mut self.life, self.tick, torpedo, dart, &self.tuning.life, events);
+        let torpedo = &self.tuning.torpedo;
+        self.kills += self.arms.step(&mut self.life, self.tick, torpedo, &self.tuning.life, events);
 
         for &member in &here {
             let (out, woke, low) = self.breathe(member);
             let at = self.body(member).into();
             if out {
-                let ore = self.crew.get(member).carried();
-                self.crew.get_mut(member).pack = [0; 3];
+                let ore = self.lost_pack(member);
                 self.losses += 1;
                 events.push(Event::BlackedOut { member, ore, at });
             }
@@ -870,7 +874,13 @@ impl Game for World {
         }
         if let Some(diver) = self.crew.seated(seat) {
             hud::draw(self, diver.member, &camera, eye, d);
-            screens::draw(self, diver.member, d);
+            let view = supply::screens::View {
+                supply: &self.supply,
+                kit: &diver.kit,
+                place: &self.supply_place(diver.member),
+                tuning: &self.tuning.supply,
+            };
+            supply::pages::draw(&view, self.tick, d);
         }
     }
 
@@ -881,6 +891,8 @@ impl Game for World {
     fn check_invariants(&self) -> Result<(), String> {
         self.crafts.check(&self.tuning)?;
         self.crew.check(self)?;
+        let kits: Vec<_> = self.crew.divers.iter().map(|diver| &diver.kit).collect();
+        self.supply.check(&kits, self.tick, &self.tuning.supply)?;
         let tuning = &self.tuning;
         if self.life.creatures.len() > tuning.life.most {
             return Err(format!(
@@ -943,6 +955,7 @@ impl Game for World {
             Event::Bitten { .. } => Some("bitten"),
             Event::CraftLost { .. } | Event::BlackedOut { .. } => Some("lost"),
             Event::Banked { .. } => Some("banked"),
+            Event::Supply { what, .. } => what.sound(),
             Event::Joined { .. }
             | Event::Left { .. }
             | Event::Dived { .. }
@@ -974,6 +987,8 @@ impl Game for World {
             | Event::Revived { at, .. }
             | Event::CraftLost { at, .. }
             | Event::Banked { at, .. } => Some(at),
+            // What concerns the whole crew is heard by all of it.
+            Event::Supply { ref what, at } => what.placed().then_some(at),
             Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
         }
     }
@@ -986,7 +1001,17 @@ impl Game for World {
     }
 
     fn saves(event: &Event) -> bool {
-        matches!(event, Event::Banked { .. })
+        match event {
+            Event::Banked { .. } => true,
+            Event::Supply { what, .. } => matches!(
+                what,
+                SupplyEvent::Ordered { .. }
+                    | SupplyEvent::Stowed { .. }
+                    | SupplyEvent::Sent { .. }
+                    | SupplyEvent::Arrived { .. }
+            ),
+            _ => false,
+        }
     }
 
     fn save(&self) -> Option<Save> {
@@ -999,12 +1024,15 @@ impl Game for World {
 
     fn summary(&self) -> Option<String> {
         let minutes = self.played / 3600;
-        Some(format!("{}h{:02} {} cr", minutes / 60, minutes % 60, self.store.credits))
+        let tier = self.supply.contracts.tier() + 1;
+        Some(format!("{}h{:02} tier {tier}, {} cr", minutes / 60, minutes % 60, self.supply.credits))
     }
 
     fn goals(&self, goals: &mut Goals) {
         goals.reach("mined", self.mined > 0);
-        goals.reach("banked", self.store.credits > 0);
+        goals.reach("banked", !self.supply.stores.is_empty());
+        goals.reach("contract", !self.supply.contracts.met.is_empty());
+        goals.reach("ordered", !self.supply.drops.is_empty());
         goals.reach("kill", self.kills > 0);
         goals.reach("slope", self.deepest >= SHALLOWS_END);
         goals.reach("trench", self.deepest >= SLOPE_END);

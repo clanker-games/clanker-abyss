@@ -4,6 +4,10 @@
 
 use std::f32::consts::PI;
 
+use abyss::supply::drops::Drop;
+use abyss::supply::gear::Slot;
+use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
 use abyss::craft::CraftKind;
 use abyss::crew::{At, Prompt, SWIM_TOP};
 use abyss::life::Kind;
@@ -108,7 +112,7 @@ fn a_swimmer_floats_at_the_surface_and_never_leaves_the_water() {
 #[test]
 fn air_runs_down_in_the_deep_and_comes_back_at_the_surface() {
     let world = started("dive");
-    let full = world.tuning.diver.air;
+    let full = world.crew.get(1).gear(&world.tuning).air;
     let (down, _) = played(world, "wait:300");
     assert_eq!(down.crew.get(1).air, full - 300);
     let (up, _) = played(down, "a:400");
@@ -120,13 +124,18 @@ fn with_no_air_a_diver_is_hurt_goes_out_cold_and_wakes_aboard_with_an_empty_pack
     let mut world = started("dive");
     world.tuning.diver.out = 60;
     world.crew.get_mut(1).air = 10;
-    world.crew.get_mut(1).pack = [2, 0, 0];
+    world.crew.get_mut(1).kit.pack = Stock::of(&[(Good::Copper, 2)]);
+    let fell = world.crew.get(1).pos;
     let (after, events) = played(world, "wait:600");
     assert!(events.iter().any(|e| matches!(e, Event::BlackedOut { member: 1, ore: 2, .. })), "{events:?}");
+    // What they carried waits near where they were lost.
+    let loot = &after.supply.hands.loot[0];
+    assert!((loot.at - fell).ground().length() < 30.0);
+    assert_eq!(loot.goods, Stock::of(&[(Good::Copper, 2)]));
     assert!(events.contains(&Event::Woke { member: 1 }));
     let diver = after.crew.get(1);
     assert_eq!(diver.at, At::Deck { craft: after.crafts.home().id });
-    assert_eq!((diver.health, diver.pack), (after.tuning.diver.health, [0; 3]));
+    assert_eq!((diver.health, diver.carried()), (after.tuning.diver.health, 0));
 }
 
 #[test]
@@ -146,27 +155,30 @@ fn a_friend_revives_a_diver_who_is_out_cold() {
 }
 
 #[test]
-fn a_diver_cuts_ore_by_hand_and_stows_it_aboard_for_credits() {
+fn a_diver_cuts_ore_by_hand_and_it_goes_in_the_stores_as_they_come_aboard() {
     let mut world = started("dive");
     world.tuning.laser.shard_steps = 20;
     let (cut, events) = played(world, "mine:90");
-    assert_eq!(cut.crew.get(1).pack, [2, 0, 0], "{events:?}");
+    assert_eq!(cut.crew.get(1).kit.pack, Stock::of(&[(Good::Copper, 2)]), "{events:?}");
     let mut aboard = cut;
     let home = aboard.crafts.home().id;
     let diver = aboard.crew.get_mut(1);
     (diver.at, diver.pos, diver.vel) = (At::Deck { craft: home }, vec3(-34.0, 12.0, boat::DECK), Vec3::ZERO);
     assert_eq!(aboard.prompt(1), Some(Prompt::Store));
-    let (stowed, _) = played(aboard, "use wait:2");
-    assert_eq!((stowed.store.credits, stowed.store.ore), (2, [2, 0, 0]));
-    assert_eq!(stowed.crew.get(1).pack, [0; 3]);
+    let (stowed, _) = played(aboard, "wait use wait:2");
+    assert_eq!(stowed.supply.stores, Stock::of(&[(Good::Copper, 2)]));
+    assert_eq!(stowed.crew.get(1).carried(), 0);
+    // The locker is a page of what is in the stores.
+    assert!(stowed.crew.get(1).kit.screen.is_open());
 }
 
 #[test]
-fn darts_kill_a_snapper() {
+fn bolts_kill_a_snapper() {
     let mut world = started("dive");
     let diver = world.crew.get(1);
     let ahead = diver.pos + abyss::ways::facing(diver.heading, 0.0) * 50.0;
     world.crew.get_mut(1).tilt = 0.0;
+    world.crew.get_mut(1).kit.worn.wear(Good::BoltGun);
     world.life.loose(&mut world.ids, &world.tuning.life.clone(), Kind::Snapper, ahead);
     let (after, events) = played(world, "fire:120");
     assert_eq!(after.kills, 1, "{events:?}");
@@ -212,10 +224,11 @@ fn a_sub_is_boarded_from_the_water_and_left_into_it() {
 #[test]
 fn a_member_who_comes_back_in_another_seat_has_what_they_carried() {
     let (mut world, _) = played(started("boat"), "#3 wait | #5 wait");
-    world.crew.get_mut(3).pack = [4, 0, 0];
+    let things = Stock::of(&[(Good::Medgel, 2), (Good::Flare, 1)]);
+    world.crew.get_mut(3).kit.pack = things.clone();
     let (after, events) = played(world, "away:5 #7 wait:5 | away:5 #3 wait:5");
     assert_eq!(after.crew.here(), [7, 3]);
-    assert_eq!(after.crew.get(3).pack, [4, 0, 0]);
+    assert_eq!(after.crew.get(3).kit.pack, things);
     assert!(events.contains(&Event::Left { member: 5 }));
 }
 
@@ -224,14 +237,33 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
     let mut world = started("sub");
     world.tuning.laser.shard_steps = 20;
     let (mut world, _) = played(world, "#1 use:1 up:30 | #2 wait:31");
-    world.store.credits = 77;
-    world.crew.get_mut(2).pack = [1, 2, 0];
+    world.supply.credits = 77;
+    world.supply.stores = Stock::of(&[(Good::Scrap, 9)]);
+    let things = Stock::of(&[(Good::Medgel, 1), (Good::AirFlask, 2)]);
+    world.crew.get_mut(2).kit.pack = things.clone();
+    world.crew.get_mut(2).kit.worn.wear(Good::TwinTank);
+    // One pod on its way and one on the water.
+    for (id, seen, lands) in [(900, 20, 25), (901, world.tick + 100, world.tick + 600)] {
+        world.supply.drops.push(Drop {
+            id,
+            by: 2,
+            at: vec2(700.0, 900.0),
+            seen,
+            lands,
+            goods: Stock::of(&[(Good::Plate, 3)]),
+            vessel: None,
+            hauled: 0,
+        });
+    }
     world.mining.nodes[3].left = 1;
     let save = world.save().expect("a save");
     let back = World::load(9, Tuning::default(), &save).expect("it loads");
     assert_eq!(back.save(), Some(save));
-    assert_eq!(back.store, world.store);
-    assert_eq!(back.crew.get(2).pack, [1, 2, 0]);
+    assert_eq!((back.supply.credits, &back.supply.stores), (77, &world.supply.stores));
+    assert_eq!(back.crew.get(2).kit.pack, things);
+    assert_eq!(back.crew.get(2).kit.worn.at(Slot::Tank), Some(Good::TwinTank));
+    let drops: Vec<_> = back.supply.drops.iter().map(|drop| (drop.seen, drop.lands)).collect();
+    assert_eq!(drops, [(0, 0), (100, 600)]);
     assert_eq!(back.mining.nodes[3].left, 1);
     assert_eq!(back.crafts.list.len(), 2);
     assert_eq!(back.crafts.home().pos, world.crafts.home().pos);

@@ -9,7 +9,7 @@ use abyss::supply::screens::{Page, Press, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::supply::turn::{Given, HEAL_HOLD, Station, Turn, offers};
 use abyss::supply::{Asked, Kit, Place, Supply, SupplyEvent};
-use abyss::{FIRE, Tuning, World};
+use abyss::{FIRE, Tuning};
 use engine::prelude::*;
 
 const ACTS: &[Action] = &[
@@ -42,7 +42,7 @@ impl Diver {
     fn new() -> Diver {
         let tuning = Tuning::default();
         let (mut rng, mut ids) = (Rng::new(1), Ids::new());
-        let at = World::dock_point() + vec3(0.0, -140.0, 25.0);
+        let at = abyss::seabed::DOCK + vec3(0.0, -140.0, 55.0);
         let mut life = Life::stocked(&mut rng, &mut ids, &tuning.life, at);
         life.creatures.clear();
         Diver {
@@ -82,6 +82,7 @@ impl Diver {
             aim: vec3(0.0, -1.0, 0.0),
             in_water: !self.aboard,
             free: !self.aboard,
+            claimed: false,
             air: self.air,
             health: self.health,
             health_most: 100.0,

@@ -3,7 +3,7 @@
 //! A shot leaves its nose along a line and runs straight, until it touches a
 //! creature, the floor or a rock, or its run is over. A torpedo, a sub's,
 //! bursts there: the blast hurts the creature struck, and every other within
-//! its splash a little. A dart, a diver's, hurts the one it strikes.
+//! its splash a little. What a diver has in hand is `supply::hands`.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -31,27 +31,12 @@ pub struct TorpedoTuning {
     pub heard: f32,
 }
 
-/// The dart gun's numbers.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DartTuning {
-    pub speed: f32,
-    pub life: u32,
-    pub damage: i32,
-    /// The steps between two shots.
-    pub wait: u32,
-}
-
 /// What is shot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Shot {
     Torpedo,
-    Dart,
 }
-
-/// A dart's color.
-const DART: Color = Color::hex(0xf2_f0_e6);
 
 /// The steps a blast shows for.
 pub const BLAST_STEPS: u32 = 22;
@@ -131,17 +116,15 @@ impl Arms {
         life: &mut Life,
         tick: u32,
         tuning: &TorpedoTuning,
-        darts: &DartTuning,
         breeds: &LifeTuning,
         events: &mut Vec<Event>,
     ) -> u32 {
         self.blasts
             .retain(|blast| tick.wrapping_sub(blast.born) < BLAST_STEPS);
-        let mut burst: Vec<(Shot, Vec3, Option<u32>)> = Vec::new();
+        let mut burst: Vec<(Vec3, Option<u32>)> = Vec::new();
         self.torpedoes.retain_mut(|torpedo| {
             let speed = match torpedo.shot {
                 Shot::Torpedo => tuning.speed,
-                Shot::Dart => darts.speed,
             };
             torpedo.pos = torpedo.pos + torpedo.way * (speed * DT);
             torpedo.left = torpedo.left.saturating_sub(1);
@@ -149,26 +132,13 @@ impl Arms {
                 .find(|c| (c.pos - torpedo.pos).length() <= breeds.breed(c.kind).radius + 2.5)
                 .map(|c| c.id);
             if struck.is_some() || torpedo.left == 0 || seabed::blocked(torpedo.pos, 1.0) {
-                burst.push((torpedo.shot, torpedo.pos, struck));
+                burst.push((torpedo.pos, struck));
                 return false;
             }
             true
         });
         let mut killed = 0;
-        for (shot, at, struck) in burst {
-            if shot == Shot::Dart {
-                let Some(creature) = life.creatures.iter_mut().find(|c| Some(c.id) == struck) else {
-                    continue;
-                };
-                creature.hp -= darts.damage;
-                creature.vel = creature.vel + unit(creature.pos - at) * 25.0;
-                if creature.mood == Mood::Roam {
-                    creature.mood = Mood::Hunt;
-                }
-                killed += hurt(creature, events);
-                life.creatures.retain(|creature| creature.hp > 0);
-                continue;
-            }
+        for (at, struck) in burst {
             self.blasts.push(Blast {
                 pos: at,
                 born: tick,
@@ -200,13 +170,6 @@ impl Arms {
     pub fn draw(&self, d: &mut DrawList, tick: u32) {
         for torpedo in &self.torpedoes {
             let (heading, tilt) = heading_tilt(torpedo.way);
-            if torpedo.shot == Shot::Dart {
-                d.block(torpedo.pos, vec3(6.0, 0.7, 0.7), DART)
-                    .orient(pointing(heading, tilt))
-                    .no_shadow()
-                    .tag("dart", torpedo.id);
-                continue;
-            }
             d.solid("torpedo", torpedo.pos)
                 .orient(pointing(heading, tilt))
                 .tag("torpedo", torpedo.id);

@@ -40,6 +40,9 @@ pub struct Turn<'a> {
     pub in_water: bool,
     /// Whether their hands are free to strike: not at a helm.
     pub free: bool,
+    /// Whether use is for something else here, that is not supply's: a
+    /// ladder, a friend, the wheel.
+    pub claimed: bool,
     pub air: f32,
     pub health: f32,
     pub health_most: f32,
@@ -119,11 +122,15 @@ impl Supply {
             return given;
         }
 
-        if fresh.held(turn.using) {
+        if fresh.held(turn.using) && !turn.claimed {
             given.used = self.use_near(turn, kit, asked);
             given.busy = kit.screen.is_open();
         }
-        kit.heal_held = if turn.input.held(turn.using) && !given.used { kit.heal_held + 1 } else { 0 };
+        kit.heal_held = if turn.input.held(turn.using) && !given.used && !turn.claimed {
+            kit.heal_held + 1
+        } else {
+            0
+        };
         let hurt = turn.health < turn.health_most;
         if kit.heal_held == HEAL_HOLD && hurt && kit.pack.take(Good::Medgel, 1) {
             kit.note("Medgel used");

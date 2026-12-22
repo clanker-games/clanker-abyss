@@ -1,12 +1,16 @@
 //! What is drawn over the scene, all of it from the state: the ore's glints
 //! through the water, the node the laser would cut, the hunters round the
-//! sub, the cross in the middle, the sub's gauges and what the buttons do.
+//! sub, the cross in the middle, the sub's gauges and what the buttons do. A
+//! diver's own gauges, their pack and the contract are `supply::gauges`.
 
 use engine::prelude::*;
 
-use crate::seabed::{Ore, Zone, floor_between};
+use crate::seabed::{Zone, floor_between};
 use crate::crew::{At, COLORS};
-use crate::ways::wrapped;
+use crate::supply::gauges::{self, Vitals};
+use crate::supply::goods::Good;
+use crate::supply::turn::HEAL_HOLD;
+use crate::ways::{facing, wrapped};
 use crate::{CANVAS_SIZE, World};
 
 const INK: Color = Color::hex(0xcf_f6_ee);
@@ -35,8 +39,9 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         hints.push(Hint::note("out cold: a friend can revive you, or you wake aboard"));
         return BAR.fit(hints);
     }
-    if diver.screen.is_some() {
-        hints.push(Hint::key(buttons::A, "choose"));
+    if diver.kit.screen.is_open() {
+        hints.push(Hint::note("the mouse or the arrows point"));
+        hints.push(Hint::key("{fire}", "press"));
         hints.push(Hint::key("{use}", "close"));
         return BAR.fit(hints);
     }
@@ -47,7 +52,7 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         }
         At::Deck { .. } => hints.push(Hint::key(buttons::A, "jump")),
         _ => {
-            hints.push(Hint::key("{fire}", if sub.is_some() { "torpedo" } else { "dart" }));
+            hints.push(Hint::key("{fire}", if sub.is_some() { "torpedo" } else { "strike" }));
             let cutter = world.cutter(member);
             if cutter.is_some_and(|cutter| world.mining.target(&cutter, &world.tuning.laser).is_some()) {
                 if world.room(member) > 0 {
@@ -62,8 +67,19 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     }
     if let Some(prompt) = world.prompt(member) {
         hints.push(Hint::key("{use}", prompt.words()));
+    } else if hurt(world, member) && diver.kit.pack.count(Good::Medgel) > 0 {
+        hints.push(Hint::key("hold {use}", "medgel"));
+    }
+    if sub.is_none() {
+        hints.push(Hint::key("{tablet}", "your pack"));
     }
     BAR.fit(hints)
+}
+
+/// Whether a diver has a wound worth a medgel.
+fn hurt(world: &World, member: u8) -> bool {
+    let diver = world.crew.get(member);
+    diver.health * 10 < diver.gear(&world.tuning).health * 7
 }
 
 fn on_canvas(at: Vec2) -> bool {
@@ -86,7 +102,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let (diver, tuning) = (world.crew.get(member), &world.tuning);
     let middle = vec2(CANVAS_SIZE.0 as f32 / 2.0, CANVAS_SIZE.1 as f32 / 2.0);
     let body = world.body(member);
-    let (heading, _) = world.view_of(member);
+    let (heading, tilt) = world.view_of(member);
     let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| !c.kind.walked());
     let wet = diver.at == At::Water || sub.is_some();
 
@@ -172,6 +188,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
                 .tag("mate", u32::from(mate.member));
         }
     }
+    if diver.kit.screen.is_open() {
+        BAR.draw(&hints(world, member), d);
+        return;
+    }
     let home = world.crafts.home();
     let away = (home.pos - body).length();
     if diver.aboard() != Some(home.id) && away > 60.0 {
@@ -192,69 +212,60 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         }
     }
 
-    // The gauges, top left: depth, air, health, what is carried, the store.
-    let gear = diver.gear(&tuning.diver);
-    let line = |row: usize| 11.0 + row as f32 * 12.0;
-    let rows = if sub.is_some() { 7 } else { 5 };
-    d.rect(Rect::new(6.0, 6.0, 204.0, 6.0 + rows as f32 * 12.0), BACK).tag("hud", 0);
+    // Top left: where this is, how loud the cutting is, and who hunts.
     let depth = (-body.z).max(0.0);
-    let zone = Zone::of(depth);
-    let place = if wet { zone.title() } else { "ABOARD" };
-    let said = format!("DEPTH {:>3}m  {}", (depth / 8.0) as i32, place);
-    d.text(vec2(12.0, line(0)), &said, INK).tag("hud", 0);
-    let meter = |d: &mut DrawList, row: usize, name: &str, share: f32| {
-        let color = if share > 0.5 {
-            GOOD
-        } else if share > 0.25 {
-            AMBER
-        } else {
-            WARN
+    let hunters = world.life.hunters();
+    let high = if wet { 44.0 } else { 18.0 };
+    d.round_rect(Rect::new(8.0, 6.0, 148.0, high), 5.0, BACK).tag("hud", 0);
+    let place = if wet { Zone::of(depth).title() } else { "ABOARD" };
+    d.text(vec2(15.0, 12.0), place, INK).tag("hud", 0);
+    if wet {
+        d.text(vec2(15.0, 24.0), "NOISE", DIM).tag("hud", 0);
+        let noise = world.mining.noise;
+        gauge(d, vec2(62.0, 24.0), 86.0, noise, if noise > 0.6 { WARN } else { AMBER });
+        let (said, color) = match hunters {
+            0 => ("ALL QUIET".to_string(), DIM),
+            count => (format!("HUNTED BY {count}"), WARN),
         };
-        d.text(vec2(12.0, line(row)), name, DIM).tag("hud", 0);
-        gauge(d, vec2(68.0, line(row)), 136.0, share, color);
-    };
-    let air = diver.air as f32 / gear.air.max(1) as f32;
-    meter(d, 1, "AIR", air);
-    let health = diver.health as f32 / gear.health.max(1) as f32;
-    meter(d, 2, "HEALTH", health);
-    let (ore, room) = match sub {
-        Some(craft) => (craft.hold, tuning.sub.hold),
-        None => (diver.pack, gear.carry),
-    };
-    let held: u32 = ore.iter().sum();
-    let pack = format!(
-        "{} {}/{}  CU {} CO {} LU {}",
-        if sub.is_some() { "HOLD" } else { "PACK" },
-        held,
-        room,
-        ore[Ore::Copper.index()],
-        ore[Ore::Cobalt.index()],
-        ore[Ore::Lumen.index()],
-    );
-    d.text(vec2(12.0, line(3)), &pack, if held >= room { AMBER } else { INK })
-        .tag("hud", 0);
-    d.text(vec2(12.0, line(4)), format!("CREDITS {}", world.store.credits), DIM).tag("hud", 0);
-    if let Some(craft) = sub {
-        meter(d, 5, "HULL", craft.hull as f32 / tuning.sub.hull.max(1) as f32);
-        let low = craft.torpedoes == 0;
-        d.text(vec2(12.0, line(6)), format!("TORPEDOES {:>2}", craft.torpedoes), if low { WARN } else { INK })
-            .tag("hud", 0);
+        d.text(vec2(15.0, 37.0), said, color).tag("hud", 0);
     }
 
-    // Top right: how loud the cutting is, and who hunts.
-    if wet {
-        d.rect(Rect::new(486.0, 6.0, 148.0, 32.0), BACK).tag("hud", 0);
-        d.text(vec2(492.0, 11.0), "NOISE", DIM).tag("hud", 0);
-        let noise = world.mining.noise;
-        gauge(d, vec2(540.0, 11.0), 88.0, noise, if noise > 0.6 { WARN } else { AMBER });
-        let hunters = world.life.hunters();
-        if hunters > 0 {
-            let said = format!("HUNTED BY {hunters}");
-            d.text(vec2(492.0, 24.0), &said, WARN).tag("hud", 0);
-        } else {
-            d.text(vec2(492.0, 24.0), "ALL QUIET", DIM).tag("hud", 0);
+    // The diver's own, and the sub's in place of the pack at its helm.
+    let supply = &tuning.supply;
+    let stats = diver.kit.stats(supply);
+    let vitals = Vitals {
+        air: (diver.at == At::Water).then_some(diver.air as f32),
+        health: diver.health as f32,
+        health_most: tuning.diver.health as f32,
+        depth,
+        strain: stats.strain(if diver.at == At::Water { depth } else { 0.0 }, &supply.gear),
+    };
+    gauges::draw_contract(d, &world.supply, &diver.kit);
+    gauges::draw_notes(d, &diver.kit);
+    gauges::draw_vitals(d, &vitals, &stats, world.tick);
+    match sub {
+        None => gauges::draw_pack(d, &diver.kit, &stats),
+        Some(craft) => {
+            let (x, y) = (489.0, 288.0);
+            d.round_rect(Rect::new(x - 7.0, y, 150.0, 54.0), 5.0, BACK).tag("hud", 0);
+            let hull = craft.hull as f32 / tuning.sub.hull.max(1) as f32;
+            d.text(vec2(x, y + 7.0), "HULL", DIM).tag("hud", 0);
+            let color = if hull > 0.5 { GOOD } else if hull > 0.25 { AMBER } else { WARN };
+            gauge(d, vec2(x + 54.0, y + 7.0), 82.0, hull, color);
+            let mut row = |y: f32, name: &str, count: String, color: Color| {
+                d.text(vec2(x, y), name, DIM).tag("hud", 0);
+                d.text(vec2(x + 136.0 - count.len() as f32 * 8.0, y), count, color).tag("hud", 0);
+            };
+            let low = if craft.torpedoes == 0 { WARN } else { INK };
+            row(y + 22.0, "TORPEDOES", craft.torpedoes.to_string(), low);
+            let (held, room) = (craft.held(), tuning.sub.hold);
+            let full = if held >= room { AMBER } else { INK };
+            row(y + 38.0, "HOLD", format!("{held}/{room}"), full);
         }
     }
+    let seen = (camera, eye, facing(heading, tilt));
+    gauges::draw_drop_marks(d, &world.supply, seen, CANVAS_SIZE, world.tick, &supply.drop);
+    let air = diver.air as f32 / stats.air.max(1) as f32;
 
     // A line under the middle for what must not be missed.
     let said = if diver.out > 0 {
@@ -265,12 +276,16 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Some(("AIR LOW".into(), AMBER))
     } else if sub.is_some_and(|craft| world.serviced(craft)) {
         Some(("BY THE BOAT: HULL MENDED, TUBES LOADED, HOLD EMPTIED".into(), GOOD))
+    } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {
+        Some(("USING A MEDGEL".into(), GOOD))
+    } else if diver.at == At::Water && stats.depth < depth {
+        Some(("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN))
     } else if diver.full {
         Some(("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER))
     } else {
         world.prompt(member).map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
     };
-    if let Some((text, color)) = said.filter(|_| diver.screen.is_none()) {
+    if let Some((text, color)) = said.filter(|_| !diver.kit.screen.is_open()) {
         let wide = buttons::shown_len(&text) as f32 * 8.0;
         d.rect(Rect::new(middle.x - wide / 2.0 - 4.0, 300.0, wide + 8.0, 12.0), BACK)
             .tag("hud", 0);

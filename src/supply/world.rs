@@ -1,0 +1,194 @@
+//! Where the game's world calls supply: a diver's turn with where they are,
+//! the crew's step, and what an event of supply does to the rest.
+
+use engine::prelude::*;
+
+use super::goods::Good;
+use super::hands::Fight;
+use super::turn::{Given, Station, Turn};
+use super::{Asked, Place, SupplyEvent};
+use crate::craft::{Craft, CraftKind, Does};
+use crate::crew::At;
+use crate::ways::facing;
+use crate::{Event, FIRE, TABLET, USE, World, seabed};
+
+/// How deep the water must be where a drop lands: a vessel wants more.
+const POD_WATER: f32 = 14.0;
+const VESSEL_WATER: f32 = 46.0;
+/// How deep a vessel floats as its cradle lets go of it.
+const FLOATS: f32 = 16.0;
+
+/// Whether the water at `at` is deep and clear for `room` units round, and
+/// no craft lies there.
+pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
+    let deep = if room > 20.0 { VESSEL_WATER } else { POD_WATER };
+    let clear = |at: Vec2| {
+        let edge = seabed::MARGIN;
+        let inside = Rect::new(edge, edge, seabed::LAND - edge * 2.0, seabed::LAND - edge * 2.0).contains(at);
+        inside && seabed::floor_height(at.x, at.y) < -deep && !seabed::solid(at.at_height(-deep / 2.0), deep / 3.0)
+    };
+    let round = [0.5, 1.0];
+    clear(at)
+        && round.iter().all(|share| {
+            (0..8).all(|way| {
+                let out = Vec2::from_angle(way as f32 * std::f32::consts::PI / 4.0);
+                clear(at + out * (room * share))
+            })
+        })
+        && (crafts.iter()).all(|craft| (craft.pos.ground() - at).length() > craft.kind.bound() + room)
+}
+
+impl World {
+    /// What a diver may do of supply where they are.
+    pub fn supply_place(&self, member: u8) -> Place {
+        let home = self.crafts.home();
+        let aboard = self.crew.get(member).aboard() == Some(home.id);
+        Place {
+            stores: aboard,
+            uplink: aboard,
+            workshop: aboard,
+            boat: home.pos.ground(),
+        }
+    }
+
+    /// A diver's turn at supply: their pages, their weapon, what is near.
+    pub(crate) fn supply_turn(&mut self, member: u8, events: &mut Vec<Event>) -> Given {
+        let prompt = self.prompt(member);
+        let place = self.supply_place(member);
+        let hand = self.body(member);
+        let (heading, tilt) = self.view_of(member);
+        let aim = facing(heading, tilt);
+        let station = {
+            let diver = self.crew.get(member);
+            let does = match diver.at {
+                At::Deck { craft } => self.crafts.get(craft).and_then(|craft| craft.station_near(diver.pos)),
+                _ => None,
+            };
+            match does.map(|station| station.does) {
+                Some(Does::Orders) => Station::Terminal,
+                Some(Does::Bench) => Station::Bench,
+                Some(Does::Store) => Station::Locker,
+                _ => Station::None,
+            }
+        };
+        let most = self.crew.get(member).gear(&self.tuning);
+        let diver = self.crew.get_mut(member);
+        let in_water = diver.at == At::Water;
+        let turn = Turn {
+            by: u32::from(member),
+            place,
+            station,
+            at: hand,
+            hand: hand + aim * 6.0,
+            aim,
+            in_water,
+            free: in_water,
+            claimed: prompt.is_some_and(|prompt| !prompt.supplies()),
+            air: diver.air as f32,
+            health: diver.health as f32,
+            health_most: most.health as f32,
+            input: &diver.input,
+            prev: &diver.prev,
+            fire: FIRE,
+            using: USE,
+            pack: TABLET,
+        };
+        let mut said = Vec::new();
+        let mut asked = Asked {
+            tick: self.tick,
+            rng: &mut self.rng,
+            ids: &mut self.ids,
+            tuning: &self.tuning.supply,
+            events: &mut said,
+        };
+        let crafts = &self.crafts.list;
+        let open = |at: Vec2, room: f32| open_water(crafts, at, room);
+        let given = self.supply.turn(&turn, &mut diver.kit, (&mut self.life, &self.tuning.life), &mut asked, &open);
+        // What they wear may have changed, and what they used helps them.
+        let most = diver.gear(&self.tuning);
+        diver.health = (diver.health + given.health as i32).min(most.health);
+        diver.air = (diver.air + (given.air * STEPS_A_SECOND) as u32).min(most.air);
+        self.supplied(said, events);
+        given
+    }
+
+    /// The crew's part of a step: makings, drops, bolts and what floats.
+    pub(crate) fn supply_step(&mut self, events: &mut Vec<Event>) {
+        let mut said = Vec::new();
+        let boat = self.crafts.home().pos.ground();
+        self.supply.step(self.tick, &[boat], &self.tuning.supply, &mut said);
+        self.supply.hands.step(&mut Fight {
+            life: &mut self.life,
+            breeds: &self.tuning.life,
+            tuning: &self.tuning.supply.hands,
+            ids: &mut self.ids,
+            tick: self.tick,
+            events: &mut said,
+        });
+        self.supplied(said, events);
+    }
+
+    /// What events of supply do to the rest of the world, and to the feeds of
+    /// those they concern.
+    fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
+        for event in said {
+            match event {
+                SupplyEvent::Slain { .. } => self.kills += 1,
+                SupplyEvent::Arrived { good: Good::Pike, x, y, heading } => {
+                    self.add_craft(CraftKind::Pike, vec3(x, y, -FLOATS), heading);
+                    self.tell("A PIKE floats free: swim to it");
+                }
+                SupplyEvent::Arrived { good, .. } => self.tell(&format!("The {} floats free", good.title())),
+                SupplyEvent::DropSeen { .. } => self.tell("A drop is coming down"),
+                SupplyEvent::PodHauled { .. } => self.tell("Pod hauled in to the stores"),
+                SupplyEvent::ContractMet { contract, credits } => {
+                    self.tell(&format!("{}: {credits} credits", contract.contract().title));
+                }
+                SupplyEvent::TierOpened { .. } => self.tell("New goods are open to you"),
+                SupplyEvent::Made { by, good, count } => {
+                    if let Some(diver) = self.crew.divers.get_mut(by as usize - 1) {
+                        diver.kit.note(&format!("Made {} {}", count, good.title()));
+                    }
+                }
+                SupplyEvent::Stowed { by, pieces } => {
+                    if let Some(diver) = self.crew.divers.get_mut(by as usize - 1) {
+                        diver.kit.note(&format!("{pieces} stowed"));
+                    }
+                }
+                _ => {}
+            }
+            let at = self.heard_at(&event).into();
+            events.push(Event::Supply { what: event, at });
+        }
+    }
+
+    /// A line in the feed of everyone here.
+    pub(crate) fn tell(&mut self, text: &str) {
+        for diver in self.crew.divers.iter_mut().filter(|diver| diver.here()) {
+            diver.kit.note(text);
+        }
+    }
+
+    /// Where an event of supply is heard: from the diver whose doing it is,
+    /// from the drop, or else from the boat.
+    fn heard_at(&self, event: &SupplyEvent) -> Vec3 {
+        match event {
+            SupplyEvent::DropLanded { x, y, .. } | SupplyEvent::Arrived { x, y, .. } => vec3(*x, *y, 0.0),
+            _ => match event.by() {
+                Some(by) => self.body(by as u8),
+                None => self.crafts.home().pos,
+            },
+        }
+    }
+
+    /// Let go of all a diver carries where they are. The pieces of it.
+    pub(crate) fn lost_pack(&mut self, member: u8) -> u32 {
+        let (at, tick) = (self.body(member), self.tick);
+        let diver = self.crew.get_mut(member);
+        let pieces = diver.carried();
+        self.supply.lose(&mut diver.kit, at, tick, &mut self.ids);
+        pieces
+    }
+}
+
+const STEPS_A_SECOND: f32 = 60.0;

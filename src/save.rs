@@ -1,7 +1,7 @@
 //! What is kept between sessions, and the world made from it.
 //!
-//! A save is the whole of what the crew would miss: their store, each
-//! diver's things by member, the craft and where they lie, and the ore that
+//! A save is the whole of what the crew would miss: their stores, contracts
+//! and drops, each diver's things by member, the craft and where they lie, and the ore that
 //! is cut. A shared world begins each session from one, so what is kept here
 //! must draw the same sea. A creature, a shot or a panel is not kept.
 //!
@@ -14,14 +14,16 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, CraftKind};
-use crate::store::Store;
+use crate::supply::stock::Stock;
+use crate::supply::{Kit, Supply};
 use crate::{Tuning, World};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
     /// The steps the world has been played for.
     pub played: u32,
-    pub store: Store,
+    #[serde(default)]
+    pub supply: Supply,
     /// Those who have ever been here.
     pub crew: Vec<KeptDiver>,
     pub crafts: Vec<KeptCraft>,
@@ -41,7 +43,7 @@ pub struct Kept {
 pub struct KeptDiver {
     pub member: u8,
     #[serde(default)]
-    pub pack: [u32; 3],
+    pub kit: Kit,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -55,19 +57,19 @@ pub struct KeptCraft {
     #[serde(default)]
     pub torpedoes: u32,
     #[serde(default)]
-    pub hold: [u32; 3],
+    pub hold: Stock,
 }
 
 impl World {
     pub fn kept(&self) -> Kept {
         Kept {
             played: self.played,
-            store: self.store.clone(),
+            supply: self.supply.kept(self.tick),
             crew: (self.crew.divers.iter())
                 .filter(|diver| diver.known)
                 .map(|diver| KeptDiver {
                     member: diver.member,
-                    pack: diver.pack,
+                    kit: diver.kit.kept(),
                 })
                 .collect(),
             crafts: (self.crafts.list.iter())
@@ -79,7 +81,7 @@ impl World {
                     tilt: craft.tilt,
                     hull: craft.hull,
                     torpedoes: craft.torpedoes,
-                    hold: craft.hold,
+                    hold: craft.hold.clone(),
                 })
                 .collect(),
             cut: (self.mining.nodes.iter())
@@ -101,14 +103,15 @@ impl World {
         };
         let mut world = World::new(seed, tuning);
         world.played = kept.played;
-        world.store = kept.store;
+        world.supply = kept.supply.from_kept(&mut world.ids);
         for diver in kept.crew {
             if diver.member == 0 || usize::from(diver.member) > crate::crew::MEMBERS {
                 return Err(format!("the save has a diver of member {}", diver.member));
             }
             let mine = world.crew.get_mut(diver.member);
             mine.known = true;
-            mine.pack = diver.pack;
+            mine.kit = diver.kit;
+            mine.air = mine.gear(&world.tuning).air;
         }
         if !kept.crafts.iter().any(|craft| craft.kind == CraftKind::Tender) {
             return Err("the save has no boat".into());

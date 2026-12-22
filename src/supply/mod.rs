@@ -13,7 +13,8 @@
 //! - [`gear`]: what a diver wears and what it comes to. [`hands`]: their
 //!   weapons, and what floats loose.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
-//! - [`turn`]: one diver's turn at all of it in a step.
+//! - [`turn`]: one diver's turn at all of it in a step. `world` is where the
+//!   game's `World` calls it.
 //! - [`show`]: the drops in the scene. [`gauges`]: a diver's own numbers.
 
 pub mod contracts;
@@ -28,6 +29,7 @@ pub mod screens;
 pub mod show;
 pub mod stock;
 pub mod turn;
+mod world;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -108,6 +110,12 @@ impl SupplyEvent {
             | SupplyEvent::Struck { by, .. } => Some(*by),
             _ => None,
         }
+    }
+
+    /// Whether it is heard from a place, and not by the whole crew.
+    pub fn placed(&self) -> bool {
+        let dropped = matches!(self, SupplyEvent::DropLanded { .. } | SupplyEvent::PodHauled { .. });
+        dropped || self.by().is_some() || matches!(self, SupplyEvent::Stroke { .. } | SupplyEvent::Slain { .. })
     }
 
     /// Its sound's name.
@@ -218,7 +226,7 @@ pub struct Job {
 }
 
 /// The crew's part.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Supply {
     pub credits: u32,
     /// All the credits ever earned.
@@ -249,6 +257,15 @@ pub struct Kit {
 impl Kit {
     pub fn stats(&self, tuning: &SupplyTuning) -> Stats {
         self.worn.stats(&tuning.gear)
+    }
+
+    /// It as a save keeps it: what is carried and worn.
+    pub fn kept(&self) -> Kit {
+        Kit {
+            pack: self.pack.clone(),
+            worn: self.worn.clone(),
+            ..Kit::default()
+        }
     }
 
     /// What the figure of the diver wears, for `figure::draw`: their paint and
@@ -301,6 +318,38 @@ impl Supply {
             lifts: Vec::new(),
             hands: Hands::default(),
         }
+    }
+
+    /// It as a save keeps it at step `tick`: steps counted from there, what is
+    /// loose numbered from 1, and nothing of what only shows or flies.
+    pub fn kept(&self, tick: u32) -> Supply {
+        let mut kept = self.clone();
+        kept.lifts.clear();
+        kept.hands = Hands {
+            loot: std::mem::take(&mut kept.hands.loot),
+            ..Hands::default()
+        };
+        // A vessel that has landed is a craft already.
+        kept.drops.retain(|drop| drop.vessel.is_none() || drop.lands > tick);
+        for (drop, id) in kept.drops.iter_mut().zip(1..) {
+            drop.id = id;
+            drop.seen = drop.seen.saturating_sub(tick);
+            drop.lands = drop.lands.saturating_sub(tick);
+            drop.hauled = 0;
+        }
+        for (loot, id) in kept.hands.loot.iter_mut().zip(1..) {
+            loot.id = id;
+            loot.born = loot.born.wrapping_sub(tick);
+        }
+        kept
+    }
+
+    /// One a save kept, in a world at its first step, with new numbers for
+    /// what is loose.
+    pub fn from_kept(mut self, ids: &mut Ids) -> Supply {
+        self.drops.iter_mut().for_each(|drop| drop.id = ids.next_id());
+        self.hands.loot.iter_mut().for_each(|loot| loot.id = ids.next_id());
+        self
     }
 
     /// Whether orbit sells a good to the crew now.
@@ -707,7 +756,7 @@ impl Supply {
             return Err(format!("{} drops, more than {}", self.drops.len(), tuning.drop.most));
         }
         for drop in &self.drops {
-            if !(drop.at.x.is_finite() && drop.at.y.is_finite()) || drop.lands <= drop.seen {
+            if !(drop.at.x.is_finite() && drop.at.y.is_finite()) || drop.lands < drop.seen {
                 return Err(format!("drop {} is nowhere, or lands before it is seen", drop.id));
             }
             if drop.goods.is_empty() == drop.vessel.is_none() {
