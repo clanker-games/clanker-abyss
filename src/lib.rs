@@ -986,6 +986,15 @@ impl Game for World {
                 events.push(Event::AirLow { member, at });
             }
             self.deepest = self.deepest.max(-self.body(member).z);
+            // Whose rooms they are in, to wake or come back there.
+            if let Some(id) = self.crew.get(member).aboard()
+                && let Some(aboard) = self.crafts.aboard(id)
+            {
+                let rooms = aboard.roomy().then_some(id);
+                if rooms.is_some() || id == self.crafts.home().id {
+                    self.crew.get_mut(member).quarters = rooms;
+                }
+            }
         }
         self.service(events);
 

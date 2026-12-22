@@ -54,6 +54,8 @@ const PATCH_REACH: f32 = 26.0;
 const PATCH_EVERY: u32 = 6;
 /// The power the medbay takes to mend a diver.
 const HEAL_USES: f32 = 15.0;
+/// The stride with which one who climbs goes to the ladder, a step.
+const STEP_TO: f32 = 1.0;
 /// Units a second a diver climbs.
 const CLIMB: f32 = 26.0;
 
@@ -69,6 +71,14 @@ impl Aboard<'_> {
             if up != 0.0
                 && let Some(next) = deck.climb(at, up * CLIMB * DT)
             {
+                // To the ladder's foot or its head first, then up or down it.
+                let to = (next - at).ground();
+                if to.length() > STEP_TO {
+                    let near = deck.walk(at, to.normalized() * STEP_TO, deck::DIVER_RADIUS, hull.shut);
+                    if near != at {
+                        return near;
+                    }
+                }
                 return next;
             }
             deck.walk(at, go * (slow * DT), deck::DIVER_RADIUS, hull.shut)
@@ -92,6 +102,18 @@ impl World {
         };
         let stale = matches!(aboard, Aboard::Base(base) if base.air <= 0.0);
         !stale && (!aboard.roomy() || aboard.wet(diver.pos) < deck::DIVER_EYE - 1.5)
+    }
+
+    /// Whether one could live at a place in the rooms of a craft or a base: it
+    /// is no wreck, its air is good and the water over the floor under `most`.
+    pub(crate) fn livable(&self, id: u32, feet: Vec3, most: f32) -> bool {
+        self.crafts.aboard(id).is_some_and(|aboard| {
+            let stands = match aboard {
+                Aboard::Craft(craft) => craft.whole(),
+                Aboard::Base(base) => base.air > 0.0,
+            };
+            stands && aboard.wet(feet) < most
+        })
     }
 
     /// What `use` would do for a diver in the rooms of something.

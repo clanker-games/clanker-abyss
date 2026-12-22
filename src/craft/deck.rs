@@ -236,9 +236,38 @@ impl Deck<'_> {
         for part in [vec3(by.x, 0.0, 0.0), vec3(0.0, by.y, 0.0)] {
             if self.stands(now + part, radius, shut) {
                 now = now + part;
+            } else if let Some(ease) = self.to_opening(now, part, radius, shut)
+                && self.stands(now + ease, radius, shut)
+            {
+                now = now + ease;
             }
         }
         now
+    }
+
+    /// For a walker stopped by the edge of an open door they walk at: the
+    /// stride along the wall toward the middle of it, or they would catch on
+    /// every door they are a hand's breadth off.
+    fn to_opening(&self, at: Vec3, by: Vec3, radius: f32, shut: Shut) -> Option<Vec3> {
+        self.doors.iter().enumerate().find_map(|(index, door)| {
+            if is_shut(shut, index) || (self.rooms[door.rooms.0].floor - at.z).abs() > 0.5 {
+                return None;
+            }
+            let off = door.at - at.ground();
+            let (ahead, aside, go) = match door.through {
+                Through::X => (off.x, off.y, by.x),
+                Through::Y => (off.y, off.x, by.y),
+            };
+            let faced = ahead * go > 0.0 && ahead.abs() <= door.thick + radius + 3.0;
+            if !faced || aside.abs() > DOOR_WIDE / 2.0 + radius {
+                return None;
+            }
+            let ease = aside.signum() * aside.abs().min(go.abs());
+            Some(match door.through {
+                Through::X => vec3(0.0, ease, 0.0),
+                Through::Y => vec3(ease, 0.0, 0.0),
+            })
+        })
     }
 
     /// The ladder a walker is part of the way up.

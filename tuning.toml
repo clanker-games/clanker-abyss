@@ -349,7 +349,7 @@ torpedoes = 12            # torpedoes in the racks
 [vessels.grampus]         # the large sub's
 speed = 62.0
 lift = 26.0
-hull = 600
+hull = 800
 rated = 380.0
 power = 400.0
 makes = 0.8

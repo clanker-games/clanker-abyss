@@ -51,6 +51,36 @@ pub enum KeptBerth {
     Pool(usize, usize),
 }
 
+/// A craft or a base by its place in the save's lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KeptHome {
+    Craft(usize),
+    Base(usize),
+}
+
+impl KeptHome {
+    pub fn of(id: u32, crafts: &[&Craft], bases: &[Base]) -> Option<KeptHome> {
+        let craft = crafts.iter().position(|craft| craft.id == id).map(KeptHome::Craft);
+        craft.or_else(|| bases.iter().position(|base| base.id == id).map(KeptHome::Base))
+    }
+
+    pub fn id(self, crafts: &Crafts) -> Option<u32> {
+        match self {
+            KeptHome::Craft(at) => crafts.list.get(at).map(|craft| craft.id),
+            KeptHome::Base(at) => crafts.bases.get(at).map(|base| base.id),
+        }
+    }
+}
+
+/// Where a diver was in the rooms or at the helm of something.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KeptPlace {
+    pub home: KeptHome,
+    pub pos: Vec3,
+    pub heading: f32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeptBase {
     pub frame: Frame,

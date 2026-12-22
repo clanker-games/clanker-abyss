@@ -40,6 +40,7 @@ v0.3, dated today, and commits nothing. -->
 - Spare gear you carry aboard goes to the stores, for a friend to put on. Scrap comes two pieces at a time.
 - The GRAMPUS, a sub 45 metres long to walk about in while a friend drives: helm, command room, workshop, engine room, a pool to dive from and a bay that carries a PIKE.
 - At her helm an order stands when you leave it, so one diver alone can set her going and walk aft. Torpedoes, an arc shock, sonar and decoys are fired from the helm, or by a friend at the guns.
+- She stops by herself when the last of the crew leaves her. A friend who drops out aboard a sub or in a base comes back to where they stood, a save goes on where the voyage was, and one who goes out cold far from the boat wakes in the rooms they were last in.
 - What bites her opens a breach in the room it bit. Water comes in, runs through open doors and down ladders, and weighs her down: weld it, shut doors, or run for the surface. A wreck lies where it sank till divers patch her.
 - Every craft has a depth it is rated for, power it runs on, and slots to fit out: plating, screws, a silent drive, reactors, lamps, sonar, weapons, holds, a medbay. Paint and name each one at a refit console.
 - Build bases on the seabed: foundations, rooms, passages, shafts, domes, hatches, windows, lockers, bunks to wake in, power from the current or a hot vent, a sentry that shoots what comes near, and a pool that a PIKE docks in from below. A base must bear the depth it stands at.

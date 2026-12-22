@@ -315,6 +315,10 @@ impl World {
             let mut woes = Vec::new();
             let mut bump = None;
             if kind == CraftKind::Grampus {
+                // With the last of the crew off her she stops, and waits.
+                if !crew.divers.iter().any(|diver| diver.here() && diver.aboard() == Some(id)) {
+                    crafts.list[index].order = STOP;
+                }
                 bump = sail(&mut crafts.list[index], pilot, &others, tuning, events);
             } else if berth.is_none()
                 && let Some(out) = pushed_out(crafts, &crafts.list[index], tuning)
