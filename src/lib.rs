@@ -32,6 +32,7 @@ pub mod seabed;
 pub mod store;
 pub mod sub;
 pub mod supply;
+pub mod voices;
 pub mod water;
 pub mod ways;
 
@@ -943,15 +944,15 @@ impl Game for World {
             Event::Bitten { .. } => Some("bitten"),
             Event::CraftLost { .. } | Event::BlackedOut { .. } => Some("lost"),
             Event::Banked { .. } => Some("banked"),
-            Event::Joined { .. }
-            | Event::Left { .. }
-            | Event::Dived { .. }
-            | Event::Boarded { .. }
-            | Event::Hit { .. }
-            | Event::HoldFull { .. }
-            | Event::AirLow { .. }
-            | Event::Woke { .. }
-            | Event::Revived { .. } => None,
+            Event::Joined { .. } => Some("joined"),
+            Event::Dived { .. } => Some("dive"),
+            Event::Boarded { .. } => Some("board"),
+            Event::Hit { .. } => Some("hit"),
+            // Only its diver should hear this, so it waits for a place.
+            Event::HoldFull { .. } => None,
+            Event::AirLow { .. } => Some("air_low"),
+            Event::Woke { .. } | Event::Revived { .. } => Some("revived"),
+            Event::Left { .. } => None,
         }
     }
 
@@ -983,6 +984,12 @@ impl Game for World {
         let (eye, camera) = self.view(seat);
         let head = self.crew.seated(seat).map_or(eye, |diver| self.head(diver.member));
         Some(camera.listener(head))
+    }
+
+    /// The sounds that last: the engines, the cutters and the breath, each at
+    /// its place, and the water round this seat's ears.
+    fn voices(&self, seat: u32, voices: &mut Voices) {
+        voices::name(self, seat, voices);
     }
 
     fn saves(event: &Event) -> bool {
