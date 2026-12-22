@@ -460,7 +460,7 @@ impl Ore {
             Ore::Silica => "shard_quartz",
             Ore::Copper => "shard_copper",
             Ore::Cobalt => "shard_cobalt",
-            Ore::Sulfur => "shard_ember",
+            Ore::Sulfur => "shard_sulfur",
             Ore::Lumen => "shard_lumen",
         }
     }
@@ -473,7 +473,7 @@ impl Ore {
             Ore::Silica => &["ore_quartz"],
             Ore::Copper => &["ore_copper"],
             Ore::Cobalt => &["ore_cobalt"],
-            Ore::Sulfur => &["ore_ember"],
+            Ore::Sulfur => &["ore_sulfur"],
             Ore::Lumen => &["ore_lumen"],
         }
     }
@@ -535,6 +535,8 @@ pub enum Stands {
     Vent,
     SmallVent,
     Worms,
+    Ember,
+    Lantern,
     /// A stone with four shards of ore, which a cutter or a laser cuts.
     Node(Ore),
     /// One piece lying loose, which a diver picks up by hand.
@@ -555,9 +557,9 @@ impl Stands {
             Stands::Pillar => &["coral_pillar", "coral_pillar_p"],
             Stands::Bush => &["coral_bubble", "coral_bush", "coral_bush_v"],
             Stands::Anemone => &["anemone", "anemone_o"],
-            Stands::Sponge => &["sponge_barrel", "sponge_vase"],
+            Stands::Sponge => &["sponge_barrel", "sponge_vase", "sponge"],
             Stands::Whip => &["sea_whip"],
-            Stands::Clam => &["clam_low"],
+            Stands::Clam => &["clam", "clam_shut", "clam_low"],
             Stands::Star => &["sea_star"],
             Stands::Urchin => &["urchin"],
             Stands::Shell => &["shell_spiral"],
@@ -571,7 +573,7 @@ impl Stands {
             Stands::Spire => &["rock_spire"],
             Stands::Stack => &["rock_stack"],
             Stands::Plate => &["wreck_plate"],
-            Stands::Crate => &["crate_a", "crate_b", "crate_c"],
+            Stands::Crate => &["crate_a", "crate", "crate_c"],
             Stands::Barrel => &["barrel"],
             Stands::Pipe => &["wreck_pipe"],
             Stands::Container => &["container", "container_open"],
@@ -585,8 +587,10 @@ impl Stands {
             Stands::Vent => &["vent"],
             Stands::SmallVent => &["vent_small"],
             Stands::Worms => &["tube_worms"],
+            Stands::Ember => &["ember_rock"],
+            Stands::Lantern => &["lantern_stalk"],
             Stands::Node(ore) => match ore {
-                Ore::Scrap => &["wreck_pipe"],
+                Ore::Scrap => &["scrap_heap"],
                 _ => &["ore_base"],
             },
             Stands::Loose(ore) => ore.piece(),
@@ -608,6 +612,7 @@ impl Stands {
             Stands::Tall => Some((7.0, 48.0)),
             Stands::Vent => Some((9.0, 44.0)),
             Stands::SmallVent => Some((6.0, 18.0)),
+            Stands::Ember => Some((8.0, 9.0)),
             _ => None,
         }
     }
@@ -655,6 +660,8 @@ impl Stands {
             Stands::Vent => 46.0,
             Stands::SmallVent => 20.0,
             Stands::Worms => 15.0,
+            Stands::Ember => 11.0,
+            Stands::Lantern => 42.0,
             Stands::Node(_) => 14.0,
             Stands::Loose(_) => 4.0,
         }
@@ -673,7 +680,7 @@ impl Stands {
     const fn seen_from(self) -> f32 {
         match self {
             Stands::Star | Stands::Urchin | Stands::Shell | Stands::Grass | Stands::Pebbles | Stands::Crate | Stands::Barrel => 170.0,
-            Stands::Kelp | Stands::RockA | Stands::RockC | Stands::Boulder | Stands::Spire | Stands::Stack | Stands::Plate | Stands::Container | Stands::Crystal | Stands::Lit | Stands::Bulb | Stands::Stalagmite | Stands::Tall | Stands::Vent | Stands::SmallVent => 1000.0,
+            Stands::Kelp | Stands::RockA | Stands::RockC | Stands::Boulder | Stands::Spire | Stands::Stack | Stands::Plate | Stands::Container | Stands::Crystal | Stands::Lit | Stands::Bulb | Stands::Stalagmite | Stands::Tall | Stands::Vent | Stands::SmallVent | Stands::Ember | Stands::Lantern => 1000.0,
             // Those of many faces go first into the murk.
             Stands::Tube | Stands::Pillar | Stands::Stag | Stands::Anemone | Stands::Bush => 215.0,
             _ => 300.0,
@@ -693,7 +700,7 @@ impl Stands {
     const fn sways(self) -> bool {
         matches!(
             self,
-            Stands::Kelp | Stands::GlowWeed | Stands::Grass | Stands::Whip | Stands::Weed | Stands::Bulb
+            Stands::Kelp | Stands::GlowWeed | Stands::Grass | Stands::Whip | Stands::Weed | Stands::Bulb | Stands::Lantern
         )
     }
 }
@@ -757,7 +764,7 @@ const fn growth(zone: Zone, tunnel: bool) -> Growth {
             60,
             30,
             &[(50, Node(Sulfur)), (30, Node(Lumen)), (20, Loose(Sulfur))],
-            &[(26, SmallVent), (30, Stalagmite), (26, Worms), (18, RockB)],
+            &[(26, SmallVent), (28, Stalagmite), (24, Worms), (22, Ember)],
         ),
         (_, true) => (
             60,
@@ -858,13 +865,13 @@ const fn growth(zone: Zone, tunnel: bool) -> Growth {
             56,
             20,
             &[(74, Node(Sulfur)), (16, Loose(Sulfur)), (10, Node(Lumen))],
-            &[(16, Vent), (22, SmallVent), (34, Worms), (14, RockA), (14, RockB)],
+            &[(16, Vent), (20, SmallVent), (30, Worms), (18, Ember), (8, RockA), (8, RockB)],
         ),
         (Zone::Trench, _) => (
             48,
             17,
             &[(86, Node(Lumen)), (14, Loose(Lumen))],
-            &[(24, Boulder), (12, RockC), (20, GlowWeed), (18, Bulb), (12, Lit), (14, Pebbles)],
+            &[(24, Boulder), (12, RockC), (16, GlowWeed), (12, Bulb), (12, Lit), (14, Lantern), (10, Pebbles)],
         ),
     };
     Growth {

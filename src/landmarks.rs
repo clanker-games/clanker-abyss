@@ -3,6 +3,7 @@
 //! is a solid of the assets and a few capsules that stop what would pass
 //! through it.
 
+use std::f32::consts::FRAC_PI_2;
 use std::sync::OnceLock;
 
 use engine::prelude::*;
@@ -47,6 +48,27 @@ const STERN: &[Capsule] = &[
 ];
 const MAST: &[Capsule] = &[((0.0, 0.0, 4.0), (86.0, 0.0, 4.0), 5.0)];
 
+const REEF_ARCH: &[Capsule] = &[
+    ((0.0, -26.0, -4.0), (0.0, -24.0, 22.0), 8.0),
+    ((0.0, -24.0, 22.0), (0.0, 0.0, 34.0), 7.0),
+    ((0.0, 0.0, 34.0), (0.0, 24.0, 22.0), 7.0),
+    ((0.0, 24.0, 22.0), (0.0, 26.0, -4.0), 8.0),
+];
+
+/// The spine and the pairs of ribs that are whole, near enough.
+const RIBS: &[Capsule] = &[
+    ((-75.0, 0.0, 14.0), (-45.0, 0.0, 40.0), 4.0),
+    ((-45.0, 0.0, 40.0), (-10.0, 0.0, 54.0), 5.0),
+    ((-10.0, 0.0, 54.0), (28.0, 0.0, 50.0), 5.0),
+    ((28.0, 0.0, 50.0), (76.0, 0.0, 16.0), 4.0),
+    ((-20.0, 32.0, 24.0), (-22.0, 26.0, -2.0), 3.0),
+    ((-20.0, -32.0, 24.0), (-22.0, -26.0, -2.0), 3.0),
+    ((14.0, -32.0, 24.0), (12.0, -26.0, -2.0), 3.0),
+    ((48.0, 24.0, 20.0), (46.0, 19.0, -2.0), 3.0),
+    ((48.0, -24.0, 20.0), (46.0, -19.0, -2.0), 3.0),
+];
+const ANCHOR: &[Capsule] = &[((0.0, 0.0, 0.0), (4.0, 0.0, 16.0), 5.0)];
+
 const fn landmark(
     name: &'static str,
     at: (f32, f32),
@@ -65,10 +87,15 @@ const fn landmark(
     }
 }
 
-const LANDMARKS: [Landmark; 16] = [
-    // The reef: two low arches a diver swims through, in sight of the boat.
-    landmark("rock_arch", (3215.0, 4215.0), 0.7, 0.42, 3.0, ARCH),
-    landmark("rock_arch", (2890.0, 4180.0), 2.2, 0.36, 3.0, ARCH),
+const LANDMARKS: [Landmark; 20] = [
+    // The reef: arches of coral a diver swims through, in sight of the boat.
+    landmark("reef_arch", (3080.0, 4584.0), 1.5, 1.0, 1.0, REEF_ARCH),
+    landmark("reef_arch", (2776.0, 4344.0), 0.1, 1.0, 1.0, REEF_ARCH),
+    landmark("reef_arch", (3428.0, 4240.0), 1.6, 1.05, 1.0, REEF_ARCH),
+    landmark("anchor", (3010.0, 4490.0), 0.9, 0.8, 0.0, ANCHOR),
+    // What died in the deep: one by the trench's great arch, one on its way.
+    landmark("ribs", (2860.0, 560.0), 0.5, 1.4, 4.0, RIBS),
+    landmark("ribs", (3560.0, 900.0), 2.3, 1.0, 3.0, RIBS),
     // Off its north edge, over the way to the wall.
     landmark("rock_arch", (2960.0, 3520.0), 0.2, 0.95, 8.0, ARCH),
     // On the wall, and one in the trench that the large sub goes under.
@@ -92,6 +119,18 @@ const LANDMARKS: [Landmark; 16] = [
 /// The farthest any reaches from its place, at a size of 1.
 const REACH: f32 = 95.0;
 
+impl Landmark {
+    /// For an arch, the way from its middle to one of its feet.
+    fn foot(&self) -> Option<Vec2> {
+        let (half, turn) = match self.name {
+            "rock_arch" => (54.0, 0.0),
+            "reef_arch" => (26.0, FRAC_PI_2),
+            _ => return None,
+        };
+        Some(Vec2::from_angle(self.heading + turn) * (half * self.scale))
+    }
+}
+
 /// The place of each on the floor, worked once.
 fn places() -> &'static [Vec3] {
     static PLACES: OnceLock<Vec<Vec3>> = OnceLock::new();
@@ -100,9 +139,12 @@ fn places() -> &'static [Vec3] {
             .map(|mark| {
                 let (x, y) = mark.at;
                 // An arch stands on the lower of its two feet.
-                let foot = Vec2::from_angle(mark.heading) * (54.0 * mark.scale);
-                let low = floor_height(x + foot.x, y + foot.y).min(floor_height(x - foot.x, y - foot.y));
-                let floor = if mark.name == "rock_arch" { low } else { floor_height(x, y) };
+                let floor = match mark.foot() {
+                    Some(foot) => floor_height(x + foot.x, y + foot.y)
+                        .min(floor_height(x - foot.x, y - foot.y))
+                        .min(floor_height(x, y)),
+                    None => floor_height(x, y),
+                };
                 vec3(x, y, floor - mark.sunk)
             })
             .collect()
@@ -137,12 +179,15 @@ pub fn in_landmark(at: Vec3, radius: f32) -> bool {
 pub fn taken(at: Vec2, room: f32) -> bool {
     LANDMARKS.iter().any(|mark| {
         let off = at - vec2(mark.at.0, mark.at.1);
-        if mark.name == "rock_arch" {
-            let foot = Vec2::from_angle(mark.heading) * (54.0 * mark.scale);
+        if let Some(foot) = mark.foot() {
             let near = |foot: Vec2| (off - foot).length() < 18.0 * mark.scale + room;
             return near(foot) || near(foot * -1.0);
         }
-        let wide = if mark.name == "cave_column" { 16.0 } else { 60.0 };
+        let wide = match mark.name {
+            "cave_column" => 16.0,
+            "anchor" => 14.0,
+            _ => 60.0,
+        };
         off.length() < wide * mark.scale + room
     })
 }
