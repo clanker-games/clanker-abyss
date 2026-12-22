@@ -19,7 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::Event;
-use crate::seabed::{Ore, Spot, Stands, all_spots, draw_spot, spots_near};
+use crate::seabed::{CASTS, Ore, Spot, Stands, all_spots, draw_spot, spots_near};
 use crate::ways::{heading_tilt, pointing, unit};
 
 /// The shards a node starts with.
@@ -319,9 +319,10 @@ impl Mining {
                 continue;
             }
             let stone = spot.name();
-            d.solid(stone, pos + vec3(0.0, 0.0, -1.0))
-                .turn(spot.angle())
-                .tag("node", node.spot);
+            let off = (pos - eye).length();
+            let solid = d.solid(stone, pos + vec3(0.0, 0.0, -1.0)).turn(spot.angle());
+            let solid = if off > CASTS { solid.no_shadow() } else { solid };
+            solid.tag("node", node.spot);
             for (x, y, lean, scale) in SHARD_AT.into_iter().take(node.left as usize) {
                 let axis = unit(vec3(-y, x, 0.0));
                 let turn = if lean > 0.0 && axis.length() > 0.5 {

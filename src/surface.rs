@@ -427,7 +427,7 @@ const WAVES_WHOLE: f32 = 430.0;
 const WAVES_REACH: f32 = 760.0;
 
 /// How far under the surface is looked down into from over it.
-pub const SEEN_BELOW: f32 = 470.0;
+pub const SEEN_BELOW: f32 = 400.0;
 
 /// What is far from an eye over the water: the sky, the crater's rim and the
 /// open sea, a scene of its own.
@@ -502,7 +502,7 @@ pub fn draw_under(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         return;
     }
     for (at, far) in tiles(eye, tick, reach) {
-        let name = if far > 230.0 { "swell_under_far" } else { "swell_under" };
+        let name = if far > 150.0 { "swell_under_far" } else { "swell_under" };
         d.solid(name, at).no_shadow().tag("wave", 100);
     }
 }

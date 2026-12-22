@@ -1168,7 +1168,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
 }
 
 /// How far off a thing on the floor still casts its shadow.
-const CASTS: f32 = 85.0;
+pub(crate) const CASTS: f32 = 60.0;
 
 /// One thing that stands on the floor, whole.
 pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {

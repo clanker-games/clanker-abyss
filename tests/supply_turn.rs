@@ -42,7 +42,7 @@ impl Diver {
     fn new() -> Diver {
         let tuning = Tuning::default();
         let (rng, ids) = (Rng::new(1), Ids::new());
-        let at = abyss::seabed::DOCK + vec3(0.0, -140.0, 55.0);
+        let at = abyss::seabed::BASE_SITE + vec3(0.0, -108.0, 55.0);
         let life = Life::default();
         Diver {
             supply: Supply::new(&tuning.supply),
