@@ -50,6 +50,10 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 
 Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level of its slot, and each level is better in every way than the last. A diver's `Stats` are all another module reads. Below 240 units the water is cold and air goes faster without a warm suit; below what the suit is good for the deep wears the diver down, slowly at first.
 
+## Weapons and what floats loose
+
+`hands.rs`. The knife and the shock lance reach a little ahead; a bolt flies to the first thing it meets; the rail spear strikes everything on its line. None is loaded: the wait between strokes and the noise are what they cost. The lance stuns, which is how one diver gets away from a maw. A kill leaves biogel in the water, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
+
 ## Several players
 
 The purse, the stores, the contracts and the drops are the crew's. The pack and what is worn are each diver's, by member. Every act is a `Command` given to `Supply::act` with who asks and where they stand, so two players may order in one step, and the second is told when the purse is empty.
