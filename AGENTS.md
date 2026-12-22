@@ -27,6 +27,7 @@ The night of 2026-12-21 builds the second pass, several sessions at once.
   - The rest of `src/craft/` is the GRAMPUS, the large sub, and what subs are fitted with: `docs/vessels.md`. `src/base/` is bases, the same doc.
   - `src/save.rs`: what a save keeps, `Kept`, and the world made from it.
   - `src/store.rs`: what the crew owns together. `src/screens.rs`: the panel a station opens. Both are stand-ins for `src/supply/`.
+  - The sea is laid out in `docs/sea.md`: its zones, what each gives, and who lives there.
   - `src/heights.rs`: the shape of the sea as whole numbers, `corner`: the table of depths, the reef, the blue hole, the rises, the tunnels, the large sub's lane, the crater's rim, and `Zone::at`. The named places are its constants.
   - `src/seabed.rs`: that shape as the game meets it: the files written from it, `floor_height` and `roof` read back from them, what stands on the floor, `all_spots` and `spots_near`, the dock's place and drawing, and `solid` and `blocked`, what stops a ball.
   - `src/wreck.rs`: the wrecked freighter as plates in a frame of its own, from which both `assets/ship.mesh` and what stops a diver are worked, and the salvage in its holds. `src/landmarks.rs`: the arches, columns and older wrecks, placed by hand, each with capsules that stop things.

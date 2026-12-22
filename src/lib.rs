@@ -569,11 +569,14 @@ impl World {
         }
     }
 
-    /// The creatures near the crew and their boat awake, the rest asleep: now,
+    /// The creatures near the crew awake, or near the boat with nobody here,
+    /// and the rest asleep: now,
     /// or when it is time to look.
     fn tend(&mut self, now: bool) {
         let mut eyes: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
-        eyes.push(self.crafts.home().pos);
+        if eyes.is_empty() {
+            eyes.push(self.crafts.home().pos);
+        }
         if self.tick.is_multiple_of(600) {
             self.mining.regrow(self.played, &eyes, &self.tuning.laser);
         }

@@ -3,10 +3,11 @@
 
 use std::path::Path;
 
-use abyss::seabed::{caves_mesh, sea_land};
+use abyss::crew::At;
+use abyss::seabed::{caves_mesh, floor_height, sea_land};
 use abyss::surface::surface_mesh;
 use abyss::wreck::wreck_mesh;
-use abyss::{Tuning, World};
+use abyss::{Event, Tuning, World};
 use engine::assets::check_folder;
 use engine::prelude::*;
 use engine::seen;
@@ -111,6 +112,48 @@ fn a_busy_run_of_four_goes_on_from_any_frame() {
 #[test]
 fn a_busy_run_of_four_passes_the_check_of_every_step() {
     if let Err(failure) = check_per_step(&busy()) {
+        panic!("{failure}");
+    }
+}
+
+/// Two divers far apart among the deep's creatures, in the kiln's vents and in
+/// the trench, hunted all the while.
+fn hunted() -> Run<World> {
+    let both = Script::parse_for::<World>("#1 wait:2 | #2 wait:2").expect("a valid script");
+    let run = Run::from_state(started("trench"), 0, both);
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    let mut world = runner.into_state();
+    world.tuning.diver.air = 100_000;
+    let trench = world.body(1);
+    let vents = vec3(1400.0, 1900.0, floor_height(1400.0, 1900.0) + 60.0);
+    let diver = world.crew.get_mut(2);
+    (diver.at, diver.pos) = (At::Water, vents);
+    let tuning = world.tuning.life.clone();
+    world.life.tend_now(&[trench, vents], &tuning, 0, &mut world.ids);
+    world.life.alert(trench, 700.0);
+    world.life.alert(vents, 700.0);
+    let script = "#1 up:120 ~60,0:9 mine:90 left:60 fire:20 up:100 \
+                  | #2 up:60 ~-90,0:6 left+a:90 fire:60 b+right:90 up:100";
+    Run::from_state(world, 0, Script::parse_for::<World>(script).expect("a valid script"))
+}
+
+#[test]
+fn a_hunt_in_the_deep_is_the_same_twice_and_from_any_frame() {
+    let run = hunted();
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    let life = &runner.state().life;
+    let bites = (runner.events().iter()).filter(|e| matches!(e.event, Event::Bitten { .. })).count();
+    println!("{} awake, {} hunting, {bites} bites, {} embers", life.creatures.len(), life.hunters(), life.embers.len());
+    assert!(life.creatures.len() > 20 && bites > 0);
+    if let Err(divergence) = check_determinism(&run) {
+        panic!("{divergence}");
+    }
+    if let Err(failure) = check_restore(&run) {
+        panic!("{failure}");
+    }
+    if let Err(failure) = check_per_step(&run) {
         panic!("{failure}");
     }
 }
