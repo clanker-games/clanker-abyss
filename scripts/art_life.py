@@ -9,7 +9,7 @@ the more of it glows.
 
 import math
 
-from colors import AMBER, BLACK, LAMP
+from colors import AMBER, BLACK, LAMP, lit
 from mesh import Solid, TAU, shifted
 
 EYE = "7"
@@ -191,7 +191,7 @@ def maw():
         for k in range(5):
             x = 4 - k * 6.4
             y = [11.35, 10.0, 7.4, 4.8, 2.3][k]
-            s.gem((x, side * y, -0.6), (0.9, 0.35, 0.7), "6")
+            s.gem((x, side * y, -0.6), (0.9, 0.35, 0.7), lit("6"))
     return s
 
 
@@ -415,7 +415,7 @@ def warden_head():
         s.tube([(22, side * 12, 15), (8, side * 21, 25), (-14, side * 25, 29)], [3.0, 2.0, 0.0], 5, ("e", (0, -10)))
         s.tube([(6, side * 15, 8), (-8, side * 24, 10), (-24, side * 27, 8)], [2.6, 1.6, 0.0], 5, ("e", (0, -10)))
         for k, x in enumerate((36, 32, 28)):
-            s.gem((x, side * (13.2 + k * 0.9), 10 - k * 2.2), (1.9, 1.0, 1.5), "7" if k == 0 else "6")
+            s.gem((x, side * (13.2 + k * 0.9), 10 - k * 2.2), (1.9, 1.0, 1.5), lit("7" if k == 0 else "6"))
         for k in range(6):
             x = 54 - k * 5.4
             y = 7.0 + k * 1.7
@@ -456,7 +456,7 @@ def warden_link():
     for side in (-1, 1):
         s.quad((-3, side * 13.5, 1), (-14, side * 14.4, 1), (-24, side * 24, -4), (-15, side * 25, -4), c[1])
         for x in (-4, -12, -20):
-            s.gem((x, side * (14.0 if x == -12 else 13.4), 4.4), (1.8, 0.7, 1.2), "6")
+            s.gem((x, side * (14.0 if x == -12 else 13.4), 4.4), (1.8, 0.7, 1.2), lit("6"))
     return s
 
 
@@ -636,11 +636,11 @@ SOLIDS = [
     fish("fish_disc", "A disc of a reef fish, yellow with a dark bar.", [BLACK, "r", "s", "t"], "s", 6.0, 3.0, stripes=(1,), slim=0.2),
     fish("fish_dart", "A slim blue reef fish.", [("6", (50, 0)), ("5", (44, 0)), ("6", (44, -6)), "7"], "7", 7.5, 1.1, slim=0.22),
     fish("fish_blush", "A round pink reef fish.", ["u", "v", "w", "x"], "x", 5.4, 2.0, slim=0.34),
-    fish("fish_lamp", "A dark fish of the deep with a lit belly.", ["K", "L", "L", "M"], "7", 6.4, 1.8, slim=0.3),
+    fish("fish_lamp", "A dark fish of the deep with a lit belly.", ["K", "L", "L", "M"], lit("7"), 6.4, 1.8, slim=0.3),
     puffer(),
     jelly("jelly", "A jelly's bell, which the game pulses.", ("x", (-20, 4)), ("w", (-20, 4)), "x"),
     jelly_arms("jelly_arms", "A jelly's arms, hung from the bell's origin.", ("x", (-20, 4)), ("w", (-20, 4))),
-    jelly("jelly_glow", "A jelly of the deep, lit from inside.", ("5", (10, -8)), "6", "7"),
+    jelly("jelly_glow", "A jelly of the deep, lit from inside.", ("5", (10, -8)), lit("6"), lit("7")),
     jelly_arms("jelly_glow_arms", "The lit jelly's arms.", "6", "5"),
     drifter(),
     flipper("drifter_fore", "A drifter's front flipper for +y, at (5, 6, -0.6).", 9.5, 3.6),

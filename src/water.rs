@@ -132,6 +132,77 @@ const GLOOM_FROM: f32 = 170.0;
 const GLOOM_OVER: f32 = 280.0;
 const LAMP_WHOLE: f32 = 260.0;
 
+/// How strongly a thing at `at` that gives light shines for an eye that sees
+/// `reach`: whole near by, and less over the last part of the way, since the
+/// murk hides only half of a light and nothing is drawn past the reach.
+pub fn shine(at: Vec3, eye: Vec3, reach: f32) -> f32 {
+    ((1.0 - (at - eye).length() / reach) / FADES).clamp(0.0, 1.0)
+}
+
+/// The share of the reach over which lights go out.
+const FADES: f32 = 0.45;
+
+/// How a frame is finished for an eye: its colors by the depth, and the halo
+/// round what gives light.
+pub fn finish(d: &mut DrawList, eye: Vec3, tick: u32, indoors: bool) {
+    d.finish().glow(GLOW_WIDE, glow(eye, tick, indoors)).graded(grade(eye));
+}
+
+/// How far a halo reaches, of the engine's five sizes.
+const GLOW_WIDE: u32 = 3;
+
+/// How strong the halos are at noon by the surface, in the dark, and in rooms,
+/// where the lamps are near and many.
+const GLOW_BY_DAY: f32 = 0.45;
+const GLOW_IN_DARK: f32 = 1.1;
+const GLOW_INDOORS: f32 = 0.25;
+/// The depth at which it is as dark for them as it gets.
+const GLOW_WHOLE: f32 = 320.0;
+
+/// How strong the halo of a light is.
+pub fn glow(eye: Vec3, tick: u32, indoors: bool) -> f32 {
+    if indoors {
+        return GLOW_INDOORS;
+    }
+    let (day, _) = daylight(tick);
+    let deep = (-eye.z / GLOW_WHOLE).clamp(0.0, 1.0);
+    let dark = 1.0 - day.clamp(0.0, 1.0) * (1.0 - deep);
+    GLOW_BY_DAY + (GLOW_IN_DARK - GLOW_BY_DAY) * dark
+}
+
+/// The colors of a frame over the water and just under it, and at the trench's
+/// floor: a little more contrast and color, a pale green on what is light and a
+/// deep blue on what is dark, more color and more blue the deeper. The contrast
+/// goes the other way: it would sink what is dark at the edge of sight, and in
+/// the deep that is most of what there is to see.
+const GRADE_TOP: Grade = Grade {
+    contrast: 1.1,
+    saturation: 1.12,
+    light: Color::rgba(170, 255, 240, 24),
+    dark: Color::rgba(0, 18, 60, 48),
+};
+const GRADE_DEEP: Grade = Grade {
+    contrast: 1.03,
+    saturation: 1.22,
+    light: Color::rgba(170, 255, 240, 40),
+    dark: Color::rgba(0, 18, 60, 74),
+};
+
+/// The grade of a frame seen from `eye`. It goes with the depth alone, so
+/// nothing jumps at a door or at the edge of a zone.
+pub fn grade(eye: Vec3) -> Grade {
+    let share = 1.0 - (-eye.z / DEEPEST).clamp(0.0, 1.0);
+    let share = 1.0 - share * share;
+    let between = |top: f32, deep: f32| top + (deep - top) * share;
+    let wash = |top: Color, deep: Color| Color::rgba(deep.r, deep.g, deep.b, between(f32::from(top.a), f32::from(deep.a)).round() as u8);
+    Grade {
+        contrast: between(GRADE_TOP.contrast, GRADE_DEEP.contrast),
+        saturation: between(GRADE_TOP.saturation, GRADE_DEEP.saturation),
+        light: wash(GRADE_TOP.light, GRADE_DEEP.light),
+        dark: wash(GRADE_TOP.dark, GRADE_DEEP.dark),
+    }
+}
+
 /// How far ahead of the eye the middle of the shadows is.
 const SHADES_AT: f32 = 75.0;
 

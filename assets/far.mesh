@@ -2554,7 +2554,7 @@ triangle c0 c10 c3 L nudge 0 -4
 triangle c0 c3 c4 L nudge 0 -4
 triangle c0 c4 c6 L nudge 0 -4
 triangle c0 c6 c7 L nudge 0 -4
-triangle c12 c29 c18 s nudge -24 0
+triangle c12 c29 c18 s nudge -24 0 shine
 
 solid vent_small_far
 corner c0 9.75 0 -4
@@ -2646,15 +2646,15 @@ triangle c28 c29 c27 K nudge 0 7
 triangle c26 c32 c29 K nudge 0 7
 triangle c26 c23 c32 K nudge 0 4
 triangle c23 c31 c32 K nudge 0 4
-triangle c30 c27 c31 s nudge -24 0
+triangle c30 c27 c31 s nudge -24 0 shine
 triangle c0 c1 c4 L nudge 0 -4
 triangle c0 c4 c6 L nudge 0 -4
 triangle c0 c6 c8 L nudge 0 -4
 triangle c0 c8 c10 L nudge 0 -4
 triangle c0 c10 c12 L nudge 0 -4
-triangle c31 c27 c29 s nudge -24 0
-triangle c31 c29 c32 s nudge -24 0
-triangle c33 c34 c14 s nudge -24 0
+triangle c31 c27 c29 s nudge -24 0 shine
+triangle c31 c29 c32 s nudge -24 0 shine
+triangle c33 c34 c14 s nudge -24 0 shine
 
 solid tube_worms_far
 corner c0 -0.76 0.25 -1

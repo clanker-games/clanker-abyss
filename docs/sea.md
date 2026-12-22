@@ -60,3 +60,9 @@ Where they live is worked out from the sea, some 900 creatures in all. Only the 
 ## The surface and the day
 
 `surface::swell(at, tick)` is the height of the waves anywhere, a unit or three. A day is 24 minutes, a fifth of it night; the game starts in the morning. Both are worked from the step, so every machine has the same.
+
+## Light and color
+
+What gives light has a halo in its own color: crystals and lumen, the lit plants, jellies and fish of the deep, the maw's lure, hot vents, lamps, screens, fire, beams and blasts. Copper, cobalt, silica, sulfur and scrap have none. The halo is faint at noon by the surface, `GLOW_BY_DAY` in `src/water.rs`, whole at 320 down or at night, `GLOW_IN_DARK`, and fainter still in rooms, where the lamps are near. Lights go out over the last 45% of the way to the murk's end.
+
+The grade goes with the depth of the eye alone, from `GRADE_TOP` to `GRADE_DEEP`: more color and a deeper blue in what is dark, and less contrast, since that would sink the rock at the edge of sight. The HUD, the ore's glints and the marks are drawn after it and keep their colors.

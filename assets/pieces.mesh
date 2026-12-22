@@ -2463,9 +2463,9 @@ triangle c18 c15 c17 O nudge -170 16
 triangle c19 c20 c21 L
 triangle c19 c21 c22 L
 triangle c23 c24 c25 M
-triangle c26 c27 c28 6
+triangle c26 c27 c28 6 shine
 triangle c20 c29 c21 L
-triangle c26 c28 c30 6
+triangle c26 c28 c30 6 shine
 triangle c24 c31 c32 M
 triangle c24 c31 c23 M
 triangle c20 c33 c34 L
@@ -2697,11 +2697,11 @@ triangle c9 c10 c12 O nudge -170 16
 triangle c11 c13 c14 O nudge -170 16
 triangle c15 c12 c14 O nudge -170 16
 triangle c16 c17 c18 M
-triangle c19 c20 c21 6
+triangle c19 c20 c21 6 shine
 triangle c22 c23 c24 L
 triangle c23 c24 c25 L
 triangle c26 c27 c25 L
-triangle c19 c21 c28 6
+triangle c19 c21 c28 6 shine
 triangle c18 c17 c29 M
 triangle c30 c18 c29 M
 triangle c23 c25 c27 L
@@ -3809,10 +3809,10 @@ triangle c8 c6 c9 M
 triangle c15 c13 c22 O
 triangle c13 c14 c23 O
 triangle c14 c15 c24 O
-triangle c25 c26 c27 7
-triangle c25 c27 c28 7
-triangle c26 c27 c29 7
-triangle c27 c28 c29 7
+triangle c25 c26 c27 7 shine
+triangle c25 c27 c28 7 shine
+triangle c26 c27 c29 7 shine
+triangle c27 c28 c29 7 shine
 triangle c13 c23 c22 O
 triangle c15 c22 c24 O
 triangle c14 c24 c23 O
@@ -3890,8 +3890,8 @@ triangle c20 c23 c33 K
 triangle c22 c21 c34 5 nudge 60 -26
 triangle c23 c34 c21 K
 triangle c35 c36 c37 N
-triangle c38 c39 c40 7
-triangle c39 c40 c41 7
+triangle c38 c39 c40 7 shine
+triangle c39 c40 c41 7 shine
 
 solid boat_gear__4
 corner c0 10 -1.3 34
@@ -3940,8 +3940,8 @@ corner c42 43.9 15.5 36.6
 triangle c0 c1 c2 M
 triangle c1 c3 c4 M
 triangle c1 c4 c2 M
-triangle c5 c6 c7 7
-triangle c6 c7 c8 7
+triangle c5 c6 c7 7 shine
+triangle c6 c7 c8 7 shine
 triangle c9 c2 c4 M
 triangle c10 c11 c12 N
 triangle c13 c14 c15 K
@@ -4019,10 +4019,10 @@ triangle c13 c14 c9 M
 triangle c15 c12 c16 M
 triangle c17 c18 c14 M
 triangle c19 c16 c18 M
-triangle c18 c12 c10 7
-triangle c18 c10 c9 7
-triangle c18 c16 c12 7
-triangle c18 c9 c14 7
+triangle c18 c12 c10 7 shine
+triangle c18 c10 c9 7 shine
+triangle c18 c16 c12 7 shine
+triangle c18 c9 c14 7 shine
 triangle c20 c21 c22 N
 triangle c20 c23 c21 N
 triangle c24 c25 c26 s
@@ -4149,10 +4149,10 @@ triangle c13 c14 c9 M
 triangle c15 c12 c16 M
 triangle c17 c18 c14 M
 triangle c19 c16 c18 M
-triangle c18 c12 c10 7
-triangle c18 c10 c9 7
-triangle c18 c16 c12 7
-triangle c18 c9 c14 7
+triangle c18 c12 c10 7 shine
+triangle c18 c10 c9 7 shine
+triangle c18 c16 c12 7 shine
+triangle c18 c9 c14 7 shine
 triangle c20 c21 c22 N
 triangle c20 c22 c23 N
 triangle c24 c25 c26 s
@@ -6732,10 +6732,10 @@ triangle c11 c17 c15 L
 triangle c12 c16 c18 L
 triangle c13 c19 c17 L
 triangle c8 c18 c19 L
-triangle c19 c14 c15 7
-triangle c19 c16 c14 7
-triangle c19 c15 c17 7
-triangle c19 c18 c16 7
+triangle c19 c14 c15 7 shine
+triangle c19 c16 c14 7 shine
+triangle c19 c15 c17 7 shine
+triangle c19 c18 c16 7 shine
 
 solid sub_pods__13
 corner c0 7.19 3.39 -7.81
@@ -6948,10 +6948,10 @@ triangle c11 c17 c15 L
 triangle c12 c16 c18 L
 triangle c13 c19 c17 L
 triangle c8 c18 c19 L
-triangle c19 c14 c15 7
-triangle c19 c16 c14 7
-triangle c19 c15 c17 7
-triangle c19 c18 c16 7
+triangle c19 c14 c15 7 shine
+triangle c19 c16 c14 7 shine
+triangle c19 c15 c17 7 shine
+triangle c19 c18 c16 7 shine
 
 solid sub_paint_0__1
 corner c0 -14 -2.8 0
@@ -8648,9 +8648,9 @@ triangle c21 c22 c23 O nudge -170 16
 triangle c22 c24 c21 O nudge -170 16
 triangle c24 c21 c25 O nudge -170 16
 triangle c26 c27 c28 M
-triangle c29 c30 c31 7
-triangle c30 c31 c32 7
-triangle c29 c33 c30 7
+triangle c29 c30 c31 7 shine
+triangle c30 c31 c32 7 shine
+triangle c29 c33 c30 7 shine
 triangle c27 c34 c28 M
 triangle c35 c36 c37 M
 
@@ -8769,7 +8769,7 @@ triangle c22 c23 c24 O nudge -170 16
 triangle c25 c26 c23 O nudge -170 16
 triangle c23 c27 c24 O nudge -170 16
 triangle c28 c29 c30 M
-triangle c31 c32 c33 7
+triangle c31 c32 c33 7 shine
 triangle c29 c34 c30 M
 triangle c35 c28 c30 M
 triangle c36 c37 c38 M
@@ -9029,8 +9029,8 @@ corner c38 29.2 -10.92 12.5
 triangle c0 c1 c2 M
 triangle c3 c4 c5 M
 triangle c6 c5 c7 M
-triangle c8 c9 c10 7
-triangle c9 c10 c11 7
+triangle c8 c9 c10 7 shine
+triangle c9 c10 c11 7 shine
 triangle c4 c7 c5 M
 triangle c12 c13 c14 O nudge -170 16
 triangle c12 c13 c15 O nudge -170 16
@@ -9148,8 +9148,8 @@ corner c38 29.2 13 10.8
 corner c39 28.7 14.21 11.1
 triangle c0 c1 c2 M
 triangle c3 c4 c5 M
-triangle c6 c7 c8 7
-triangle c7 c8 c9 7
+triangle c6 c7 c8 7 shine
+triangle c7 c8 c9 7 shine
 triangle c10 c3 c5 M
 triangle c11 c12 c13 O nudge -170 16
 triangle c14 c15 c13 O nudge -170 16
@@ -9404,11 +9404,11 @@ triangle c0 c3 c1 M
 triangle c4 c5 c6 O nudge -170 16
 triangle c7 c8 c9 r nudge -20 2
 triangle c10 c11 c12 r nudge -20 2
-triangle c13 c14 c15 6
+triangle c13 c14 c15 6 shine
 triangle c16 c6 c17 O nudge -170 16
 triangle c18 c9 c19 r nudge -20 2
 triangle c20 c12 c21 r nudge -20 2
-triangle c13 c15 c22 6
+triangle c13 c15 c22 6 shine
 triangle c16 c4 c6 O nudge -170 16
 triangle c18 c7 c9 r nudge -20 2
 triangle c20 c10 c12 r nudge -20 2
@@ -9893,10 +9893,10 @@ triangle c3 c4 c5 s
 triangle c6 c3 c7 s
 triangle c4 c8 c9 s
 triangle c8 c6 c10 s
-triangle c11 c12 c13 7
-triangle c11 c14 c12 7
-triangle c11 c15 c14 7
-triangle c11 c16 c15 7
+triangle c11 c12 c13 7 shine
+triangle c11 c14 c12 7 shine
+triangle c11 c15 c14 7 shine
+triangle c11 c16 c15 7 shine
 triangle c12 c13 c17 M
 triangle c14 c12 c18 M
 triangle c13 c11 c19 M
@@ -16056,18 +16056,18 @@ corner c23 1.42 0.16 3.17
 corner c24 1.2 -0.16 0.55
 corner c25 1.42 -0.16 0.33
 corner c26 2.01 0.16 1.75
-triangle c0 c1 c2 7
-triangle c0 c3 c1 7
-triangle c1 c2 c4 7
-triangle c3 c1 c4 7
+triangle c0 c1 c2 7 shine
+triangle c0 c3 c1 7 shine
+triangle c1 c2 c4 7 shine
+triangle c3 c1 c4 7 shine
 triangle c5 c6 c7 L nudge 0 2
 triangle c8 c6 c5 6
 triangle c9 c10 c11 N nudge 0 4
 triangle c10 c12 c13 N nudge 0 4
-triangle c0 c2 c14 7
-triangle c0 c14 c3 7
-triangle c2 c14 c4 7
-triangle c14 c3 c4 7
+triangle c0 c2 c14 7 shine
+triangle c0 c14 c3 7 shine
+triangle c2 c14 c4 7 shine
+triangle c14 c3 c4 7 shine
 triangle c15 c16 c8 6
 triangle c8 c16 c6 6
 triangle c16 c17 c6 6
@@ -16258,17 +16258,17 @@ corner c22 1.69 -0.16 1.75
 corner c23 2.01 0.16 1.75
 corner c24 2.01 -0.16 1.75
 triangle c0 c1 c2 N nudge 0 4
-triangle c3 c4 c5 7
-triangle c3 c6 c4 7
-triangle c4 c5 c7 7
-triangle c6 c4 c7 7
+triangle c3 c4 c5 7 shine
+triangle c3 c6 c4 7 shine
+triangle c4 c5 c7 7 shine
+triangle c6 c4 c7 7 shine
 triangle c8 c9 c10 L nudge 0 2
 triangle c11 c8 c10 L nudge 0 2
 triangle c0 c12 c1 N nudge 0 4
-triangle c3 c5 c13 7
-triangle c3 c13 c6 7
-triangle c5 c13 c7 7
-triangle c13 c6 c7 7
+triangle c3 c5 c13 7 shine
+triangle c3 c13 c6 7 shine
+triangle c5 c13 c7 7 shine
+triangle c13 c6 c7 7 shine
 triangle c14 c15 c9 6
 triangle c16 c0 c2 N nudge 0 4
 triangle c14 c9 c8 6
@@ -18017,14 +18017,14 @@ triangle c13 c5 c7 M
 triangle c8 c14 c1 M
 triangle c4 c0 c12 M
 triangle c15 c16 c17 6
-triangle c18 c19 c16 7
+triangle c18 c19 c16 7 shine
 triangle c9 c5 c13 M
 triangle c20 c21 c22 6
 triangle c1 c14 c11 M
 triangle c12 c3 c23 M
 triangle c13 c7 c24 M
 triangle c25 c15 c17 6
-triangle c15 c18 c16 7
+triangle c15 c18 c16 7 shine
 triangle c8 c26 c14 M
 triangle c27 c4 c12 M
 
@@ -18126,15 +18126,15 @@ triangle c1 c11 c2 M
 triangle c12 c3 c5 M
 triangle c9 c13 c1 M
 triangle c7 c3 c12 M
-triangle c14 c15 c16 7
+triangle c14 c15 c16 7 shine
 triangle c17 c18 c19 6
-triangle c18 c20 c21 7
+triangle c18 c20 c21 7 shine
 triangle c1 c13 c11 M
 triangle c12 c5 c22 M
 triangle c14 c16 c23 6
-triangle c15 c24 c16 7
+triangle c15 c24 c16 7 shine
 triangle c18 c21 c19 6
-triangle c20 c25 c21 7
+triangle c20 c25 c21 7 shine
 triangle c9 c26 c13 M
 triangle c27 c7 c12 M
 triangle c13 c28 c11 M
@@ -18186,14 +18186,14 @@ triangle c6 c8 c7 M
 triangle c9 c10 c11 M
 triangle c12 c13 c14 M
 triangle c15 c11 c16 M
-triangle c17 c18 c19 7
+triangle c17 c18 c19 7 shine
 triangle c10 c20 c11 M
 triangle c21 c22 c23 M
 triangle c24 c25 c26 6
 triangle c27 c14 c28 M
 triangle c11 c29 c16 M
 triangle c30 c23 c31 M
-triangle c32 c17 c19 7
+triangle c32 c17 c19 7 shine
 triangle c12 c14 c27 M
 triangle c33 c24 c26 6
 triangle c20 c34 c11 M
@@ -18342,13 +18342,13 @@ triangle c6 c7 c8 M
 triangle c9 c10 c4 M
 triangle c11 c12 c6 M
 triangle c13 c14 c15 6
-triangle c16 c17 c18 7
+triangle c16 c17 c18 7 shine
 triangle c19 c20 c21 M
 triangle c21 c22 c1 M
 triangle c23 c24 c0 M
 triangle c25 c0 c2 M
 triangle c14 c26 c15 6
-triangle c17 c27 c18 7
+triangle c17 c27 c18 7 shine
 triangle c21 c20 c22 M
 triangle c25 c2 c28 M
 triangle c23 c0 c25 M
@@ -18356,8 +18356,8 @@ triangle c4 c8 c5 M
 triangle c4 c6 c8 M
 triangle c10 c6 c4 M
 triangle c10 c11 c6 M
-triangle c14 c29 c26 7
-triangle c29 c30 c26 7
+triangle c14 c29 c26 7 shine
+triangle c29 c30 c26 7 shine
 triangle c20 c28 c22 M
 
 solid grampus_3__8
@@ -18436,17 +18436,17 @@ triangle c3 c0 c4 L
 triangle c5 c6 c7 M
 triangle c8 c5 c7 M
 triangle c3 c2 c9 L
-triangle c10 c7 c6 7
+triangle c10 c7 c6 7 shine
 triangle c5 c11 c6 M
 triangle c11 c12 c6 M
-triangle c10 c6 c12 7
+triangle c10 c6 c12 7 shine
 triangle c4 c13 c1 L
 triangle c14 c5 c11 M
 triangle c3 c4 c15 L
 triangle c11 c16 c12 M
 triangle c15 c3 c9 L
 triangle c16 c17 c12 M
-triangle c10 c12 c17 7
+triangle c10 c12 c17 7 shine
 triangle c14 c11 c16 M
 triangle c4 c15 c13 L
 triangle c16 c18 c17 M
@@ -18491,14 +18491,14 @@ triangle c16 c14 c17 M
 triangle c13 c11 c18 L
 triangle c14 c19 c12 M
 triangle c14 c17 c19 M
-triangle c20 c8 c12 7
+triangle c20 c8 c12 7 shine
 triangle c16 c17 c21 M
 triangle c17 c21 c22 M
-triangle c20 c12 c19 7
+triangle c20 c12 c19 7 shine
 triangle c17 c22 c19 M
 triangle c15 c23 c13 L
 triangle c21 c20 c22 M
-triangle c20 c19 c22 7
+triangle c20 c19 c22 7 shine
 triangle c23 c13 c18 L
 
 solid grampus_3__11
@@ -18536,12 +18536,12 @@ triangle c4 c5 c0 M
 triangle c6 c7 c8 M
 triangle c9 c10 c11 L
 triangle c12 c8 c13 M
-triangle c14 c8 c7 7
+triangle c14 c8 c7 7 shine
 triangle c12 c6 c8 M
-triangle c14 c13 c8 7
+triangle c14 c13 c8 7 shine
 triangle c15 c12 c13 M
 triangle c15 c13 c16 M
-triangle c14 c16 c13 7
+triangle c14 c16 c13 7 shine
 triangle c17 c6 c18 M
 triangle c17 c12 c6 M
 triangle c9 c11 c19 L
@@ -18586,11 +18586,11 @@ triangle c3 c0 c4 M
 triangle c5 c0 c2 M
 triangle c6 c7 c8 L
 triangle c3 c5 c0 M
-triangle c9 c1 c10 7
-triangle c9 c2 c1 7
+triangle c9 c1 c10 7 shine
+triangle c9 c2 c1 7 shine
 triangle c5 c2 c11 M
 triangle c3 c5 c11 M
-triangle c9 c11 c2 7
+triangle c9 c11 c2 7 shine
 triangle c12 c13 c6 L
 triangle c14 c3 c9 M
 triangle c15 c16 c17 M
@@ -18851,10 +18851,10 @@ triangle c10 c15 c12 M
 triangle c9 c16 c10 M
 triangle c17 c11 c13 M
 triangle c18 c19 c20 6
-triangle c19 c21 c22 7
+triangle c19 c21 c22 7 shine
 triangle c10 c23 c15 M
 triangle c19 c22 c20 6
-triangle c21 c24 c22 7
+triangle c21 c24 c22 7 shine
 triangle c17 c13 c25 M
 triangle c14 c11 c17 M
 
@@ -19306,10 +19306,10 @@ triangle c14 c15 c16 M
 triangle c14 c16 c17 M
 triangle c18 c19 c14 M
 triangle c20 c21 c22 6
-triangle c21 c23 c24 7
+triangle c21 c23 c24 7 shine
 triangle c25 c14 c17 M
 triangle c21 c24 c22 6
-triangle c23 c26 c24 7
+triangle c23 c26 c24 7 shine
 triangle c25 c17 c27 M
 
 solid grampus_4__11
@@ -19573,10 +19573,10 @@ triangle c7 c8 c6 M
 triangle c9 c5 c8 M
 triangle c4 c7 c9 M
 triangle c7 c9 c8 M
-triangle c10 c11 c12 7
-triangle c13 c14 c15 7
-triangle c16 c10 c12 7
-triangle c17 c13 c15 7
+triangle c10 c11 c12 7 shine
+triangle c13 c14 c15 7 shine
+triangle c16 c10 c12 7 shine
+triangle c17 c13 c15 7 shine
 triangle c18 c19 c20 s
 triangle c21 c22 c19 s
 triangle c19 c22 c23 s
@@ -20387,14 +20387,14 @@ triangle c3 c5 c9 s
 triangle c6 c8 c10 s
 triangle c11 c12 c2 s
 triangle c11 c2 c1 s
-triangle c13 c14 c15 7
-triangle c13 c15 c16 7
-triangle c13 c17 c14 7
-triangle c13 c16 c18 7
-triangle c13 c19 c17 7
-triangle c13 c18 c20 7
-triangle c13 c21 c19 7
-triangle c13 c20 c22 7
+triangle c13 c14 c15 7 shine
+triangle c13 c15 c16 7 shine
+triangle c13 c17 c14 7 shine
+triangle c13 c16 c18 7 shine
+triangle c13 c19 c17 7 shine
+triangle c13 c18 c20 7 shine
+triangle c13 c21 c19 7 shine
+triangle c13 c20 c22 7 shine
 triangle c23 c24 c25 M
 triangle c26 c27 c28 M
 triangle c24 c29 c23 M
@@ -20427,14 +20427,14 @@ corner c17 36.8 0.8 56.5
 corner c18 36.8 -0.8 59.5
 corner c19 36.8 0.8 59.5
 corner c20 36.8 -0.8 56.5
-triangle c0 c1 c2 7
-triangle c0 c2 c3 7
-triangle c1 c2 c4 7
-triangle c2 c3 c4 7
-triangle c0 c5 c1 7
-triangle c0 c3 c5 7
-triangle c5 c1 c4 7
-triangle c3 c5 c4 7
+triangle c0 c1 c2 7 shine
+triangle c0 c2 c3 7 shine
+triangle c1 c2 c4 7 shine
+triangle c2 c3 c4 7 shine
+triangle c0 c5 c1 7 shine
+triangle c0 c3 c5 7 shine
+triangle c5 c1 c4 7 shine
+triangle c3 c5 c4 7 shine
 triangle c6 c7 c8 O nudge -170 16
 triangle c6 c8 c9 O nudge -170 16
 triangle c10 c11 c12 L
@@ -20537,8 +20537,8 @@ triangle c7 c6 c4 M
 triangle c7 c5 c6 M
 triangle c8 c9 c10 M
 triangle c8 c11 c9 M
-triangle c12 c13 c14 7
-triangle c12 c14 c15 7
+triangle c12 c13 c14 7 shine
+triangle c12 c14 c15 7 shine
 triangle c11 c16 c9 M
 
 solid grampus_6__2
@@ -20560,20 +20560,20 @@ corner c14 -114 -37 -1
 corner c15 -115 -55.85 -3.3
 triangle c0 c1 c2 M
 triangle c3 c4 c5 M
-triangle c6 c7 c8 7
-triangle c6 c9 c10 7
-triangle c8 c11 c12 7
-triangle c9 c10 c12 7
+triangle c6 c7 c8 7 shine
+triangle c6 c9 c10 7 shine
+triangle c8 c11 c12 7 shine
+triangle c9 c10 c12 7 shine
 triangle c2 c13 c14 M
-triangle c6 c15 c7 7
-triangle c6 c15 c9 7
-triangle c8 c7 c11 7
-triangle c9 c12 c11 7
+triangle c6 c15 c7 7 shine
+triangle c6 c15 c9 7 shine
+triangle c8 c7 c11 7 shine
+triangle c9 c12 c11 7 shine
 triangle c0 c2 c13 M
 triangle c3 c5 c14 M
 triangle c0 c4 c3 M
-triangle c15 c11 c7 7
-triangle c15 c9 c11 7
+triangle c15 c11 c7 7 shine
+triangle c15 c9 c11 7 shine
 triangle c13 c3 c14 M
 triangle c13 c0 c3 M
 
@@ -21070,15 +21070,15 @@ triangle c13 c7 c14 L
 triangle c11 c15 c16 L
 triangle c17 c13 c18 L
 triangle c15 c17 c19 L
-triangle c20 c21 c22 7
-triangle c20 c22 c23 7
-triangle c21 c24 c22 7
-triangle c21 c25 c20 7
-triangle c22 c26 c23 7
-triangle c25 c20 c23 7
-triangle c21 c27 c24 7
-triangle c21 c27 c25 7
-triangle c22 c24 c26 7
+triangle c20 c21 c22 7 shine
+triangle c20 c22 c23 7 shine
+triangle c21 c24 c22 7 shine
+triangle c21 c25 c20 7 shine
+triangle c22 c26 c23 7 shine
+triangle c25 c20 c23 7 shine
+triangle c21 c27 c24 7 shine
+triangle c21 c27 c25 7 shine
+triangle c22 c24 c26 7 shine
 
 solid grampus_6__15
 corner c0 -115 55.85 -3.3
@@ -21109,9 +21109,9 @@ corner c24 -95 46.67 1.14
 corner c25 -95 46.67 -9.14
 corner c26 -95 49.37 -0.83
 corner c27 -95 49.37 -7.17
-triangle c0 c1 c2 7
-triangle c3 c2 c4 7
-triangle c3 c0 c2 7
+triangle c0 c1 c2 7 shine
+triangle c3 c2 c4 7 shine
+triangle c3 c0 c2 7 shine
 triangle c5 c6 c7 N
 triangle c8 c9 c10 N
 triangle c11 c12 c6 N
@@ -30967,7 +30967,7 @@ triangle c17 c2 c21 O nudge -170 16
 triangle c3 c17 c21 O nudge -170 16
 triangle c12 c13 c22 N nudge -170 16
 triangle c11 c12 c23 N nudge -170 16
-triangle c15 c24 c16 7
+triangle c15 c24 c16 7 shine
 triangle c13 c11 c25 N nudge -170 16
 triangle c12 c22 c23 N nudge -170 16
 
@@ -31004,7 +31004,7 @@ corner c28 16.5 -23.8 12.52
 corner c29 16.34 -23.27 12
 corner c30 -15.67 -22.32 -2.4
 triangle c0 c1 c2 N nudge -170 16
-triangle c3 c4 c5 7
+triangle c3 c4 c5 7 shine
 triangle c6 c7 c1 N nudge -170 16
 triangle c8 c5 c9 6
 triangle c10 c11 c12 O nudge -170 16
@@ -31140,7 +31140,7 @@ triangle c22 c18 c17 O nudge -170 16
 triangle c24 c10 c12 N nudge -170 16
 triangle c25 c12 c11 N nudge -170 16
 triangle c26 c11 c10 N nudge -170 16
-triangle c27 c28 c19 7
+triangle c27 c28 c19 7 shine
 triangle c29 c19 c21 5
 
 solid base_dome__5
@@ -31253,7 +31253,7 @@ triangle c19 c14 c21 O nudge -170 16
 triangle c22 c17 c16 N nudge -170 16
 triangle c23 c16 c15 N nudge -170 16
 triangle c24 c15 c17 N nudge -170 16
-triangle c25 c5 c7 7
+triangle c25 c5 c7 7 shine
 triangle c26 c27 c28 L
 triangle c29 c7 c30 6
 
@@ -31293,7 +31293,7 @@ triangle c0 c1 c2 5
 triangle c3 c4 c5 N nudge -170 16
 triangle c4 c6 c7 N nudge -170 16
 triangle c6 c3 c8 N nudge -170 16
-triangle c9 c10 c0 7
+triangle c9 c10 c0 7 shine
 triangle c11 c12 c13 O nudge -170 16
 triangle c11 c13 c14 O nudge -170 16
 triangle c15 c13 c12 O nudge -170 16
@@ -31477,10 +31477,10 @@ triangle c14 c15 c16 O nudge -170 16
 triangle c17 c14 c18 O nudge -170 16
 triangle c15 c19 c16 O nudge -170 16
 triangle c20 c21 c22 5
-triangle c21 c23 c24 7
+triangle c21 c23 c24 7 shine
 triangle c19 c17 c25 O nudge -170 16
 triangle c14 c16 c18 O nudge -170 16
-triangle c21 c24 c22 7
+triangle c21 c24 c22 7 shine
 triangle c17 c18 c26 O nudge -170 16
 triangle c19 c25 c16 O nudge -170 16
 triangle c17 c26 c25 O nudge -170 16
@@ -31645,7 +31645,7 @@ triangle c3 c4 c5 O nudge -170 16
 triangle c4 c5 c6 O nudge -170 16
 triangle c3 c4 c7 O nudge -170 16
 triangle c4 c6 c7 O nudge -170 16
-triangle c8 c9 c10 7
+triangle c8 c9 c10 7 shine
 triangle c3 c7 c11 O nudge -170 16
 triangle c12 c13 c14 N nudge -170 16
 triangle c15 c16 c17 N nudge -170 16
@@ -31825,11 +31825,11 @@ triangle c5 c6 c7 N nudge -170 16
 triangle c8 c9 c10 O nudge -170 16
 triangle c11 c8 c10 O nudge -170 16
 triangle c9 c12 c13 O nudge -170 16
-triangle c14 c15 c16 7
+triangle c14 c15 c16 7 shine
 triangle c12 c11 c17 O nudge -170 16
 triangle c9 c13 c10 O nudge -170 16
 triangle c11 c10 c17 O nudge -170 16
-triangle c14 c16 c18 7
+triangle c14 c16 c18 7 shine
 triangle c12 c19 c13 O nudge -170 16
 triangle c12 c17 c19 O nudge -170 16
 triangle c20 c21 c22 N nudge -170 16
@@ -42197,10 +42197,10 @@ triangle c12 c13 c14 O
 triangle c7 c15 c9 M
 triangle c12 c16 c13 O nudge -170 16
 triangle c16 c14 c13 M
-triangle c17 c18 c19 7
-triangle c18 c19 c20 7
-triangle c17 c19 c21 7
-triangle c19 c21 c20 7
+triangle c17 c18 c19 7 shine
+triangle c18 c19 c20 7 shine
+triangle c17 c19 c21 7 shine
+triangle c19 c21 c20 7 shine
 triangle c22 c23 c24 s
 
 solid base_sentry_head__4
@@ -42231,10 +42231,10 @@ corner c23 1 4.85 1.15
 corner c24 1 4.85 -0.75
 corner c25 -4 4.7 2
 triangle c0 c1 c2 s
-triangle c3 c4 c5 7
-triangle c4 c5 c6 7
-triangle c3 c7 c4 7
-triangle c7 c4 c6 7
+triangle c3 c4 c5 7 shine
+triangle c4 c5 c6 7 shine
+triangle c3 c7 c4 7 shine
+triangle c7 c4 c6 7 shine
 triangle c8 c9 c10 M
 triangle c11 c10 c9 O nudge -170 16
 triangle c12 c13 c14 M

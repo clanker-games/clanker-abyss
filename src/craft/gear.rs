@@ -13,6 +13,7 @@ use super::deck::Frame;
 use crate::life::{Life, Mood};
 use crate::seabed;
 use crate::sub::unit;
+use crate::{pieces, water};
 
 /// The numbers of all three.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -215,7 +216,7 @@ pub fn step_decoys(decoys: &mut Vec<Decoy>) {
 const SPARK: Color = Color::hex(0xb8_ff_f2);
 
 /// The shock's part of the scene: rings of light that run out from the hull.
-pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], born: u32, tick: u32) {
+pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], born: u32, tick: u32, shine: f32) {
     let age = tick.wrapping_sub(born) as f32 / ARC_STEPS as f32;
     for (index, (along, radius)) in balls.iter().enumerate() {
         let out = radius + 6.0 + ARC_SHOWS * age;
@@ -225,16 +226,17 @@ pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], born: u32
             let at = frame.to_world(vec3(along + (bolt % 3) as f32 * 9.0 - 9.0, cos * out, sin * out));
             d.block(at, vec3(9.0 * (1.2 - age), 2.0, 2.0), SPARK)
                 .turn(frame.heading + bolt as f32)
+                .shine(shine)
                 .no_shadow()
                 .tag("arc", index as u32);
         }
     }
 }
 
-pub fn draw_decoys(d: &mut DrawList, decoys: &[Decoy], tick: u32) {
+pub fn draw_decoys(d: &mut DrawList, decoys: &[Decoy], eye: Vec3, reach: f32, tick: u32) {
     for decoy in decoys {
         let beat = (tick % 24) as f32 / 24.0;
-        d.solid("beacon", decoy.pos).turn(tick as f32 * 0.05).scale(0.7).tag("decoy", decoy.id);
+        pieces::solid(d, "beacon", decoy.pos, water::shine(decoy.pos, eye, reach)).turn(tick as f32 * 0.05).scale(0.7).tag("decoy", decoy.id);
         d.solid("bubble", decoy.pos + vec3(0.0, 0.0, 4.0))
             .scale(1.0 + beat * 6.0)
             .no_shadow()

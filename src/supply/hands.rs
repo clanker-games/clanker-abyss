@@ -15,6 +15,7 @@ use super::stock::Stock;
 use super::{Kit, SupplyEvent, SupplyTuning};
 use crate::life::{Kind, Life, LifeTuning, Mood};
 use crate::sub::{heading_tilt, pointing, unit};
+use crate::water;
 
 /// The numbers of one weapon.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -373,19 +374,22 @@ impl Hands {
             let (heading, tilt) = heading_tilt(bolt.way);
             d.block(bolt.pos, vec3(7.0, 0.7, 0.7), BOLT)
                 .orient(pointing(heading, tilt))
+                .shine(water::shine(bolt.pos, eye, reach))
                 .no_shadow()
                 .tag("bolt", bolt.id);
         }
         for (id, flash) in self.flashes.iter().enumerate() {
             let left = 1.0 - tick.wrapping_sub(flash.born) as f32 / FLASH_STEPS as f32;
-            draw_flash(d, flash, left, tick, id as u32);
+            draw_flash(d, flash, left, water::shine(flash.from, eye, reach), tick, id as u32);
         }
         for flare in self.flares.iter().filter(|flare| (flare.at - eye).length() < reach) {
             let flicker = 1.0 + ((tick + flare.id) / 2 % 3) as f32 * 0.25;
+            let shine = water::shine(flare.at, eye, reach);
             for (side, color) in [(3.2, FLARE), (1.8, RAIL)] {
                 let side = side * flicker;
                 d.block(flare.at, vec3(side, side, side), color)
                     .orient(Turn3::about(vec3(0.4, 1.0, 0.7), tick as f32 * 0.21))
+                    .shine(shine)
                     .no_shadow()
                     .tag("flare", flare.id);
             }
@@ -397,6 +401,7 @@ impl Hands {
                 let (sway, _) = trig::sin_cos(up * 0.3 + bead as f32);
                 let side = 0.5 + age as f32 * 0.012;
                 d.block(flare.at + vec3(sway * 1.5, 0.0, up + 2.0), vec3(side, side, side), FLARE)
+                    .shine(shine * 0.5 * (1.0 - age as f32 / 96.0))
                     .no_shadow()
                     .tag("flare", flare.id);
             }
@@ -431,7 +436,7 @@ const GEL_LIT: Color = Color::hex(0xe0_b0_ff);
 
 /// A stroke by its weapon: a sweep of the knife, a crooked spark of the
 /// lance, the spear's line, a bolt's spark.
-fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, tick: u32, id: u32) {
+fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, shine: f32, tick: u32, id: u32) {
     let along = flash.to - flash.from;
     let long = along.length();
     let (heading, tilt) = heading_tilt(along);
@@ -439,6 +444,7 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, tick: u32, id: u32) {
         Some(Good::RailSpear) => {
             for (wide, color) in [(2.6 * left, ARC), (1.1 * left, RAIL)] {
                 d.block(flash.from + along * 0.5, vec3(long.max(1.0), wide.max(0.1), wide.max(0.1)), color)
+                    .shine(shine)
                     .orient(pointing(heading, tilt))
                     .no_shadow()
                     .tag("flash", id);
@@ -458,6 +464,7 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, tick: u32, id: u32) {
                 let (heading, tilt) = heading_tilt(part);
                 let wide = (1.2 * left).max(0.2);
                 d.block(from + part * 0.5, vec3(part.length().max(0.5), wide, wide), ARC)
+                    .shine(shine)
                     .orient(pointing(heading, tilt))
                     .no_shadow()
                     .tag("flash", id);
@@ -470,7 +477,7 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, tick: u32, id: u32) {
                 let far = 7.0 * (1.0 - left);
                 let at = flash.from + vec3(cos * far, sin * far, (bit as f32 - 2.0) * far * 0.3);
                 let side = (1.4 * left).max(0.1);
-                d.block(at, vec3(side, side, side), BOLT).no_shadow().tag("flash", id);
+                d.block(at, vec3(side, side, side), BOLT).shine(shine).no_shadow().tag("flash", id);
             }
         }
         None => {

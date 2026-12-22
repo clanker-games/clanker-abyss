@@ -9,6 +9,7 @@ it, and `both` makes a thing and its mirror across the middle.
 
 A color is a palette key, `"r"`, or a key and a nudge, `("r", (hue, light))`,
 or, where a shape has many faces, a function of (span, side) that gives one.
+A key that ends in `*`, `"7*"`, gives light: its triangles are marked `shine`.
 """
 
 import math
@@ -337,9 +338,11 @@ class Solid:
         lines = [f"# {self.note}", f"solid {self.name}"]
         lines += [f"corner c{i} {x} {y} {z}" for i, (x, y, z) in enumerate(corners)]
         for a, b, c, key, nudge in triangles:
-            line = f"triangle c{a} c{b} c{c} {key}"
+            line = f"triangle c{a} c{b} c{c} {key.rstrip('*')}"
             if nudge and nudge != (0, 0):
                 line += f" nudge {nudge[0]} {nudge[1]}"
+            if key.endswith("*"):
+                line += " shine"
             lines.append(line)
         return "\n".join(lines) + "\n"
 

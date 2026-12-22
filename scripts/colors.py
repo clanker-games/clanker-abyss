@@ -20,13 +20,20 @@ HAZARD = "s"
 AMBER = ("s", (-6, 4))
 GLASS = "5"
 GLASS_LIGHT = "6"
-LAMP = "7"
-SCREEN = "6"
+LAMP = "7*"
+SCREEN = "6*"
 ORANGE = ("r", (-20, 2))
 RUST = ("p", (-14, 2))
 RUST_LIGHT = ("q", (-18, 2))
 WOOD = ("b", (-10, -8))
 RED = ("v", (12, 0))
+
+
+def lit(key):
+    """A color as what gives light has it (`mesh.py`): a lamp, a crystal's tip."""
+    k, nudge = color_of(key)
+    return (k.rstrip("*") + "*", nudge)
+
 
 # The colors a player can paint a hull or a suit, in the order of
 # `figure::PAINTS` and of `Paint` in `src/craft/look.rs`. Each gives, for a key

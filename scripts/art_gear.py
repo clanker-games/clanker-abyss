@@ -379,7 +379,7 @@ def canister():
 
 def core():
     s = Solid("item_core", "A lumen core: the trench's ore in a cage, for deep machines.")
-    s.gem((0, 0, 2.2), (1.2, 1.2, 1.9), "7")
+    s.gem((0, 0, 2.2), (1.2, 1.2, 1.9), LAMP)
     for z in (0.3, 4.1):
         s.lathe([(z - 0.3, 1.6, 1.6), (z + 0.3, 1.6, 1.6)], 6, IRON, axis="z")
     for k in range(3):

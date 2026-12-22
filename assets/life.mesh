@@ -1132,98 +1132,98 @@ triangle c104 c105 c108 2
 triangle c104 c108 c110 2
 triangle c117 c116 c118 2
 triangle c117 c118 c119 2
-triangle c120 c121 c122 7
-triangle c120 c122 c123 7
-triangle c120 c123 c124 7
-triangle c120 c124 c121 7
-triangle c121 c122 c125 7
-triangle c122 c123 c125 7
-triangle c123 c124 c125 7
-triangle c124 c121 c125 7
+triangle c120 c121 c122 7 shine
+triangle c120 c122 c123 7 shine
+triangle c120 c123 c124 7 shine
+triangle c120 c124 c121 7 shine
+triangle c121 c122 c125 7 shine
+triangle c122 c123 c125 7 shine
+triangle c123 c124 c125 7 shine
+triangle c124 c121 c125 7 shine
 triangle c126 c127 c128 1 nudge 0 4
 triangle c129 c130 c131 1 nudge 0 4
 triangle c132 c133 c134 1 nudge 0 4
 triangle c135 c136 c137 1 nudge 0 4
-triangle c138 c139 c140 6
-triangle c138 c140 c141 6
-triangle c138 c141 c142 6
-triangle c138 c142 c139 6
-triangle c139 c140 c143 6
-triangle c140 c141 c143 6
-triangle c141 c142 c143 6
-triangle c142 c139 c143 6
-triangle c144 c145 c146 6
-triangle c144 c146 c147 6
-triangle c144 c147 c148 6
-triangle c144 c148 c145 6
-triangle c145 c146 c149 6
-triangle c146 c147 c149 6
-triangle c147 c148 c149 6
-triangle c148 c145 c149 6
-triangle c150 c151 c152 6
-triangle c150 c152 c153 6
-triangle c150 c153 c154 6
-triangle c150 c154 c151 6
-triangle c151 c152 c155 6
-triangle c152 c153 c155 6
-triangle c153 c154 c155 6
-triangle c154 c151 c155 6
-triangle c156 c157 c158 6
-triangle c156 c158 c159 6
-triangle c156 c159 c160 6
-triangle c156 c160 c157 6
-triangle c157 c158 c161 6
-triangle c158 c159 c161 6
-triangle c159 c160 c161 6
-triangle c160 c157 c161 6
-triangle c162 c163 c164 6
-triangle c162 c164 c165 6
-triangle c162 c165 c166 6
-triangle c162 c166 c163 6
-triangle c163 c164 c167 6
-triangle c164 c165 c167 6
-triangle c165 c166 c167 6
-triangle c166 c163 c167 6
-triangle c168 c169 c170 6
-triangle c168 c170 c171 6
-triangle c168 c171 c172 6
-triangle c168 c172 c169 6
-triangle c169 c170 c173 6
-triangle c170 c171 c173 6
-triangle c171 c172 c173 6
-triangle c172 c169 c173 6
-triangle c174 c175 c176 6
-triangle c174 c176 c177 6
-triangle c174 c177 c178 6
-triangle c174 c178 c175 6
-triangle c175 c176 c179 6
-triangle c176 c177 c179 6
-triangle c177 c178 c179 6
-triangle c178 c175 c179 6
-triangle c180 c181 c182 6
-triangle c180 c182 c183 6
-triangle c180 c183 c184 6
-triangle c180 c184 c181 6
-triangle c181 c182 c185 6
-triangle c182 c183 c185 6
-triangle c183 c184 c185 6
-triangle c184 c181 c185 6
-triangle c186 c187 c188 6
-triangle c186 c188 c189 6
-triangle c186 c189 c190 6
-triangle c186 c190 c187 6
-triangle c187 c188 c191 6
-triangle c188 c189 c191 6
-triangle c189 c190 c191 6
-triangle c190 c187 c191 6
-triangle c192 c193 c194 6
-triangle c192 c194 c195 6
-triangle c192 c195 c196 6
-triangle c192 c196 c193 6
-triangle c193 c194 c197 6
-triangle c194 c195 c197 6
-triangle c195 c196 c197 6
-triangle c196 c193 c197 6
+triangle c138 c139 c140 6 shine
+triangle c138 c140 c141 6 shine
+triangle c138 c141 c142 6 shine
+triangle c138 c142 c139 6 shine
+triangle c139 c140 c143 6 shine
+triangle c140 c141 c143 6 shine
+triangle c141 c142 c143 6 shine
+triangle c142 c139 c143 6 shine
+triangle c144 c145 c146 6 shine
+triangle c144 c146 c147 6 shine
+triangle c144 c147 c148 6 shine
+triangle c144 c148 c145 6 shine
+triangle c145 c146 c149 6 shine
+triangle c146 c147 c149 6 shine
+triangle c147 c148 c149 6 shine
+triangle c148 c145 c149 6 shine
+triangle c150 c151 c152 6 shine
+triangle c150 c152 c153 6 shine
+triangle c150 c153 c154 6 shine
+triangle c150 c154 c151 6 shine
+triangle c151 c152 c155 6 shine
+triangle c152 c153 c155 6 shine
+triangle c153 c154 c155 6 shine
+triangle c154 c151 c155 6 shine
+triangle c156 c157 c158 6 shine
+triangle c156 c158 c159 6 shine
+triangle c156 c159 c160 6 shine
+triangle c156 c160 c157 6 shine
+triangle c157 c158 c161 6 shine
+triangle c158 c159 c161 6 shine
+triangle c159 c160 c161 6 shine
+triangle c160 c157 c161 6 shine
+triangle c162 c163 c164 6 shine
+triangle c162 c164 c165 6 shine
+triangle c162 c165 c166 6 shine
+triangle c162 c166 c163 6 shine
+triangle c163 c164 c167 6 shine
+triangle c164 c165 c167 6 shine
+triangle c165 c166 c167 6 shine
+triangle c166 c163 c167 6 shine
+triangle c168 c169 c170 6 shine
+triangle c168 c170 c171 6 shine
+triangle c168 c171 c172 6 shine
+triangle c168 c172 c169 6 shine
+triangle c169 c170 c173 6 shine
+triangle c170 c171 c173 6 shine
+triangle c171 c172 c173 6 shine
+triangle c172 c169 c173 6 shine
+triangle c174 c175 c176 6 shine
+triangle c174 c176 c177 6 shine
+triangle c174 c177 c178 6 shine
+triangle c174 c178 c175 6 shine
+triangle c175 c176 c179 6 shine
+triangle c176 c177 c179 6 shine
+triangle c177 c178 c179 6 shine
+triangle c178 c175 c179 6 shine
+triangle c180 c181 c182 6 shine
+triangle c180 c182 c183 6 shine
+triangle c180 c183 c184 6 shine
+triangle c180 c184 c181 6 shine
+triangle c181 c182 c185 6 shine
+triangle c182 c183 c185 6 shine
+triangle c183 c184 c185 6 shine
+triangle c184 c181 c185 6 shine
+triangle c186 c187 c188 6 shine
+triangle c186 c188 c189 6 shine
+triangle c186 c189 c190 6 shine
+triangle c186 c190 c187 6 shine
+triangle c187 c188 c191 6 shine
+triangle c188 c189 c191 6 shine
+triangle c189 c190 c191 6 shine
+triangle c190 c187 c191 6 shine
+triangle c192 c193 c194 6 shine
+triangle c192 c194 c195 6 shine
+triangle c192 c195 c196 6 shine
+triangle c192 c196 c193 6 shine
+triangle c193 c194 c197 6 shine
+triangle c194 c195 c197 6 shine
+triangle c195 c196 c197 6 shine
+triangle c196 c193 c197 6 shine
 
 # A maw's lower jaw, which the game opens about y; it hinges at (9, 0, -4).
 solid maw_jaw
@@ -3798,30 +3798,30 @@ triangle c60 c54 c61 e nudge 0 -10
 triangle c51 c52 c55 e nudge 0 -10
 triangle c51 c55 c57 e nudge 0 -10
 triangle c51 c57 c59 e nudge 0 -10
-triangle c62 c63 c64 7
-triangle c62 c64 c65 7
-triangle c62 c65 c66 7
-triangle c62 c66 c63 7
-triangle c63 c64 c67 7
-triangle c64 c65 c67 7
-triangle c65 c66 c67 7
-triangle c66 c63 c67 7
-triangle c68 c69 c70 6
-triangle c68 c70 c71 6
-triangle c68 c71 c72 6
-triangle c68 c72 c69 6
-triangle c69 c70 c73 6
-triangle c70 c71 c73 6
-triangle c71 c72 c73 6
-triangle c72 c69 c73 6
-triangle c74 c75 c76 6
-triangle c74 c76 c77 6
-triangle c74 c77 c78 6
-triangle c74 c78 c75 6
-triangle c75 c76 c79 6
-triangle c76 c77 c79 6
-triangle c77 c78 c79 6
-triangle c78 c75 c79 6
+triangle c62 c63 c64 7 shine
+triangle c62 c64 c65 7 shine
+triangle c62 c65 c66 7 shine
+triangle c62 c66 c63 7 shine
+triangle c63 c64 c67 7 shine
+triangle c64 c65 c67 7 shine
+triangle c65 c66 c67 7 shine
+triangle c66 c63 c67 7 shine
+triangle c68 c69 c70 6 shine
+triangle c68 c70 c71 6 shine
+triangle c68 c71 c72 6 shine
+triangle c68 c72 c69 6 shine
+triangle c69 c70 c73 6 shine
+triangle c70 c71 c73 6 shine
+triangle c71 c72 c73 6 shine
+triangle c72 c69 c73 6 shine
+triangle c74 c75 c76 6 shine
+triangle c74 c76 c77 6 shine
+triangle c74 c77 c78 6 shine
+triangle c74 c78 c75 6 shine
+triangle c75 c76 c79 6 shine
+triangle c76 c77 c79 6 shine
+triangle c77 c78 c79 6 shine
+triangle c78 c75 c79 6 shine
 triangle c80 c81 c82 8
 triangle c83 c84 c85 8
 triangle c86 c87 c88 8
@@ -3864,30 +3864,30 @@ triangle c118 c112 c119 e nudge 0 -10
 triangle c109 c110 c113 e nudge 0 -10
 triangle c109 c113 c115 e nudge 0 -10
 triangle c109 c115 c117 e nudge 0 -10
-triangle c120 c121 c122 7
-triangle c120 c122 c123 7
-triangle c120 c123 c124 7
-triangle c120 c124 c121 7
-triangle c121 c122 c125 7
-triangle c122 c123 c125 7
-triangle c123 c124 c125 7
-triangle c124 c121 c125 7
-triangle c126 c127 c128 6
-triangle c126 c128 c129 6
-triangle c126 c129 c130 6
-triangle c126 c130 c127 6
-triangle c127 c128 c131 6
-triangle c128 c129 c131 6
-triangle c129 c130 c131 6
-triangle c130 c127 c131 6
-triangle c132 c133 c134 6
-triangle c132 c134 c135 6
-triangle c132 c135 c136 6
-triangle c132 c136 c133 6
-triangle c133 c134 c137 6
-triangle c134 c135 c137 6
-triangle c135 c136 c137 6
-triangle c136 c133 c137 6
+triangle c120 c121 c122 7 shine
+triangle c120 c122 c123 7 shine
+triangle c120 c123 c124 7 shine
+triangle c120 c124 c121 7 shine
+triangle c121 c122 c125 7 shine
+triangle c122 c123 c125 7 shine
+triangle c123 c124 c125 7 shine
+triangle c124 c121 c125 7 shine
+triangle c126 c127 c128 6 shine
+triangle c126 c128 c129 6 shine
+triangle c126 c129 c130 6 shine
+triangle c126 c130 c127 6 shine
+triangle c127 c128 c131 6 shine
+triangle c128 c129 c131 6 shine
+triangle c129 c130 c131 6 shine
+triangle c130 c127 c131 6 shine
+triangle c132 c133 c134 6 shine
+triangle c132 c134 c135 6 shine
+triangle c132 c135 c136 6 shine
+triangle c132 c136 c133 6 shine
+triangle c133 c134 c137 6 shine
+triangle c134 c135 c137 6 shine
+triangle c135 c136 c137 6 shine
+triangle c136 c133 c137 6 shine
 triangle c138 c139 c140 8
 triangle c141 c142 c143 8
 triangle c144 c145 c146 8
@@ -4127,56 +4127,56 @@ triangle c32 c33 c34 5
 triangle c33 c35 c34 5
 triangle c36 c37 c38 K nudge 10 0
 triangle c37 c39 c38 K nudge 10 0
-triangle c40 c41 c42 6
-triangle c40 c42 c43 6
-triangle c40 c43 c44 6
-triangle c40 c44 c41 6
-triangle c41 c42 c45 6
-triangle c42 c43 c45 6
-triangle c43 c44 c45 6
-triangle c44 c41 c45 6
-triangle c46 c47 c48 6
-triangle c46 c48 c49 6
-triangle c46 c49 c50 6
-triangle c46 c50 c47 6
-triangle c47 c48 c51 6
-triangle c48 c49 c51 6
-triangle c49 c50 c51 6
-triangle c50 c47 c51 6
-triangle c52 c53 c54 6
-triangle c52 c54 c55 6
-triangle c52 c55 c56 6
-triangle c52 c56 c53 6
-triangle c53 c54 c57 6
-triangle c54 c55 c57 6
-triangle c55 c56 c57 6
-triangle c56 c53 c57 6
+triangle c40 c41 c42 6 shine
+triangle c40 c42 c43 6 shine
+triangle c40 c43 c44 6 shine
+triangle c40 c44 c41 6 shine
+triangle c41 c42 c45 6 shine
+triangle c42 c43 c45 6 shine
+triangle c43 c44 c45 6 shine
+triangle c44 c41 c45 6 shine
+triangle c46 c47 c48 6 shine
+triangle c46 c48 c49 6 shine
+triangle c46 c49 c50 6 shine
+triangle c46 c50 c47 6 shine
+triangle c47 c48 c51 6 shine
+triangle c48 c49 c51 6 shine
+triangle c49 c50 c51 6 shine
+triangle c50 c47 c51 6 shine
+triangle c52 c53 c54 6 shine
+triangle c52 c54 c55 6 shine
+triangle c52 c55 c56 6 shine
+triangle c52 c56 c53 6 shine
+triangle c53 c54 c57 6 shine
+triangle c54 c55 c57 6 shine
+triangle c55 c56 c57 6 shine
+triangle c56 c53 c57 6 shine
 triangle c58 c59 c60 K nudge 10 0
 triangle c59 c61 c60 K nudge 10 0
-triangle c62 c63 c64 6
-triangle c62 c64 c65 6
-triangle c62 c65 c66 6
-triangle c62 c66 c63 6
-triangle c63 c64 c67 6
-triangle c64 c65 c67 6
-triangle c65 c66 c67 6
-triangle c66 c63 c67 6
-triangle c68 c69 c70 6
-triangle c68 c70 c71 6
-triangle c68 c71 c72 6
-triangle c68 c72 c69 6
-triangle c69 c70 c73 6
-triangle c70 c71 c73 6
-triangle c71 c72 c73 6
-triangle c72 c69 c73 6
-triangle c74 c75 c76 6
-triangle c74 c76 c77 6
-triangle c74 c77 c78 6
-triangle c74 c78 c75 6
-triangle c75 c76 c79 6
-triangle c76 c77 c79 6
-triangle c77 c78 c79 6
-triangle c78 c75 c79 6
+triangle c62 c63 c64 6 shine
+triangle c62 c64 c65 6 shine
+triangle c62 c65 c66 6 shine
+triangle c62 c66 c63 6 shine
+triangle c63 c64 c67 6 shine
+triangle c64 c65 c67 6 shine
+triangle c65 c66 c67 6 shine
+triangle c66 c63 c67 6 shine
+triangle c68 c69 c70 6 shine
+triangle c68 c70 c71 6 shine
+triangle c68 c71 c72 6 shine
+triangle c68 c72 c69 6 shine
+triangle c69 c70 c73 6 shine
+triangle c70 c71 c73 6 shine
+triangle c71 c72 c73 6 shine
+triangle c72 c69 c73 6 shine
+triangle c74 c75 c76 6 shine
+triangle c74 c76 c77 6 shine
+triangle c74 c77 c78 6 shine
+triangle c74 c78 c75 6 shine
+triangle c75 c76 c79 6 shine
+triangle c76 c77 c79 6 shine
+triangle c77 c78 c79 6 shine
+triangle c78 c75 c79 6 shine
 
 # The end of the warden's tail, with its fluke.
 solid warden_tail
@@ -4636,28 +4636,28 @@ corner c34 1.92 0.31 0.36
 corner c35 1.92 0.5 0.68
 triangle c0 c1 c2 L
 triangle c0 c2 c3 L
-triangle c0 c3 c4 7
-triangle c0 c4 c1 7
+triangle c0 c3 c4 7 shine
+triangle c0 c4 c1 7 shine
 triangle c1 c2 c5 L
 triangle c2 c6 c5 L
 triangle c2 c3 c7 L
 triangle c2 c7 c6 L
-triangle c3 c4 c7 7
-triangle c4 c8 c7 7
-triangle c4 c1 c5 7
-triangle c4 c5 c8 7
+triangle c3 c4 c7 7 shine
+triangle c4 c8 c7 7 shine
+triangle c4 c1 c5 7 shine
+triangle c4 c5 c8 7 shine
 triangle c5 c6 c9 L
 triangle c5 c9 c10 L
 triangle c6 c7 c9 L
 triangle c7 c11 c9 L
-triangle c7 c8 c12 7
-triangle c7 c12 c11 7
-triangle c8 c5 c12 7
-triangle c5 c10 c12 7
+triangle c7 c8 c12 7 shine
+triangle c7 c12 c11 7 shine
+triangle c8 c5 c12 7 shine
+triangle c5 c10 c12 7 shine
 triangle c10 c9 c13 L
 triangle c9 c11 c13 L
-triangle c11 c12 c13 7
-triangle c12 c10 c13 7
+triangle c11 c12 c13 7 shine
+triangle c12 c10 c13 7 shine
 triangle c14 c15 c16 L
 triangle c14 c17 c16 L
 triangle c18 c19 c20 L
@@ -5235,22 +5235,22 @@ triangle c7 c8 c16 5 nudge 10 -8
 triangle c7 c16 c15 5 nudge 10 -8
 triangle c8 c1 c10 5 nudge 10 -2
 triangle c8 c10 c16 5 nudge 10 -2
-triangle c10 c9 c17 6
-triangle c10 c17 c18 6
-triangle c9 c11 c19 6
-triangle c9 c19 c17 6
-triangle c11 c12 c20 6
-triangle c11 c20 c19 6
-triangle c12 c13 c21 6
-triangle c12 c21 c20 6
-triangle c13 c14 c22 6
-triangle c13 c22 c21 6
-triangle c14 c15 c23 6
-triangle c14 c23 c22 6
-triangle c15 c16 c24 6
-triangle c15 c24 c23 6
-triangle c16 c10 c18 6
-triangle c16 c18 c24 6
+triangle c10 c9 c17 6 shine
+triangle c10 c17 c18 6 shine
+triangle c9 c11 c19 6 shine
+triangle c9 c19 c17 6 shine
+triangle c11 c12 c20 6 shine
+triangle c11 c20 c19 6 shine
+triangle c12 c13 c21 6 shine
+triangle c12 c21 c20 6 shine
+triangle c13 c14 c22 6 shine
+triangle c13 c22 c21 6 shine
+triangle c14 c15 c23 6 shine
+triangle c14 c23 c22 6 shine
+triangle c15 c16 c24 6 shine
+triangle c15 c24 c23 6 shine
+triangle c16 c10 c18 6 shine
+triangle c16 c18 c24 6 shine
 triangle c18 c17 c25 5 nudge 10 -8
 triangle c18 c25 c26 5 nudge 10 -8
 triangle c17 c19 c27 5 nudge 10 -2
@@ -5267,20 +5267,20 @@ triangle c23 c24 c32 5 nudge 10 -8
 triangle c23 c32 c31 5 nudge 10 -8
 triangle c24 c18 c26 5 nudge 10 -2
 triangle c24 c26 c32 5 nudge 10 -2
-triangle c26 c25 c27 7
-triangle c26 c27 c28 7
-triangle c26 c28 c29 7
-triangle c26 c29 c30 7
-triangle c26 c30 c31 7
-triangle c26 c31 c32 7
-triangle c33 c34 c35 7
-triangle c33 c35 c36 7
-triangle c33 c36 c37 7
-triangle c33 c37 c34 7
-triangle c34 c35 c38 7
-triangle c35 c36 c38 7
-triangle c36 c37 c38 7
-triangle c37 c34 c38 7
+triangle c26 c25 c27 7 shine
+triangle c26 c27 c28 7 shine
+triangle c26 c28 c29 7 shine
+triangle c26 c29 c30 7 shine
+triangle c26 c30 c31 7 shine
+triangle c26 c31 c32 7 shine
+triangle c33 c34 c35 7 shine
+triangle c33 c35 c36 7 shine
+triangle c33 c36 c37 7 shine
+triangle c33 c37 c34 7 shine
+triangle c34 c35 c38 7 shine
+triangle c35 c36 c38 7 shine
+triangle c36 c37 c38 7 shine
+triangle c37 c34 c38 7 shine
 
 # The lit jelly's arms.
 solid jelly_glow_arms

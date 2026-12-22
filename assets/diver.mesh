@@ -7466,22 +7466,22 @@ triangle c80 c81 c56 N nudge 0 4
 triangle c80 c56 c54 N nudge 0 4
 triangle c81 c79 c50 N nudge 0 4
 triangle c81 c50 c56 N nudge 0 4
-triangle c82 c83 c84 7
-triangle c82 c84 c85 7
-triangle c82 c85 c86 7
-triangle c82 c86 c83 7
-triangle c83 c84 c87 7
-triangle c84 c85 c87 7
-triangle c85 c86 c87 7
-triangle c86 c83 c87 7
-triangle c88 c89 c90 7
-triangle c88 c90 c91 7
-triangle c88 c91 c92 7
-triangle c88 c92 c89 7
-triangle c89 c90 c93 7
-triangle c90 c91 c93 7
-triangle c91 c92 c93 7
-triangle c92 c89 c93 7
+triangle c82 c83 c84 7 shine
+triangle c82 c84 c85 7 shine
+triangle c82 c85 c86 7 shine
+triangle c82 c86 c83 7 shine
+triangle c83 c84 c87 7 shine
+triangle c84 c85 c87 7 shine
+triangle c85 c86 c87 7 shine
+triangle c86 c83 c87 7 shine
+triangle c88 c89 c90 7 shine
+triangle c88 c90 c91 7 shine
+triangle c88 c91 c92 7 shine
+triangle c88 c92 c89 7 shine
+triangle c89 c90 c93 7 shine
+triangle c90 c91 c93 7 shine
+triangle c91 c92 c93 7 shine
+triangle c92 c89 c93 7 shine
 
 # One small bottle of air. Its origin is at the hips; it rides the back.
 solid diver_tank_0
@@ -8551,10 +8551,10 @@ triangle c8 c9 c12 L
 triangle c8 c12 c14 L
 triangle c8 c14 c16 L
 triangle c8 c16 c18 L
-triangle c21 c20 c22 7
-triangle c21 c22 c23 7
-triangle c21 c23 c24 7
-triangle c21 c24 c25 7
+triangle c21 c20 c22 7 shine
+triangle c21 c22 c23 7 shine
+triangle c21 c23 c24 7 shine
+triangle c21 c24 c25 7 shine
 
 # A brighter lamp. Its origin is on top of the shoulder.
 solid diver_lamp_1
@@ -8642,10 +8642,10 @@ triangle c8 c9 c12 s
 triangle c8 c12 c14 s
 triangle c8 c14 c16 s
 triangle c8 c16 c18 s
-triangle c27 c26 c28 7
-triangle c27 c28 c29 7
-triangle c27 c29 c30 7
-triangle c27 c30 c31 7
+triangle c27 c26 c28 7 shine
+triangle c27 c28 c29 7 shine
+triangle c27 c29 c30 7 shine
+triangle c27 c30 c31 7 shine
 
 # A pair of lamps in one housing. Its origin is on top of the shoulder.
 solid diver_lamp_2
@@ -8677,10 +8677,10 @@ triangle c0 c1 c4 L
 triangle c0 c4 c6 L
 triangle c3 c2 c5 L
 triangle c3 c5 c7 L
-triangle c8 c9 c10 7
-triangle c8 c10 c11 7
-triangle c12 c13 c14 7
-triangle c12 c14 c15 7
+triangle c8 c9 c10 7 shine
+triangle c8 c10 c11 7 shine
+triangle c12 c13 c14 7 shine
+triangle c12 c14 c15 7 shine
 
 # The hand cutter: a laser that cuts ore. Its muzzle is at (6.4, 0, 0.6).
 solid tool_cutter
@@ -8822,10 +8822,10 @@ triangle c32 c33 c36 N
 triangle c32 c36 c38 N
 triangle c32 c38 c40 N
 triangle c32 c40 c42 N
-triangle c45 c44 c46 7
-triangle c45 c46 c47 7
-triangle c45 c47 c48 7
-triangle c45 c48 c49 7
+triangle c45 c44 c46 7 shine
+triangle c45 c46 c47 7 shine
+triangle c45 c47 c48 7 shine
+triangle c45 c48 c49 7 shine
 triangle c50 c51 c52 6
 triangle c50 c52 c53 6
 triangle c51 c54 c55 6
@@ -8988,8 +8988,8 @@ triangle c11 c15 c17 O nudge -170 16
 triangle c11 c17 c19 O nudge -170 16
 triangle c11 c19 c21 O nudge -170 16
 triangle c11 c21 c23 O nudge -170 16
-triangle c24 c25 c26 6
-triangle c24 c26 c27 6
+triangle c24 c25 c26 6 shine
+triangle c24 c26 c27 6 shine
 triangle c28 c29 c30 6
 triangle c28 c30 c31 6
 triangle c29 c32 c33 6
@@ -9123,14 +9123,14 @@ triangle c24 c25 c28 N
 triangle c24 c28 c30 N
 triangle c33 c32 c34 N
 triangle c33 c34 c35 N
-triangle c36 c37 c38 7
-triangle c36 c38 c39 7
-triangle c36 c39 c40 7
-triangle c36 c40 c37 7
-triangle c37 c38 c41 7
-triangle c38 c39 c41 7
-triangle c39 c40 c41 7
-triangle c40 c37 c41 7
+triangle c36 c37 c38 7 shine
+triangle c36 c38 c39 7 shine
+triangle c36 c39 c40 7 shine
+triangle c36 c40 c37 7 shine
+triangle c37 c38 c41 7 shine
+triangle c38 c39 c41 7 shine
+triangle c39 c40 c41 7 shine
+triangle c40 c37 c41 7 shine
 
 # A hand lamp.
 solid tool_torch
@@ -9198,10 +9198,10 @@ triangle c0 c1 c4 K
 triangle c0 c4 c6 K
 triangle c0 c6 c8 K
 triangle c0 c8 c10 K
-triangle c19 c18 c20 7
-triangle c19 c20 c21 7
-triangle c19 c21 c22 7
-triangle c19 c22 c23 7
+triangle c19 c18 c20 7 shine
+triangle c19 c20 c21 7 shine
+triangle c19 c21 c22 7 shine
+triangle c19 c22 c23 7 shine
 
 # The builder, which sets base parts: a frame round a lit coil.
 solid tool_builder
@@ -9315,14 +9315,14 @@ triangle c32 c33 c36 s
 triangle c32 c36 c38 s
 triangle c35 c34 c37 s
 triangle c35 c37 c39 s
-triangle c40 c41 c42 7
-triangle c40 c42 c43 7
-triangle c40 c43 c44 7
-triangle c40 c44 c41 7
-triangle c41 c42 c45 7
-triangle c42 c43 c45 7
-triangle c43 c44 c45 7
-triangle c44 c41 c45 7
+triangle c40 c41 c42 7 shine
+triangle c40 c42 c43 7 shine
+triangle c40 c43 c44 7 shine
+triangle c40 c44 c41 7 shine
+triangle c41 c42 c45 7 shine
+triangle c42 c43 c45 7 shine
+triangle c43 c44 c45 7 shine
+triangle c44 c41 c45 7 shine
 
 # A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8).
 solid tool_speargun
@@ -9760,18 +9760,18 @@ triangle c42 c44 c45 N
 triangle c42 c45 c43 N
 triangle c44 c34 c37 N
 triangle c44 c37 c45 N
-triangle c37 c36 c46 6
-triangle c37 c46 c47 6
-triangle c36 c39 c48 6
-triangle c36 c48 c46 6
-triangle c39 c41 c49 6
-triangle c39 c49 c48 6
-triangle c41 c43 c50 6
-triangle c41 c50 c49 6
-triangle c43 c45 c51 6
-triangle c43 c51 c50 6
-triangle c45 c37 c47 6
-triangle c45 c47 c51 6
+triangle c37 c36 c46 6 shine
+triangle c37 c46 c47 6 shine
+triangle c36 c39 c48 6 shine
+triangle c36 c48 c46 6 shine
+triangle c39 c41 c49 6 shine
+triangle c39 c49 c48 6 shine
+triangle c41 c43 c50 6 shine
+triangle c41 c50 c49 6 shine
+triangle c43 c45 c51 6 shine
+triangle c43 c51 c50 6 shine
+triangle c45 c37 c47 6 shine
+triangle c45 c47 c51 6 shine
 triangle c47 c46 c52 N
 triangle c47 c52 c53 N
 triangle c46 c48 c54 N
@@ -9820,14 +9820,14 @@ triangle c72 c70 c73 O
 triangle c72 c73 c75 O
 triangle c67 c68 c71 O
 triangle c73 c74 c75 O
-triangle c76 c77 c78 7
-triangle c76 c78 c79 7
-triangle c76 c79 c80 7
-triangle c76 c80 c77 7
-triangle c77 c78 c81 7
-triangle c78 c79 c81 7
-triangle c79 c80 c81 7
-triangle c80 c77 c81 7
+triangle c76 c77 c78 7 shine
+triangle c76 c78 c79 7 shine
+triangle c76 c79 c80 7 shine
+triangle c76 c80 c77 7 shine
+triangle c77 c78 c81 7 shine
+triangle c78 c79 c81 7 shine
+triangle c79 c80 c81 7 shine
+triangle c80 c77 c81 7 shine
 
 # The rail spear: two rails, coils along them and the spear between. Its tip is at (13.0, 0, 1.0).
 solid tool_rail_spear
@@ -10028,18 +10028,18 @@ triangle c48 c49 c52 r nudge -20 2
 triangle c48 c52 c54 r nudge -20 2
 triangle c51 c50 c53 r nudge -20 2
 triangle c51 c53 c55 r nudge -20 2
-triangle c56 c57 c58 7
-triangle c56 c58 c59 7
-triangle c57 c60 c61 7
-triangle c57 c61 c58 7
-triangle c60 c62 c63 7
-triangle c60 c63 c61 7
-triangle c62 c56 c59 7
-triangle c62 c59 c63 7
-triangle c56 c57 c60 7
-triangle c56 c60 c62 7
-triangle c59 c58 c61 7
-triangle c59 c61 c63 7
+triangle c56 c57 c58 7 shine
+triangle c56 c58 c59 7 shine
+triangle c57 c60 c61 7 shine
+triangle c57 c61 c58 7 shine
+triangle c60 c62 c63 7 shine
+triangle c60 c63 c61 7 shine
+triangle c62 c56 c59 7 shine
+triangle c62 c59 c63 7 shine
+triangle c56 c57 c60 7 shine
+triangle c56 c60 c62 7 shine
+triangle c59 c58 c61 7 shine
+triangle c59 c61 c63 7 shine
 triangle c64 c65 c66 r nudge -20 2
 triangle c64 c66 c67 r nudge -20 2
 triangle c65 c68 c69 r nudge -20 2
@@ -10052,18 +10052,18 @@ triangle c64 c65 c68 r nudge -20 2
 triangle c64 c68 c70 r nudge -20 2
 triangle c67 c66 c69 r nudge -20 2
 triangle c67 c69 c71 r nudge -20 2
-triangle c72 c73 c74 7
-triangle c72 c74 c75 7
-triangle c73 c76 c77 7
-triangle c73 c77 c74 7
-triangle c76 c78 c79 7
-triangle c76 c79 c77 7
-triangle c78 c72 c75 7
-triangle c78 c75 c79 7
-triangle c72 c73 c76 7
-triangle c72 c76 c78 7
-triangle c75 c74 c77 7
-triangle c75 c77 c79 7
+triangle c72 c73 c74 7 shine
+triangle c72 c74 c75 7 shine
+triangle c73 c76 c77 7 shine
+triangle c73 c77 c74 7 shine
+triangle c76 c78 c79 7 shine
+triangle c76 c79 c77 7 shine
+triangle c78 c72 c75 7 shine
+triangle c78 c75 c79 7 shine
+triangle c72 c73 c76 7 shine
+triangle c72 c76 c78 7 shine
+triangle c75 c74 c77 7 shine
+triangle c75 c77 c79 7 shine
 triangle c80 c81 c82 r nudge -20 2
 triangle c80 c82 c83 r nudge -20 2
 triangle c81 c84 c85 r nudge -20 2
@@ -10076,18 +10076,18 @@ triangle c80 c81 c84 r nudge -20 2
 triangle c80 c84 c86 r nudge -20 2
 triangle c83 c82 c85 r nudge -20 2
 triangle c83 c85 c87 r nudge -20 2
-triangle c88 c89 c90 7
-triangle c88 c90 c91 7
-triangle c89 c92 c93 7
-triangle c89 c93 c90 7
-triangle c92 c94 c95 7
-triangle c92 c95 c93 7
-triangle c94 c88 c91 7
-triangle c94 c91 c95 7
-triangle c88 c89 c92 7
-triangle c88 c92 c94 7
-triangle c91 c90 c93 7
-triangle c91 c93 c95 7
+triangle c88 c89 c90 7 shine
+triangle c88 c90 c91 7 shine
+triangle c89 c92 c93 7 shine
+triangle c89 c93 c90 7 shine
+triangle c92 c94 c95 7 shine
+triangle c92 c95 c93 7 shine
+triangle c94 c88 c91 7 shine
+triangle c94 c91 c95 7 shine
+triangle c88 c89 c92 7 shine
+triangle c88 c92 c94 7 shine
+triangle c91 c90 c93 7 shine
+triangle c91 c93 c95 7 shine
 triangle c96 c97 c98 O
 triangle c96 c98 c99 O
 triangle c97 c100 c101 O

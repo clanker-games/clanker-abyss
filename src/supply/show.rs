@@ -12,6 +12,8 @@ use super::goods::Good;
 use crate::craft::fit::{Class, Fits};
 use crate::craft::look::{Look, Paint};
 use crate::craft::outside;
+use crate::pieces;
+use crate::water;
 
 const FIRE: [Color; 3] = [
     Color::hex(0xff_f4_c8),
@@ -36,15 +38,16 @@ fn cradle_of(vessel: Good) -> (f32, Class) {
 }
 
 /// A block with no shadow, for fire, smoke and foam.
-fn puff(d: &mut DrawList, at: Vec3, side: f32, color: Color, turn: f32, id: u32) {
+fn puff(d: &mut DrawList, at: Vec3, side: f32, color: Color, turn: f32, shine: f32, id: u32) {
     d.block(at, vec3(side, side, side), color)
         .turn(turn)
+        .shine(shine)
         .no_shadow()
         .tag("drop_puff", id);
 }
 
 /// A flame that points down from `at`, `long` units, flickering by the step.
-fn flame(d: &mut DrawList, at: Vec3, long: f32, wide: f32, tick: u32, id: u32) {
+fn flame(d: &mut DrawList, at: Vec3, (long, wide): (f32, f32), shine: f32, tick: u32, id: u32) {
     let flicker = 1.0 + ((tick / 2 + id) % 3) as f32 * 0.18;
     for (place, color) in FIRE.into_iter().enumerate() {
         let share = place as f32 / 3.0;
@@ -53,6 +56,7 @@ fn flame(d: &mut DrawList, at: Vec3, long: f32, wide: f32, tick: u32, id: u32) {
         let middle = at - vec3(0.0, 0.0, long * flicker * share + high / 2.0);
         d.block(middle, vec3(side, side, high), color)
             .turn(tick as f32 * 0.4 + share * 2.0)
+            .shine(shine)
             .no_shadow()
             .tag("drop_puff", id);
     }
@@ -73,7 +77,7 @@ fn splash(d: &mut DrawList, at: Vec2, age: u32, size: f32, id: u32) {
         if z > -2.0 {
             let place = vec3(at.x + cos * speed * time, at.y + sin * speed * time, z);
             let side = (3.4 - (drop % 3) as f32 * 0.7) * size.min(2.4) * (1.0 - share * 0.6);
-            puff(d, place, side, FOAM, drop as f32, id);
+            puff(d, place, side, FOAM, drop as f32, 0.0, id);
         }
     }
     // A ring of foam that widens and thins.
@@ -92,7 +96,7 @@ fn splash(d: &mut DrawList, at: Vec2, age: u32, size: f32, id: u32) {
     }
 }
 
-fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, tick: u32, tuning: &DropTuning) {
+fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, shine: f32, tick: u32, tuning: &DropTuning) {
     let slow = tick as f32 * 0.012 + drop.id as f32;
     match drop.phase(tick, tuning) {
         Phase::Waiting => {}
@@ -103,16 +107,16 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, tick: u32, tuning: &DropTuning) 
                     break;
                 };
                 let share = back as f32 / 16.0;
-                let color = match back {
-                    1..=2 => FIRE[0],
-                    3..=5 => FIRE[1],
-                    6..=8 => FIRE[2],
-                    _ => SMOKE,
+                let (color, burns) = match back {
+                    1..=2 => (FIRE[0], shine),
+                    3..=5 => (FIRE[1], shine),
+                    6..=8 => (FIRE[2], shine),
+                    _ => (SMOKE, 0.0),
                 };
                 let side = 15.0 * (1.0 - share * 0.65);
-                puff(d, was, side, color, back as f32 + tick as f32 * 0.1, drop.id);
+                puff(d, was, side, color, back as f32 + tick as f32 * 0.1, burns, drop.id);
             }
-            d.solid("pod", at).turn(slow * 6.0).no_shadow().tag("drop", drop.id);
+            pieces::solid(d, "pod", at, shine).turn(slow * 6.0).no_shadow().tag("drop", drop.id);
         }
         Phase::Gliding => {
             let open = ((tick - drop.seen) as f32 / (drop.lands - drop.seen) as f32
@@ -121,7 +125,7 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, tick: u32, tuning: &DropTuning) 
             let scale = open.clamp(0.15, 1.0) * 1.7;
             let (swing, _) = trig::sin_cos(tick as f32 * 0.04 + 1.2);
             let turn = Turn3::about(vec3(0.0, 1.0, 0.0), swing * 0.14) * Turn3::about_z(slow);
-            d.solid("pod", at).orient(turn).tag("drop", drop.id);
+            pieces::solid(d, "pod", at, shine).orient(turn).tag("drop", drop.id);
             d.solid("chute", at + turn.apply(vec3(0.0, 0.0, 10.0)))
                 .scale(scale)
                 .orient(turn)
@@ -134,12 +138,13 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, tick: u32, tuning: &DropTuning) 
             let turn = Turn3::about(vec3(1.0, 0.0, 0.0), rock * 0.12)
                 * Turn3::about(vec3(0.0, 1.0, 0.0), roll * 0.1)
                 * Turn3::about_z(slow * 0.3 + drop.id as f32);
-            d.solid("pod", at).orient(turn).tag("drop", drop.id);
+            pieces::solid(d, "pod", at, shine).orient(turn).tag("drop", drop.id);
             let beside = at.ground() + vec2(14.0, 5.0);
             let buoy = beside.at_height(crate::surface::swell(beside, tick) + rock * 0.8);
-            d.solid("beacon", buoy).tag("drop", drop.id);
+            pieces::solid(d, "beacon", buoy, shine).tag("drop", drop.id);
             if tick % 60 < 14 {
                 d.block(buoy + vec3(0.0, 0.0, 14.0), vec3(3.0, 3.0, 3.0), LAMP)
+                    .shine(shine)
                     .no_shadow()
                     .tag("drop", drop.id);
             }
@@ -147,7 +152,7 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, tick: u32, tuning: &DropTuning) 
     }
 }
 
-fn cradle(d: &mut DrawList, drop: &Drop, vessel: Good, at: Vec3, tick: u32, tuning: &DropTuning) {
+fn cradle(d: &mut DrawList, drop: &Drop, vessel: Good, at: Vec3, shine: f32, tick: u32, tuning: &DropTuning) {
     let (scale, class) = cradle_of(vessel);
     let down = drop.phase(tick, tuning) == Phase::Down;
     let age = tick.saturating_sub(drop.lands);
@@ -156,14 +161,14 @@ fn cradle(d: &mut DrawList, drop: &Drop, vessel: Good, at: Vec3, tick: u32, tuni
     let up = if down { 700.0 * off * off } else { 0.0 };
     let place = if down { drop.at.at_height(up) } else { at };
     let turn = Turn3::about_z(drop.heading());
-    d.solid("cradle", place)
+    pieces::solid(d, "cradle", place, shine)
         .scale(scale)
         .orient(turn)
         .tag("drop", drop.id);
     if !down {
         let fits = Fits::bare(class);
         let look = Look::fresh(Paint::ALL[1], Paint::ALL[0], drop.id);
-        outside::draw(d, &fits, &look, (place, turn), 0, drop.id);
+        outside::draw(d, &fits, &look, (place, turn), 0, shine, drop.id);
     }
     let low = place.z < 900.0;
     for (corner, (x, y)) in [(26.0, 13.0), (26.0, -13.0), (-26.0, 13.0), (-26.0, -13.0)]
@@ -172,7 +177,7 @@ fn cradle(d: &mut DrawList, drop: &Drop, vessel: Good, at: Vec3, tick: u32, tuni
         .filter(|_| low)
     {
         let nozzle = place + turn.apply(vec3(x, y, 8.0) * scale);
-        flame(d, nozzle, 34.0 * scale.min(3.0), 5.0 * scale.min(3.0), tick, corner as u32);
+        flame(d, nozzle, (34.0 * scale.min(3.0), 5.0 * scale.min(3.0)), shine, tick, corner as u32);
     }
     if down {
         splash(d, drop.at, age, scale.min(4.0) * 1.6, drop.id);
@@ -201,9 +206,10 @@ pub fn draw(
         if at.z < 60.0 && (at - eye).length() > reach + 200.0 {
             continue;
         }
+        let shine = water::shine(at, eye, reach);
         match drop.vessel {
-            Some(vessel) => cradle(d, drop, vessel, at, tick, tuning),
-            None => pod(d, drop, at, tick, tuning),
+            Some(vessel) => cradle(d, drop, vessel, at, shine, tick, tuning),
+            None => pod(d, drop, at, shine, tick, tuning),
         }
         if drop.hauled > 0 {
             let from = (boats.iter())
@@ -217,7 +223,7 @@ pub fn draw(
         let id = id as u32;
         let at = lift.pos(tick);
         d.solid("lifter", at).tag("lifter", id);
-        flame(d, at, 17.0, 3.4, tick, id);
+        flame(d, at, (17.0, 3.4), water::shine(at, eye, reach), tick, id);
         for back in 1..=10_u32 {
             let age = tick.wrapping_sub(lift.born);
             if age <= back * 4 {
@@ -225,7 +231,7 @@ pub fn draw(
             }
             let was = lift.pos(tick.wrapping_sub(back * 4));
             let side = 3.0 + back as f32 * 0.7;
-            puff(d, was - vec3(0.0, 0.0, 14.0), side, SMOKE, back as f32, id);
+            puff(d, was - vec3(0.0, 0.0, 14.0), side, SMOKE, back as f32, 0.0, id);
         }
     }
 }

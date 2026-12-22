@@ -293,14 +293,14 @@ def glow_weed():
     s = blades("glow_weed", "Bright blades of the trench with a lit bud at the tip of the tallest.", ["6", "5"], 7, 15, 5.0, 0.75)
     for x, y, z in ((0.8, 0.6, 15.6), (-3.8, 2.0, 11.8), (2.6, -3.6, 10.6)):
         s.tube([(x * 0.3, y * 0.3, 0), (x * 0.8, y * 0.8, z * 0.6), (x, y, z)], [0.2, 0.18, 0.15], 3, "5")
-        s.gem((x, y, z), (0.9, 0.9, 1.3), "7")
+        s.gem((x, y, z), (0.9, 0.9, 1.3), lit("7"))
     return s
 
 
 def glow_bulb():
     s = Solid("glow_bulb", "A stalk of the deep with a hanging lit bulb, 26 tall.")
     s.tube([(0, 0, -1), (-1.2, 0.4, 10), (0.4, 0, 20), (4.6, 0, 24.6), (7.6, 0, 22)], [1.3, 0.9, 0.7, 0.5, 0.3], 5, ("f", (30, -4)))
-    s.ball((8.0, 0, 18.6), (2.6, 2.6, 3.2), lambda span, side: "7" if span < 2 else "6", sides=6, levels=2)
+    s.ball((8.0, 0, 18.6), (2.6, 2.6, 3.2), lambda span, side: lit("7" if span < 2 else "6"), sides=6, levels=2)
     for k in range(4):
         a = TAU * k / 4 + 0.4
         c, n = math.cos(a), math.sin(a)
@@ -318,8 +318,8 @@ def lantern_stalk():
         c, n = math.cos(a), math.sin(a)
         size = 1.9 - k * 0.12
         s.tube([(0, 0, z - 1), (c * 2.2, n * 2.2, z + 1.6), (c * 3.2, n * 3.2, z + 0.6)], 0.25, 3, ("g", (30, -4)))
-        s.gem((c * 3.2, n * 3.2, z - 1.2), (size * 0.8, size * 0.8, size * 1.2), "7" if k % 2 else "6")
-    s.gem((0.6, 0, 40.6), (1.2, 1.2, 1.8), "7")
+        s.gem((c * 3.2, n * 3.2, z - 1.2), (size * 0.8, size * 0.8, size * 1.2), lit("7" if k % 2 else "6"))
+    s.gem((0.6, 0, 40.6), (1.2, 1.2, 1.8), lit("7"))
     return s
 
 
@@ -327,7 +327,7 @@ def lichen_cap():
     s = Solid("glow_cap", "Caps of the deep that light the ground under them, 12 tall.")
     for x, y, high, wide in ((0, 0, 12, 4.8), (5.0, 2.2, 7.4, 3.4), (-4.2, 3.0, 5.4, 2.8), (1.6, -4.8, 4.2, 2.4)):
         s.tube([(x, y, -1), (x * 1.05, y * 1.05, high - 1.4)], [wide * 0.24, wide * 0.16], 5, ("O", (-20, 0)))
-        s.lathe([(high - 1.6, wide * 0.7, wide * 0.7, x, y), (high - 1.2, wide, wide, x, y), (high + 0.4, wide * 0.7, wide * 0.7, x, y), (high + 1.2, 0, 0, x, y)], 8, lambda span, side: "7" if span == 0 else ("5" if side % 2 else ("5", (0, 6))), axis="z", ends=("7", None))
+        s.lathe([(high - 1.6, wide * 0.7, wide * 0.7, x, y), (high - 1.2, wide, wide, x, y), (high + 0.4, wide * 0.7, wide * 0.7, x, y), (high + 1.2, 0, 0, x, y)], 8, lambda span, side: lit("7") if span == 0 else ("5" if side % 2 else ("5", (0, 6))), axis="z", ends=(lit("7"), None))
     return s
 
 
@@ -526,7 +526,7 @@ def chimney(name, note, high, wide):
     return s
 
 
-EMBER_HOT = ("s", (-24, 0))
+EMBER_HOT = lit(("s", (-24, 0)))
 
 
 def tube_worms():
@@ -851,27 +851,27 @@ SOLIDS = [
     stalagmite("stalagmite", "Cave stone that stands, 26 tall. Turned over it hangs from a roof.", 26, 5.0, 4),
     stalagmite("stalagmite_tall", "Taller cave stone, 52 tall.", 52, 8.0, 3),
     column(),
-    crystals("crystal_blue", "Crystals of the caves, blue, 16 tall.", ("5", (46, -10)), ("5", (46, 0)), ("6", (46, 0)), 7, 16),
-    crystals("crystal_rose", "Crystals of the caves, rose, 16 tall.", ("2", (30, 0)), ("3", (30, 0)), ("4", (30, 6)), 6, 16),
-    crystals("crystal_lit", "Crystals of the trench, lit, 20 tall.", "5", "6", "7", 7, 20),
+    crystals("crystal_blue", "Crystals of the caves, blue, 16 tall.", ("5", (46, -10)), ("5", (46, 0)), lit(("6", (46, 0))), 7, 16),
+    crystals("crystal_rose", "Crystals of the caves, rose, 16 tall.", ("2", (30, 0)), ("3", (30, 0)), lit(("4", (30, 6))), 6, 16),
+    crystals("crystal_lit", "Crystals of the trench, lit, 20 tall.", "5", lit("6"), lit("7"), 7, 20),
     chimney("vent", "A vent's chimney, 46 tall: its mouth is at (1, 1, 45).", 46, 11),
     chimney("vent_small", "A small vent, 20 tall: its mouth is at (1, 1, 19).", 20, 6.5),
     tube_worms(),
     ore_base(),
     shard("shard_copper", "A shard of copper ore.", ("q", (-18, -6)), ("r", (-18, 0)), ("s", (-18, 2))),
     shard("shard_cobalt", "A shard of cobalt ore.", ("5", (46, -10)), ("5", (46, 2)), ("6", (46, 0))),
-    shard("shard_lumen", "A shard of lumen, the trench's ore.", "5", "6", "7"),
+    shard("shard_lumen", "A shard of lumen, the trench's ore.", "5", lit("6"), lit("7")),
     shard("shard_iron", "A shard of iron ore.", ("p", (-16, -6)), ("q", (-24, -4)), ("N", None)),
     shard("shard_quartz", "A shard of silica, for glass.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
     shard("shard_sulfur", "A shard of sulfur, from the vents.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
-    shard("shard_ember", "A shard of ember, the vents' ore.", ("u", (16, -8)), ("r", (-30, 0)), ("s", (-20, 4))),
+    shard("shard_ember", "A shard of ember, the vents' ore.", ("u", (16, -8)), ("r", (-30, 0)), lit(("s", (-20, 4)))),
     nugget("ore_copper", "A loose piece of copper ore.", ("q", (-18, -6)), ("r", (-18, 0)), ("s", (-18, 2))),
     nugget("ore_cobalt", "A loose piece of cobalt ore.", ("5", (46, -10)), ("5", (46, 2)), ("6", (46, 0))),
-    nugget("ore_lumen", "A loose piece of lumen.", "5", "6", "7"),
+    nugget("ore_lumen", "A loose piece of lumen.", "5", lit("6"), lit("7")),
     nugget("ore_iron", "A loose piece of iron ore.", ("p", (-16, -6)), ("L", None), ("N", None)),
     nugget("ore_quartz", "A loose piece of silica.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
     nugget("ore_sulfur", "A loose piece of sulfur.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
-    nugget("ore_ember", "A loose piece of ember.", ("u", (16, -8)), ("r", (-30, 0)), ("s", (-20, 4))),
+    nugget("ore_ember", "A loose piece of ember.", ("u", (16, -8)), lit(("r", (-30, 0))), lit(("s", (-20, 4)))),
     *(light_bar(tone, width, key) for tone, key in LIGHTS for width in range(3)),
     cay_palm(),
     cay_camp(),

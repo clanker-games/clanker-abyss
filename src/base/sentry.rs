@@ -13,6 +13,8 @@ use crate::Event;
 use crate::arms;
 use crate::life::{Life, Mood};
 use crate::seabed;
+use crate::pieces;
+use crate::water;
 use crate::ways::{pointing, unit};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -110,7 +112,8 @@ pub fn draw(d: &mut DrawList, bases: &[Base], bolts: &[Bolt], eye: Vec3, reach: 
                 (1.0 - tick.wrapping_sub(bolt.born) as f32 / SHOWS as f32).max(0.0) * 2.5
             });
             let turn = pointing(heading, tilt);
-            d.solid("base_sentry_head", at + turn.apply(vec3(-kick, 0.0, 0.0)))
+            let shine = if base.hull.dark() { 0.0 } else { water::shine(at, eye, reach) };
+            pieces::solid(d, "base_sentry_head", at + turn.apply(vec3(-kick, 0.0, 0.0)), shine)
                 .orient(turn)
                 .tag("base", piece.id);
         }
@@ -129,6 +132,7 @@ pub fn draw(d: &mut DrawList, bases: &[Base], bolts: &[Bolt], eye: Vec3, reach: 
         let (heading, tilt) = crate::ways::heading_tilt(way);
         d.block(middle, vec3((long - from).max(1.0), thin, thin), Color::hex(0xff_e2_8a))
             .orient(pointing(heading, tilt))
+            .shine(water::shine(bolt.at, eye, reach))
             .no_shadow()
             .tag("bolt", bolt.from);
     }

@@ -84,7 +84,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                     let mut stance = Stance::new(pose, (k * 40) as u32);
                     stance.tool = Some(tool);
                     let at = vec3(0.0, 0.0, 0.0);
-                    figure::draw(d, at, Turn3::NONE, &gear, &stance, ("diver", 0));
+                    figure::draw(d, at, Turn3::NONE, &gear, &stance, (1.0, 1.0), ("diver", 0));
                     assert!(figure::tool_tip(at, Turn3::NONE, &stance).is_some());
                 }
             }
@@ -94,6 +94,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 beat: 70,
                 bite: 1.0,
                 bend: 0.5,
+                shine: 1.0,
             };
             beasts::draw(
                 d,
@@ -141,6 +142,7 @@ fn a_diver_stands_14_tall_with_their_feet_on_the_ground() {
                 Turn3::NONE,
                 &gear,
                 &stance,
+                (1.0, 1.0),
                 ("diver", 0),
             );
         });

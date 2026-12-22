@@ -20,6 +20,7 @@ def darkened(solid):
     """The same with no power: every color down its ramp, what was lit out."""
     out = Solid(f"{solid.name}_dark", f"`{solid.name}` with no power.")
     for p, q, r, key, nudge in solid.faces:
+        key = key.rstrip("*")
         hue, light = nudge or (0, 0)
         hue = 0 if abs(hue) == 170 else hue
         out.faces.append((p, q, r, DOWN.get(key, key), (hue if key not in "567" else 0, max(-30, min(light, 0) - 7))))
@@ -28,7 +29,7 @@ def darkened(solid):
 
 def screen(s, x, y, z, wide, high, key=SCREEN, lean=0.0):
     """A lit pane facing +x, with a line or two of what it shows."""
-    s.quad((x + lean, y - wide / 2, z), (x + lean, y + wide / 2, z), (x, y + wide / 2, z + high), (x, y - wide / 2, z + high), key)
+    s.quad((x + lean, y - wide / 2, z), (x + lean, y + wide / 2, z), (x, y + wide / 2, z + high), (x, y - wide / 2, z + high), lit(key))
     dark = "5" if key != "5" else "7"
     for k in range(2):
         f = 0.28 + k * 0.34

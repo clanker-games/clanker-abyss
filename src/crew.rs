@@ -1072,7 +1072,7 @@ impl World {
     }
 
     /// Every diver's part of a scene but those inside a sub.
-    pub(crate) fn draw_crew(&self, d: &mut DrawList, eye: Vec3, hides: Hides) {
+    pub(crate) fn draw_crew(&self, d: &mut DrawList, eye: Vec3, reach: f32, hides: Hides) {
         let within = self.crafts.within(eye);
         for diver in self.crew.divers.iter().filter(|diver| diver.here()) {
             let craft = diver.aboard().and_then(|id| self.crafts.aboard(id));
@@ -1134,7 +1134,9 @@ impl World {
                     }
                 }
             };
-            figure::draw(d, at, turn, &gear, &stance, ("diver", u32::from(diver.member)));
+            let shine = crate::water::shine(at, eye, reach);
+            let shine = (if diver.lamp { shine } else { 0.0 }, shine);
+            figure::draw(d, at, turn, &gear, &stance, shine, ("diver", u32::from(diver.member)));
         }
     }
 }

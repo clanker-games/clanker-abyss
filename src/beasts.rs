@@ -9,6 +9,8 @@ use std::f32::consts::TAU;
 
 use engine::prelude::*;
 
+use crate::pieces;
+
 /// A creature that has a figure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Beast {
@@ -64,6 +66,8 @@ pub struct Motion {
     pub bite: f32,
     /// How hard it turns, from -1, to its left, to 1: a long one bends.
     pub bend: f32,
+    /// How strongly its lights shine ([`crate::water::shine`]).
+    pub shine: f32,
 }
 
 /// The harmless small fish, each one solid with its nose at +x.
@@ -137,6 +141,7 @@ pub fn draw(
         at,
         turn,
         size,
+        shine: motion.shine,
         kind,
         id,
     };
@@ -283,6 +288,7 @@ struct Rig<'a> {
     at: Vec3,
     turn: Turn3,
     size: f32,
+    shine: f32,
     kind: &'static str,
     id: u32,
 }
@@ -291,7 +297,7 @@ impl Rig<'_> {
     /// A part at a place and a turn of the creature's own frame.
     fn solid(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, shadow: bool) {
         let at = self.at + self.turn.apply(place * self.size);
-        let solid = (self.d.solid(name, at))
+        let solid = pieces::solid(self.d, name, at, self.shine)
             .orient(self.turn * turn)
             .scale(self.size * scale);
         let solid = if shadow { solid } else { solid.no_shadow() };

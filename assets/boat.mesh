@@ -2192,10 +2192,10 @@ triangle c180 c176 c179 M
 triangle c180 c179 c181 M
 triangle c176 c177 c180 M
 triangle c179 c178 c181 M
-triangle c182 c183 c184 6
-triangle c182 c184 c185 6
-triangle c186 c187 c188 6
-triangle c186 c188 c189 6
+triangle c182 c183 c184 6 shine
+triangle c182 c184 c185 6 shine
+triangle c186 c187 c188 6 shine
+triangle c186 c188 c189 6 shine
 triangle c190 c191 c192 b nudge -10 -8
 triangle c190 c192 c193 b nudge -10 -8
 triangle c191 c194 c195 b nudge -10 -8
@@ -3079,14 +3079,14 @@ triangle c23 c24 c27 v nudge 12 0
 triangle c24 c25 c27 v nudge 12 0
 triangle c25 c26 c27 v nudge 12 0
 triangle c26 c23 c27 v nudge 12 0
-triangle c28 c29 c30 7
-triangle c28 c30 c31 7
-triangle c28 c31 c32 7
-triangle c28 c32 c29 7
-triangle c29 c30 c33 7
-triangle c30 c31 c33 7
-triangle c31 c32 c33 7
-triangle c32 c29 c33 7
+triangle c28 c29 c30 7 shine
+triangle c28 c30 c31 7 shine
+triangle c28 c31 c32 7 shine
+triangle c28 c32 c29 7 shine
+triangle c29 c30 c33 7 shine
+triangle c30 c31 c33 7 shine
+triangle c31 c32 c33 7 shine
+triangle c32 c29 c33 7 shine
 triangle c34 c35 c36 M
 triangle c34 c36 c37 M
 triangle c35 c38 c39 M
@@ -3103,10 +3103,10 @@ triangle c34 c35 c38 M
 triangle c34 c38 c40 M
 triangle c34 c40 c42 M
 triangle c34 c42 c44 M
-triangle c37 c36 c39 7
-triangle c37 c39 c41 7
-triangle c37 c41 c43 7
-triangle c37 c43 c45 7
+triangle c37 c36 c39 7 shine
+triangle c37 c39 c41 7 shine
+triangle c37 c41 c43 7 shine
+triangle c37 c43 c45 7 shine
 triangle c46 c47 c48 L
 triangle c46 c48 c49 L
 triangle c47 c50 c51 L
@@ -3135,10 +3135,10 @@ triangle c54 c55 c58 M
 triangle c54 c58 c60 M
 triangle c54 c60 c62 M
 triangle c54 c62 c64 M
-triangle c57 c56 c59 7
-triangle c57 c59 c61 7
-triangle c57 c61 c63 7
-triangle c57 c63 c65 7
+triangle c57 c56 c59 7 shine
+triangle c57 c59 c61 7 shine
+triangle c57 c61 c63 7 shine
+triangle c57 c63 c65 7 shine
 triangle c66 c67 c68 L
 triangle c66 c68 c69 L
 triangle c67 c70 c71 L

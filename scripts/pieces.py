@@ -1,6 +1,6 @@
 """Cuts the solids that cast shadows near the eye into small pieces: reads the
 mesh files `models.py` and `vessels.py` wrote, and writes `assets/pieces.mesh`
-and the table in `src/pieces.rs`. Run it after either: `python scripts/pieces.py`.
+and the tables in `src/pieces.rs`. Run it after either: `python scripts/pieces.py`.
 
 Where a shadow's edge may lie, the engine tries every face of the solid that
 casts it, a pixel at a time, so a solid of 400 faces a few steps off costs ten
@@ -117,6 +117,14 @@ def far():
     return "".join(sorted(rows))
 
 
+def lit():
+    """The rows of the table of what gives light: every solid of the assets with
+    a triangle marked `shine`."""
+    names = [name for file in os.listdir(ASSETS) if file.endswith(".mesh") for name, _, faces in solids(file) if any(face[-1] == "shine" for face in faces)]
+    print(f"{len(names)} solids give light")
+    return "".join(f'    "{name}",\n' for name in sorted(names))
+
+
 def main():
     out, table = [], []
     for file, starts in CUT:
@@ -144,6 +152,7 @@ def main():
         text = source.read()
     text = re.sub(r"(const PIECES: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + rows + m[2], text, flags=re.S)
     text = re.sub(r"(const FAR: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + far() + m[2], text, flags=re.S)
+    text = re.sub(r"(const LIT: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + lit() + m[2], text, flags=re.S)
     with open(path, "w", newline="\n", encoding="utf-8") as source:
         source.write(text)
     print(f"assets/pieces.mesh: {len(table)} solids in {sum(len(names) for _, names in table)} pieces")

@@ -9,7 +9,8 @@ use engine::prelude::*;
 
 use crate::seabed::{LAND, Stands, Zone, floor_height, mixed, roof, spots_near};
 use crate::surface::SMOKE;
-use crate::water::Hides;
+use crate::pieces;
+use crate::water::{self, Hides};
 use crate::ways::{heading_tilt, pointing};
 
 /// The squares shoals live in, one or none to each.
@@ -115,7 +116,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
                         continue;
                     }
                     let (wag, _) = trig::sin_cos(((tick + own % 64) % 24) as f32 / 24.0 * TAU);
-                    d.solid(shoal.fish, at)
+                    pieces::solid(d, shoal.fish, at, water::shine(at, eye, reach))
                         .scale(shoal.size)
                         .turn(trig::atan2(cos * 0.7, -sin) + wag * 0.16)
                         .no_shadow()
@@ -169,7 +170,7 @@ pub fn draw_smoke(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hid
             if t < 0.35 {
                 let at = mouth + vec3(sin * t * 26.0, cos * t * 26.0, t * high * 3.4);
                 let size = 1.6 * (1.0 - t * 2.6);
-                d.block(at, vec3(size, size, size), SPARK).no_shadow().tag("smoke", id);
+                d.block(at, vec3(size, size, size), SPARK).shine(water::shine(at, eye, reach)).no_shadow().tag("smoke", id);
             }
         }
     }

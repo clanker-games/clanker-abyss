@@ -2,8 +2,9 @@
 //! shadow: the engine tries every face of a solid for each pixel its shadow's
 //! edge may cross, so the same picture from pieces costs a fraction. The
 //! pieces are `assets/pieces.mesh`, cut by `python scripts/pieces.py`, which
-//! writes the table below too: change the script, not the table.
+//! writes the tables below too: change the script, not the tables.
 
+use engine::AddedSolid;
 use engine::prelude::*;
 
 /// The names that draw the solid `name`: its pieces, or itself if it is small
@@ -14,17 +15,25 @@ pub fn of(name: &'static str) -> impl Iterator<Item = &'static str> {
     pieces.iter().copied().chain(pieces.is_empty().then_some(name))
 }
 
-/// Draws the solid `name` as its pieces.
+/// Adds the solid `name`, what of it gives light shining at `shine`, from 0
+/// for out to 1 ([`crate::water::shine`]). One with nothing lit is as it is.
+pub fn solid<'a>(d: &'a mut DrawList, name: &'static str, at: Vec3, shine: f32) -> AddedSolid<'a> {
+    let solid = d.solid(name, at);
+    if LIT.binary_search(&name).is_ok() { solid.shine(shine) } else { solid }
+}
+
+/// Draws the solid `name` as its pieces, what is lit of it at `shine`.
 pub fn draw(
     d: &mut DrawList,
     name: &'static str,
     at: Vec3,
     turn: Turn3,
     scale: f32,
+    shine: f32,
     tag: (&'static str, u32),
 ) {
     for piece in of(name) {
-        d.solid(piece, at).orient(turn).scale(scale).tag(tag.0, tag.1);
+        solid(d, piece, at, shine).orient(turn).scale(scale).tag(tag.0, tag.1);
     }
 }
 
@@ -33,6 +42,116 @@ pub fn far(name: &'static str) -> &'static str {
     let found = FAR.binary_search_by(|(whole, _)| (*whole).cmp(name));
     found.map_or(name, |at| FAR[at].1)
 }
+
+/// Each solid with triangles that give light, marked `shine` in its file, in
+/// order of name.
+pub const LIT: &[&str] = &[
+    "base_dome",
+    "base_dome__1",
+    "base_dome__10",
+    "base_dome__13",
+    "base_dome__16",
+    "base_dome__2",
+    "base_dome__4",
+    "base_dome__6",
+    "base_dome__7",
+    "base_sentry_head",
+    "base_sentry_head__3",
+    "base_sentry_head__4",
+    "beacon",
+    "bench",
+    "bench__7",
+    "boat_gear",
+    "boat_gear__2",
+    "boat_gear__3",
+    "boat_gear__4",
+    "boat_gear__5",
+    "boat_gear__7",
+    "boat_house",
+    "boat_house__13",
+    "boat_house__9",
+    "cradle",
+    "cradle__13",
+    "cradle__15",
+    "cradle__6",
+    "cradle__8",
+    "crystal_blue",
+    "crystal_lit",
+    "crystal_rose",
+    "diver_head_4",
+    "diver_head_4__4",
+    "diver_head_4__8",
+    "diver_lamp_0",
+    "diver_lamp_1",
+    "diver_lamp_2",
+    "ember_rock",
+    "fish_lamp",
+    "glow_bulb",
+    "glow_cap",
+    "glow_weed",
+    "grampus_3",
+    "grampus_3__1",
+    "grampus_3__10",
+    "grampus_3__11",
+    "grampus_3__12",
+    "grampus_3__3",
+    "grampus_3__4",
+    "grampus_3__7",
+    "grampus_3__9",
+    "grampus_4",
+    "grampus_4__1",
+    "grampus_4__10",
+    "grampus_4__15",
+    "grampus_5",
+    "grampus_5__14",
+    "grampus_5__15",
+    "grampus_6",
+    "grampus_6__1",
+    "grampus_6__14",
+    "grampus_6__15",
+    "grampus_6__2",
+    "hang_lamp",
+    "hang_panel",
+    "hang_screen",
+    "in_bunk",
+    "in_console",
+    "in_engine",
+    "in_helm",
+    "in_medbay",
+    "in_workbench",
+    "item_battery",
+    "item_core",
+    "jelly_glow",
+    "lantern_stalk",
+    "marker",
+    "maw",
+    "nook_lamp",
+    "nook_tank",
+    "ore_ember",
+    "ore_lumen",
+    "pod",
+    "pod_open",
+    "shard_ember",
+    "shard_lumen",
+    "sub_pods",
+    "sub_pods__12",
+    "sub_pods__16",
+    "terminal",
+    "terminal__3",
+    "tool_builder",
+    "tool_cutter",
+    "tool_rail_spear",
+    "tool_scanner",
+    "tool_shock_lance",
+    "tool_torch",
+    "tool_welder",
+    "vent",
+    "vent_far",
+    "vent_small",
+    "vent_small_far",
+    "warden_head",
+    "warden_link",
+];
 
 /// Each solid that has a plainer one for far off, in order of name.
 pub const FAR: &[(&str, &str)] = &[

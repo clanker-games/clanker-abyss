@@ -71,6 +71,7 @@ fn main() {
         abyss::seabed::draw(&mut d, frame.to_world(eye), 460.0, 100, abyss::water::Hidden::NOTHING);
         inside.draw(&mut d, eye);
         d.end_scene();
+        abyss::water::finish(&mut d, frame.to_world(eye), 100, true);
         let picture = rasterize_at(&d, &assets, SIZE, Overlay::Off);
         println!("out/aboard/{name}.png");
         picture.write_png(format!("out/aboard/{name}.png"), 1).expect("a picture");

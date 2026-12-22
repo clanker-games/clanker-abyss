@@ -659,20 +659,20 @@ impl World {
         self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at));
         self.draw_finds(d, eye, reach, hides);
         self.life.draw(d, eye, reach, self.tick, hides);
-        self.arms.draw(d, self.tick);
+        self.arms.draw(d, eye, reach, self.tick);
         self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
-        self.mining.draw_beams(d, self.tick);
+        self.mining.draw_beams(d, eye, reach, self.tick);
         self.draw_vessels(d, eye, reach);
     }
 
-    fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3, hides: water::Hides) {
+    fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3, reach: f32, hides: water::Hides) {
         let within = self.crafts.within(eye);
         for craft in self.crafts.list.iter().filter(|craft| Some(craft.id) != within) {
             // A sub is under the water, or lies in it.
             let round = if craft.kind == CraftKind::Pike { 60.0 } else { 240.0 };
             if (part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0) && !hides(craft.pos, round) {
-                craft.draw(d, part, self.tick, eye);
+                craft.draw(d, part, self.tick, eye, reach);
             }
         }
     }
@@ -689,7 +689,7 @@ impl World {
         let diver = self.crew.get(member);
         let aboard = diver.aboard().and_then(|id| self.crafts.get(id));
         let own = match aboard {
-            Some(craft) if craft.lamps && craft.whole() && !craft.hull.dark() => craft.stats(&self.tuning).lamp,
+            Some(craft) if craft.lit() => craft.stats(&self.tuning).lamp,
             Some(_) => 0.0,
             None if diver.lamp => diver.kit.stats(&self.tuning.supply).lamp,
             None => 0.0,
@@ -708,8 +708,8 @@ impl World {
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
                 self.draw_vessels(d, eye, 0.0);
-                self.draw_crafts(d, Part::Under, eye, &|_, _| false);
-                self.draw_crew(d, eye, &|_, _| true);
+                self.draw_crafts(d, Part::Under, eye, INDOORS, &|_, _| false);
+                self.draw_crew(d, eye, INDOORS, &|_, _| true);
             });
             return;
         }
@@ -728,22 +728,25 @@ impl World {
             match (side, over) {
                 (Side::Under, _) => {
                     self.draw_deep(d, eye, reach, &unseen);
-                    self.draw_crafts(d, Part::Under, eye, &unseen);
+                    self.draw_crafts(d, Part::Under, eye, reach, &unseen);
                     if !over {
                         self.draw_drops(d, eye, reach);
                     }
-                    self.draw_crew(d, eye, &unseen);
+                    self.draw_crew(d, eye, reach, &unseen);
                 }
                 (Side::Over, true) => {
-                    self.draw_crafts(d, Part::Over, eye, &unseen);
+                    self.draw_crafts(d, Part::Over, eye, reach, &unseen);
                     self.draw_drops(d, eye, reach);
-                    self.draw_crew(d, eye, &unseen);
+                    self.draw_crew(d, eye, reach, &unseen);
                 }
                 (Side::Over, false) => {}
             }
         });
     }
 }
+
+/// How far lights are seen in a room with no window, where there is no murk.
+const INDOORS: f32 = 1200.0;
 
 impl Game for World {
     const NAME: &'static str = "abyss";
@@ -1029,6 +1032,7 @@ impl Game for World {
         let swimmer = self.crew.seated(seat).filter(|diver| diver.at == At::Water).map(|diver| diver.pos);
         let lamp = self.crew.seated(seat).map_or(0.0, |diver| self.lamp(diver.member));
         self.draw_sea(d, eye, camera, swimmer, lamp);
+        water::finish(d, eye, self.tick, self.crafts.within(eye).is_some());
         if let Some(diver) = self.crew.seated(seat) {
             marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);

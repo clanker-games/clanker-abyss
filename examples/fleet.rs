@@ -30,7 +30,7 @@ fn main() {
     let o = vec3(0.0, 0.0, 0.0);
     let look = |paint, trim| Look::fresh(paint, trim, 1);
     let big = |d: &mut DrawList, look: Look, at: Vec3| {
-        outside::draw(d, &Fits::bare(Class::Grampus), &look, (at, Turn3::NONE), 20, 1);
+        outside::draw(d, &Fits::bare(Class::Grampus), &look, (at, Turn3::NONE), 20, 1.0, 1);
     };
     for (name, from) in [
         ("bow", vec3(330.0, 210.0, 90.0)),
@@ -40,7 +40,7 @@ fn main() {
     ] {
         shot(&assets, name, Camera3::look(from, o).angle(0.75), false, |d| {
             big(d, look(Paint::Amber, Paint::White), o);
-            outside::draw(d, &Fits::bare(Class::Pike), &look(Paint::Coral, Paint::White), (vec3(60.0, 120.0, -30.0), Turn3::NONE), 9, 2);
+            outside::draw(d, &Fits::bare(Class::Pike), &look(Paint::Coral, Paint::White), (vec3(60.0, 120.0, -30.0), Turn3::NONE), 9, 1.0, 2);
         });
     }
     shot(&assets, "water", Camera3::look(vec3(230.0, 200.0, -140.0), vec3(0.0, 0.0, -180.0)).angle(1.0), true, |d| {
@@ -49,7 +49,7 @@ fn main() {
     shot(&assets, "pikes", Camera3::look(vec3(70.0, 90.0, 60.0), vec3(0.0, 0.0, 0.0)).angle(0.8), false, |d| {
         for (at, paint) in Paint::ALL.into_iter().enumerate() {
             let at = vec3((at % 4) as f32 * 42.0 - 60.0, (at / 4) as f32 * -44.0 + 14.0, 0.0);
-            outside::draw(d, &Fits::bare(Class::Pike), &look(paint, paint), (at, Turn3::about_z(0.6)), 9, 2);
+            outside::draw(d, &Fits::bare(Class::Pike), &look(paint, paint), (at, Turn3::about_z(0.6)), 9, 1.0, 2);
         }
     });
 }

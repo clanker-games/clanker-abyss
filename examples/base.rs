@@ -84,6 +84,7 @@ fn main() {
             draw_ghost(&mut d, &ghost, 0);
         }
         d.end_scene();
+        abyss::water::finish(&mut d, eye, 60, inside);
         rasterize_at(&d, &assets, (640, 360), Overlay::Off)
             .write_png(format!("out/base/{name}.png"), 1)
             .expect("a picture");

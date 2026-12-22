@@ -48,18 +48,19 @@ const PIKE_PAINT: [&str; 8] = [
 ];
 
 /// A sub's hull at `pos`, turned by `turn`, its screws turned by `prop`
-/// 256ths of a turn. The boat draws itself.
+/// 256ths of a turn, its lamps at `shine`. The boat draws itself.
 pub fn draw(
     d: &mut DrawList,
     fits: &Fits,
     look: &Look,
     (pos, turn): (Vec3, Turn3),
     prop: u32,
+    shine: f32,
     tag: u32,
 ) {
     let mut part = |solid: &'static str, at: Vec3, spin: f32, name: &'static str| {
         let spun = Turn3::about(vec3(1.0, 0.0, 0.0), spin * prop as f32 / 256.0 * TAU);
-        pieces::draw(d, solid, pos + turn.apply(at), turn * spun, 1.0, (name, tag));
+        pieces::draw(d, solid, pos + turn.apply(at), turn * spun, 1.0, shine, (name, tag));
     };
     let middle = vec3(0.0, 0.0, 0.0);
     match fits.class {

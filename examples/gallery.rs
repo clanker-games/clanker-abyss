@@ -264,7 +264,7 @@ fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
             let turn = tipped * Turn3::about_z(turn.to_radians());
             let at = vec3(column as f32 * 22.0, 0.0, -(suit as f32) * 25.0);
             let at = at + turn.apply(vec3(0.0, 0.0, lift));
-            abyss::figure::draw(&mut d, at, turn, &gear, &stance, ("diver", 0));
+            abyss::figure::draw(&mut d, at, turn, &gear, &stance, (1.0, 1.0), ("diver", 0));
         }
     }
     d.end_scene();
@@ -304,6 +304,7 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
             beat: phase,
             bite: (phase % 256) as f32 / 256.0,
             bend: 0.0,
+            shine: 1.0,
         };
         let at = at + turn.apply(vec3(back * size, 0.0, 0.0));
         beasts::draw(&mut d, beast, at, turn, size, &motion, ("beast", k as u32));

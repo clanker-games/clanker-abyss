@@ -13,9 +13,9 @@ use engine::prelude::*;
 use crate::seabed::{Zone, floor_between, floor_height};
 use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
-use crate::water::Hides;
+use crate::water::{self, Hides};
 use crate::ways::facing;
-use crate::{CANVAS_SIZE, Event, World};
+use crate::{CANVAS_SIZE, Event, World, pieces};
 
 /// How near a diver opens a box, how far off its lamp is seen, and how long
 /// the lines in its lid show, in steps.
@@ -302,7 +302,8 @@ impl World {
             let id = index as u32;
             for &(name, (x, y), turn, size) in find.props {
                 let (x, y) = (at.x + x, at.y + y);
-                d.solid(name, vec3(x, y, floor_height(x, y)))
+                let stands = vec3(x, y, floor_height(x, y));
+                pieces::solid(d, name, stands, water::shine(stands, eye, reach))
                     .turn(turn)
                     .scale(size)
                     .no_shadow()
@@ -313,7 +314,7 @@ impl World {
                 d.solid("crate", at).turn(turn).scale(0.7).no_shadow().tag("find", id);
             } else {
                 d.solid("crate_c", at).turn(turn).scale(1.4).tag("find", id);
-                d.solid("marker", at + (facing(turn, 0.0) * 8.0)).scale(1.3).no_shadow().tag("find", id);
+                pieces::solid(d, "marker", at + (facing(turn, 0.0) * 8.0), water::shine(at, eye, reach)).scale(1.3).no_shadow().tag("find", id);
             }
         }
     }

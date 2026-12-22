@@ -12,6 +12,7 @@ use super::{Base, CELL, Piece, cell_at};
 use crate::craft::interior::{self, Inside, Skin};
 use crate::pieces;
 use crate::seabed;
+use crate::water;
 
 const LEG: Color = Color::hex(0x5f_67_7a);
 const SHELL: Color = Color::hex(0xaa_b1_bf);
@@ -93,6 +94,18 @@ struct Pen<'a, 'b> {
     base: &'a Base,
     d: &'b mut DrawList,
     tag: u32,
+    /// How strongly its lamps shine: 0 with no power.
+    shine: f32,
+}
+
+/// How strongly a color of a base's outside gives light: its lamps, and its
+/// panes by the lamps behind them.
+fn gives(color: Color) -> f32 {
+    match color {
+        LAMP => 1.0,
+        GLASS => 0.5,
+        _ => 0.0,
+    }
 }
 
 impl Pen<'_, '_> {
@@ -100,6 +113,7 @@ impl Pen<'_, '_> {
         self.d
             .block(self.base.frame.to_world(middle), size, color)
             .turn(self.base.frame.heading)
+            .shine(self.shine * gives(color))
             .tag("base", self.tag);
     }
 
@@ -109,7 +123,7 @@ impl Pen<'_, '_> {
         let turn = frame.heading + (side % 4) as f32 * FRAC_PI_2;
         let trim = shape.trim[self.base.trim as usize];
         for name in shape.plain.iter().copied().chain([trim]) {
-            pieces::draw(self.d, name, frame.to_world(at), Turn3::about_z(turn), 1.0, ("base", self.tag));
+            pieces::draw(self.d, name, frame.to_world(at), Turn3::about_z(turn), 1.0, self.shine, ("base", self.tag));
         }
     }
 
@@ -142,7 +156,8 @@ pub fn draw(d: &mut DrawList, bases: &[Base], eye: Vec3, reach: f32, within: Opt
             if within == Some(base.id) && piece.part.goes() != Goes::Yard {
                 continue;
             }
-            let mut pen = Pen { base, d, tag: piece.id };
+            let shine = if base.hull.dark() { 0.0 } else { water::shine(at, eye, reach) };
+            let mut pen = Pen { base, d, tag: piece.id, shine };
             draw_piece(&mut pen, piece, tick);
         }
     }

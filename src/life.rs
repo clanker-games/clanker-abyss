@@ -26,7 +26,8 @@ use crate::landmarks::in_landmark;
 use crate::seabed::{
     CEILING, CELL, LAND, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
 };
-use crate::water::Hides;
+use crate::pieces;
+use crate::water::{self, Hides};
 use crate::ways::{heading_tilt, pointing, unit, wrapped};
 use crate::wreck::in_wreck;
 
@@ -666,6 +667,7 @@ impl Life {
                 beat: tick.wrapping_mul(rate).wrapping_add(creature.id * 53),
                 bite,
                 bend: creature.bend,
+                shine: water::shine(creature.pos, eye, reach),
             };
             let turn = pointing(creature.heading, creature.tilt);
             let tag = (creature.kind.tag(), creature.id);
@@ -677,7 +679,7 @@ impl Life {
                 continue;
             }
             let turn = Turn3::about_z((tick % 32) as f32 * TAU / 32.0 - PI);
-            d.solid("ore_ember", ember.pos)
+            pieces::solid(d, "ore_ember", ember.pos, water::shine(ember.pos, eye, reach))
                 .scale(1.8)
                 .orient(turn)
                 .no_shadow()

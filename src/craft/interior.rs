@@ -130,6 +130,15 @@ fn on(way: &Ways, eye: Vec3, middle: Vec3, half: (Vec3, Vec3)) -> Option<Ways> {
 impl Inside<'_> {
     /// A box by its least and most corner in the craft's own frame.
     fn cuboid(&self, d: &mut DrawList, low: Vec3, high: Vec3, color: Color) {
+        self.lit_box(d, low, high, color, 0.0);
+    }
+
+    /// A box that gives light: a lamp, white or the emergency's red.
+    fn lamp(&self, d: &mut DrawList, low: Vec3, high: Vec3, color: Color) {
+        self.lit_box(d, low, high, color, 1.0);
+    }
+
+    fn lit_box(&self, d: &mut DrawList, low: Vec3, high: Vec3, color: Color, shine: f32) {
         let size = high - low;
         if size.x <= 0.01 || size.y <= 0.01 || size.z <= 0.01 {
             return;
@@ -139,6 +148,7 @@ impl Inside<'_> {
         }
         d.block(self.frame.to_world(low + size * 0.5), size, color)
             .turn(self.frame.heading)
+            .shine(shine)
             .no_shadow()
             .tag("inside", self.tag);
     }
@@ -432,7 +442,7 @@ impl Inside<'_> {
         }
         for side in [-0.27, 0.27] {
             let y = mid + wide * side;
-            self.cuboid(
+            self.lamp(
                 d,
                 vec3(low.x + long * 0.15, y - 1.2, high.z - 1.0),
                 vec3(high.x - long * 0.15, y + 1.2, high.z),
@@ -605,7 +615,7 @@ impl Inside<'_> {
             let top = floor + DOOR_HIGH;
             self.cuboid(d, low.at_height(top), high.at_height(top + THICK), self.skin.steel);
             let (low, high) = (door.at - sized(long * 0.7, 0.9), door.at + sized(long * 0.7, 0.9));
-            self.cuboid(d, low.at_height(top - 0.4), high.at_height(top), self.skin.lamp);
+            self.lamp(d, low.at_height(top - 0.4), high.at_height(top), self.skin.lamp);
         }
         if shut {
             let (low, high) = (door.at - sized(0.8, half), door.at + sized(0.8, half));
@@ -732,10 +742,14 @@ impl Inside<'_> {
             What::Core => {
                 let own = own.at_height(low.z);
                 self.solid(d, ("in_core", "in_core_dark"), own, 0.0, 1.0);
-                let glow = if self.lit { skin.lamp } else { skin.dark };
                 let half = |r: f32, z: f32| vec3(r, r, z);
                 let mid = own + vec3(0.0, 0.0, 11.0);
-                self.cuboid(d, mid - half(3.4, 8.0), mid + half(3.4, 8.0), glow);
+                let (low, high) = (mid - half(3.4, 8.0), mid + half(3.4, 8.0));
+                if self.lit {
+                    self.lamp(d, low, high, skin.lamp);
+                } else {
+                    self.cuboid(d, low, high, skin.dark);
+                }
                 if self.lit {
                     let rise = (self.tick / 3 % 48) as f32 / 48.0 * 13.0;
                     let ring = own + vec3(0.0, 0.0, 4.4 + rise);

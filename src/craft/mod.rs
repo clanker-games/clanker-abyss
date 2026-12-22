@@ -37,7 +37,7 @@ use crate::base::sentry::Bolt;
 use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
 use crate::ways::{pointing, wrapped};
-use crate::{Tuning, boat, seabed, sub};
+use crate::{Tuning, boat, seabed, sub, water};
 
 use deck::{Deck, Frame};
 use dock::Host;
@@ -275,6 +275,11 @@ impl Craft {
         self.sinking == 0 && !self.dead
     }
 
+    /// Whether its lamps are on and have the power to be.
+    pub fn lit(&self) -> bool {
+        self.lamps && self.whole() && !self.hull.dark()
+    }
+
     /// Its numbers with everything fitted.
     pub fn stats(&self, tuning: &Tuning) -> Stats {
         tuning.vessels.stats(&self.fits)
@@ -339,19 +344,20 @@ impl Craft {
     }
 
     /// Its part of a scene, for a camera at `eye`.
-    pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32, eye: Vec3) {
+    pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, reach: f32) {
+        let shine = if self.lit() { water::shine(self.pos, eye, reach) } else { 0.0 };
         match self.kind {
             CraftKind::Tender => {
                 let eye = self.pose(tick).to_local(eye);
                 let inside = eye.x.abs() < 45.0 && eye.x > 2.0 && eye.y.abs() < 17.0 && eye.z < 33.0;
-                boat::draw(self, d, part, tick, inside);
+                boat::draw(self, d, part, tick, inside, shine);
             }
-            CraftKind::Pike => sub::draw(self, d),
+            CraftKind::Pike => sub::draw(self, d, shine),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
-                outside::draw(d, &self.fits, &self.look, at, self.prop, self.id);
+                outside::draw(d, &self.fits, &self.look, at, self.prop, shine, self.id);
                 if let Some(born) = self.gear.arc {
-                    gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick);
+                    gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick, water::shine(self.pos, eye, reach));
                 }
             }
         }

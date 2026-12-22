@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::Event;
 use crate::seabed::{CASTS, Ore, Spot, Stands, all_spots, draw_spot, spots_near};
-use crate::water::Hides;
+use crate::pieces;
+use crate::water::{self, Hides};
 use crate::ways::{heading_tilt, pointing, unit};
 
 /// The shards a node starts with.
@@ -316,7 +317,7 @@ impl Mining {
                 continue;
             }
             if !node.is_cut() {
-                draw_spot(d, node.spot, spot, eye, tick);
+                draw_spot(d, node.spot, spot, (eye, reach), tick);
                 continue;
             }
             let stone = spot.name();
@@ -331,7 +332,7 @@ impl Mining {
                 } else {
                     Turn3::NONE
                 };
-                d.solid(node.ore().shard(), pos + vec3(x, y, 3.5))
+                pieces::solid(d, node.ore().shard(), pos + vec3(x, y, 3.5), water::shine(pos, eye, reach))
                     .scale(scale)
                     .orient(turn)
                     .no_shadow()
@@ -342,7 +343,7 @@ impl Mining {
 
     /// The beams, each a thin block from its nose to the node it cuts, which
     /// flickers by the step.
-    pub fn draw_beams(&self, d: &mut DrawList, tick: u32) {
+    pub fn draw_beams(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         for beam in &self.beams {
             let along = Node::whole(beam.node).heart() - beam.from;
             let (heading, tilt) = heading_tilt(along);
@@ -353,6 +354,7 @@ impl Mining {
                 BEAM,
             )
             .orient(pointing(heading, tilt))
+            .shine(water::shine(beam.from, eye, reach))
             .no_shadow()
             .tag("beam", u32::from(beam.by));
         }

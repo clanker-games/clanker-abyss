@@ -702,10 +702,10 @@ triangle c72 c73 c76 L
 triangle c72 c76 c78 L
 triangle c72 c78 c80 L
 triangle c72 c80 c82 L
-triangle c75 c74 c77 7
-triangle c75 c77 c79 7
-triangle c75 c79 c81 7
-triangle c75 c81 c83 7
+triangle c75 c74 c77 7 shine
+triangle c75 c77 c79 7 shine
+triangle c75 c79 c81 7 shine
+triangle c75 c81 c83 7 shine
 triangle c84 c85 c86 s
 triangle c84 c86 c87 s
 triangle c85 c88 c89 s
@@ -846,10 +846,10 @@ triangle c156 c157 c160 L
 triangle c156 c160 c162 L
 triangle c156 c162 c164 L
 triangle c156 c164 c166 L
-triangle c159 c158 c161 7
-triangle c159 c161 c163 7
-triangle c159 c163 c165 7
-triangle c159 c165 c167 7
+triangle c159 c158 c161 7 shine
+triangle c159 c161 c163 7 shine
+triangle c159 c163 c165 7 shine
+triangle c159 c165 c167 7 shine
 triangle c168 c169 c170 s
 triangle c168 c170 c171 s
 triangle c169 c172 c173 s
@@ -2901,14 +2901,14 @@ triangle c137 c139 c140 N
 triangle c137 c140 c141 N
 triangle c137 c141 c142 N
 triangle c137 c142 c143 N
-triangle c144 c145 c146 7
-triangle c144 c146 c147 7
-triangle c144 c147 c148 7
-triangle c144 c148 c145 7
-triangle c145 c146 c149 7
-triangle c146 c147 c149 7
-triangle c147 c148 c149 7
-triangle c148 c145 c149 7
+triangle c144 c145 c146 7 shine
+triangle c144 c146 c147 7 shine
+triangle c144 c147 c148 7 shine
+triangle c144 c148 c145 7 shine
+triangle c145 c146 c149 7 shine
+triangle c146 c147 c149 7 shine
+triangle c147 c148 c149 7 shine
+triangle c148 c145 c149 7 shine
 triangle c150 c151 c152 O nudge -170 16
 triangle c150 c152 c153 O nudge -170 16
 triangle c151 c154 c155 v nudge 12 0
@@ -3330,14 +3330,14 @@ triangle c129 c131 c132 N
 triangle c129 c132 c133 N
 triangle c129 c133 c134 N
 triangle c129 c134 c135 N
-triangle c136 c137 c138 7
-triangle c136 c138 c139 7
-triangle c136 c139 c140 7
-triangle c136 c140 c137 7
-triangle c137 c138 c141 7
-triangle c138 c139 c141 7
-triangle c139 c140 c141 7
-triangle c140 c137 c141 7
+triangle c136 c137 c138 7 shine
+triangle c136 c138 c139 7 shine
+triangle c136 c139 c140 7 shine
+triangle c136 c140 c137 7 shine
+triangle c137 c138 c141 7 shine
+triangle c138 c139 c141 7 shine
+triangle c139 c140 c141 7 shine
+triangle c140 c137 c141 7 shine
 
 # A pod's canopy, 24 wide, its lines meeting at its origin, under it.
 solid chute
@@ -3666,14 +3666,14 @@ triangle c51 c52 c55 L
 triangle c51 c55 c57 L
 triangle c54 c53 c56 L
 triangle c54 c56 c58 L
-triangle c59 c60 c61 7
-triangle c59 c61 c62 7
-triangle c59 c62 c63 7
-triangle c59 c63 c60 7
-triangle c60 c61 c64 7
-triangle c61 c62 c64 7
-triangle c62 c63 c64 7
-triangle c63 c60 c64 7
+triangle c59 c60 c61 7 shine
+triangle c59 c61 c62 7 shine
+triangle c59 c62 c63 7 shine
+triangle c59 c63 c60 7 shine
+triangle c60 c61 c64 7 shine
+triangle c61 c62 c64 7 shine
+triangle c62 c63 c64 7 shine
+triangle c63 c60 c64 7 shine
 triangle c65 c66 c67 O nudge -170 16
 triangle c65 c67 c68 O nudge -170 16
 triangle c66 c69 c70 O nudge -170 16
@@ -4291,14 +4291,14 @@ triangle c212 c213 c216 O nudge -170 16
 triangle c212 c216 c218 O nudge -170 16
 triangle c215 c214 c217 O nudge -170 16
 triangle c215 c217 c219 O nudge -170 16
-triangle c220 c221 c222 7
-triangle c220 c222 c223 7
-triangle c220 c223 c224 7
-triangle c220 c224 c221 7
-triangle c221 c222 c225 7
-triangle c222 c223 c225 7
-triangle c223 c224 c225 7
-triangle c224 c221 c225 7
+triangle c220 c221 c222 7 shine
+triangle c220 c222 c223 7 shine
+triangle c220 c223 c224 7 shine
+triangle c220 c224 c221 7 shine
+triangle c221 c222 c225 7 shine
+triangle c222 c223 c225 7 shine
+triangle c223 c224 c225 7 shine
+triangle c224 c221 c225 7 shine
 
 # A small rocket that takes goods up to orbit, 14 tall, standing on its fins with its origin at its foot.
 solid lifter
@@ -4654,8 +4654,8 @@ triangle c8 c9 c12 O nudge -170 16
 triangle c8 c12 c14 O nudge -170 16
 triangle c11 c10 c13 O nudge -170 16
 triangle c11 c13 c15 O nudge -170 16
-triangle c16 c17 c18 6
-triangle c16 c18 c19 6
+triangle c16 c17 c18 6 shine
+triangle c16 c18 c19 6 shine
 triangle c20 c21 c22 M
 triangle c20 c22 c23 M
 triangle c21 c24 c25 M
@@ -5033,10 +5033,10 @@ triangle c81 c83 c89 M
 triangle c81 c89 c88 M
 triangle c83 c75 c85 M
 triangle c83 c85 c89 M
-triangle c72 c73 c76 7
-triangle c72 c76 c78 7
-triangle c72 c78 c80 7
-triangle c72 c80 c82 7
+triangle c72 c73 c76 7 shine
+triangle c72 c76 c78 7 shine
+triangle c72 c78 c80 7 shine
+triangle c72 c80 c82 7 shine
 triangle c85 c84 c86 M
 triangle c85 c86 c87 M
 triangle c85 c87 c88 M
@@ -6006,14 +6006,14 @@ triangle c0 c4 c6 O
 triangle c3 c2 c5 O
 triangle c3 c5 c7 O
 triangle c8 c9 c10 r nudge -20 2
-triangle c8 c11 c12 7
-triangle c8 c12 c13 7
-triangle c8 c13 c14 7
-triangle c8 c14 c11 7
-triangle c11 c12 c15 7
-triangle c12 c13 c15 7
-triangle c13 c14 c15 7
-triangle c14 c11 c15 7
+triangle c8 c11 c12 7 shine
+triangle c8 c12 c13 7 shine
+triangle c8 c13 c14 7 shine
+triangle c8 c14 c11 7 shine
+triangle c11 c12 c15 7 shine
+triangle c12 c13 c15 7 shine
+triangle c13 c14 c15 7 shine
+triangle c14 c11 c15 7 shine
 
 # Ingots of copper.
 solid item_copper
@@ -6655,18 +6655,18 @@ triangle c35 c39 c41 L
 triangle c35 c41 c43 L
 triangle c35 c43 c45 L
 triangle c35 c45 c47 L
-triangle c48 c49 c50 7
-triangle c48 c50 c51 7
-triangle c49 c52 c53 7
-triangle c49 c53 c50 7
-triangle c52 c54 c55 7
-triangle c52 c55 c53 7
-triangle c54 c48 c51 7
-triangle c54 c51 c55 7
-triangle c48 c49 c52 7
-triangle c48 c52 c54 7
-triangle c51 c50 c53 7
-triangle c51 c53 c55 7
+triangle c48 c49 c50 7 shine
+triangle c48 c50 c51 7 shine
+triangle c49 c52 c53 7 shine
+triangle c49 c53 c50 7 shine
+triangle c52 c54 c55 7 shine
+triangle c52 c55 c53 7 shine
+triangle c54 c48 c51 7 shine
+triangle c54 c51 c55 7 shine
+triangle c48 c49 c52 7 shine
+triangle c48 c52 c54 7 shine
+triangle c51 c50 c53 7 shine
+triangle c51 c53 c55 7 shine
 
 # Two panes of glass leaning on each other.
 solid item_glass
@@ -7146,14 +7146,14 @@ corner c50 -0.66 -1.49 0.3
 corner c51 -0.66 -1.49 4.1
 corner c52 -0.49 -1.19 0.3
 corner c53 -0.49 -1.19 4.1
-triangle c0 c1 c2 7
-triangle c0 c2 c3 7
-triangle c0 c3 c4 7
-triangle c0 c4 c1 7
-triangle c1 c2 c5 7
-triangle c2 c3 c5 7
-triangle c3 c4 c5 7
-triangle c4 c1 c5 7
+triangle c0 c1 c2 7 shine
+triangle c0 c2 c3 7 shine
+triangle c0 c3 c4 7 shine
+triangle c0 c4 c1 7 shine
+triangle c1 c2 c5 7 shine
+triangle c2 c3 c5 7 shine
+triangle c3 c4 c5 7 shine
+triangle c4 c1 c5 7 shine
 triangle c6 c7 c8 L
 triangle c6 c8 c9 L
 triangle c7 c10 c11 L

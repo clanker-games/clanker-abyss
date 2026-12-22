@@ -387,13 +387,15 @@ pub fn tool_tip(at: Vec3, turn: Turn3, stance: &Stance) -> Option<Vec3> {
 
 /// Draw a diver, tagged `kind` and `id`. `turn` is the way they face and are
 /// tipped: `Turn3::about_z(heading)` for one on their feet, the way they swim
-/// for one in the water.
+/// for one in the water. `shine` is how strongly their lamp shines, and what
+/// else of theirs gives light.
 pub fn draw(
     d: &mut DrawList,
     at: Vec3,
     turn: Turn3,
     gear: &Gear,
     stance: &Stance,
+    shine: (f32, f32),
     (kind, id): (&'static str, u32),
 ) {
     let j = joints(stance);
@@ -402,7 +404,8 @@ pub fn draw(
     let skin = gear.skin.min(3);
     let wet = matches!(stance.pose, Pose::Swim | Pose::Tread);
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
-        pieces::draw(d, name, pos, turn, scale, (kind, id));
+        let shine = if LAMPS.contains(&name) { shine.0 } else { shine.1 };
+        pieces::draw(d, name, pos, turn, scale, shine, (kind, id));
     };
 
     part(BODIES[suit], hips, body, 1.0);
@@ -473,6 +476,6 @@ pub fn draw(
             let (left, _) = hand(hips, body, &j, 1);
             grip = (grip + left) * 0.5;
         }
-        d.solid(tool.solid(), grip).orient(points).tag(kind, id);
+        pieces::solid(d, tool.solid(), grip, shine.1).orient(points).tag(kind, id);
     }
 }

@@ -25,7 +25,7 @@ use crate::landmarks;
 use crate::shoals;
 use crate::surface;
 use crate::pieces;
-use crate::water::{Hidden, Hides};
+use crate::water::{self, Hidden, Hides};
 use crate::wreck;
 use crate::heights::{Over, corner, from_shore, noise};
 
@@ -1496,7 +1496,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || (hidden.stands)(spot.pos(), spot.round()) {
             continue;
         }
-        draw_spot(d, id, spot, eye, tick);
+        draw_spot(d, id, spot, (eye, reach), tick);
     }
 }
 
@@ -1577,13 +1577,14 @@ pub(crate) const CASTS: f32 = 60.0;
 /// How far off a thing of many faces has its plainer twin in its place.
 const PLAINER: f32 = 200.0;
 
-/// One thing that stands on the floor, whole.
-pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
+/// One thing that stands on the floor, whole, for an eye that sees so far.
+pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), tick: u32) {
     let pos = spot.pos() + vec3(0.0, 0.0, -1.0);
     let off = (pos - eye).length();
     if off > spot.stands.seen_from() {
         return;
     }
+    let shine = water::shine(pos, eye, reach.min(spot.stands.seen_from()));
     let name = if off > PLAINER { pieces::far(spot.name()) } else { spot.name() };
     let turn = Turn3::about_z(spot.angle());
     // A stand of kelp is three stalks, each leaning its own way.
@@ -1597,14 +1598,14 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
         let scale = spot.scale() * (1.0 - stalk as f32 * 0.18);
         let turn = Turn3::about_z(stalk as f32 * 1.3) * turn;
         if spot.stands.sways() {
-            (d.solid(name, at).scale(scale))
+            (pieces::solid(d, name, at, shine).scale(scale))
                 .orient(sway(tick, spot.x + stalk * 5) * turn)
                 .no_shadow()
                 .tag(name, id);
         } else if off > CASTS || !spot.stands.casts() {
-            d.solid(name, at).scale(scale).orient(turn).no_shadow().tag(name, id);
+            pieces::solid(d, name, at, shine).scale(scale).orient(turn).no_shadow().tag(name, id);
         } else {
-            pieces::draw(d, name, at, turn, scale, (name, id));
+            pieces::draw(d, name, at, turn, scale, shine, (name, id));
         }
     }
 }

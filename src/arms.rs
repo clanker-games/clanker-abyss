@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::Event;
 use crate::life::{Creature, Life, LifeTuning, Mood};
 use crate::seabed;
+use crate::water;
 use crate::ways::{heading_tilt, pointing, unit};
 
 /// The torpedoes' numbers.
@@ -167,7 +168,7 @@ impl Arms {
 
     /// The weapons' part of the scene: each torpedo along its run, and each
     /// blast growing and then gone.
-    pub fn draw(&self, d: &mut DrawList, tick: u32) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         for torpedo in &self.torpedoes {
             let (heading, tilt) = heading_tilt(torpedo.way);
             d.solid("torpedo", torpedo.pos)
@@ -177,16 +178,19 @@ impl Arms {
         for (id, blast) in self.blasts.iter().enumerate() {
             let age = tick.wrapping_sub(blast.born) as f32 / BLAST_STEPS as f32;
             let turn = Turn3::about_z(age * 2.0 + id as f32);
+            let shine = water::shine(blast.pos, eye, reach);
             // A ball that swells and shrinks, a white flash over it as it
             // starts, and six pieces thrown out along the axes.
             d.solid("blast", blast.pos)
                 .scale(2.0 + 64.0 * age * (1.0 - age))
                 .orient(turn)
+                .shine(shine * 0.8 * (1.0 - age))
                 .no_shadow()
                 .tag("blast", id as u32);
             if age < 0.25 {
                 d.solid("blast_core", blast.pos)
                     .scale(7.0 + 8.0 * age)
+                    .shine(shine)
                     .no_shadow()
                     .tag("blast", id as u32);
             }
@@ -200,6 +204,7 @@ impl Arms {
             ] {
                 d.solid("blast", blast.pos + turn.apply(way) * (6.0 + 30.0 * age))
                     .scale(3.5 * (1.0 - age) + 0.3)
+                    .shine(shine)
                     .no_shadow()
                     .tag("blast", id as u32);
             }

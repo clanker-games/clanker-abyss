@@ -269,11 +269,11 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
 }
 
 /// The boat's part of a scene. `inside` is whether the eye is in the
-/// wheelhouse, whose panes would hide the view.
-pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool) {
+/// wheelhouse, whose panes would hide the view, and `shine` its lamps'.
+pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool, shine: f32) {
     let pose = pose(craft, tick);
     let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
-        pieces::draw(d, name, pose.to_world(at), pose.turn * own, 1.0, ("boat", craft.id));
+        pieces::draw(d, name, pose.to_world(at), pose.turn * own, 1.0, shine, ("boat", craft.id));
     };
     let whole = Turn3::NONE;
     let turned = |axis: Vec3, share: f32| Turn3::about(axis, share * TAU);
