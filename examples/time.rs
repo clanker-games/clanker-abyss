@@ -12,7 +12,7 @@ use engine::prelude::*;
 #[allow(clippy::disallowed_types)]
 fn main() {
     let assets = Assets::load(World::ASSETS).expect("the assets load");
-    for start in ["deck", "dive", "ore", "trench"] {
+    for start in ["deck", "dive", "ore", "trench", "grampus", "base"] {
         let tuning = Tuning {
             start: start.into(),
             ..Tuning::default()

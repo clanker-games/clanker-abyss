@@ -1130,7 +1130,7 @@ fn lit_by_waves(piece: u32) -> bool {
 /// The seabed's part of the scene: the floor, the rock over its tunnels, and
 /// what stands on it but the ore, each no farther than `reach` from `eye`
 /// along the ground, since the water hides the rest.
-pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
     let still = surface::drifted_light(tick);
     for piece in sea().pieces_near(eye.x, eye.y, reach) {
         let side = piece.cells.0 as f32 * CELL as f32;
@@ -1157,7 +1157,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
     shoals::draw_smoke(d, eye, reach, tick);
     for (id, spot) in spots_near(eye.ground(), reach) {
         // What is gathered is drawn with what is left of it, by the mining.
-        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) {
+        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || hides(spot.pos()) {
             continue;
         }
         draw_spot(d, id, spot, eye, tick);

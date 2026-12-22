@@ -631,7 +631,7 @@ impl World {
     /// sees `reach`.
     fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
         seabed::draw_dock(d, self.tick);
-        self.mining.draw(d, eye, reach, self.tick);
+        self.mining.draw(d, eye, reach, self.tick, &|at| self.crafts.hides(at));
         self.life.draw(d, eye, reach, self.tick);
         self.arms.draw(d, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
@@ -651,8 +651,18 @@ impl World {
 
     /// The scene, from over the water or under it.
     fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3) {
+        // In a room with no way to see out, only the room.
+        if self.blind(eye) {
+            water::draw_dry(d, camera, &|d| {
+                self.draw_vessels(d, eye, 0.0);
+                self.draw_crafts(d, Part::Under, eye);
+                self.draw_crew(d, eye);
+            });
+            return;
+        }
         let over = water::over_water(eye, self.tick);
-        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &|d, side, reach| {
+        let hides = |at: Vec3| self.crafts.hides(at);
+        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &hides, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
                     self.draw_deep(d, eye, reach);
