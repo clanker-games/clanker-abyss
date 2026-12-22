@@ -23,6 +23,7 @@ CUT = [
     ("diver.mesh", ("diver_body", "diver_head")),
     ("vessels.mesh", ("grampus",)),
     ("base.mesh", ("base_",)),
+    ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container")),
 ]
 
 
