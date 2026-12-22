@@ -5,7 +5,7 @@
 
 use engine::prelude::*;
 
-use crate::seabed::{Zone, floor_between};
+use crate::seabed::{Ore, Zone, floor_between};
 use crate::crew::{At, COLORS};
 use crate::supply::gauges::{self, Vitals};
 use crate::supply::goods::Good;
@@ -76,6 +76,14 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     BAR.fit(hints)
 }
 
+/// Whether a diver's hand is by something loose that their pack has no room
+/// for.
+fn no_room_for(world: &World, member: u8) -> bool {
+    let diver = world.crew.get(member);
+    let way = facing(diver.heading, diver.tilt);
+    world.room(member) == 0 && world.mining.in_hand(diver.pos, way).is_some()
+}
+
 /// Whether a diver has a wound worth a medgel.
 fn hurt(world: &World, member: u8) -> bool {
     let diver = world.crew.get(member);
@@ -107,23 +115,24 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let wet = diver.at == At::Water || sub.is_some();
 
     // Ore glints through the water, so it is found from a way off.
-    for node in world.mining.nodes.iter().filter(|_| eye.z < 0.0) {
+    let glints = if eye.z < 0.0 { GLINT_REACH } else { 0.0 };
+    for node in world.mining.near(eye.ground(), glints).filter(|node| node.ore() != Ore::Kelp) {
         let heart = node.heart();
         let far = (heart - eye).length();
-        if node.left == 0 || far > GLINT_REACH || floor_between(eye, heart) {
+        if far > GLINT_REACH || floor_between(eye, heart) {
             continue;
         }
         let Some(at) = camera.project(heart, CANVAS_SIZE).filter(|at| on_canvas(*at)) else {
             continue;
         };
         let near = 1.0 - far / GLINT_REACH;
-        let pulse = if (world.tick / 8 + node.id).is_multiple_of(4) { 1.5 } else { 0.0 };
-        let glint = node.ore.glint();
+        let pulse = if (world.tick / 8 + node.spot).is_multiple_of(4) { 1.5 } else { 0.0 };
+        let glint = node.ore().glint();
         let size = 1.5 + 3.0 * near + pulse;
         d.ellipse(at, size * 2.0, size * 2.0, Color::rgba(glint.r, glint.g, glint.b, 40))
-            .tag("glint", node.id);
+            .tag("glint", node.spot);
         d.ellipse(at, size, size, Color::rgba(glint.r, glint.g, glint.b, 150))
-            .tag("glint", node.id);
+            .tag("glint", node.spot);
     }
 
     // The node the cutter would cut, boxed and named.
@@ -131,13 +140,13 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     if let Some(node) = cutter.and_then(|cutter| world.mining.target(&cutter, &tuning.laser))
         && let Some(at) = camera.project(node.heart(), CANVAS_SIZE)
     {
-        let cutting = world.mining.beams.iter().any(|beam| beam.node == node.id);
+        let cutting = world.mining.beams.iter().any(|beam| beam.node == node.spot);
         let color = if cutting { AMBER } else { INK };
         d.rect_outline(Rect::new(at.x - 14.0, at.y - 14.0, 28.0, 28.0), color)
-            .tag("target", node.id);
-        let label = format!("{} x{}", node.ore.title(), node.left);
+            .tag("target", node.spot);
+        let label = format!("{} x{}", node.ore().title(), node.left);
         d.text(vec2(at.x - 14.0, at.y - 25.0), &label, color)
-            .tag("target", node.id);
+            .tag("target", node.spot);
         if cutting {
             let share = node.cut as f32 / (tuning.laser.shard_steps.max(1) * 10) as f32;
             gauge(d, vec2(at.x - 14.0, at.y + 17.0), 28.0, share, AMBER);
@@ -217,7 +226,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let hunters = world.life.hunters();
     let high = if wet { 44.0 } else { 18.0 };
     d.round_rect(Rect::new(8.0, 6.0, 148.0, high), 5.0, BACK).tag("hud", 0);
-    let place = if wet { Zone::of(depth).title() } else { "ABOARD" };
+    let place = if wet { Zone::at(body.ground()).title() } else { "ABOARD" };
     d.text(vec2(15.0, 12.0), place, INK).tag("hud", 0);
     if wet {
         d.text(vec2(15.0, 24.0), "NOISE", DIM).tag("hud", 0);
@@ -280,7 +289,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Some(("USING A MEDGEL".into(), GOOD))
     } else if diver.at == At::Water && stats.depth < depth {
         Some(("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN))
-    } else if diver.full {
+    } else if diver.full || (diver.at == At::Water && no_room_for(world, member)) {
         Some(("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER))
     } else {
         world.prompt(member).map(|prompt| (format!("{{use}} {}", prompt.words()), INK))

@@ -327,8 +327,12 @@ impl Good {
     pub const fn of_ore(ore: crate::seabed::Ore) -> Good {
         use crate::seabed::Ore;
         match ore {
+            Ore::Scrap => Good::Scrap,
+            Ore::Kelp => Good::Kelp,
+            Ore::Silica => Good::Silica,
             Ore::Copper => Good::Copper,
             Ore::Cobalt => Good::Cobalt,
+            Ore::Sulfur => Good::Sulfur,
             Ore::Lumen => Good::Lumen,
         }
     }

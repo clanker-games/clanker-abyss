@@ -56,10 +56,6 @@ pub struct HandsTuning {
     /// not come.
     pub flare: u32,
     pub flare_reach: f32,
-    /// The biogel each kind leaves.
-    pub snapper: u32,
-    pub lancer: u32,
-    pub maw: u32,
 }
 
 impl HandsTuning {
@@ -69,14 +65,6 @@ impl HandsTuning {
             Some(Good::ShockLance) => &self.lance,
             Some(Good::RailSpear) => &self.spear,
             _ => &self.knife,
-        }
-    }
-
-    fn leaves(&self, kind: Kind) -> u32 {
-        match kind {
-            Kind::Snapper => self.snapper,
-            Kind::Lancer => self.lancer,
-            Kind::Maw => self.maw,
         }
     }
 }
@@ -262,7 +250,7 @@ impl Hands {
             let Some(creature) = fight.life.creatures.iter().find(|c| c.id == *id) else {
                 continue;
             };
-            let count = fight.tuning.leaves(creature.kind);
+            let count = fight.breeds.breed(creature.kind).biogel;
             self.leave(fight.ids, creature.pos, Stock::of(&[(Good::Biogel, count)]), fight.tick, false);
         }
         fight.life.creatures.retain(|c| !dead.contains(&c.id));

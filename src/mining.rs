@@ -4,6 +4,13 @@
 //! A node of ore is a stone with four shards. Whoever cuts, a sub's laser or a
 //! diver's hand cutter, is a [`Cutter`]: it cuts one shard at a time from the
 //! node it points at, within its reach. Two at one node cut it together.
+//! What lies loose, a piece of ore or scrap, and the kelp, a diver takes by
+//! hand and without a sound.
+//!
+//! What stands where is [`all_spots`], the same for everybody, so the state
+//! holds only what somebody has touched. All of it grows again in time, where
+//! nobody is near.
+//!
 //! Cutting is loud: while the laser cuts, the noise grows, and every creature
 //! within the noise's reach starts to hunt. The noise falls when the laser
 //! stops.
@@ -12,7 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::Event;
-use crate::seabed::{Ore, Stands, all_spots};
+use crate::seabed::{Ore, Spot, Stands, all_spots, draw_spot, spots_near};
 use crate::ways::{heading_tilt, pointing, unit};
 
 /// The shards a node starts with.
@@ -39,37 +46,74 @@ pub struct LaserTuning {
     /// The chance that a shard cut at the floor of the trench calls one more
     /// creature from out of sight; less by the depth above it.
     pub calls: f32,
+    /// The steps after which cut kelp has grown again, and after which ore
+    /// has: where nobody is.
+    pub kelp_back: u32,
+    pub ore_back: u32,
 }
 
-/// A node of ore.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// One spot that gives something, and what is left of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Node {
-    pub id: u32,
-    /// Which of the seabed's spots it stands at.
+    /// Which of the seabed's spots it stands at: its name everywhere.
     pub spot: u32,
-    pub ore: Ore,
-    /// Its shards left, and how far the next is cut, in tenths of a step of a
-    /// sub's laser.
+    /// Its shards left, or 1 for a thing taken whole, and how far the next is
+    /// cut, in tenths of a step of a sub's laser.
     pub left: u32,
     pub cut: u32,
+    /// The step of play the last of it was taken at.
+    pub gone: u32,
+}
+
+/// How much a spot has when nobody has touched it.
+const fn most(stands: Stands) -> u32 {
+    match stands {
+        Stands::Node(_) => SHARDS,
+        Stands::Loose(_) | Stands::Kelp => 1,
+        _ => 0,
+    }
 }
 
 impl Node {
-    /// Where its stone stands, on the floor.
-    pub fn pos(&self) -> Vec3 {
-        all_spots()[self.spot as usize].pos()
+    /// What stands at a spot, untouched.
+    pub fn whole(spot: u32) -> Node {
+        Node {
+            spot,
+            left: most(all_spots()[spot as usize].stands),
+            cut: 0,
+            gone: 0,
+        }
     }
 
-    /// The middle of its shards, which the laser cuts at.
+    fn stands(&self) -> &'static Spot {
+        &all_spots()[self.spot as usize]
+    }
+
+    /// Whether it is cut with a laser, and not taken by hand.
+    pub fn is_cut(&self) -> bool {
+        matches!(self.stands().stands, Stands::Node(_))
+    }
+
+    pub fn ore(&self) -> Ore {
+        self.stands().stands.gives().unwrap_or(Ore::Scrap)
+    }
+
+    /// Where it stands, on the floor.
+    pub fn pos(&self) -> Vec3 {
+        self.stands().pos()
+    }
+
+    /// The middle of its shards, which the laser cuts at, or of the thing.
     pub fn heart(&self) -> Vec3 {
-        self.pos() + vec3(0.0, 0.0, 9.0)
+        self.pos() + vec3(0.0, 0.0, if self.is_cut() { 9.0 } else { 3.0 })
     }
 }
 
 /// The mining part of the state.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Mining {
-    pub nodes: Vec<Node>,
+    /// What has been touched, in the order of their spots.
+    pub touched: Vec<Node>,
     /// How loud the cutting is, from 0 to 1.
     pub noise: f32,
     /// Every beam that cuts this step.
@@ -110,35 +154,80 @@ pub struct Cut {
 }
 
 impl Mining {
-    /// A node at every spot of the seabed that has ore, each whole.
-    pub fn new(ids: &mut Ids) -> Mining {
-        let nodes = (all_spots().iter().enumerate())
-            .filter_map(|(spot, at)| match at.stands {
-                Stands::Ore(ore) => Some(Node {
-                    id: ids.next_id(),
-                    spot: spot as u32,
-                    ore,
-                    left: SHARDS,
-                    cut: 0,
-                }),
-                _ => None,
-            })
-            .collect();
-        Mining {
-            nodes,
-            noise: 0.0,
-            beams: Vec::new(),
+    /// What is left at a spot.
+    pub fn at(&self, spot: u32) -> Node {
+        match self.touched.binary_search_by_key(&spot, |node| node.spot) {
+            Ok(at) => self.touched[at],
+            Err(_) => Node::whole(spot),
         }
+    }
+
+    /// Put down what is left at a spot. One that is no spot of the sea, or
+    /// gives nothing, is left out.
+    pub fn put(&mut self, node: Node) {
+        if all_spots().get(node.spot as usize).is_none_or(|spot| most(spot.stands) == 0) {
+            return;
+        }
+        match self.touched.binary_search_by_key(&node.spot, |node| node.spot) {
+            Ok(at) => self.touched[at] = node,
+            Err(at) => self.touched.insert(at, node),
+        }
+    }
+
+    /// Everything with something left no farther than `reach` from a place
+    /// along x and along y.
+    pub fn near(&self, at: Vec2, reach: f32) -> impl Iterator<Item = Node> {
+        spots_near(at, reach)
+            .filter(|(_, spot)| most(spot.stands) > 0)
+            .map(|(id, _)| self.at(id))
+            .filter(|node| node.left > 0)
+    }
+
+    /// The loose thing or the kelp a hand at `from` that faces `facing` would
+    /// take: the nearest in reach.
+    pub fn in_hand(&self, from: Vec3, facing: Vec3) -> Option<Node> {
+        let far = |node: &Node| {
+            // Kelp is taken anywhere along its stalk.
+            let high = if node.ore() == Ore::Kelp { 40.0 } else { 0.0 };
+            let foot = node.heart();
+            let at = vec3(foot.x, foot.y, from.z.clamp(foot.z, foot.z + high));
+            (at - from, (at - from).length())
+        };
+        self.near(from.ground(), HAND)
+            .filter(|node| !node.is_cut())
+            .filter(|node| {
+                let (to, far) = far(node);
+                far <= HAND && (far < 10.0 || unit(to).dot(facing) > 0.4)
+            })
+            .min_by(|a, b| far(a).1.total_cmp(&far(b).1).then(a.spot.cmp(&b.spot)))
+    }
+
+    /// Take what lies at a spot. `played` is the step of play. What it was,
+    /// or None when it is gone.
+    pub fn take(&mut self, spot: u32, played: u32) -> Option<Ore> {
+        let node = self.at(spot);
+        if node.left == 0 || node.is_cut() {
+            return None;
+        }
+        self.put(Node { left: 0, gone: played, ..node });
+        Some(node.ore())
+    }
+
+    /// What was taken long ago grows again, where none of `eyes` is near.
+    pub fn regrow(&mut self, played: u32, eyes: &[Vec3], laser: &LaserTuning) {
+        self.touched.retain(|node| {
+            let wait = if node.ore() == Ore::Kelp { laser.kelp_back } else { laser.ore_back };
+            node.left > 0
+                || played.saturating_sub(node.gone) < wait
+                || eyes.iter().any(|eye| (*eye - node.pos()).length() < UNSEEN)
+        });
     }
 
     /// The node a cutter would cut: the nearest with a shard left that is
     /// within its reach and that it faces.
-    pub fn target(&self, cutter: &Cutter, laser: &LaserTuning) -> Option<&Node> {
-        let mut best: Option<(&Node, f32)> = None;
-        for node in &self.nodes {
-            if node.left == 0 {
-                continue;
-            }
+    pub fn target(&self, cutter: &Cutter, laser: &LaserTuning) -> Option<Node> {
+        let mut best: Option<(Node, f32)> = None;
+        for node in self.near(cutter.nose.ground(), cutter.range).filter(Node::is_cut) {
             let heart = node.heart();
             let far = (heart - cutter.nose).length();
             if far > cutter.range || unit(heart - cutter.from).dot(cutter.facing) < laser.aim {
@@ -157,36 +246,41 @@ impl Mining {
     }
 
     /// One step of every cutter at work, each with room for what it cuts.
-    pub fn step(&mut self, cutters: &[Cutter], laser: &LaserTuning, events: &mut Vec<Event>) -> Vec<Cut> {
+    pub fn step(
+        &mut self,
+        cutters: &[Cutter],
+        laser: &LaserTuning,
+        played: u32,
+        events: &mut Vec<Event>,
+    ) -> Vec<Cut> {
         self.beams.clear();
         let mut cuts = Vec::new();
         for cutter in cutters {
-            let Some(target) = self.target(cutter, laser).map(|node| node.id) else {
+            let Some(mut node) = self.target(cutter, laser) else {
                 continue;
             };
             self.beams.push(Beam {
                 by: cutter.by,
-                node: target,
+                node: node.spot,
                 from: cutter.nose,
             });
-            let Some(node) = self.nodes.iter_mut().find(|node| node.id == target) else {
-                continue;
-            };
             node.cut += cutter.power;
             let mut loose = None;
             if node.cut >= laser.shard_steps.max(1) * 10 {
                 node.cut = 0;
                 node.left -= 1;
-                loose = Some(node.ore);
+                node.gone = played;
+                loose = Some(node.ore());
                 let at = node.heart();
                 events.push(Event::Mined {
                     member: cutter.by,
-                    node: node.id,
-                    ore: node.ore,
+                    node: node.spot,
+                    ore: node.ore(),
                     left: node.left,
                     at: at.into(),
                 });
             }
+            self.put(node);
             cuts.push(Cut {
                 by: cutter.by,
                 at: node.heart(),
@@ -207,7 +301,7 @@ impl Mining {
 
     /// The nodes' part of the scene: each stone and the shards it has left,
     /// none farther than `reach` from `eye` along the ground.
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         // Where each shard stands on its stone: off the middle, and leaning.
         const SHARD_AT: [(f32, f32, f32, f32); SHARDS as usize] = [
             (0.0, 0.0, 0.0, 1.25),
@@ -215,15 +309,16 @@ impl Mining {
             (-3.5, 3.0, 0.6, 0.85),
             (-1.0, -4.5, 0.5, 0.9),
         ];
-        for node in &self.nodes {
-            let pos = node.pos();
-            if (pos.x - eye.x).abs() > reach || (pos.y - eye.y).abs() > reach {
+        for node in self.near(eye.ground(), reach) {
+            let (pos, spot) = (node.pos(), node.stands());
+            if !node.is_cut() {
+                draw_spot(d, node.spot, spot, eye, tick);
                 continue;
             }
-            let spot = &all_spots()[node.spot as usize];
-            d.solid("ore_base", pos + vec3(0.0, 0.0, -1.0))
+            let stone = spot.name();
+            d.solid(stone, pos + vec3(0.0, 0.0, -1.0))
                 .turn(spot.angle())
-                .tag("node", node.id);
+                .tag("node", node.spot);
             for (x, y, lean, scale) in SHARD_AT.into_iter().take(node.left as usize) {
                 let axis = unit(vec3(-y, x, 0.0));
                 let turn = if lean > 0.0 && axis.length() > 0.5 {
@@ -231,11 +326,11 @@ impl Mining {
                 } else {
                     Turn3::NONE
                 };
-                d.solid(node.ore.shard(), pos + vec3(x, y, 3.5))
+                d.solid(node.ore().shard(), pos + vec3(x, y, 3.5))
                     .scale(scale)
                     .orient(turn)
                     .no_shadow()
-                    .tag("node", node.id);
+                    .tag("node", node.spot);
             }
         }
     }
@@ -244,10 +339,7 @@ impl Mining {
     /// flickers by the step.
     pub fn draw_beams(&self, d: &mut DrawList, tick: u32) {
         for beam in &self.beams {
-            let Some(node) = self.nodes.iter().find(|node| node.id == beam.node) else {
-                continue;
-            };
-            let along = node.heart() - beam.from;
+            let along = Node::whole(beam.node).heart() - beam.from;
             let (heading, tilt) = heading_tilt(along);
             let wide = if tick % 4 < 2 { 1.6 } else { 1.0 };
             d.block(
@@ -261,6 +353,10 @@ impl Mining {
         }
     }
 }
+
+/// How far a hand reaches, and how far off a thing grows again unseen.
+const HAND: f32 = 19.0;
+const UNSEEN: f32 = 600.0;
 
 /// The beam's color, the palette's brightest glow.
 pub const BEAM: Color = Color::hex(0xb8_ff_f2);

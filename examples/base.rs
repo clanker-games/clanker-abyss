@@ -5,7 +5,7 @@ use abyss::base::build::{self, Ghost, may_place, place};
 use abyss::base::draw::{draw, draw_ghost, draw_inside};
 use abyss::base::parts::Part;
 use abyss::craft::deck::{DIVER_EYE, Frame};
-use abyss::seabed::{self, floor_height};
+use abyss::seabed::{self, BASE_SITE};
 use abyss::water::{LIGHT, LIT, SHADE};
 use abyss::{Tuning, World};
 use engine::assets::Assets;
@@ -16,8 +16,7 @@ fn main() {
     std::fs::create_dir_all("out/base").expect("the folder can be made");
     let tuning = Tuning::default().base;
     let (mut bases, mut ids) = (Vec::new(), Ids::new());
-    let ground = floor_height(560.0, 1000.0);
-    let frame = Frame::new(vec3(560.0, 1000.0, ground + 48.0), 0.3);
+    let frame = Frame::new(BASE_SITE + vec3(0.0, 0.0, 48.0), 0.3);
     let mut add = |bases: &mut Vec<_>, part: Part, cell: [i8; 3], side: u8| {
         let ghost = Ghost {
             base: bases.first().map(|base: &abyss::base::Base| base.id),

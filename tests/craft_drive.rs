@@ -34,7 +34,7 @@ const TUNING: DriveTuning = DriveTuning {
 };
 
 /// Open water over the trench, clear of the floor and the walls.
-const OPEN: Frame = Frame::new(vec3(640.0, 500.0, -120.0), 0.0);
+const OPEN: Frame = Frame::new(vec3(3300.0, 2060.0, -120.0), 0.0);
 
 fn sail(frame: &mut Frame, motion: &mut Motion, wheel: Wheel, water: f32, steps: u32) -> Vec<Bump> {
     (0..steps)
@@ -85,7 +85,9 @@ fn she_floats_at_her_draught_and_sinks_when_swamped() {
 
 #[test]
 fn a_wall_at_speed_hurts_her_and_a_nudge_does_not() {
-    let (mut frame, mut motion) = (OPEN, Motion::STILL);
+    // South, from the water off the reef into its north edge.
+    let start = Frame::new(vec3(2700.0, 3250.0, -80.0), std::f32::consts::FRAC_PI_2);
+    let (mut frame, mut motion) = (start, Motion::STILL);
     motion.ring(3);
     let bumps = sail(&mut frame, &mut motion, Wheel::default(), 0.0, 1200);
     assert!(bumps.iter().any(|bump| bump.damage > 10), "{bumps:?}");

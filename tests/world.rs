@@ -3,7 +3,9 @@
 
 use std::path::Path;
 
-use abyss::seabed::seabed_mesh;
+use abyss::seabed::{caves_mesh, sea_land};
+use abyss::surface::surface_mesh;
+use abyss::wreck::wreck_mesh;
 use abyss::{Tuning, World};
 use engine::assets::check_folder;
 use engine::prelude::*;
@@ -26,13 +28,19 @@ fn the_assets_folder_is_the_asset_list_and_it_loads() {
 }
 
 #[test]
-fn the_seabed_s_mesh_file_is_what_the_heights_give() {
-    let file = include_str!("../assets/seabed.mesh").replace("\r\n", "\n");
-    assert!(
-        file == seabed_mesh(),
-        "assets/seabed.mesh is not what abyss::seabed::seabed_mesh gives: \
-         run `cargo run -q --example seabed`"
-    );
+fn the_sea_s_files_are_what_its_shape_gives() {
+    for (name, file, text) in [
+        ("sea.land", include_str!("../assets/sea.land"), sea_land()),
+        ("caves.mesh", include_str!("../assets/caves.mesh"), caves_mesh()),
+        ("surface.mesh", include_str!("../assets/surface.mesh"), surface_mesh()),
+        ("ship.mesh", include_str!("../assets/ship.mesh"), wreck_mesh()),
+    ] {
+        assert!(
+            file.replace("\r\n", "\n") == text,
+            "assets/{name} is not what abyss::seabed gives: \
+             run `cargo run -q --release --example seabed`"
+        );
+    }
 }
 
 #[test]

@@ -1,0 +1,363 @@
+//! The creatures: where they live, which are awake, and how each kind comes at
+//! a diver, a sub or a decoy, or leaves them alone.
+
+use std::collections::BTreeMap;
+
+use abyss::Event;
+use abyss::Tuning;
+use abyss::dens::dens;
+use abyss::life::{Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
+use abyss::seabed::{
+    BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_dock, in_rock, roof, solid,
+};
+use abyss::wreck::in_wreck;
+use engine::prelude::*;
+
+/// A sea with only creatures in it.
+struct Sea {
+    life: Life,
+    tuning: LifeTuning,
+    ids: Ids,
+    rng: Rng,
+    tick: u32,
+    events: Vec<Event>,
+    bites: Vec<(u32, Bite)>,
+}
+
+impl Sea {
+    fn new() -> Sea {
+        Sea {
+            life: Life::default(),
+            tuning: Tuning::default().life,
+            ids: Ids::new(),
+            rng: Rng::new(5),
+            tick: 0,
+            events: Vec::new(),
+            bites: Vec::new(),
+        }
+    }
+
+    fn step(&mut self, prey: &[Prey]) {
+        self.tick += 1;
+        let (tuning, tick) = (&self.tuning, self.tick);
+        let bites = self.life.step(prey, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
+        self.bites.extend(bites.into_iter().map(|bite| (tick, bite)));
+    }
+
+    fn loose(&mut self, kind: Kind, at: Vec3) -> u32 {
+        self.life.loose(&mut self.ids, &self.tuning, kind, at)
+    }
+
+    fn pos(&self, id: u32) -> Vec3 {
+        (self.life.creatures.iter().find(|c| c.id == id)).expect("the creature").pos
+    }
+}
+
+fn diver(at: Vec3) -> Prey {
+    Prey {
+        who: Quarry::Diver(1),
+        pos: at,
+        radius: 3.0,
+    }
+}
+
+fn craft(at: Vec3, radius: f32) -> Prey {
+    Prey {
+        who: Quarry::Craft(9),
+        pos: at,
+        radius,
+    }
+}
+
+/// Open water 90 over the floor of the flats, with nothing near.
+fn open() -> Vec3 {
+    let at = vec2(2100.0, 5000.0);
+    at.at_height(floor_height(at.x, at.y) + 60.0)
+}
+
+#[test]
+fn every_den_is_in_water_its_creatures_fit_in_and_each_zone_has_its_own() {
+    let tuning = Tuning::default().life;
+    let mut kinds: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut zones: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for den in dens() {
+        let breed = tuning.breed(den.kind);
+        assert!((1..=6).contains(&den.count), "{den:?}");
+        assert!(!solid(den.home, 1.0), "{den:?} is in the ground");
+        assert!(den.home.z < -20.0 && den.home.x > 100.0 && den.home.x < LAND - 100.0, "{den:?}");
+        *kinds.entry(den.kind.tag()).or_default() += den.count;
+        let zone = zones.entry(format!("{:?}", Zone::at(den.home.ground()))).or_default();
+        if !zone.contains(&den.kind.tag()) {
+            zone.push(den.kind.tag());
+        }
+        if den.kind.hunts() {
+            // Nothing hunts where the boat lies, nor where the first base goes.
+            for (place, room) in [(START_BOAT, 300.0), (BASE_SITE, 200.0)] {
+                let far = (den.home.ground() - place.ground()).length();
+                assert!(far > room + breed.sight || far > 340.0, "{den:?} is {far} from {place:?}");
+            }
+        }
+    }
+    println!("{kinds:?}\n{zones:?}");
+    for kind in Kind::ALL {
+        assert!(kinds.contains_key(kind.tag()), "no {kind:?} lives anywhere");
+    }
+    assert_eq!(kinds["warden"], 1);
+    assert!(zones.values().all(|kinds| kinds.len() >= 2), "{zones:?}");
+    // The deeper the harder.
+    let (small, mid, deep) = (&tuning.snapper, &tuning.lancer, &tuning.maw);
+    assert!(small.hp < mid.hp && mid.hp < deep.hp && small.damage < mid.damage && mid.damage < deep.damage);
+}
+
+#[test]
+fn dens_wake_near_somebody_and_sleep_when_all_are_gone() {
+    let mut sea = Sea::new();
+    let tuning = sea.tuning.clone();
+    let here = vec3(1300.0, 4100.0, -80.0);
+    sea.life.tend_now(&[here], &tuning, 0, &mut sea.ids);
+    let count = sea.life.creatures.len();
+    assert!((8..=tuning.most).contains(&count), "{count} awake");
+    for creature in &sea.life.creatures {
+        assert!((creature.pos - here).length() < tuning.wake + 60.0);
+    }
+    // The same again changes nothing.
+    let before = sea.life.clone();
+    sea.life.tend_now(&[here], &tuning, 30, &mut sea.ids);
+    assert_eq!(sea.life, before);
+
+    // One killed is missing when the den wakes again, until it has filled.
+    let dead = sea.life.creatures.remove(0);
+    let den = dead.den.expect("a den");
+    let of_den = |life: &Life| life.creatures.iter().filter(|c| c.den == Some(den)).count() as u32;
+    sea.life.tend_now(&[here], &tuning, 60, &mut sea.ids);
+    let left = of_den(&sea.life);
+    let far = vec3(5200.0, 900.0, -500.0);
+    sea.life.tend_now(&[far], &tuning, 90, &mut sea.ids);
+    assert_eq!(of_den(&sea.life), 0);
+    sea.life.tend_now(&[here], &tuning, 120, &mut sea.ids);
+    assert_eq!(of_den(&sea.life), left);
+    sea.life.tend_now(&[far], &tuning, 150, &mut sea.ids);
+    sea.life.tend_now(&[here], &tuning, tuning.refill + 200, &mut sea.ids);
+    assert_eq!(of_den(&sea.life), left + 1);
+    assert!(sea.life.thinned.is_empty());
+}
+
+#[test]
+fn four_far_apart_wake_no_more_than_the_most() {
+    let mut sea = Sea::new();
+    let tuning = sea.tuning.clone();
+    let eyes = [(1300.0, 4100.0), (4800.0, 3900.0), (1400.0, 1900.0), (4500.0, 2500.0), (3072.0, 4352.0)]
+        .map(|(x, y)| vec3(x, y, floor_height(x, y) + 40.0));
+    sea.life.tend_now(&eyes, &tuning, 0, &mut sea.ids);
+    let count = sea.life.creatures.len();
+    println!("{count} awake round five places");
+    assert!(count <= tuning.most && count > 40);
+}
+
+#[test]
+fn a_snapper_hunts_a_diver_and_a_small_sub_and_leaves_a_large_hull_alone() {
+    for (prey, bitten) in [(diver(open()), true), (craft(open(), 8.0), true), (craft(open(), 40.0), false)] {
+        let mut sea = Sea::new();
+        sea.loose(Kind::Snapper, prey.pos + vec3(90.0, 0.0, 0.0));
+        for _ in 0..300 {
+            sea.step(&[prey]);
+        }
+        assert_eq!(!sea.bites.is_empty(), bitten, "{prey:?}");
+        let breed = &sea.tuning.snapper;
+        let least = match prey.who {
+            Quarry::Diver(_) => breed.damage,
+            _ => breed.hull,
+        };
+        assert!(sea.bites.iter().all(|(_, bite)| bite.damage == least && bite.who == prey.who));
+        for pair in sea.bites.windows(2) {
+            assert!(pair[1].0 - pair[0].0 >= sea.tuning.bite_wait);
+        }
+    }
+}
+
+#[test]
+fn a_lancer_strikes_one_who_stays_and_misses_one_who_steps_aside() {
+    // It lines up, then charges. A diver who swims off across its line as it
+    // lines up is missed; one who hangs still is struck.
+    let run = |dodges: bool| {
+        let mut sea = Sea::new();
+        let mut at = open();
+        let id = sea.loose(Kind::Lancer, at + vec3(150.0, 0.0, 0.0));
+        let mut charges = 0;
+        let mut was = Mood::Hunt;
+        for _ in 0..200 {
+            let lancer = sea.life.creatures.iter().find(|c| c.id == id).expect("the lancer");
+            let mood = lancer.mood;
+            if dodges && matches!(mood, Mood::Charge { .. }) {
+                let line = lancer.vel.ground().normalized();
+                at = at + vec3(-line.y, line.x, 0.0) * (62.0 * DT);
+            }
+            charges += u32::from(matches!(mood, Mood::Charge { .. }) && !matches!(was, Mood::Charge { .. }));
+            was = mood;
+            sea.step(&[diver(at)]);
+            if charges == 1 && matches!(was, Mood::Charge { .. }) && !matches!(sea.life.creatures[0].mood, Mood::Charge { .. }) {
+                break;
+            }
+        }
+        (charges, sea.bites.len())
+    };
+    assert_eq!(run(false), (1, 1));
+    assert_eq!(run(true), (1, 0));
+}
+
+#[test]
+fn a_clamper_walks_the_floor_and_springs_at_what_is_over_it() {
+    let mut sea = Sea::new();
+    let floor = floor_height(2100.0, 5000.0);
+    let at = vec3(2100.0, 5000.0, floor + 30.0);
+    let id = sea.loose(Kind::Clamper, at + vec3(120.0, 0.0, -20.0));
+    let mut sprang = 0;
+    for step in 0..500 {
+        sea.step(&[diver(at)]);
+        let clamper = &sea.life.creatures[0];
+        let over = clamper.pos.z - floor_height(clamper.pos.x, clamper.pos.y);
+        assert!(over > 4.0, "{over} over the floor");
+        if clamper.mood == Mood::Hunt && sprang == 0 && step > 30 {
+            assert!(over < 9.0, "it swims {over} over the floor");
+        }
+        sprang += u32::from(matches!(clamper.mood, Mood::Charge { .. }));
+    }
+    assert!(sprang > 0 && !sea.bites.is_empty(), "{sprang} steps in the air, {:?}", sea.bites);
+    assert!((sea.pos(id) - at).length() < 200.0);
+}
+
+#[test]
+fn a_cinder_and_an_emberwing_burn_from_afar_and_an_ember_stops_in_the_ground() {
+    for kind in [Kind::Cinder, Kind::Emberwing] {
+        let mut sea = Sea::new();
+        let floor = floor_height(2100.0, 5000.0);
+        let at = vec3(2100.0, 5000.0, floor + 24.0);
+        let id = sea.loose(kind, at + vec3(140.0, 20.0, 40.0));
+        let mut nearest = f32::MAX;
+        let mut embers = 0;
+        for _ in 0..900 {
+            sea.step(&[diver(at)]);
+            embers = embers.max(sea.life.embers.len());
+            nearest = nearest.min((sea.pos(id) - at).length());
+            for ember in &sea.life.embers {
+                assert!(!solid(ember.pos, 0.0), "{ember:?}");
+            }
+        }
+        assert!(embers > 0 && embers < 8, "{kind:?}: {embers} embers");
+        assert!(!sea.bites.is_empty(), "{kind:?} burned nobody");
+        assert!(sea.bites.iter().all(|(_, bite)| bite.kind == kind));
+    }
+}
+
+#[test]
+fn a_jelly_stings_only_what_touches_it_and_the_calm_flee() {
+    let mut sea = Sea::new();
+    let at = open();
+    sea.loose(Kind::Jelly, at + vec3(40.0, 0.0, 0.0));
+    for _ in 0..60 {
+        sea.step(&[diver(at)]);
+    }
+    assert!(sea.bites.is_empty());
+    let jelly = sea.life.creatures[0].pos;
+    sea.step(&[diver(jelly)]);
+    assert_eq!(sea.bites.len(), 1);
+    assert_eq!(sea.life.hunters(), 0);
+
+    for kind in [Kind::Skate, Kind::Drifter] {
+        let mut sea = Sea::new();
+        let id = sea.loose(kind, at + vec3(34.0, 0.0, 0.0));
+        for _ in 0..150 {
+            sea.step(&[diver(at)]);
+        }
+        let far = (sea.pos(id) - at).length();
+        assert!(far > 80.0, "{kind:?} is {far} off");
+        assert!(sea.bites.is_empty());
+        assert_eq!(sea.life.alert(at, 900.0), 0, "a calm one hunts nothing it hears");
+    }
+}
+
+#[test]
+fn the_warden_goes_for_a_hull_before_a_diver_and_every_hunter_for_a_decoy() {
+    let at = vec3(3072.0, 900.0, -800.0);
+    let mut sea = Sea::new();
+    sea.loose(Kind::Warden, at);
+    let near = diver(at + vec3(120.0, 90.0, 0.0));
+    let hull = craft(at + vec3(-200.0, 0.0, 0.0), 40.0);
+    for _ in 0..500 {
+        sea.step(&[near, hull]);
+    }
+    let first = sea.bites.first().expect("it strikes").1;
+    assert_eq!((first.who, first.prey, first.damage), (hull.who, 1, sea.tuning.warden.hull));
+
+    let mut sea = Sea::new();
+    let at = open();
+    sea.loose(Kind::Snapper, at);
+    let lure = Prey {
+        who: Quarry::Lure(3),
+        pos: at + vec3(-110.0, 0.0, 0.0),
+        radius: 5.0,
+    };
+    for _ in 0..200 {
+        sea.step(&[diver(at + vec3(60.0, 0.0, 0.0)), lure]);
+    }
+    assert!(!sea.bites.is_empty());
+    assert!(sea.bites.iter().all(|(_, bite)| bite.who == lure.who));
+}
+
+/// The dens of some places woken, and all their creatures hunting one who
+/// swims about there: none is ever in the floor, a roof, a rock, the wreck or
+/// the dock for long.
+#[test]
+fn rock_and_wrecks_and_roofs_stop_a_creature() {
+    let mut inside = 0;
+    let mut all = 0;
+    for (x, y, up) in [
+        (4850.0, 4000.0, 60.0),
+        (4430.0, 2530.0, 50.0),
+        (1400.0, 1900.0, 40.0),
+        (2600.0, 3000.0, 40.0),
+        (1300.0, 4100.0, 30.0),
+    ] {
+        let mut sea = Sea::new();
+        let tuning = sea.tuning.clone();
+        let middle = vec3(x, y, floor_height(x, y) + up);
+        sea.life.tend_now(&[middle], &tuning, 0, &mut sea.ids);
+        for step in 0..600 {
+            let round = Vec2::from_angle((step % 400) as f32 / 400.0 * 6.0 - 3.0) * 60.0;
+            sea.step(&[diver(middle + round.at_height(0.0))]);
+            if step == 100 {
+                sea.life.alert(middle, 700.0);
+            }
+            for creature in &sea.life.creatures {
+                let at = creature.pos;
+                let least = tuning.breed(creature.kind).radius * 0.3;
+                all += 1;
+                assert!(at.z > floor_height(at.x, at.y), "{creature:?} is in the floor");
+                if let Some((under, top)) = roof(at.x, at.y) {
+                    assert!(at.z < under + 1.0 || at.z > top - 1.0, "{creature:?} is in a roof, {under} to {top}");
+                }
+                inside += u32::from(in_rock(at, least) || in_wreck(at, least) || in_dock(at, least));
+            }
+        }
+    }
+    println!("{inside} of {all} are in a rock");
+    assert!(inside * 200 < all, "{inside} of {all} are in a rock");
+}
+
+#[test]
+fn a_creature_of_the_caves_stays_in_them_and_sees_nobody_through_the_rock() {
+    let den = (dens().iter())
+        .find(|den| den.kind == Kind::Coiler && in_cave(den.home) && roof(den.home.x, den.home.y).is_some())
+        .expect("a coiler in a cave");
+    let mut sea = Sea::new();
+    let id = sea.loose(Kind::Coiler, den.home);
+    sea.life.calm();
+    let (_, top) = roof(den.home.x, den.home.y).expect("a roof");
+    let over = vec3(den.home.x, den.home.y, top + 12.0);
+    for _ in 0..600 {
+        sea.step(&[diver(over)]);
+        assert!(in_cave(sea.pos(id)) || roof(sea.pos(id).x, sea.pos(id).y).is_none());
+    }
+    assert!(sea.bites.is_empty(), "{:?}", sea.bites);
+    assert_eq!(sea.life.hunters(), 0);
+}

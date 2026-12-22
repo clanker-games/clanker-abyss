@@ -52,7 +52,7 @@ view_angle = 1.0          # radians from the top of the canvas to the bottom
 murk_from = 30.0          # units from the eye where the murk starts
 murk_full_shallow = 560.0 # units where it hides everything, at the surface
 murk_full_deep = 300.0    # the same at the trench's floor
-shadow_reach = 220.0      # units each way of what the camera looks at that shadows are cast in
+shadow_reach = 80.0       # units each way of what the camera looks at that shadows are cast in under the water
 shadow_steps = 1          # steps down its ramp a pixel in shadow moves
 
 [laser]
@@ -63,6 +63,8 @@ noise_rise = 0.007        # what the noise gains a step of cutting, of 1
 noise_fall = 0.004        # what it loses a step of none
 hear_near = 130.0         # how far the cutting is heard as it starts
 hear_far = 440.0          # and with the noise at 1
+kelp_back = 28800         # steps after which cut kelp has grown again, where nobody is
+ore_back = 172800         # and after which ore has: two days
 calls = 0.6               # the chance a shard cut at the trench's floor calls one more creature
 
 [torpedo]
@@ -76,35 +78,129 @@ heard = 220.0             # how far a blast is heard
 
 [life]
 agility = 0.07            # the share of the speed asked for that a creature gains a step
-lose = 520.0              # how far off the sub is when a hunter gives up
+lose = 520.0              # how far off its prey is when a hunter gives up
 bite_wait = 55            # steps between bites of one creature
 recoil = 45               # steps it falls back for after a bite
-upkeep_every = 900        # steps between looks at whether the sea wants restocking
-most = 44                 # the most creatures the sea holds
+wind = 34                 # steps one that charges lines up for
+charge_from = 170.0       # how far off it does
+charge_speed = 2.6        # how many times its speed it charges at
+charge_steps = 55         # the most steps a charge lasts
+ember_from = 190.0        # how far off an ember is spat
+ember_speed = 120.0       # units a second it flies at
+ember_wait = 150          # steps between two of one creature
+wake = 660.0              # how near somebody a den wakes, past what is seen
+sleep = 800.0             # how far from everybody it sleeps again
+upkeep_every = 30         # steps between looks at which dens are awake
+refill = 18000            # steps a thinned den takes to fill again
+most = 96                 # the most creatures awake at once
 
-[life.snapper]            # the shallows: small, in numbers
+[life.snapper]            # the reef's edge, the flats and the kelp: small, in packs
 hp = 2
 speed = 74.0
-damage = 5
-sight = 110.0
+damage = 8               # from a diver
+hull = 5                 # from a craft
+sight = 130.0
 radius = 6.0
-count = 12
+biogel = 1               # what is left of it
 
-[life.lancer]             # the slope: faster than the sub
+[life.lancer]             # the wall and the graveyard: charges along a line
 hp = 5
 speed = 104.0
-damage = 11
-sight = 150.0
+damage = 20
+hull = 11
+sight = 190.0
 radius = 9.0
-count = 8
+biogel = 2
 
 [life.maw]                # the trench: slow, and it takes a lot
 hp = 14
 speed = 80.0
-damage = 24
+damage = 45
+hull = 24
 sight = 190.0
 radius = 17.0
-count = 5
+biogel = 4
+
+[life.coiler]             # the caves: waits in the dark
+hp = 6
+speed = 88.0
+damage = 16
+hull = 9
+sight = 110.0
+radius = 7.0
+biogel = 2
+
+[life.clamper]            # the wrecks: walks, and springs
+hp = 5
+speed = 46.0
+damage = 14
+hull = 6
+sight = 120.0
+radius = 10.0
+biogel = 1
+
+[life.cinder]             # the vents: walks, and spits embers
+hp = 8
+speed = 34.0
+damage = 12
+hull = 8
+sight = 200.0
+radius = 10.0
+biogel = 2
+
+[life.emberwing]          # the vents: lets embers fall on what is under it
+hp = 7
+speed = 92.0
+damage = 12
+hull = 8
+sight = 230.0
+radius = 14.0
+biogel = 2
+
+[life.warden]             # the old one of the trench: rams hulls
+hp = 90
+speed = 96.0
+damage = 70
+hull = 60
+sight = 360.0
+radius = 28.0
+biogel = 12
+
+[life.jelly]              # the reef: stings what touches it
+hp = 1
+speed = 16.0
+damage = 6
+hull = 0
+sight = 0.0
+radius = 9.0
+biogel = 1
+
+[life.glow]               # the deep's jelly, lit
+hp = 2
+speed = 14.0
+damage = 10
+hull = 1
+sight = 0.0
+radius = 10.0
+biogel = 1
+
+[life.skate]              # calm: flees
+hp = 3
+speed = 78.0
+damage = 0
+hull = 0
+sight = 60.0
+radius = 12.0
+biogel = 1
+
+[life.drifter]            # calm: flees slowly
+hp = 6
+speed = 34.0
+damage = 0
+hull = 0
+sight = 40.0
+radius = 14.0
+biogel = 2
 
 [supply]
 credits = 0               # what the crew begins with
@@ -135,7 +231,7 @@ armor = [0.0, 0.2, 0.4, 0.45, 0.55]             # the share of a bite it stops
 warmth = [0.0, 0.15, 0.35, 0.95, 1.0]           # the share of the cold it stops
 speed = [1.0, 1.25, 1.55]
 lamp = [0.0, 170.0, 320.0]                      # how far it lights
-pack = [12, 20, 32]                             # places
+pack = [16, 24, 36]                             # places
 cut = [1.0, 2.5, 5.0]                           # times faster than the hand pick
 cold_from = 240.0         # the water is cold from here down
 cold_over = 260.0         # and wholly so this much deeper
@@ -147,9 +243,6 @@ bolt_speed = 300.0        # units a second
 take = 18.0               # how near a diver takes up what floats
 sinks = 3.0               # how fast it sinks, units a second
 lasts = 5400              # steps a kill's biogel lasts; a lost pack stays
-snapper = 1               # the biogel each kind leaves
-lancer = 3
-maw = 7
 medgel = 50.0             # the health a medgel gives back, of 100
 flask = 40.0              # the seconds of air an air flask gives
 flare = 1200              # steps a flare burns

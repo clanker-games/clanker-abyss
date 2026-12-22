@@ -19,7 +19,8 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, Crafts, Does, Figure};
-use crate::seabed::{self, floor_height};
+use crate::seabed::{self, Ore, floor_height};
+use crate::surface::swell;
 use crate::figure::{self, Pose, Stance, Tool};
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
@@ -156,6 +157,8 @@ pub enum Prompt {
     /// A pod from orbit, on the water beside them.
     Pod,
     Revive { member: u8 },
+    /// Take what lies loose at a spot of the sea, or kelp.
+    Take { spot: u32, ore: Ore },
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -188,6 +191,15 @@ impl Prompt {
             Prompt::Bench => "make things at the bench",
             Prompt::Pod => "open the pod",
             Prompt::Revive { .. } => "revive",
+            Prompt::Take { ore, .. } => match ore {
+                Ore::Scrap => "take the scrap",
+                Ore::Kelp => "gather kelp",
+                Ore::Silica => "take the silica",
+                Ore::Copper => "take the copper",
+                Ore::Cobalt => "take the cobalt",
+                Ore::Sulfur => "take the sulfur",
+                Ore::Lumen => "take the lumen",
+            },
         }
     }
 }
@@ -613,7 +625,7 @@ impl World {
                 if self.supply.pod_near(diver.pos, self.tick, &self.tuning.supply).is_some() {
                     return Some(Prompt::Pod);
                 }
-                self.crafts.list.iter().find_map(|craft| {
+                let craft = self.crafts.list.iter().find_map(|craft| {
                     if !craft.whole() {
                         return None;
                     }
@@ -623,6 +635,14 @@ impl World {
                             .then_some(Prompt::Board { craft: craft.id });
                     }
                     self.ladder(craft, diver.pos).map(|_| Prompt::Climb { craft: craft.id })
+                });
+                craft.or_else(|| {
+                    if self.room(member) == 0 {
+                        return None;
+                    }
+                    let way = facing(diver.heading, diver.tilt);
+                    let node = self.mining.in_hand(diver.pos, way)?;
+                    Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 })
             }
         }
@@ -684,8 +704,8 @@ impl World {
                 diver.pos = Vec3::ZERO;
                 diver.vel = Vec3::ZERO;
             }
-            // `Supply::turn` does these.
-            Prompt::Store | Prompt::Bench | Prompt::Orders | Prompt::Pod => {}
+            // `Supply::turn` does the first four, `World::act` the last.
+            Prompt::Store | Prompt::Bench | Prompt::Orders | Prompt::Pod | Prompt::Take { .. } => {}
             Prompt::Revive { member: mate } => {
                 let gear = self.crew.get(mate).gear(&self.tuning);
                 let mate = self.crew.get_mut(mate);
@@ -807,9 +827,10 @@ impl World {
             eye.z = eye.z.max(16.0);
         }
         // Never in the skin of the water, where neither side can be drawn.
-        if eye.z.abs() < 2.0 {
-            let over = self.head(diver.member).z > -2.0;
-            eye.z = if over { 2.0 } else { -2.0 };
+        let sea = swell(eye.ground(), self.tick);
+        if (eye.z - sea).abs() < 2.0 {
+            let over = self.head(diver.member).z > sea - 1.0;
+            eye.z = if over { sea + 2.0 } else { sea - 2.0 };
         }
         (eye, Camera3::look(eye, from + ahead * reach).angle(angle))
     }

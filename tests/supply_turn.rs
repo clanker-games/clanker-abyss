@@ -41,10 +41,9 @@ struct Diver {
 impl Diver {
     fn new() -> Diver {
         let tuning = Tuning::default();
-        let (mut rng, mut ids) = (Rng::new(1), Ids::new());
+        let (rng, ids) = (Rng::new(1), Ids::new());
         let at = abyss::seabed::DOCK + vec3(0.0, -140.0, 55.0);
-        let mut life = Life::stocked(&mut rng, &mut ids, &tuning.life, at);
-        life.creatures.clear();
+        let life = Life::default();
         Diver {
             supply: Supply::new(&tuning.supply),
             kit: Kit::default(),

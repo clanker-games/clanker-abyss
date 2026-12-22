@@ -19,7 +19,7 @@ fn main() {
     let deck = grampus::deck(true);
     let mut water = vec![0.0; deck.rooms.len()];
     water[grampus::PUMPS] = 0.25;
-    let frame = Frame::new(vec3(640.0, 700.0, -150.0), 0.4);
+    let frame = Frame::new(vec3(3480.0, 2620.0, -150.0), 0.4);
     let skin = Skin {
         wall: Color::hex(0xaa_b1_bf),
         floor: Color::hex(0x5f_67_7a),

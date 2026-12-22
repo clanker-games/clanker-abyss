@@ -25,11 +25,9 @@ struct Sea {
 impl Sea {
     fn new() -> Sea {
         let tuning = Tuning::default();
-        let (mut rng, mut ids) = (Rng::new(1), Ids::new());
-        let mut life = Life::stocked(&mut rng, &mut ids, &tuning.life, open_water());
-        life.creatures.clear();
+        let ids = Ids::new();
         Sea {
-            life,
+            life: Life::default(),
             hands: Hands::default(),
             tuning,
             ids,
@@ -142,7 +140,7 @@ fn a_kill_leaves_biogel_that_a_diver_takes_up_by_swimming_to_it() {
     let supply = sea.tuning.supply.clone();
     assert!(sea.hands.take_near(at + vec3(60.0, 0.0, 0.0), &mut kit, &supply).is_empty());
     let taken = sea.hands.take_near(at + vec3(6.0, 0.0, 0.0), &mut kit, &supply);
-    assert_eq!(taken, [(Good::Biogel, supply.hands.snapper)]);
+    assert_eq!(taken, [(Good::Biogel, sea.tuning.life.snapper.biogel)]);
     assert!(sea.hands.loot.is_empty());
     assert_eq!(kit.notes[0].good, Some(Good::Biogel));
 }

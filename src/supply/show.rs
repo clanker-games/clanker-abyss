@@ -135,7 +135,8 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, tick: u32, tuning: &DropTuning) 
                 * Turn3::about(vec3(0.0, 1.0, 0.0), roll * 0.1)
                 * Turn3::about_z(slow * 0.3 + drop.id as f32);
             d.solid("pod", at).orient(turn).tag("drop", drop.id);
-            let buoy = vec3(at.x + 14.0, at.y + 5.0, rock * 1.2);
+            let beside = at.ground() + vec2(14.0, 5.0);
+            let buoy = beside.at_height(crate::surface::swell(beside, tick) + rock * 0.8);
             d.solid("beacon", buoy).tag("drop", drop.id);
             if tick % 60 < 14 {
                 d.block(buoy + vec3(0.0, 0.0, 14.0), vec3(3.0, 3.0, 3.0), LAMP)

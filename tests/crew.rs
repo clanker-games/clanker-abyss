@@ -11,8 +11,18 @@ use abyss::supply::stock::Stock;
 use abyss::craft::CraftKind;
 use abyss::crew::{At, Prompt, SWIM_TOP};
 use abyss::life::Kind;
+use abyss::mining::Node;
+use abyss::seabed::{Ore, solid};
 use abyss::{Event, Tuning, World, boat};
 use engine::prelude::*;
+
+/// The first node of the sea that is cut.
+fn cut_first(world: &World) -> Node {
+    (0..200)
+        .map(|spot| world.mining.at(spot))
+        .find(Node::is_cut)
+        .expect("a node among the first spots")
+}
 
 fn tuned(start: &str) -> Tuning {
     Tuning {
@@ -233,6 +243,62 @@ fn a_member_who_comes_back_in_another_seat_has_what_they_carried() {
 }
 
 #[test]
+fn a_diver_takes_what_lies_loose_by_hand_until_the_pack_is_full() {
+    let mut world = started("dive");
+    let carry = world.crew.get(1).gear(&world.tuning).carry;
+    let boat = world.crafts.home().pos.ground();
+    // A loose piece and a stand of kelp, each with room beside it.
+    let near = |world: &World, ore: Ore| {
+        let mut nodes: Vec<Node> = (world.mining.near(boat, 2200.0))
+            .filter(|node| !node.is_cut() && node.ore() == ore)
+            .filter(|node| !solid(node.heart() + vec3(-12.0, 0.0, 6.0), 4.0))
+            .collect();
+        nodes.sort_by(|a, b| (a.pos().ground() - boat).length().total_cmp(&(b.pos().ground() - boat).length()));
+        nodes[0]
+    };
+    let beside = |world: &mut World, node: &Node| {
+        let diver = world.crew.get_mut(1);
+        diver.pos = node.heart() + vec3(-12.0, 0.0, 6.0);
+        (diver.heading, diver.tilt, diver.vel) = (0.0, 0.4, Vec3::ZERO);
+    };
+    let scrap = near(&world, Ore::Scrap);
+    beside(&mut world, &scrap);
+    let prompt = world.prompt(1);
+    assert!(matches!(prompt, Some(Prompt::Take { ore: Ore::Scrap, .. })), "{prompt:?}");
+    let (mut world, events) = played(world, "use:1 wait:2");
+    let took = events.iter().filter(|e| matches!(e, Event::Took { member: 1, ore: Ore::Scrap, .. })).count();
+    assert_eq!((took, world.crew.get(1).kit.pack.count(Good::Scrap), world.mined), (1, 1, 1));
+    assert_eq!(world.mining.touched.len(), 1);
+    assert_eq!(world.mining.noise, 0.0, "a hand makes no noise");
+    let gone = world.mining.touched[0].spot;
+    assert!(world.mining.near(boat, 2200.0).all(|node| node.spot != gone));
+
+    let kelp = near(&world, Ore::Kelp);
+    beside(&mut world, &kelp);
+    let (mut world, _) = played(world, "use:1 wait:2");
+    assert_eq!(world.crew.get(1).kit.pack.count(Good::Kelp), 1);
+
+    // It grows again, kelp sooner than ore, where nobody is near.
+    let laser = world.tuning.laser.clone();
+    let back = |world: &World, eyes: &[Vec3], after: u32| {
+        let mut mining = world.mining.clone();
+        mining.regrow(world.played + after, eyes, &laser);
+        mining.touched.len()
+    };
+    let far = [vec3(5800.0, 5800.0, -20.0)];
+    assert_eq!(back(&world, &far, laser.kelp_back - 100), 2);
+    assert_eq!(back(&world, &far, laser.kelp_back), 1);
+    assert_eq!(back(&world, &[kelp.pos()], laser.kelp_back), 2);
+    assert_eq!(back(&world, &far, laser.ore_back), 0);
+
+    // A full pack takes nothing more.
+    let more = near(&world, Ore::Scrap);
+    beside(&mut world, &more);
+    world.crew.get_mut(1).kit.pack = Stock::of(&[(Good::Copper, carry)]);
+    assert_eq!(world.prompt(1), None);
+}
+
+#[test]
 fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
     let mut world = started("sub");
     world.tuning.laser.shard_steps = 20;
@@ -255,7 +321,8 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
             hauled: 0,
         });
     }
-    world.mining.nodes[3].left = 1;
+    let node = cut_first(&world);
+    world.mining.put(Node { left: 1, ..node });
     let save = world.save().expect("a save");
     let back = World::load(9, Tuning::default(), &save).expect("it loads");
     assert_eq!(back.save(), Some(save));
@@ -264,7 +331,7 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
     assert_eq!(back.crew.get(2).kit.worn.at(Slot::Tank), Some(Good::TwinTank));
     let drops: Vec<_> = back.supply.drops.iter().map(|drop| (drop.seen, drop.lands)).collect();
     assert_eq!(drops, [(0, 0), (100, 600)]);
-    assert_eq!(back.mining.nodes[3].left, 1);
+    assert_eq!(back.mining.at(node.spot).left, 1);
     assert_eq!(back.crafts.list.len(), 2);
     assert_eq!(back.crafts.home().pos, world.crafts.home().pos);
     assert_eq!(back.check_invariants(), Ok(()));
@@ -297,4 +364,39 @@ fn an_engine_is_heard_while_it_turns() {
     let (under_way, _) = played(started("ore"), "up:90");
     assert!(heard(&still, 0, "sub_motor") < heard(&under_way, 0, "sub_motor"));
     assert_eq!(heard(&under_way, 0, "boat_engine"), 0.0);
+}
+
+/// What the crew is asked to do now.
+fn asked(world: &World) -> Option<&'static str> {
+    world.lessons.now(abyss::lessons::LESSONS).map(|now| now.step.name)
+}
+
+#[test]
+fn a_new_crew_is_shown_to_dive_to_cut_and_to_fill_a_contract() {
+    assert_eq!(engine::lessons::check_lessons(abyss::lessons::LESSONS), Ok(()));
+    let (deck, _) = played(started("deck"), "wait:5");
+    assert_eq!(asked(&deck), Some("first_dive"));
+    let (mut wet, _) = played(started("dive"), "wait:5");
+    assert_eq!(asked(&wet), Some("first_cut"));
+    let mut d = DrawList::new();
+    wet.draw(&mut d);
+    let tagged = d.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|t| t.kind == "lesson"));
+    assert!(tagged.count() >= 3, "the line and the mark show");
+    wet.mined = 1;
+    let (cut, _) = played(wet, "wait:1");
+    assert_eq!(asked(&cut), Some("first_fill"));
+    // A friend who comes in late is shown the same, and a save keeps it.
+    let (two, _) = played(cut, "wait:2 | up:2");
+    assert_eq!(asked(&two), Some("first_fill"));
+    let save = two.save().expect("a save");
+    let again = World::load(3, Tuning::default(), &save).expect("it loads");
+    assert_eq!(asked(&again), Some("first_fill"));
+}
+
+#[test]
+fn a_crew_that_has_cut_ore_is_shown_nothing() {
+    let mut world = started("deck");
+    world.mined = 4;
+    let (world, _) = played(world, "wait:5");
+    assert_eq!(asked(&world), None);
 }

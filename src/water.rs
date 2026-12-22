@@ -2,16 +2,16 @@
 //!
 //! The deeper the camera, the darker the water and the nearer its murk
 //! closes in: the scene's haze and sky are worked from the camera's depth on
-//! every frame. Specks that sink, schools of small fish and bubbles are drawn
-//! from the game's count of steps; only the bubbles are in the state, and
+//! every frame. Specks that sink and bubbles are drawn from the game's count of
+//! steps; only the bubbles are in the state, and
 //! nothing reads them.
-
-use std::f32::consts::TAU;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::seabed::{CEILING, DEEPEST, floor_height, mixed};
+use crate::seabed::{self, CEILING, DEEPEST, Zone, floor_height, in_cave, mixed};
+use crate::shoals;
+use crate::surface::{self, SEEN_BELOW, daylight, mix, sky_at};
 
 /// The water's numbers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -32,19 +32,38 @@ pub struct WaterTuning {
 /// length is the steps a face straight toward it gains under the soft light.
 pub const LIGHT: Vec3 = vec3(-0.45, -0.3, 1.25);
 
-/// The light's own color where it falls and the shade's where it does not,
-/// each with the most of it as its alpha.
+/// The light's own color where it falls under the water and the shade's where
+/// it does not, each with the most of it as its alpha.
 pub const LIT: Color = Color::rgba(190, 255, 235, 34);
 pub const SHADE: Color = Color::rgba(12, 40, 110, 72);
+/// The same over the water.
+const LIT_OVER: Color = Color::rgba(255, 236, 190, 40);
+const SHADE_OVER: Color = Color::rgba(60, 90, 160, 56);
 
 /// The water far off and overhead, just under the surface and at the
 /// trench's floor.
-const FAR_SHALLOW: Color = Color::rgb(34, 136, 170);
-const FAR_DEEP: Color = Color::rgb(3, 10, 24);
+const FAR_SHALLOW: Color = Color::rgb(34, 142, 176);
+const FAR_DEEP: Color = Color::rgb(6, 18, 40);
 const UP_SHALLOW: Color = Color::rgb(150, 226, 232);
 const UP_DEEP: Color = Color::rgb(6, 24, 48);
 
-/// How the water looks from one depth.
+/// What a zone does to the water's color far off, how much of it at the most,
+/// and how far one sees there, of the usual.
+const fn cast(zone: Zone) -> (Color, f32, f32) {
+    match zone {
+        Zone::Reef => (Color::rgb(52, 178, 196), 0.45, 1.1),
+        Zone::Flats => (Color::rgb(40, 150, 178), 0.2, 1.0),
+        Zone::Kelp => (Color::rgb(46, 118, 84), 0.62, 0.72),
+        Zone::Graveyard => (Color::rgb(58, 92, 96), 0.5, 0.85),
+        Zone::BlueHole => (Color::rgb(14, 58, 140), 0.6, 1.0),
+        Zone::Wall => (Color::rgb(16, 74, 132), 0.35, 1.1),
+        Zone::Hollows => (Color::rgb(58, 48, 120), 0.5, 0.9),
+        Zone::Vents => (Color::rgb(150, 62, 40), 0.66, 0.85),
+        Zone::Trench => (Color::rgb(10, 20, 66), 0.5, 0.95),
+    }
+}
+
+/// How the water looks from one place.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
     /// The color far things fade into, whole at `full` units from the eye,
@@ -56,109 +75,147 @@ pub struct Look {
     pub full: f32,
 }
 
-fn mix(a: Color, b: Color, share: f32) -> Color {
-    let part = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * share + 0.5) as u8;
-    Color::rgb(part(a.r, b.r), part(a.g, b.g), part(a.b, b.b))
-}
+/// How far round the eye the water takes its color from the zones.
+const CAST_REACH: f32 = 150.0;
 
-/// The water's look for a camera `depth` units under the surface.
-pub fn look(depth: f32, tuning: &WaterTuning) -> Look {
+/// The water's look for an eye under it, at a step of the game.
+pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
+    let depth = -eye.z;
     let share = (depth / DEEPEST).clamp(0.0, 1.0);
-    Look {
-        far: mix(FAR_SHALLOW, FAR_DEEP, share),
-        up: mix(UP_SHALLOW, UP_DEEP, share),
-        from: tuning.murk_from,
-        full: tuning.murk_full_shallow
-            + (tuning.murk_full_deep - tuning.murk_full_shallow) * share,
-    }
-}
-
-/// The air over the water: the sky overhead and at the horizon, and the
-/// sun's color and the shade's on what stands in it.
-pub const SKY_TOP: Color = Color::rgb(74, 146, 216);
-pub const HORIZON: Color = Color::rgb(206, 232, 240);
-pub const SUN: Color = Color::rgba(255, 238, 196, 40);
-pub const COOL: Color = Color::rgba(60, 92, 160, 60);
-
-/// The deep as it looks from over it, which hides what lies far down.
-pub const FROM_ABOVE: Color = Color::rgb(16, 104, 138);
-/// How far through the water a camera over it sees.
-pub const ABOVE_REACH: f32 = 460.0;
-
-/// The canvas's row of the horizon for a camera that stands at `eye`.
-fn horizon_row(eye: Vec3, at: Vec3, angle: f32, high: f32) -> f32 {
-    let way = at - eye;
-    let up = way.z / way.ground().length().max(0.01);
-    high / 2.0 + high / 2.0 / trig::tan(angle / 2.0) * up
-}
-
-/// The skin of the water seen from over it, laid on a picture of what is
-/// under it: clear looking down and a mirror of the sky toward the horizon,
-/// with the sky itself above.
-pub fn draw_skin(d: &mut DrawList, eye: Vec3, at: Vec3, angle: f32, canvas: (u32, u32)) {
-    let (wide, high) = (canvas.0 as f32, canvas.1 as f32);
-    let row = horizon_row(eye, at, angle, high).clamp(0.0, high).round();
-    const BAND: f32 = 5.0;
-    let mut y = row;
-    while y > 0.0 {
-        let share = ((row - y) / (high * 0.9)).clamp(0.0, 1.0);
-        let top = (y - BAND).max(0.0);
-        d.rect(Rect::new(0.0, top, wide, y - top), mix(HORIZON, SKY_TOP, share)).tag("sky", 0);
-        y = top;
-    }
-    let mut y = row;
-    while y < high {
-        let share = ((y - row) / (high * 0.55)).clamp(0.0, 1.0);
-        // The mirror falls off fast at first, as it does on real water.
-        let mirror = (1.0 - share) * (1.0 - share);
-        let color = mix(Color::rgb(34, 150, 176), HORIZON, mirror * 0.75);
-        let alpha = (70.0 + 185.0 * mirror) as u8;
-        let next = (y + BAND).min(high);
-        d.rect(Rect::new(0.0, y, wide, next - y), Color::rgba(color.r, color.g, color.b, alpha))
-            .tag("skin", 0);
-        y = next;
-    }
-}
-
-/// Crests on the water round a camera over it: slivers that come and go, so
-/// the sea is seen to move.
-pub fn draw_crests(d: &mut DrawList, eye: Vec3, tick: u32) {
-    const SQUARE: f32 = 34.0;
-    let (ci, cj) = ((eye.x / SQUARE).floor() as i32, (eye.y / SQUARE).floor() as i32);
-    for j in cj - 11..=cj + 11 {
-        for i in ci - 11..=ci + 11 {
-            let salt = mixed(i, j, 71);
-            let phase = (tick / 2 + salt % 180) % 180;
-            if phase >= 60 {
-                continue;
-            }
-            let swell = 1.0 - (phase as f32 / 30.0 - 1.0).abs();
-            let at = vec3(
-                (i as f32 + (salt / 180 % 100) as f32 / 100.0) * SQUARE + phase as f32 * 0.12,
-                (j as f32 + (salt / 18_000 % 100) as f32 / 100.0) * SQUARE,
-                0.0,
-            );
-            if floor_height(at.x, at.y) > -2.0 {
-                continue;
-            }
-            d.block(at, vec3(1.0 + 1.2 * swell, 3.0 + 13.0 * swell, 0.3), CREST)
-                .turn(0.35)
-                .no_shadow()
-                .tag("crest", 0);
+    // The dark closes in faster near the surface than it does far down.
+    let dark = 1.0 - (1.0 - share) * (1.0 - share);
+    let mut far = mix(FAR_SHALLOW, FAR_DEEP, dark);
+    let mut full = tuning.murk_full_shallow
+        + (tuning.murk_full_deep - tuning.murk_full_shallow) * share.sqrt();
+    // The zones round the eye each lend their color, so it shifts as one goes.
+    let (mut cast_r, mut cast_g, mut cast_b, mut most, mut sight) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    let round = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0), (0.6, 0.6), (-0.6, -0.6), (0.6, -0.6), (-0.6, 0.6)];
+    let part = 1.0 / round.len() as f32;
+    let (mut roofed, mut walls) = (0.0, 0.0);
+    for (x, y) in round {
+        let (color, much, sees) = cast(Zone::at(eye.ground() + vec2(x, y) * CAST_REACH));
+        cast_r += f32::from(color.r) * part;
+        cast_g += f32::from(color.g) * part;
+        cast_b += f32::from(color.b) * part;
+        most += much * part;
+        sight += sees * part;
+        if in_cave(eye + vec3(x, y, 0.0) * 40.0) {
+            roofed += part;
         }
+        walls += part;
+    }
+    let bright = 1.0 - dark * 0.75;
+    let color = Color::rgb((cast_r * bright) as u8, (cast_g * bright) as u8, (cast_b * bright) as u8);
+    far = mix(far, color, most);
+    full *= sight;
+    let mut up = mix(mix(UP_SHALLOW, UP_DEEP, dark), far, 0.25);
+    // Under a tunnel's roof no light comes down.
+    let roofed = roofed / walls;
+    far = mix(far, Color::rgb(6, 8, 22), roofed * 0.72);
+    up = mix(up, Color::rgb(4, 6, 16), roofed * 0.9);
+    full += (tuning.murk_full_deep - full) * roofed * 0.8;
+    // At night the upper water is dark too.
+    let (day, _) = daylight(tick);
+    let night = (1.0 - day) * (1.0 - share) * 0.68;
+    Look {
+        far: mix(far, Color::rgb(4, 12, 34), night),
+        up: mix(up, Color::rgb(10, 20, 52), night),
+        from: tuning.murk_from,
+        full,
     }
 }
 
-const CREST: Color = Color::rgb(222, 246, 246);
+/// How deep the sun still casts shadows.
+const SUNLESS: f32 = 420.0;
 
-/// The underside of the surface, bright, over a camera in the water.
-pub fn draw_ceiling(d: &mut DrawList, eye: Vec3, reach: f32) {
-    d.block(vec3(eye.x, eye.y, 1.0), vec3(reach * 2.4, reach * 2.4, 2.0), UNDERSIDE)
-        .no_shadow()
-        .tag("surface", 0);
+/// Which side of the water's surface things are drawn for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    /// What is under the water: the seabed, creatures, divers and subs.
+    Under,
+    /// What floats on it or is over it: boats, pods and those on deck.
+    Over,
 }
 
-const UNDERSIDE: Color = Color::rgb(190, 244, 244);
+/// The whole of a frame's scene: the sky and the waves or the murk, and
+/// between them what `things` draws of each side, none of it farther from the
+/// eye than the reach it is given. An eye over the water sees down into it.
+pub fn draw_scene(
+    d: &mut DrawList,
+    camera: Camera3,
+    eye: Vec3,
+    tick: u32,
+    tuning: &WaterTuning,
+    things: &dyn Fn(&mut DrawList, Side, f32),
+) {
+    let (day, _) = daylight(tick);
+    if over_water(eye, tick) {
+        let sky = sky_at(tick);
+        let light = LIGHT * (0.45 + 0.55 * day);
+        let (lit, shade) = tints(LIT, SHADE, 1.0 - day);
+        let (lit_over, shade_over) = tints(LIT_OVER, SHADE_OVER, 1.0 - day);
+        surface::sky(d, camera, eye, &sky, light, (lit_over, shade_over), tick);
+        d.scene(camera)
+            .light(light)
+            .soft()
+            .tint(lit, shade)
+            .haze(sky.water, 0.0, SEEN_BELOW);
+        seabed::draw(d, eye, SEEN_BELOW, tick);
+        shoals::draw(d, eye, SEEN_BELOW, tick);
+        things(d, Side::Under, SEEN_BELOW);
+        d.end_scene();
+        d.scene(camera)
+            .light(light)
+            .shadows(tuning.shadow_reach * 2.0)
+            .shadow_steps(tuning.shadow_steps)
+            .soft()
+            .tint(lit_over, shade_over)
+            .haze(mix(sky.sea, sky.horizon, 0.35), 300.0, 2600.0);
+        surface::draw_over(d, eye, tick);
+        things(d, Side::Over, 2600.0);
+        d.end_scene();
+        return;
+    }
+    let look = look(eye, tick, tuning);
+    // Night is only near the surface: the deep has none of the day either way.
+    let night = (1.0 - day) * (1.0 + eye.z / 420.0).clamp(0.0, 1.0);
+    let (lit, shade) = tints(LIT, SHADE, night * 0.85);
+    d.clear(look.far);
+    let scene = d
+        .scene(camera)
+        .light(LIGHT)
+        .soft()
+        .tint(lit, shade)
+        .haze(look.far, look.from, look.full)
+        .sky(look.up, look.far);
+    // No sun comes down to cast a shadow in a tunnel or in the deep.
+    if eye.z > -SUNLESS && !in_cave(eye) {
+        scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+    }
+    seabed::draw(d, eye, look.full, tick);
+    surface::draw_under(d, eye, look.full, tick);
+    things(d, Side::Under, look.full);
+    things(d, Side::Over, look.full);
+    shoals::draw(d, eye, look.full, tick);
+    draw_specks(d, eye, tick);
+    d.end_scene();
+}
+
+/// A light's two tints as they are by day, sunk toward the night's blue by
+/// `night`, from 0 to 1: the only thing that dims what is near.
+fn tints(lit: Color, shade: Color, night: f32) -> (Color, Color) {
+    let sunk = |by_day: Color, most: f32| {
+        let color = mix(by_day, Color::rgb(8, 22, 56), night);
+        let alpha = f32::from(by_day.a) + (most - f32::from(by_day.a)) * night;
+        Color::rgba(color.r, color.g, color.b, alpha as u8)
+    };
+    (sunk(lit, 176.0), sunk(shade, 196.0))
+}
+
+/// Whether an eye is over the water, on the waves of a step.
+pub fn over_water(eye: Vec3, tick: u32) -> bool {
+    eye.z > surface::swell(eye.ground(), tick)
+}
 
 /// A speck's color, and the side of the cube of water that holds one.
 const SPECK: Color = Color::hex(0xaa_b1_bf);
@@ -196,40 +253,6 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32) {
                     .no_shadow()
                     .tag("speck", id);
             }
-        }
-    }
-}
-
-/// A school of small fish: its middle on the ground, how high over the floor
-/// it circles, how many it is and how wide its circle.
-const SCHOOLS: [(f32, f32, f32, u32, f32); 7] = [
-    (420.0, 1000.0, 26.0, 9, 30.0),
-    (650.0, 930.0, 34.0, 12, 38.0),
-    (860.0, 1060.0, 22.0, 8, 26.0),
-    (300.0, 1090.0, 30.0, 7, 24.0),
-    (980.0, 950.0, 28.0, 10, 32.0),
-    (600.0, 760.0, 40.0, 8, 34.0),
-    (820.0, 700.0, 46.0, 9, 36.0),
-];
-
-/// The schools, each fish on its round by the game's count of steps.
-pub fn draw_schools(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
-    for (school, &(x, y, over, count, wide)) in SCHOOLS.iter().enumerate() {
-        if (x - eye.x).abs() > reach || (y - eye.y).abs() > reach {
-            continue;
-        }
-        let middle = vec3(x, y, floor_height(x, y) + over);
-        for fish in 0..count {
-            let round = (tick.wrapping_mul(3) + fish * (1024 / count) + school as u32 * 97) % 1024;
-            let angle = round as f32 / 1024.0 * TAU;
-            let (sin, cos) = trig::sin_cos(angle);
-            let (bob, _) = trig::sin_cos(angle * 2.0 + fish as f32);
-            let at = middle + vec3(cos * wide, sin * wide * 0.7, bob * 4.0 + (fish % 3) as f32 * 3.0);
-            d.solid("minnow", at)
-                .scale(0.9)
-                .turn(trig::atan2(cos * 0.7, -sin))
-                .no_shadow()
-                .tag("minnow", school as u32);
         }
     }
 }

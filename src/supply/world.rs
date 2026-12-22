@@ -174,6 +174,7 @@ impl World {
     fn heard_at(&self, event: &SupplyEvent) -> Vec3 {
         match event {
             SupplyEvent::DropLanded { x, y, .. } | SupplyEvent::Arrived { x, y, .. } => vec3(*x, *y, 0.0),
+            SupplyEvent::Stroke { by, .. } | SupplyEvent::Slain { by, .. } => self.body(*by as u8),
             _ => match event.by() {
                 Some(by) => self.body(by as u8),
                 None => self.crafts.home().pos,
