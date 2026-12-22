@@ -57,3 +57,12 @@ Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level
 ## Several players
 
 The purse, the stores, the contracts and the drops are the crew's. The pack and what is worn are each diver's, by member. Every act is a `Command` given to `Supply::act` with who asks and where they stand, so two players may order in one step, and the second is told when the purse is empty.
+
+## In play
+
+`src/supply/world.rs` is where the game calls all of it: `World::supply_step` once a step, `World::supply_turn` for each diver, `World::supply_place` for what they may do where they stand. Orbit is called from the boat alone; the stores and the pack's page are at hand in the large sub and in a base too, and a workshop where there is a bench. An event of supply is `Event::Supply`, heard from the diver or the drop it is about, or by the whole crew.
+
+- Torpedoes and patch kits come out of the stores: the boat loads a sub beside it with what there is, and a patch kit used beside a craft mends 60 points of its hull.
+- A lamp lights the dark: with none, what is near grows dim below 170 units and at night. `World::lamp` is the reach of a diver's lamp, of a craft's, or of a flare that burns near.
+- `tests/first_hour.rs` plays the first hour with a player's inputs alone, and orders both subs. `HOUR_SHOTS=out/hour cargo test --test first_hour` draws each part of it. Its hands do in a minute and a half what `tests/supply_balance.rs` gives a crew seven minutes for.
+- To try it: `cargo play` with `start = "shop"` in `tuning.toml`, on the boat with credits, full stores and three tiers met; `dusk` and `deep`, a diver in the gear for the slope and for the trench.

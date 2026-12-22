@@ -219,8 +219,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
     }
     let long = buttons::shown_len(&said) as f32 * 8.0;
     let x = (wide / 2.0 - long / 2.0).floor();
-    d.rect(Rect::new(x - 5.0, 63.0, long + 10.0, 13.0), BACK).tag("lesson", 0);
-    d.text(vec2(x, 66.0), said, LINE).tag("lesson", 0);
+    d.rect(Rect::new(x - 5.0, 84.0, long + 10.0, 13.0), BACK).tag("lesson", 0);
+    d.text(vec2(x, 87.0), said, LINE).tag("lesson", 0);
 
     let Some(to) = to else { return };
     let lift = bob(now.age);
