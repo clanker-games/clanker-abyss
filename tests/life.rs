@@ -451,7 +451,7 @@ fn a_large_hull_has_minutes_under_a_pack_and_a_small_one_has_most_of_one() {
         sea.bites.iter().map(|(_, bite)| bite.damage).sum::<i32>()
     };
     let (large, small) = (bitten(36.0, 120), bitten(8.0, 20));
-    assert!((60..600).contains(&large), "{large} from a bare GRAMPUS's 600 in two minutes");
+    assert!((60..800).contains(&large), "{large} from a bare GRAMPUS's 800 in two minutes");
     assert!((20..180).contains(&small), "{small} from a PIKE in 20 seconds");
 }
 

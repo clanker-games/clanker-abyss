@@ -53,7 +53,7 @@ Each kind has one way of going about it, `Kind::way`:
 
 The small leave a hull wider than 24 alone. The warden goes for a hull before a diver, and every hunter for a decoy before either. A creature sees nobody through rock, goes round rock, wrecks, a base and the large sub, and gives up when something has held it for 4 seconds.
 
-A noise calls only what lives no more than 50 units under it, so nothing of the deep comes up to the reef for the first ore cut there. A diver just bitten is let be for 20 steps by all of them, `life.spare`, so a pack does not land its bites at once; a craft for 75, `spare_hull`, and one creature comes at a large hull once in 10 seconds, `hull_wait`. A GRAMPUS with the best plating that only lies there floods in three or four minutes on the wall and in about one by the warden; a PIKE has most of a minute. An ember, a charge and a creature's sight are stopped by a rock.
+A noise calls only what lives no more than 50 units under it, so nothing of the deep comes up to the reef for the first ore cut there. A diver just bitten is let be for 20 steps by all of them, `life.spare`, so a pack does not land its bites at once; a craft for 75, `spare_hull`, and one creature comes at a large hull once in 5 seconds, `hull_wait`. A GRAMPUS with the best plating that only lies there floods in about three minutes on the wall and in about one by the warden; a PIKE has most of a minute. An ember, a charge and a creature's sight are stopped by a rock.
 
 Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 660 units of somebody are awake, and a den that was thinned fills again after 5 minutes, unseen.
 
