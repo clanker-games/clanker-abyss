@@ -200,7 +200,7 @@ pub const GOODS: &[About] = &[
     about(Good::ShockLance, "Shock lance", Gear, (1, 180, 780), "Stuns what comes close."),
     about(Good::RailSpear, "Rail spear", Gear, (2, 480, 2000), "One shot through anything."),
     about(Good::Pike, "Pike", Vessel, (0, 0, 1200), "A quick little sub with tubes."),
-    about(Good::Grampus, "Grampus", Vessel, (0, 0, 9000), "A great sub to live in. Walk its decks."),
+    about(Good::Grampus, "Grampus", Vessel, (0, 0, 5600), "A great sub to live in. Walk its decks."),
     about(Good::PikePlating, "Pike plating", Fitting, (0, 0, 700), "The Pike goes down the slope."),
     about(Good::PikeRibs, "Pike ribs", Fitting, (0, 0, 3600), "The Pike goes to the trench floor."),
     about(Good::PikeHold, "Pike hold", Fitting, (0, 0, 500), "A second ore basket for the Pike."),

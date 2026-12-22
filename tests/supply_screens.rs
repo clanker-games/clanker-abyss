@@ -119,9 +119,9 @@ fn every_page() -> Vec<Player> {
     let mut all = Vec::new();
     for page in Page::ALL {
         let count = if page == Page::Pack || page == Page::Workshop { 1 } else { 7 };
-        for place in 0..count {
+        for (place, shelf) in SHELVES.into_iter().enumerate().take(count) {
             let mut player = rich(page);
-            player.kit.screen.shelf = SHELVES[place];
+            player.kit.screen.shelf = shelf;
             player.kit.screen.tier = (place as u32).min(4) + 1;
             all.push(player);
         }
