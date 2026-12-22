@@ -530,3 +530,21 @@ fn a_sub_with_no_power_goes_dark_once_and_crawls() {
     let speed = craft.vel.length();
     assert!(craft.hull.dark() && speed > 5.0 && speed < 25.0, "{speed} at {}", craft.hull.power);
 }
+
+#[test]
+fn a_sentry_shoots_what_hunts_near_the_base_while_it_has_power() {
+    let mut world = started("base");
+    let frame = world.crafts.bases[0].frame;
+    let near = frame.to_world(vec3(60.0, -140.0, 60.0));
+    let World { life, ids, tuning, .. } = &mut world;
+    life.loose(ids, &tuning.life, Kind::Snapper, near);
+    let mut dark = world.clone();
+    let (after, events) = played(world, "wait:600");
+    assert!(events.iter().any(|event| matches!(event, Event::Killed { .. })), "it lives");
+    assert_eq!(after.kills, 1);
+    dark.crafts.bases[0].hull.power = 0.0;
+    dark.tuning.base.makes = 0.0;
+    dark.tuning.base.part.get_mut(&Part::Turbine).expect("its numbers").makes = 0.0;
+    let (_, events) = played(dark, "wait:600");
+    assert!(!events.iter().any(|event| matches!(event, Event::Hit { .. } | Event::Killed { .. })));
+}

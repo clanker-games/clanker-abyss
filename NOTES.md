@@ -36,7 +36,7 @@ v0.3, dated today, and commits nothing. -->
 - At her helm an order stands when you leave it, so one diver alone can set her going and walk aft. Torpedoes, an arc shock, sonar and decoys are fired from the helm, or by a friend at the guns.
 - What bites her opens a breach in the room it bit. Water comes in, runs through open doors and down ladders, and weighs her down: weld it, shut doors, or run for the surface. A wreck lies where it sank till divers patch her.
 - Every craft has a depth it is rated for, power it runs on, and slots to fit out: plating, screws, a silent drive, reactors, lamps, sonar, weapons, holds, a medbay. Paint and name each one at a refit console.
-- Build bases on the seabed: foundations, rooms, passages, shafts, domes, hatches, windows, lockers, bunks to wake in, power from the current or a hot vent, and a pool that a PIKE docks in from below. A base must bear the depth it stands at.
+- Build bases on the seabed: foundations, rooms, passages, shafts, domes, hatches, windows, lockers, bunks to wake in, power from the current or a hot vent, a sentry that shoots what comes near, and a pool that a PIKE docks in from below. A base must bear the depth it stands at.
 - Three saves to play alone, and Save in the menu at any time.
 
 ## Interface

@@ -16,7 +16,7 @@ use engine::prelude::*;
 use serde::Serialize;
 
 use crate::base::parts::Part;
-use crate::base::{CELL, plan};
+use crate::base::{CELL, plan, sentry};
 use crate::craft::deck::{self, Frame};
 use crate::craft::dock::{self, Berth, Host};
 use crate::craft::drive::{self, Motion, ORDERS, STOP, Wheel};
@@ -284,7 +284,7 @@ impl World {
     /// one's power, water and waits, the docked subs, the bases and the
     /// decoys. It comes after `Crafts::step` and before the divers move.
     pub(crate) fn step_vessels(&mut self, events: &mut Vec<Event>) {
-        let World { tuning, crafts, crew, life, ids, tick, .. } = self;
+        let World { tuning, crafts, crew, life, ids, tick, kills, .. } = self;
         let tick = *tick;
         let home = crafts.home().pos;
         let mut lost = Vec::new();
@@ -380,8 +380,10 @@ impl World {
             base.step((divers, feeds), (&tuning.base, &tuning.vessels.hull), ids, tick, &mut woes);
             let inside = plan::inside(base);
             tell(id, &base.frame, &inside.deck(), &woes, events);
+            *kills += sentry::step(base, life, &mut crafts.bolts, tick, &tuning.base.sentry, events);
         }
         gear::step_decoys(&mut crafts.decoys);
+        sentry::step_bolts(&mut crafts.bolts, tick);
         for id in lost {
             self.lose(id, events);
         }

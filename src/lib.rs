@@ -844,6 +844,7 @@ impl Game for World {
             list: vec![Craft::new(id, CraftKind::Tender, boat, -PI / 2.0, &tuning)],
             bases: Vec::new(),
             decoys: Vec::new(),
+            bolts: Vec::new(),
         };
         let start = tuning.start.clone();
         let mut world = World {

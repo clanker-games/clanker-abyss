@@ -96,6 +96,7 @@ impl World {
     pub(crate) fn draw_vessels(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
         let within = self.crafts.within(eye);
         base::draw::draw(d, &self.crafts.bases, eye, reach, within, self.tick);
+        base::sentry::draw(d, &self.crafts.bases, &self.crafts.bolts, eye, reach, self.tick);
         gear::draw_decoys(d, &self.crafts.decoys, self.tick);
         if let Some(aboard) = within.and_then(|id| self.crafts.aboard(id)) {
             match aboard {

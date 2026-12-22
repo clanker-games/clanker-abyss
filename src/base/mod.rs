@@ -11,6 +11,7 @@ pub mod build;
 pub mod draw;
 pub mod parts;
 pub mod plan;
+pub mod sentry;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -53,6 +54,7 @@ pub struct BaseTuning {
     pub air_makes: f32,
     /// How near a pool room a large sub is moored, lying stopped.
     pub moor: f32,
+    pub sentry: sentry::SentryTuning,
     /// Every part's numbers.
     pub part: PartTunings,
 }
@@ -193,6 +195,7 @@ impl Base {
                 Part::Turbine => (5.0, 0.0, 40.0),
                 Part::HeatTap => (10.0, 0.0, 20.0),
                 Part::Lamp => (2.0, 0.0, 28.0),
+                Part::Sentry => (5.0, 0.0, 26.0),
                 part => (plan::half(part) + 3.0, -4.0, plan::HIGH + 3.0),
             };
             if off.z < foot - radius || off.z > top + radius {

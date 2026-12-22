@@ -71,7 +71,7 @@ pub struct Arms {
 }
 
 /// Say what a hit did to a creature. 1 when it killed it, else 0.
-fn hurt(creature: &Creature, events: &mut Vec<Event>) -> u32 {
+pub(crate) fn hurt(creature: &Creature, events: &mut Vec<Event>) -> u32 {
     if creature.hp <= 0 {
         events.push(Event::Killed {
             creature: creature.id,

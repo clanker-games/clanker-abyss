@@ -47,7 +47,7 @@ fn swim(world: &mut World, member: u8, at: Vec3, look: Vec3) {
 }
 
 /// Each picture's name and the world it is of.
-const SHOTS: [(&str, fn() -> World); 11] = [
+const SHOTS: [(&str, fn() -> World); 12] = [
     ("crewmate", || {
         let mut world = played(started("grampus"), "wait:2 | a:1");
         let id = large(&mut world).id;
@@ -135,6 +135,22 @@ const SHOTS: [(&str, fn() -> World); 11] = [
         swim(&mut world, 1, base.to_world(at), base.to_world(look));
         world.crew.get_mut(1).build = Some(Part::Dome);
         played(world, "wait:2")
+    }),
+    ("sentry", || {
+        let mut world = started("base");
+        world.life.creatures.clear();
+        let base = world.crafts.bases[0].frame;
+        for off in [vec3(120.0, -190.0, 60.0), vec3(60.0, -230.0, 40.0)] {
+            let World { life, ids, tuning, .. } = &mut world;
+            life.loose(ids, &tuning.life, Kind::Snapper, base.to_world(off));
+        }
+        world.tuning.life.snapper.hp = 40;
+        let (at, look) = (vec3(-20.0, -120.0, 62.0), vec3(90.0, -60.0, 46.0));
+        swim(&mut world, 1, base.to_world(at), base.to_world(look));
+        while world.crafts.bolts.is_empty() {
+            world = played(world, "wait:1");
+        }
+        played(world, "wait:1")
     }),
     ("base", || {
         let mut world = started("base");

@@ -50,6 +50,7 @@ A refit console works on the craft it stands in and on whatever is docked or moo
 - Taking away gives the kit back, and is refused where it would cut the base in two or drop a diver or a craft in it.
 - Strength: each piece loads the base by the depth, windows most, and foundations and plates bear it. Under 0 it leaks until that is put right. That is the depth limit.
 - Power is made by turbines and heat taps, kept in cells, and used by what stands inside. With power the base makes air. Without, its air is used up.
+- A sentry outside shoots the nearest thing that hunts, on the base's power: `src/base/sentry.rs`.
 - A dock pool holds a craft from below, charges and mends it. A sub must fit under it, so it goes on a slope's edge or up a shaft.
 - Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air.
 
