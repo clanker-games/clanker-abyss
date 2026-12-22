@@ -145,6 +145,22 @@ bump_hurt = 1.2           # hull each unit past that takes
 draught = 20.0            # how deep her middle floats
 sinks = 40.0              # units a second she sinks full of water
 
+[vessels.gear]            # sonar, arc ring and decoys
+ping_speed = 420.0        # units a second a ping runs out
+ping_shows = 420          # steps its marks show for after it has passed them
+ping_wait = 300           # steps between two
+ping_uses = 5.0           # power each takes
+ping_heard = 0.45         # share of its reach it is heard within
+arc_reach = 46.0          # units from the hull the shock reaches
+arc_damage = 4            # hits it takes from each
+arc_wait = 360            # steps between two
+arc_uses = 30.0           # power each takes
+decoy_life = 1200         # steps a decoy calls for
+decoy_most = 3            # out at once
+decoy_hp = 60             # damage it takes
+decoy_heard = 480.0       # how far it is heard
+decoy_wait = 300          # steps between two
+
 [vessels.pike]            # the small sub's own numbers, before fittings
 speed = 85.0              # units per second ahead
 lift = 55.0               # up and down
