@@ -105,7 +105,7 @@ most = 16                 # the most drops on their way or on the water
 
 [supply.gear]             # a list a slot, from nothing worn to the best
 air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
-depth = [110.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
+depth = [120.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
 armor = [0.0, 0.2, 0.4, 0.45, 0.55]             # the share of a bite it stops
 warmth = [0.0, 0.15, 0.35, 0.95, 1.0]           # the share of the cold it stops
 speed = [1.0, 1.25, 1.55]
@@ -125,6 +125,10 @@ lasts = 5400              # steps a kill's biogel lasts; a lost pack stays
 snapper = 1               # the biogel each kind leaves
 lancer = 3
 maw = 7
+medgel = 50.0             # the health a medgel gives back, of 100
+flask = 40.0              # the seconds of air an air flask gives
+flare = 1200              # steps a flare burns
+flare_reach = 75.0        # how near it the smaller creatures will not come
 
 [supply.hands.knife]
 damage = 1                # hits it takes from what it strikes

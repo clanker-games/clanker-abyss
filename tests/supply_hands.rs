@@ -179,3 +179,18 @@ fn every_weapon_kills_faster_than_the_last() {
     let all = [None, Some(Good::BoltGun), Some(Good::RailSpear)].map(rate);
     assert!(all.windows(2).all(|pair| pair[0] < pair[1]), "{all:?}");
 }
+
+#[test]
+fn a_flare_turns_the_small_hunters_back_and_burns_out() {
+    let mut sea = Sea::new();
+    let small = sea.put(Kind::Snapper, 40.0, 0.0);
+    let great = sea.put(Kind::Maw, 50.0, 0.0);
+    sea.life.alert(open_water(), 200.0);
+    sea.hands.light(&mut sea.ids, open_water(), 0);
+    sea.steps(1);
+    let mood = |sea: &Sea, id| sea.life.creatures.iter().find(|c| c.id == id).unwrap().mood;
+    assert!(matches!(mood(&sea, small), Mood::Recoil { .. }));
+    assert_eq!(mood(&sea, great), Mood::Hunt);
+    sea.steps(sea.tuning.supply.hands.flare);
+    assert!(sea.hands.flares.is_empty());
+}
