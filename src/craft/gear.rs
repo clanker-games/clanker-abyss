@@ -84,7 +84,8 @@ pub struct Decoy {
 
 /// How wide a decoy is to what bites it.
 pub const DECOY_RADIUS: f32 = 4.0;
-/// The steps a shock shows for.
+/// How far out a shock shows, and the steps it does for.
+const ARC_SHOWS: f32 = 46.0;
 pub const ARC_STEPS: u32 = 24;
 
 /// A craft's gear, as it stands.
@@ -214,10 +215,10 @@ pub fn step_decoys(decoys: &mut Vec<Decoy>) {
 const SPARK: Color = Color::hex(0xb8_ff_f2);
 
 /// The shock's part of the scene: rings of light that run out from the hull.
-pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], born: u32, tick: u32, tuning: &GearTuning) {
+pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], born: u32, tick: u32) {
     let age = tick.wrapping_sub(born) as f32 / ARC_STEPS as f32;
     for (index, (along, radius)) in balls.iter().enumerate() {
-        let out = radius + 6.0 + tuning.arc_reach * age;
+        let out = radius + 6.0 + ARC_SHOWS * age;
         for bolt in 0..8 {
             let turn = (bolt as f32 + (index as f32 * 0.37) + (tick / 3 % 5) as f32 * 0.2) / 8.0;
             let (sin, cos) = trig::sin_cos(turn * std::f32::consts::TAU);

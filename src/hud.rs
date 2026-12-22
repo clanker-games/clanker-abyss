@@ -40,6 +40,9 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         hints.push(Hint::key("{use}", "close"));
         return BAR.fit(hints);
     }
+    if let Some(hints) = world.vessel_hints(member) {
+        return BAR.fit(hints);
+    }
     let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| !c.kind.walked());
     match diver.at {
         At::Helm { .. } if sub.is_none() => {
@@ -219,7 +222,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let health = diver.health as f32 / gear.health.max(1) as f32;
     meter(d, 2, "HEALTH", health);
     let (ore, room) = match sub {
-        Some(craft) => (craft.hold, tuning.sub.hold),
+        Some(craft) => (craft.hold, craft.stats(tuning).hold),
         None => (diver.pack, gear.carry),
     };
     let held: u32 = ore.iter().sum();
@@ -236,7 +239,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         .tag("hud", 0);
     d.text(vec2(12.0, line(4)), format!("CREDITS {}", world.store.credits), DIM).tag("hud", 0);
     if let Some(craft) = sub {
-        meter(d, 5, "HULL", craft.hull as f32 / tuning.sub.hull.max(1) as f32);
+        meter(d, 5, "HULL", craft.hull.points as f32 / craft.stats(tuning).hull.max(1) as f32);
         let low = craft.torpedoes == 0;
         d.text(vec2(12.0, line(6)), format!("TORPEDOES {:>2}", craft.torpedoes), if low { WARN } else { INK })
             .tag("hud", 0);
