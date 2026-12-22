@@ -6,7 +6,8 @@
 //! `cargo test --release --test whole_game -- --ignored --nocapture`. It is an
 //! hour of play and more, so `cargo test` alone plays only its first part.
 //! `GAME_SEED=3` plays another sea, `GAME_LINES=1` prints each line of what is
-//! next, and `GAME_TRACE=1` where everyone is.
+//! next, `GAME_TRACE=1` where everyone is, and `GAME_SHOTS=out/game` draws each
+//! new line of what is next as the one it was said to saw it.
 //!
 //! Each player is a thread that swims, walks and presses step by step, and
 //! the world steps when all of them have said what they hold.
@@ -32,7 +33,10 @@ use abyss::supply::screens::{Page, Press, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::ways::{heading_tilt, wrapped};
 use abyss::{BUILD, Event, FIRE, MINE, TABLET, Tuning, USE, World};
+use engine::assets::Assets;
+use engine::buttons::Names;
 use engine::prelude::*;
+use engine::{Device, Overlay, rasterize_at};
 use pilot::{SIDE, boat_sea, course, middle};
 
 /// The session is over: the goal is met, or its time is up.
@@ -126,10 +130,26 @@ impl Now {
             assert!(abyss::hud::shown_len(&text) <= 72, "too long for the screen: {text}");
             // The words with no numbers in them, once each.
             let words: String = text.chars().filter(|letter| !letter.is_ascii_digit()).collect();
-            if self.lines.insert(words) && std::env::var_os("GAME_LINES").is_some() {
-                self.say(format!("told {member}: {text}"));
+            if self.lines.insert(words) {
+                if std::env::var_os("GAME_LINES").is_some() {
+                    self.say(format!("told {member}: {text}"));
+                }
+                self.shot(member);
             }
         }
+    }
+
+    /// A picture of what a member sees now, where pictures are asked for.
+    fn shot(&self, member: u8) {
+        let Ok(folder) = std::env::var("GAME_SHOTS") else { return };
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let assets = Assets::load(World::ASSETS).expect("the assets");
+        let mut list = DrawList::new();
+        self.world.draw_seat(u32::from(member) - 1, &mut list);
+        list.name_marks(&Names::begin(World::ACTIONS, Device::Keyboard));
+        let frame = rasterize_at(&list, &assets, World::CANVAS_SIZE, Overlay::Off);
+        let file = format!("{folder}/{:06}-{member}.png", self.world.played);
+        frame.write_png(file, 1).expect("a picture");
     }
 
     fn step(&mut self, inputs: &[Input; 4]) {

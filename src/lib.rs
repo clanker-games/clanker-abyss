@@ -247,6 +247,12 @@ impl World {
         }
     }
 
+    /// Whether the boat's keel is in the ground where she lies.
+    pub fn boat_aground(&self) -> bool {
+        let boat = self.crafts.home();
+        boat::aground(boat.pos, boat.heading)
+    }
+
     /// The places a diver has room for: in the sub they pilot, or on
     /// them.
     pub fn room(&self, member: u8) -> u32 {

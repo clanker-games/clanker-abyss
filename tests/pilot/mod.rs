@@ -80,6 +80,13 @@ pub fn course(from: Vec2, to: Vec2) -> Vec<Vec2> {
     way
 }
 
+/// The nearest open water to a place that she can come to from there.
+pub fn open_near(from: Vec2) -> Option<Vec2> {
+    let near = (0..SIDE * SIDE).filter(|place| boat_sea()[*place]).map(middle);
+    let near = near.filter(|at| (*at - from).length() < 500.0).filter(|at| course(from, *at).last() == Some(at));
+    near.min_by(|a, b| (*a - from).length().total_cmp(&(*b - from).length()))
+}
+
 /// The wheel and the throttle for a step on the way to a place: round first,
 /// then ahead, and astern for a while when she is held.
 pub fn steer(world: &World, to: Vec2) -> Input {
@@ -90,7 +97,7 @@ pub fn steer(world: &World, to: Vec2) -> Input {
     let go = next - at;
     let turn = wrapped(trig::atan2(go.y, go.x) - boat.heading);
     let speed = boat.vel.length();
-    if speed < 40.0 && (world.tick / 200) % 5 == 4 {
+    if speed < 40.0 && (world.tick / 300) % 4 == 3 {
         return Input { down: true, right: turn < 0.0, left: turn > 0.0, ..Input::NONE };
     }
     Input { up: turn.abs() < 0.5, down: turn.abs() > 0.9 && speed > 20.0, left: turn < -0.06, right: turn > 0.06, ..Input::NONE }

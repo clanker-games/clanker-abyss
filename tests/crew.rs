@@ -2,6 +2,8 @@
 //! breathing, cutting by hand, the boat's stations and its helm, and friends
 //! who come, go and help.
 
+mod pilot;
+
 use std::f32::consts::PI;
 
 use abyss::supply::drops::Drop;
@@ -455,4 +457,52 @@ fn the_stern_steps_are_climbed_from_wherever_a_walk_begins() {
         }
         assert!(at.x > -60.0 && at.z == DECK, "from {start}: held at {at:?}");
     }
+}
+
+/// Run against the shores and the corals at every heading, the boat always
+/// comes away again: she is the crew's only way to orbit.
+#[test]
+fn no_shore_holds_the_boat_for_good() {
+    let mut rng = Rng::new(5);
+    let (mut held, mut tried) = (0, 0);
+    while tried < 80 {
+        let mut world = World::new(1, Tuning::default());
+        let edge = abyss::seabed::MARGIN + 60.0;
+        let at = vec2(rng.range_f32(edge, abyss::seabed::LAND - edge), rng.range_f32(edge, abyss::seabed::LAND - edge));
+        // Near land or thin water, and with room to float.
+        let thin = (0..16).any(|way| {
+            let out = at + Vec2::from_angle(way as f32 * 0.4) * 150.0;
+            abyss::seabed::floor_height(out.x, out.y) > -9.0
+        });
+        let boat = &mut world.crafts.list[0];
+        (boat.pos, boat.heading) = (at.at_height(0.0), rng.range_f32(-3.0, 3.0));
+        if !thin || world.boat_aground() {
+            continue;
+        }
+        tried += 1;
+        world.step(&Input::NONE, &mut Vec::new());
+        let id = world.crafts.home().id;
+        world.crew.get_mut(1).at = At::Helm { craft: id };
+        // Hard at it, with the wheel over one way or the other.
+        let over = tried % 3;
+        for step in 0..900 {
+            let wheel = step % 300 > 200;
+            let input = Input { up: true, left: over == 1 && wheel, right: over == 2 && wheel, ..Input::NONE };
+            world.step(&input, &mut Vec::new());
+        }
+        let from = world.crafts.home().pos.ground();
+        let Some(to) = pilot::open_near(from) else { continue };
+        let there = (0..60 * 120).any(|_| {
+            let input = pilot::steer(&world, to);
+            world.step(&input, &mut Vec::new());
+            (world.crafts.home().pos.ground() - to).length() < 70.0
+        });
+        assert_eq!(world.crew.get(1).at, At::Helm { craft: id });
+        if !there {
+            held += 1;
+            let boat = world.crafts.home();
+            println!("held at {:?}, heading {:.2}, on the way to {to:?} from {from:?}", boat.pos, boat.heading);
+        }
+    }
+    assert_eq!(held, 0, "of {tried}");
 }

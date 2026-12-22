@@ -38,7 +38,7 @@ v0.3, dated today, and commits nothing. -->
 - Mark ore, a creature, a sub or a place for the crew with G or the middle mouse button.
 - A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
 - The line of what is next goes all the way, to a sub of your own, the GRAMPUS and the last contract: what to gather, how much and how far, when to make, send, sell and order.
-- The boat turns on the spot with the jet at her bow, so she gets out from among the corals.
+- The boat turns on the spot with the jet at her bow, so she gets out from among the corals, and no shore holds her for good.
 - A contract shows what is still to be found for its parts, and one press makes them all.
 - Spare gear you carry aboard goes to the stores, for a friend to put on. Scrap comes two pieces at a time.
 - The GRAMPUS, a sub 45 metres long to walk about in while a friend drives: helm, command room, workshop, engine room, a pool to dive from and a bay that carries a PIKE.

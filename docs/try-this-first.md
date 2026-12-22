@@ -12,7 +12,7 @@ What was built in the night of 2026-12-21 has been played by code and never by a
 4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
-Every other start: `deck` on the boat with nothing told, `dive` at copper, `dusk` at cobalt in the gear for it, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
+Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
 
 ## What only you can check
 
@@ -21,7 +21,7 @@ Every other start: `deck` on the boat with nothing told, `dive` at copper, `dusk
 - **A shared world.** Sign in, make one, leave, and come back the next day. The sign-in and the hub were never reached from here.
 - **The sounds.** All 54 were made without being heard. No creature has a call: those are recordings to pick with `sound_pick.py`.
 - **The browser.** GitHub builds the page on a push that changes the build, and it was never opened. `ship-ubuntu-latest-web` on the newest run of the Actions tab is that page, and the Windows and Mac zips are beside it. To build it here, install `wasm-bindgen-cli` and run `cargo ship web`, then `cargo ship serve`.
-- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in 40 minutes alone and 30 as four; the model says three hours for people. They go out cold twice on the way, always on the wall, at 25 to 40 m, to a pack of lancers.
+- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in 40 minutes alone and 30 as four; the model says about two and a half hours for people. They go out cold twice on the way, always on the wall, at 25 to 40 m, to a pack of lancers.
 
 ## Numbers to turn
 
