@@ -14,6 +14,8 @@
 //! its window.
 
 pub mod arms;
+pub mod base;
+pub mod craft;
 pub mod hud;
 pub mod life;
 pub mod mining;
@@ -68,6 +70,8 @@ pub struct Tuning {
     pub dock: DockTuning,
     pub life: LifeTuning,
     pub supply: SupplyTuning,
+    pub vessels: craft::VesselTuning,
+    pub base: base::BaseTuning,
 }
 
 impl Default for Tuning {
@@ -279,6 +283,10 @@ impl Game for World {
         AssetFile {
             name: "models.mesh",
             bytes: include_bytes!("../assets/models.mesh"),
+        },
+        AssetFile {
+            name: "vessels.mesh",
+            bytes: include_bytes!("../assets/vessels.mesh"),
         },
         AssetFile {
             name: "sounds.toml",
