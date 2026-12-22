@@ -14,6 +14,7 @@
 //! its window.
 
 pub mod arms;
+pub mod craft;
 pub mod hud;
 pub mod life;
 pub mod mining;
