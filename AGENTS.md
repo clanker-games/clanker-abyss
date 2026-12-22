@@ -8,7 +8,7 @@ The night of 2026-12-21 built the second pass, several sessions at once.
 
 - Built: the crew of four with members kept by a shared world; the TENDER to walk on, drive and dive from; divers who swim, breathe, cut ore, strike with what is in hand, go out cold and are revived; the crew's stores, contracts, workshop and orders dropped from orbit, and what a diver wears; the PIKE to buy and board; saving in three slots, on the title screen and in the menu; mining, noise, torpedoes; a drowned crater 6,144 units a side, 8 units to a metre, with nine zones from a coral reef to a trench, caves, a wreck to swim through, waves, a day and a night; twelve kinds of creature in dens.
 - Built too: the GRAMPUS to order, walk, drive, fit, paint, breach and weld, docking, and bases to found and build by hand, all in play by `src/vessels/`; lessons for a new crew, marks for one another, sounds.
-- Known: a creature finds no way round a long wall and gives up. No person has played it or heard its sounds, and no match has been played between two machines: only between clients in memory, `tests/matches.rs`.
+- Known: a creature finds no way round a long wall and gives up. No person has played it or heard its sounds, and no match has been played between two machines: only between clients on one machine, in memory, `tests/matches.rs`, and over real iroh, `cargo run -q -p tools --release --example crew-check`.
 
 ## Tools
 
