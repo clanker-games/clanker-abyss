@@ -16,13 +16,19 @@ use crate::{Event, FIRE, TABLET, USE, World, seabed};
 /// How deep the water must be where a drop lands: a vessel wants more.
 const POD_WATER: f32 = 14.0;
 const VESSEL_WATER: f32 = 46.0;
+/// The large sub draws more than any reef has.
+const LARGE_WATER: f32 = 84.0;
 /// How deep a vessel floats as its cradle lets go of it.
 const FLOATS: f32 = 16.0;
 
 /// Whether the water at `at` is deep and clear for `room` units round, and
 /// no craft lies there.
 pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
-    let deep = if room > 20.0 { VESSEL_WATER } else { POD_WATER };
+    let deep = match room {
+        room if room > 100.0 => LARGE_WATER,
+        room if room > 20.0 => VESSEL_WATER,
+        _ => POD_WATER,
+    };
     let clear = |at: Vec2| {
         let edge = seabed::MARGIN;
         let inside = Rect::new(edge, edge, seabed::LAND - edge * 2.0, seabed::LAND - edge * 2.0).contains(at);
@@ -40,6 +46,11 @@ pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
 }
 
 impl World {
+    /// Whether a drop that wants `room` units round may land at a place.
+    pub fn clear_water(&self, at: Vec2, room: f32) -> bool {
+        open_water(&self.crafts.list, at, room)
+    }
+
     /// What a diver may do of supply where they are.
     pub fn supply_place(&self, member: u8) -> Place {
         let home = self.crafts.home();

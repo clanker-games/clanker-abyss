@@ -34,6 +34,8 @@ pub enum Part {
     /// Power from hot ground.
     HeatTap,
     Lamp,
+    /// Outside: a gun that shoots what hunts near it, by itself.
+    Sentry,
 }
 
 /// Where a part goes.
@@ -50,7 +52,7 @@ pub enum Goes {
 }
 
 impl Part {
-    pub const ALL: [Part; 16] = [
+    pub const ALL: [Part; 17] = [
         Part::Foundation,
         Part::Room,
         Part::Tube,
@@ -67,12 +69,13 @@ impl Part {
         Part::Turbine,
         Part::HeatTap,
         Part::Lamp,
+        Part::Sentry,
     ];
 
     pub const fn goes(self) -> Goes {
         match self {
             Part::Room | Part::Tube | Part::Shaft | Part::Dome | Part::DockPool => Goes::Cell,
-            Part::Foundation | Part::Turbine | Part::HeatTap | Part::Lamp => Goes::Yard,
+            Part::Foundation | Part::Turbine | Part::HeatTap | Part::Lamp | Part::Sentry => Goes::Yard,
             Part::Hatch | Part::Window | Part::Brace => Goes::Wall,
             Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => Goes::Corner,
         }
@@ -105,6 +108,7 @@ impl Part {
             Part::Turbine => "TURBINE",
             Part::HeatTap => "HEAT TAP",
             Part::Lamp => "LAMP",
+            Part::Sentry => "SENTRY",
         }
     }
 
@@ -127,6 +131,7 @@ impl Part {
             Part::Turbine => "power from the current",
             Part::HeatTap => "much power, on hot ground only",
             Part::Lamp => "light round the base",
+            Part::Sentry => "shoots what hunts near it, on power",
         }
     }
 }

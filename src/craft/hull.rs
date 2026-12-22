@@ -72,7 +72,13 @@ pub struct Hull {
     /// Damage since the last breach opened.
     pub strain: i32,
     pub pumps: bool,
+    /// Whether the power ran out and has not come back to [`WAKES`] yet.
+    pub out: bool,
 }
+
+/// The share of its power that a hull with none needs before its lamps and
+/// its drive come back, so that they do not come and go.
+pub const WAKES: f32 = 0.05;
 
 /// The craft a hull is of: its inside, and its numbers as it is fitted.
 #[derive(Clone, Copy, Debug)]
@@ -120,6 +126,7 @@ impl Hull {
             shut: 0,
             strain: 0,
             pumps: true,
+            out: false,
         }
     }
 
@@ -128,7 +135,7 @@ impl Hull {
     }
 
     pub fn dark(&self) -> bool {
-        self.power <= 0.0
+        self.out
     }
 
     /// The share of the whole inside that is water, by volume.
@@ -224,8 +231,12 @@ impl Hull {
         let Of { deck, stats, tuning } = of;
         // Power.
         let lit = !self.dark();
-        let mut uses = load.other / DT + stats.uses * load.drive.clamp(0.0, 1.0);
-        if load.lamps {
+        // With none left, what draws it is off.
+        let mut uses = if lit { load.other / DT } else { 0.0 };
+        if lit {
+            uses += stats.uses * load.drive.clamp(0.0, 1.0);
+        }
+        if load.lamps && lit {
             uses += tuning.lamp_uses;
         }
         let wet = self.water.iter().any(|share| *share > 0.0);
@@ -236,8 +247,11 @@ impl Hull {
         // A dock feeds a craft full in half a minute.
         let makes = stats.makes + if load.docked { stats.power / 30.0 } else { 0.0 };
         self.power = (self.power + (makes - uses) * DT).clamp(0.0, stats.power);
-        if lit && self.dark() {
+        if self.power <= 0.0 && lit {
+            self.out = true;
             woes.push(Woe::Dark);
+        } else if self.power >= stats.power * WAKES {
+            self.out = false;
         }
 
         // The crush, spread along the hull by the step it falls on.

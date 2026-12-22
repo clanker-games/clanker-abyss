@@ -97,7 +97,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A sub of your own, if you can feed it.",
         wants: &[(Good::Plate, 8), (Good::Wire, 6), (Good::Glass, 4)],
         pays: 450,
-        opens: &[Good::Pike, Good::Torpedo, Good::Floodlights],
+        opens: &[Good::Pike, Good::Torpedo, Good::Floodlights, Good::Sentry],
     },
     Contract {
         id: ContractId::DeeperLungs,

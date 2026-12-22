@@ -396,6 +396,12 @@ air_room = 240.0          # seconds one room's air lasts one diver
 air_makes = 0.05          # share of all the air a powered base makes a second
 moor = 170.0              # how near a pool room the large sub is moored
 
+[base.sentry]             # the gun outside a base
+reach = 280.0             # how far it shoots
+wait = 48                 # steps between two shots
+damage = 1                # hits each takes
+uses = 1.5                # power each takes
+
 [base.part]               # load: how hard the depth presses; bears: what it holds against that
 foundation = { bears = 3.0 }
 room = { load = 1.0, bears = 0.4, takes = 0.1 }
@@ -413,3 +419,4 @@ cells = { keeps = 150.0 }
 turbine = { makes = 1.0 }
 heat_tap = { makes = 5.0 }
 lamp = { takes = 0.05 }
+sentry = { takes = 0.05 }
