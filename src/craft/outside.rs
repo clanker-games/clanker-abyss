@@ -7,6 +7,7 @@ use engine::prelude::*;
 
 use super::fit::{Class, Fits, Fitting};
 use super::look::Look;
+use crate::pieces;
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
@@ -58,9 +59,7 @@ pub fn draw(
 ) {
     let mut part = |solid: &'static str, at: Vec3, spin: f32, name: &'static str| {
         let spun = Turn3::about(vec3(1.0, 0.0, 0.0), spin * prop as f32 / 256.0 * TAU);
-        d.solid(solid, pos + turn.apply(at))
-            .orient(turn * spun)
-            .tag(name, tag);
+        pieces::draw(d, solid, pos + turn.apply(at), turn * spun, 1.0, (name, tag));
     };
     let middle = vec3(0.0, 0.0, 0.0);
     match fits.class {

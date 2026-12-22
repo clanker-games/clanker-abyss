@@ -9,6 +9,8 @@ use std::f32::consts::{PI, TAU};
 
 use engine::prelude::*;
 
+use crate::pieces;
+
 /// What a diver wears, each a number from 0, the plainest. A number past the
 /// last is the last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -388,7 +390,7 @@ pub fn draw(
     let skin = gear.skin.min(3);
     let wet = matches!(stance.pose, Pose::Swim | Pose::Tread);
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
-        d.solid(name, pos).orient(turn).scale(scale).tag(kind, id);
+        pieces::draw(d, name, pos, turn, scale, (kind, id));
     };
 
     part(BODIES[suit], hips, body, 1.0);
