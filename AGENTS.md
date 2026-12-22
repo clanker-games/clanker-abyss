@@ -8,7 +8,7 @@ The night of 2026-12-21 builds the second pass, several sessions at once.
 
 - Built: the crew of four with members kept by a shared world; the TENDER to walk on, drive and dive from; divers who swim, breathe, cut ore, shoot darts, go out cold and are revived; the PIKE to board; saving in three slots, on the title screen and in the menu; mining, noise, three kinds of creature, torpedoes.
 - Built as modules and not wired into `World` yet: `src/supply/`, `src/base/`, and the GRAMPUS in `src/craft/`.
-- Known: a creature swims through rocks. No person has played it or heard its sounds, and no match has been played between two machines.
+- Known: a creature swims through rocks. No person has played it or heard its sounds, and no match has been played between two machines: only between clients in memory, `tests/matches.rs`.
 
 ## Tools
 
@@ -40,7 +40,7 @@ The night of 2026-12-21 builds the second pass, several sessions at once.
 - `src/figure.rs` draws a diver from what they wear and what they do, and `src/beasts.rs` a creature, each put together from the parts of a mesh file. They hold no state.
 - The mouse turns the view, `Game::LOOK`: scripts write a move as `~dx,dy`. Up and down go ahead and back, left and right slide, `a` jumps or rises and `b` sinks. The game's own actions are `fire`, `mine`, held to cut, `use`, `tablet`, `build` and `lamp`: `cargo sim run --set start=dive --input "mine:120 fire"`. A test parses a script with `Script::parse_for::<World>(text)`, since `parse_inline` knows no actions. A new action goes at the end of `World::ACTIONS`.
 - Name a button in the game's text as `{a}`, `{b}`, `{fire}` or `{mine}`, never as a key; the line of what the buttons do is the engine's `HintBar`, `hud::BAR`.
-- `tests/world.rs` checks the assets, the mesh file, every start, that the player's figure shows, and a busy run of four twice and from any frame; `tests/seabed.rs` the floor, the walls and the spots; `tests/crew.rs` the divers, the boat, friends and saves; `tests/play.rs` the sub, mining, creatures and torpedoes. `tests/art.rs` the figures put together by code; `tests/dependencies.rs` checks the dependencies.
+- `tests/world.rs` checks the assets, the mesh file, every start, that the player's figure shows, and a busy run of four twice and from any frame; `tests/seabed.rs` the floor, the walls and the spots; `tests/crew.rs` the divers, the boat, friends and saves; `tests/play.rs` the sub, mining, creatures and torpedoes; `tests/matches.rs` matches between clients over a late link in memory: joining late, leaving, a member in another seat, a session from a save. `tests/art.rs` the figures put together by code; `tests/dependencies.rs` checks the dependencies.
 - `assets/icons.png` and `icons.sprites` are the goods' icons, written by `python scripts/icons.py`, which needs Pillow: change the script. `cargo run -q --example pages` draws every supply page to `out/pages/`. `cargo run -q --example drops` draws the falls to `out/drops/`. `cargo test --test supply_balance -- --nocapture` prints how long a made-up crew takes from nothing to the last contract.
 - `examples/gallery.rs` draws any solids side by side to `out/gallery`, read from the files as they are, or one in the game's water, and `examples/time.rs` times a step and a frame.
 - `Cargo.toml` pins the engine's commit in `[workspace.metadata.engine] rev`, and `.github/workflows/ship.yml` builds the game on GitHub for Windows, Linux and the browser from it.

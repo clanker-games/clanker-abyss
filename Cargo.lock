@@ -23,6 +23,7 @@ name = "abyss"
 version = "0.1.0"
 dependencies = [
  "engine",
+ "net",
  "serde",
  "serde_json",
 ]
