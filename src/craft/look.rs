@@ -47,13 +47,13 @@ impl Paint {
     pub const fn color(self) -> Color {
         match self {
             Paint::Amber => Color::hex(0xe3_ad_27),
-            Paint::Coral => Color::hex(0xee_70_38),
-            Paint::Rose => Color::hex(0xe8_4c_7a),
-            Paint::Violet => Color::hex(0x9a_5c_e0),
-            Paint::Blue => Color::hex(0x38_7c_e8),
-            Paint::Teal => Color::hex(0x22_b0_a4),
-            Paint::Green => Color::hex(0x4c_ac_3c),
-            Paint::White => Color::hex(0xe6_e2_d2),
+            Paint::Coral => Color::hex(0xe5_63_39),
+            Paint::Rose => Color::hex(0xcc_67_83),
+            Paint::Violet => Color::hex(0x85_44_a0),
+            Paint::Blue => Color::hex(0x1f_58_a7),
+            Paint::Teal => Color::hex(0x1f_a7_a0),
+            Paint::Green => Color::hex(0x3f_90_58),
+            Paint::White => Color::hex(0xe0_de_d6),
         }
     }
 }

@@ -10,7 +10,9 @@ use super::look::Look;
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
-const GRAMPUS: [&str; 3] = ["grampus", "grampus_2", "grampus_3"];
+const GRAMPUS: [&str; 6] = [
+    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6",
+];
 
 /// The painted solids of a kind, by [`super::look::Paint::ALL`].
 const GRAMPUS_PAINT: [&str; 8] = [

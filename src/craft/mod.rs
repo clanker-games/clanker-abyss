@@ -1,8 +1,10 @@
 //! Whatever a diver boards, drives or walks about in.
 
 pub mod deck;
+pub mod dock;
 pub mod drive;
 pub mod fit;
+pub mod gear;
 pub mod grampus;
 pub mod hull;
 pub mod interior;
@@ -15,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use drive::DriveTuning;
 use fit::{Class, Effects, Fits, Stats};
+use gear::GearTuning;
 use hull::HullTuning;
 
 /// The crafts' numbers.
@@ -23,6 +26,7 @@ use hull::HullTuning;
 pub struct VesselTuning {
     pub hull: HullTuning,
     pub drive: DriveTuning,
+    pub gear: GearTuning,
     /// Each sub's own numbers, before what is fitted.
     pub pike: Stats,
     pub grampus: Stats,

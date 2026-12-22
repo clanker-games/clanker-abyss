@@ -782,70 +782,70 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 r nudge -38 4
-triangle c0 c2 c3 r nudge -38 4
-triangle c4 c5 c6 r nudge -38 4
-triangle c5 c7 c6 r nudge -38 4
-triangle c3 c2 c8 r nudge -38 4
-triangle c3 c8 c9 r nudge -38 4
-triangle c6 c7 c10 r nudge -38 4
-triangle c7 c11 c10 r nudge -38 4
-triangle c9 c8 c12 r nudge -38 4
-triangle c9 c12 c13 r nudge -38 4
-triangle c10 c11 c14 r nudge -38 4
-triangle c11 c15 c14 r nudge -38 4
-triangle c13 c12 c16 r nudge -38 4
-triangle c13 c16 c17 r nudge -38 4
-triangle c14 c15 c18 r nudge -38 4
-triangle c14 c18 c19 r nudge -38 4
-triangle c17 c16 c20 r nudge -38 4
-triangle c17 c20 c21 r nudge -38 4
-triangle c19 c18 c22 r nudge -38 4
-triangle c18 c23 c22 r nudge -38 4
-triangle c21 c20 c24 r nudge -38 4
-triangle c21 c24 c25 r nudge -38 4
-triangle c22 c23 c26 r nudge -38 4
-triangle c23 c27 c26 r nudge -38 4
-triangle c25 c24 c28 r nudge -38 4
-triangle c25 c28 c29 r nudge -38 4
-triangle c26 c27 c30 r nudge -38 4
-triangle c27 c31 c30 r nudge -38 4
-triangle c32 c33 c34 t nudge -38 4
-triangle c33 c35 c34 t nudge -38 4
-triangle c36 c37 c38 t nudge -38 4
-triangle c37 c39 c38 t nudge -38 4
-triangle c40 c41 c42 t nudge -38 4
-triangle c41 c43 c42 t nudge -38 4
-triangle c44 c45 c46 t nudge -38 4
-triangle c45 c47 c46 t nudge -38 4
-triangle c48 c49 c50 r nudge -38 4
-triangle c48 c50 c51 r nudge -38 4
-triangle c49 c52 c53 r nudge -38 4
-triangle c49 c53 c50 r nudge -38 4
-triangle c52 c54 c55 r nudge -38 4
-triangle c52 c55 c53 r nudge -38 4
-triangle c54 c56 c57 r nudge -38 4
-triangle c54 c57 c55 r nudge -38 4
-triangle c56 c58 c59 r nudge -38 4
-triangle c56 c59 c57 r nudge -38 4
-triangle c58 c60 c61 r nudge -38 4
-triangle c58 c61 c59 r nudge -38 4
-triangle c60 c62 c63 r nudge -38 4
-triangle c60 c63 c61 r nudge -38 4
-triangle c62 c48 c51 r nudge -38 4
-triangle c62 c51 c63 r nudge -38 4
-triangle c48 c49 c52 r nudge -38 4
-triangle c48 c52 c54 r nudge -38 4
-triangle c48 c54 c56 r nudge -38 4
-triangle c48 c56 c58 r nudge -38 4
-triangle c48 c58 c60 r nudge -38 4
-triangle c48 c60 c62 r nudge -38 4
-triangle c51 c50 c53 r nudge -38 4
-triangle c51 c53 c55 r nudge -38 4
-triangle c51 c55 c57 r nudge -38 4
-triangle c51 c57 c59 r nudge -38 4
-triangle c51 c59 c61 r nudge -38 4
-triangle c51 c61 c63 r nudge -38 4
+triangle c0 c1 c2 r nudge -28 4
+triangle c0 c2 c3 r nudge -28 4
+triangle c4 c5 c6 r nudge -28 4
+triangle c5 c7 c6 r nudge -28 4
+triangle c3 c2 c8 r nudge -28 4
+triangle c3 c8 c9 r nudge -28 4
+triangle c6 c7 c10 r nudge -28 4
+triangle c7 c11 c10 r nudge -28 4
+triangle c9 c8 c12 r nudge -28 4
+triangle c9 c12 c13 r nudge -28 4
+triangle c10 c11 c14 r nudge -28 4
+triangle c11 c15 c14 r nudge -28 4
+triangle c13 c12 c16 r nudge -28 4
+triangle c13 c16 c17 r nudge -28 4
+triangle c14 c15 c18 r nudge -28 4
+triangle c14 c18 c19 r nudge -28 4
+triangle c17 c16 c20 r nudge -28 4
+triangle c17 c20 c21 r nudge -28 4
+triangle c19 c18 c22 r nudge -28 4
+triangle c18 c23 c22 r nudge -28 4
+triangle c21 c20 c24 r nudge -28 4
+triangle c21 c24 c25 r nudge -28 4
+triangle c22 c23 c26 r nudge -28 4
+triangle c23 c27 c26 r nudge -28 4
+triangle c25 c24 c28 r nudge -28 4
+triangle c25 c28 c29 r nudge -28 4
+triangle c26 c27 c30 r nudge -28 4
+triangle c27 c31 c30 r nudge -28 4
+triangle c32 c33 c34 s nudge -24 8
+triangle c33 c35 c34 s nudge -24 8
+triangle c36 c37 c38 s nudge -24 8
+triangle c37 c39 c38 s nudge -24 8
+triangle c40 c41 c42 s nudge -24 8
+triangle c41 c43 c42 s nudge -24 8
+triangle c44 c45 c46 s nudge -24 8
+triangle c45 c47 c46 s nudge -24 8
+triangle c48 c49 c50 r nudge -28 4
+triangle c48 c50 c51 r nudge -28 4
+triangle c49 c52 c53 r nudge -28 4
+triangle c49 c53 c50 r nudge -28 4
+triangle c52 c54 c55 r nudge -28 4
+triangle c52 c55 c53 r nudge -28 4
+triangle c54 c56 c57 r nudge -28 4
+triangle c54 c57 c55 r nudge -28 4
+triangle c56 c58 c59 r nudge -28 4
+triangle c56 c59 c57 r nudge -28 4
+triangle c58 c60 c61 r nudge -28 4
+triangle c58 c61 c59 r nudge -28 4
+triangle c60 c62 c63 r nudge -28 4
+triangle c60 c63 c61 r nudge -28 4
+triangle c62 c48 c51 r nudge -28 4
+triangle c62 c51 c63 r nudge -28 4
+triangle c48 c49 c52 r nudge -28 4
+triangle c48 c52 c54 r nudge -28 4
+triangle c48 c54 c56 r nudge -28 4
+triangle c48 c56 c58 r nudge -28 4
+triangle c48 c58 c60 r nudge -28 4
+triangle c48 c60 c62 r nudge -28 4
+triangle c51 c50 c53 r nudge -28 4
+triangle c51 c53 c55 r nudge -28 4
+triangle c51 c55 c57 r nudge -28 4
+triangle c51 c57 c59 r nudge -28 4
+triangle c51 c59 c61 r nudge -28 4
+triangle c51 c61 c63 r nudge -28 4
 
 # The TENDER's painted sides and roof. In rose.
 solid boat_paint_2
@@ -913,70 +913,70 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 r nudge -80 6
-triangle c0 c2 c3 r nudge -80 6
-triangle c4 c5 c6 r nudge -80 6
-triangle c5 c7 c6 r nudge -80 6
-triangle c3 c2 c8 r nudge -80 6
-triangle c3 c8 c9 r nudge -80 6
-triangle c6 c7 c10 r nudge -80 6
-triangle c7 c11 c10 r nudge -80 6
-triangle c9 c8 c12 r nudge -80 6
-triangle c9 c12 c13 r nudge -80 6
-triangle c10 c11 c14 r nudge -80 6
-triangle c11 c15 c14 r nudge -80 6
-triangle c13 c12 c16 r nudge -80 6
-triangle c13 c16 c17 r nudge -80 6
-triangle c14 c15 c18 r nudge -80 6
-triangle c14 c18 c19 r nudge -80 6
-triangle c17 c16 c20 r nudge -80 6
-triangle c17 c20 c21 r nudge -80 6
-triangle c19 c18 c22 r nudge -80 6
-triangle c18 c23 c22 r nudge -80 6
-triangle c21 c20 c24 r nudge -80 6
-triangle c21 c24 c25 r nudge -80 6
-triangle c22 c23 c26 r nudge -80 6
-triangle c23 c27 c26 r nudge -80 6
-triangle c25 c24 c28 r nudge -80 6
-triangle c25 c28 c29 r nudge -80 6
-triangle c26 c27 c30 r nudge -80 6
-triangle c27 c31 c30 r nudge -80 6
-triangle c32 c33 c34 t nudge -80 6
-triangle c33 c35 c34 t nudge -80 6
-triangle c36 c37 c38 t nudge -80 6
-triangle c37 c39 c38 t nudge -80 6
-triangle c40 c41 c42 t nudge -80 6
-triangle c41 c43 c42 t nudge -80 6
-triangle c44 c45 c46 t nudge -80 6
-triangle c45 c47 c46 t nudge -80 6
-triangle c48 c49 c50 r nudge -80 6
-triangle c48 c50 c51 r nudge -80 6
-triangle c49 c52 c53 r nudge -80 6
-triangle c49 c53 c50 r nudge -80 6
-triangle c52 c54 c55 r nudge -80 6
-triangle c52 c55 c53 r nudge -80 6
-triangle c54 c56 c57 r nudge -80 6
-triangle c54 c57 c55 r nudge -80 6
-triangle c56 c58 c59 r nudge -80 6
-triangle c56 c59 c57 r nudge -80 6
-triangle c58 c60 c61 r nudge -80 6
-triangle c58 c61 c59 r nudge -80 6
-triangle c60 c62 c63 r nudge -80 6
-triangle c60 c63 c61 r nudge -80 6
-triangle c62 c48 c51 r nudge -80 6
-triangle c62 c51 c63 r nudge -80 6
-triangle c48 c49 c52 r nudge -80 6
-triangle c48 c52 c54 r nudge -80 6
-triangle c48 c54 c56 r nudge -80 6
-triangle c48 c56 c58 r nudge -80 6
-triangle c48 c58 c60 r nudge -80 6
-triangle c48 c60 c62 r nudge -80 6
-triangle c51 c50 c53 r nudge -80 6
-triangle c51 c53 c55 r nudge -80 6
-triangle c51 c55 c57 r nudge -80 6
-triangle c51 c57 c59 r nudge -80 6
-triangle c51 c59 c61 r nudge -80 6
-triangle c51 c61 c63 r nudge -80 6
+triangle c0 c1 c2 v nudge 0 8
+triangle c0 c2 c3 v nudge 0 8
+triangle c4 c5 c6 v nudge 0 8
+triangle c5 c7 c6 v nudge 0 8
+triangle c3 c2 c8 v nudge 0 8
+triangle c3 c8 c9 v nudge 0 8
+triangle c6 c7 c10 v nudge 0 8
+triangle c7 c11 c10 v nudge 0 8
+triangle c9 c8 c12 v nudge 0 8
+triangle c9 c12 c13 v nudge 0 8
+triangle c10 c11 c14 v nudge 0 8
+triangle c11 c15 c14 v nudge 0 8
+triangle c13 c12 c16 v nudge 0 8
+triangle c13 c16 c17 v nudge 0 8
+triangle c14 c15 c18 v nudge 0 8
+triangle c14 c18 c19 v nudge 0 8
+triangle c17 c16 c20 v nudge 0 8
+triangle c17 c20 c21 v nudge 0 8
+triangle c19 c18 c22 v nudge 0 8
+triangle c18 c23 c22 v nudge 0 8
+triangle c21 c20 c24 v nudge 0 8
+triangle c21 c24 c25 v nudge 0 8
+triangle c22 c23 c26 v nudge 0 8
+triangle c23 c27 c26 v nudge 0 8
+triangle c25 c24 c28 v nudge 0 8
+triangle c25 c28 c29 v nudge 0 8
+triangle c26 c27 c30 v nudge 0 8
+triangle c27 c31 c30 v nudge 0 8
+triangle c32 c33 c34 x
+triangle c33 c35 c34 x
+triangle c36 c37 c38 x
+triangle c37 c39 c38 x
+triangle c40 c41 c42 x
+triangle c41 c43 c42 x
+triangle c44 c45 c46 x
+triangle c45 c47 c46 x
+triangle c48 c49 c50 v nudge 0 8
+triangle c48 c50 c51 v nudge 0 8
+triangle c49 c52 c53 v nudge 0 8
+triangle c49 c53 c50 v nudge 0 8
+triangle c52 c54 c55 v nudge 0 8
+triangle c52 c55 c53 v nudge 0 8
+triangle c54 c56 c57 v nudge 0 8
+triangle c54 c57 c55 v nudge 0 8
+triangle c56 c58 c59 v nudge 0 8
+triangle c56 c59 c57 v nudge 0 8
+triangle c58 c60 c61 v nudge 0 8
+triangle c58 c61 c59 v nudge 0 8
+triangle c60 c62 c63 v nudge 0 8
+triangle c60 c63 c61 v nudge 0 8
+triangle c62 c48 c51 v nudge 0 8
+triangle c62 c51 c63 v nudge 0 8
+triangle c48 c49 c52 v nudge 0 8
+triangle c48 c52 c54 v nudge 0 8
+triangle c48 c54 c56 v nudge 0 8
+triangle c48 c56 c58 v nudge 0 8
+triangle c48 c58 c60 v nudge 0 8
+triangle c48 c60 c62 v nudge 0 8
+triangle c51 c50 c53 v nudge 0 8
+triangle c51 c53 c55 v nudge 0 8
+triangle c51 c55 c57 v nudge 0 8
+triangle c51 c57 c59 v nudge 0 8
+triangle c51 c59 c61 v nudge 0 8
+triangle c51 c61 c63 v nudge 0 8
 
 # The TENDER's painted sides and roof. In violet.
 solid boat_paint_3
@@ -1044,70 +1044,70 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 r nudge -150 4
-triangle c0 c2 c3 r nudge -150 4
-triangle c4 c5 c6 r nudge -150 4
-triangle c5 c7 c6 r nudge -150 4
-triangle c3 c2 c8 r nudge -150 4
-triangle c3 c8 c9 r nudge -150 4
-triangle c6 c7 c10 r nudge -150 4
-triangle c7 c11 c10 r nudge -150 4
-triangle c9 c8 c12 r nudge -150 4
-triangle c9 c12 c13 r nudge -150 4
-triangle c10 c11 c14 r nudge -150 4
-triangle c11 c15 c14 r nudge -150 4
-triangle c13 c12 c16 r nudge -150 4
-triangle c13 c16 c17 r nudge -150 4
-triangle c14 c15 c18 r nudge -150 4
-triangle c14 c18 c19 r nudge -150 4
-triangle c17 c16 c20 r nudge -150 4
-triangle c17 c20 c21 r nudge -150 4
-triangle c19 c18 c22 r nudge -150 4
-triangle c18 c23 c22 r nudge -150 4
-triangle c21 c20 c24 r nudge -150 4
-triangle c21 c24 c25 r nudge -150 4
-triangle c22 c23 c26 r nudge -150 4
-triangle c23 c27 c26 r nudge -150 4
-triangle c25 c24 c28 r nudge -150 4
-triangle c25 c28 c29 r nudge -150 4
-triangle c26 c27 c30 r nudge -150 4
-triangle c27 c31 c30 r nudge -150 4
-triangle c32 c33 c34 t nudge -150 4
-triangle c33 c35 c34 t nudge -150 4
-triangle c36 c37 c38 t nudge -150 4
-triangle c37 c39 c38 t nudge -150 4
-triangle c40 c41 c42 t nudge -150 4
-triangle c41 c43 c42 t nudge -150 4
-triangle c44 c45 c46 t nudge -150 4
-triangle c45 c47 c46 t nudge -150 4
-triangle c48 c49 c50 r nudge -150 4
-triangle c48 c50 c51 r nudge -150 4
-triangle c49 c52 c53 r nudge -150 4
-triangle c49 c53 c50 r nudge -150 4
-triangle c52 c54 c55 r nudge -150 4
-triangle c52 c55 c53 r nudge -150 4
-triangle c54 c56 c57 r nudge -150 4
-triangle c54 c57 c55 r nudge -150 4
-triangle c56 c58 c59 r nudge -150 4
-triangle c56 c59 c57 r nudge -150 4
-triangle c58 c60 c61 r nudge -150 4
-triangle c58 c61 c59 r nudge -150 4
-triangle c60 c62 c63 r nudge -150 4
-triangle c60 c63 c61 r nudge -150 4
-triangle c62 c48 c51 r nudge -150 4
-triangle c62 c51 c63 r nudge -150 4
-triangle c48 c49 c52 r nudge -150 4
-triangle c48 c52 c54 r nudge -150 4
-triangle c48 c54 c56 r nudge -150 4
-triangle c48 c56 c58 r nudge -150 4
-triangle c48 c58 c60 r nudge -150 4
-triangle c48 c60 c62 r nudge -150 4
-triangle c51 c50 c53 r nudge -150 4
-triangle c51 c53 c55 r nudge -150 4
-triangle c51 c55 c57 r nudge -150 4
-triangle c51 c57 c59 r nudge -150 4
-triangle c51 c59 c61 r nudge -150 4
-triangle c51 c61 c63 r nudge -150 4
+triangle c0 c1 c2 3
+triangle c0 c2 c3 3
+triangle c4 c5 c6 3
+triangle c5 c7 c6 3
+triangle c3 c2 c8 3
+triangle c3 c8 c9 3
+triangle c6 c7 c10 3
+triangle c7 c11 c10 3
+triangle c9 c8 c12 3
+triangle c9 c12 c13 3
+triangle c10 c11 c14 3
+triangle c11 c15 c14 3
+triangle c13 c12 c16 3
+triangle c13 c16 c17 3
+triangle c14 c15 c18 3
+triangle c14 c18 c19 3
+triangle c17 c16 c20 3
+triangle c17 c20 c21 3
+triangle c19 c18 c22 3
+triangle c18 c23 c22 3
+triangle c21 c20 c24 3
+triangle c21 c24 c25 3
+triangle c22 c23 c26 3
+triangle c23 c27 c26 3
+triangle c25 c24 c28 3
+triangle c25 c28 c29 3
+triangle c26 c27 c30 3
+triangle c27 c31 c30 3
+triangle c32 c33 c34 4 nudge 0 14
+triangle c33 c35 c34 4 nudge 0 14
+triangle c36 c37 c38 4 nudge 0 14
+triangle c37 c39 c38 4 nudge 0 14
+triangle c40 c41 c42 4 nudge 0 14
+triangle c41 c43 c42 4 nudge 0 14
+triangle c44 c45 c46 4 nudge 0 14
+triangle c45 c47 c46 4 nudge 0 14
+triangle c48 c49 c50 3
+triangle c48 c50 c51 3
+triangle c49 c52 c53 3
+triangle c49 c53 c50 3
+triangle c52 c54 c55 3
+triangle c52 c55 c53 3
+triangle c54 c56 c57 3
+triangle c54 c57 c55 3
+triangle c56 c58 c59 3
+triangle c56 c59 c57 3
+triangle c58 c60 c61 3
+triangle c58 c61 c59 3
+triangle c60 c62 c63 3
+triangle c60 c63 c61 3
+triangle c62 c48 c51 3
+triangle c62 c51 c63 3
+triangle c48 c49 c52 3
+triangle c48 c52 c54 3
+triangle c48 c54 c56 3
+triangle c48 c56 c58 3
+triangle c48 c58 c60 3
+triangle c48 c60 c62 3
+triangle c51 c50 c53 3
+triangle c51 c53 c55 3
+triangle c51 c55 c57 3
+triangle c51 c57 c59 3
+triangle c51 c59 c61 3
+triangle c51 c61 c63 3
 
 # The TENDER's painted sides and roof. In blue.
 solid boat_paint_4
@@ -1175,70 +1175,70 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 r nudge 172 2
-triangle c0 c2 c3 r nudge 172 2
-triangle c4 c5 c6 r nudge 172 2
-triangle c5 c7 c6 r nudge 172 2
-triangle c3 c2 c8 r nudge 172 2
-triangle c3 c8 c9 r nudge 172 2
-triangle c6 c7 c10 r nudge 172 2
-triangle c7 c11 c10 r nudge 172 2
-triangle c9 c8 c12 r nudge 172 2
-triangle c9 c12 c13 r nudge 172 2
-triangle c10 c11 c14 r nudge 172 2
-triangle c11 c15 c14 r nudge 172 2
-triangle c13 c12 c16 r nudge 172 2
-triangle c13 c16 c17 r nudge 172 2
-triangle c14 c15 c18 r nudge 172 2
-triangle c14 c18 c19 r nudge 172 2
-triangle c17 c16 c20 r nudge 172 2
-triangle c17 c20 c21 r nudge 172 2
-triangle c19 c18 c22 r nudge 172 2
-triangle c18 c23 c22 r nudge 172 2
-triangle c21 c20 c24 r nudge 172 2
-triangle c21 c24 c25 r nudge 172 2
-triangle c22 c23 c26 r nudge 172 2
-triangle c23 c27 c26 r nudge 172 2
-triangle c25 c24 c28 r nudge 172 2
-triangle c25 c28 c29 r nudge 172 2
-triangle c26 c27 c30 r nudge 172 2
-triangle c27 c31 c30 r nudge 172 2
-triangle c32 c33 c34 t nudge 172 2
-triangle c33 c35 c34 t nudge 172 2
-triangle c36 c37 c38 t nudge 172 2
-triangle c37 c39 c38 t nudge 172 2
-triangle c40 c41 c42 t nudge 172 2
-triangle c41 c43 c42 t nudge 172 2
-triangle c44 c45 c46 t nudge 172 2
-triangle c45 c47 c46 t nudge 172 2
-triangle c48 c49 c50 r nudge 172 2
-triangle c48 c50 c51 r nudge 172 2
-triangle c49 c52 c53 r nudge 172 2
-triangle c49 c53 c50 r nudge 172 2
-triangle c52 c54 c55 r nudge 172 2
-triangle c52 c55 c53 r nudge 172 2
-triangle c54 c56 c57 r nudge 172 2
-triangle c54 c57 c55 r nudge 172 2
-triangle c56 c58 c59 r nudge 172 2
-triangle c56 c59 c57 r nudge 172 2
-triangle c58 c60 c61 r nudge 172 2
-triangle c58 c61 c59 r nudge 172 2
-triangle c60 c62 c63 r nudge 172 2
-triangle c60 c63 c61 r nudge 172 2
-triangle c62 c48 c51 r nudge 172 2
-triangle c62 c51 c63 r nudge 172 2
-triangle c48 c49 c52 r nudge 172 2
-triangle c48 c52 c54 r nudge 172 2
-triangle c48 c54 c56 r nudge 172 2
-triangle c48 c56 c58 r nudge 172 2
-triangle c48 c58 c60 r nudge 172 2
-triangle c48 c60 c62 r nudge 172 2
-triangle c51 c50 c53 r nudge 172 2
-triangle c51 c53 c55 r nudge 172 2
-triangle c51 c55 c57 r nudge 172 2
-triangle c51 c57 c59 r nudge 172 2
-triangle c51 c59 c61 r nudge 172 2
-triangle c51 c61 c63 r nudge 172 2
+triangle c0 c1 c2 5 nudge 38 0
+triangle c0 c2 c3 5 nudge 38 0
+triangle c4 c5 c6 5 nudge 38 0
+triangle c5 c7 c6 5 nudge 38 0
+triangle c3 c2 c8 5 nudge 38 0
+triangle c3 c8 c9 5 nudge 38 0
+triangle c6 c7 c10 5 nudge 38 0
+triangle c7 c11 c10 5 nudge 38 0
+triangle c9 c8 c12 5 nudge 38 0
+triangle c9 c12 c13 5 nudge 38 0
+triangle c10 c11 c14 5 nudge 38 0
+triangle c11 c15 c14 5 nudge 38 0
+triangle c13 c12 c16 5 nudge 38 0
+triangle c13 c16 c17 5 nudge 38 0
+triangle c14 c15 c18 5 nudge 38 0
+triangle c14 c18 c19 5 nudge 38 0
+triangle c17 c16 c20 5 nudge 38 0
+triangle c17 c20 c21 5 nudge 38 0
+triangle c19 c18 c22 5 nudge 38 0
+triangle c18 c23 c22 5 nudge 38 0
+triangle c21 c20 c24 5 nudge 38 0
+triangle c21 c24 c25 5 nudge 38 0
+triangle c22 c23 c26 5 nudge 38 0
+triangle c23 c27 c26 5 nudge 38 0
+triangle c25 c24 c28 5 nudge 38 0
+triangle c25 c28 c29 5 nudge 38 0
+triangle c26 c27 c30 5 nudge 38 0
+triangle c27 c31 c30 5 nudge 38 0
+triangle c32 c33 c34 6 nudge 30 2
+triangle c33 c35 c34 6 nudge 30 2
+triangle c36 c37 c38 6 nudge 30 2
+triangle c37 c39 c38 6 nudge 30 2
+triangle c40 c41 c42 6 nudge 30 2
+triangle c41 c43 c42 6 nudge 30 2
+triangle c44 c45 c46 6 nudge 30 2
+triangle c45 c47 c46 6 nudge 30 2
+triangle c48 c49 c50 5 nudge 38 0
+triangle c48 c50 c51 5 nudge 38 0
+triangle c49 c52 c53 5 nudge 38 0
+triangle c49 c53 c50 5 nudge 38 0
+triangle c52 c54 c55 5 nudge 38 0
+triangle c52 c55 c53 5 nudge 38 0
+triangle c54 c56 c57 5 nudge 38 0
+triangle c54 c57 c55 5 nudge 38 0
+triangle c56 c58 c59 5 nudge 38 0
+triangle c56 c59 c57 5 nudge 38 0
+triangle c58 c60 c61 5 nudge 38 0
+triangle c58 c61 c59 5 nudge 38 0
+triangle c60 c62 c63 5 nudge 38 0
+triangle c60 c63 c61 5 nudge 38 0
+triangle c62 c48 c51 5 nudge 38 0
+triangle c62 c51 c63 5 nudge 38 0
+triangle c48 c49 c52 5 nudge 38 0
+triangle c48 c52 c54 5 nudge 38 0
+triangle c48 c54 c56 5 nudge 38 0
+triangle c48 c56 c58 5 nudge 38 0
+triangle c48 c58 c60 5 nudge 38 0
+triangle c48 c60 c62 5 nudge 38 0
+triangle c51 c50 c53 5 nudge 38 0
+triangle c51 c53 c55 5 nudge 38 0
+triangle c51 c55 c57 5 nudge 38 0
+triangle c51 c57 c59 5 nudge 38 0
+triangle c51 c59 c61 5 nudge 38 0
+triangle c51 c61 c63 5 nudge 38 0
 
 # The TENDER's painted sides and roof. In teal.
 solid boat_paint_5
@@ -1306,70 +1306,70 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 r nudge 134 -6
-triangle c0 c2 c3 r nudge 134 -6
-triangle c4 c5 c6 r nudge 134 -6
-triangle c5 c7 c6 r nudge 134 -6
-triangle c3 c2 c8 r nudge 134 -6
-triangle c3 c8 c9 r nudge 134 -6
-triangle c6 c7 c10 r nudge 134 -6
-triangle c7 c11 c10 r nudge 134 -6
-triangle c9 c8 c12 r nudge 134 -6
-triangle c9 c12 c13 r nudge 134 -6
-triangle c10 c11 c14 r nudge 134 -6
-triangle c11 c15 c14 r nudge 134 -6
-triangle c13 c12 c16 r nudge 134 -6
-triangle c13 c16 c17 r nudge 134 -6
-triangle c14 c15 c18 r nudge 134 -6
-triangle c14 c18 c19 r nudge 134 -6
-triangle c17 c16 c20 r nudge 134 -6
-triangle c17 c20 c21 r nudge 134 -6
-triangle c19 c18 c22 r nudge 134 -6
-triangle c18 c23 c22 r nudge 134 -6
-triangle c21 c20 c24 r nudge 134 -6
-triangle c21 c24 c25 r nudge 134 -6
-triangle c22 c23 c26 r nudge 134 -6
-triangle c23 c27 c26 r nudge 134 -6
-triangle c25 c24 c28 r nudge 134 -6
-triangle c25 c28 c29 r nudge 134 -6
-triangle c26 c27 c30 r nudge 134 -6
-triangle c27 c31 c30 r nudge 134 -6
-triangle c32 c33 c34 t nudge 134 -6
-triangle c33 c35 c34 t nudge 134 -6
-triangle c36 c37 c38 t nudge 134 -6
-triangle c37 c39 c38 t nudge 134 -6
-triangle c40 c41 c42 t nudge 134 -6
-triangle c41 c43 c42 t nudge 134 -6
-triangle c44 c45 c46 t nudge 134 -6
-triangle c45 c47 c46 t nudge 134 -6
-triangle c48 c49 c50 r nudge 134 -6
-triangle c48 c50 c51 r nudge 134 -6
-triangle c49 c52 c53 r nudge 134 -6
-triangle c49 c53 c50 r nudge 134 -6
-triangle c52 c54 c55 r nudge 134 -6
-triangle c52 c55 c53 r nudge 134 -6
-triangle c54 c56 c57 r nudge 134 -6
-triangle c54 c57 c55 r nudge 134 -6
-triangle c56 c58 c59 r nudge 134 -6
-triangle c56 c59 c57 r nudge 134 -6
-triangle c58 c60 c61 r nudge 134 -6
-triangle c58 c61 c59 r nudge 134 -6
-triangle c60 c62 c63 r nudge 134 -6
-triangle c60 c63 c61 r nudge 134 -6
-triangle c62 c48 c51 r nudge 134 -6
-triangle c62 c51 c63 r nudge 134 -6
-triangle c48 c49 c52 r nudge 134 -6
-triangle c48 c52 c54 r nudge 134 -6
-triangle c48 c54 c56 r nudge 134 -6
-triangle c48 c56 c58 r nudge 134 -6
-triangle c48 c58 c60 r nudge 134 -6
-triangle c48 c60 c62 r nudge 134 -6
-triangle c51 c50 c53 r nudge 134 -6
-triangle c51 c53 c55 r nudge 134 -6
-triangle c51 c55 c57 r nudge 134 -6
-triangle c51 c57 c59 r nudge 134 -6
-triangle c51 c59 c61 r nudge 134 -6
-triangle c51 c61 c63 r nudge 134 -6
+triangle c0 c1 c2 5
+triangle c0 c2 c3 5
+triangle c4 c5 c6 5
+triangle c5 c7 c6 5
+triangle c3 c2 c8 5
+triangle c3 c8 c9 5
+triangle c6 c7 c10 5
+triangle c7 c11 c10 5
+triangle c9 c8 c12 5
+triangle c9 c12 c13 5
+triangle c10 c11 c14 5
+triangle c11 c15 c14 5
+triangle c13 c12 c16 5
+triangle c13 c16 c17 5
+triangle c14 c15 c18 5
+triangle c14 c18 c19 5
+triangle c17 c16 c20 5
+triangle c17 c20 c21 5
+triangle c19 c18 c22 5
+triangle c18 c23 c22 5
+triangle c21 c20 c24 5
+triangle c21 c24 c25 5
+triangle c22 c23 c26 5
+triangle c23 c27 c26 5
+triangle c25 c24 c28 5
+triangle c25 c28 c29 5
+triangle c26 c27 c30 5
+triangle c27 c31 c30 5
+triangle c32 c33 c34 6
+triangle c33 c35 c34 6
+triangle c36 c37 c38 6
+triangle c37 c39 c38 6
+triangle c40 c41 c42 6
+triangle c41 c43 c42 6
+triangle c44 c45 c46 6
+triangle c45 c47 c46 6
+triangle c48 c49 c50 5
+triangle c48 c50 c51 5
+triangle c49 c52 c53 5
+triangle c49 c53 c50 5
+triangle c52 c54 c55 5
+triangle c52 c55 c53 5
+triangle c54 c56 c57 5
+triangle c54 c57 c55 5
+triangle c56 c58 c59 5
+triangle c56 c59 c57 5
+triangle c58 c60 c61 5
+triangle c58 c61 c59 5
+triangle c60 c62 c63 5
+triangle c60 c63 c61 5
+triangle c62 c48 c51 5
+triangle c62 c51 c63 5
+triangle c48 c49 c52 5
+triangle c48 c52 c54 5
+triangle c48 c54 c56 5
+triangle c48 c56 c58 5
+triangle c48 c58 c60 5
+triangle c48 c60 c62 5
+triangle c51 c50 c53 5
+triangle c51 c53 c55 5
+triangle c51 c55 c57 5
+triangle c51 c57 c59 5
+triangle c51 c59 c61 5
+triangle c51 c61 c63 5
 
 # The TENDER's painted sides and roof. In green.
 solid boat_paint_6
@@ -1437,70 +1437,70 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 r nudge 86 -6
-triangle c0 c2 c3 r nudge 86 -6
-triangle c4 c5 c6 r nudge 86 -6
-triangle c5 c7 c6 r nudge 86 -6
-triangle c3 c2 c8 r nudge 86 -6
-triangle c3 c8 c9 r nudge 86 -6
-triangle c6 c7 c10 r nudge 86 -6
-triangle c7 c11 c10 r nudge 86 -6
-triangle c9 c8 c12 r nudge 86 -6
-triangle c9 c12 c13 r nudge 86 -6
-triangle c10 c11 c14 r nudge 86 -6
-triangle c11 c15 c14 r nudge 86 -6
-triangle c13 c12 c16 r nudge 86 -6
-triangle c13 c16 c17 r nudge 86 -6
-triangle c14 c15 c18 r nudge 86 -6
-triangle c14 c18 c19 r nudge 86 -6
-triangle c17 c16 c20 r nudge 86 -6
-triangle c17 c20 c21 r nudge 86 -6
-triangle c19 c18 c22 r nudge 86 -6
-triangle c18 c23 c22 r nudge 86 -6
-triangle c21 c20 c24 r nudge 86 -6
-triangle c21 c24 c25 r nudge 86 -6
-triangle c22 c23 c26 r nudge 86 -6
-triangle c23 c27 c26 r nudge 86 -6
-triangle c25 c24 c28 r nudge 86 -6
-triangle c25 c28 c29 r nudge 86 -6
-triangle c26 c27 c30 r nudge 86 -6
-triangle c27 c31 c30 r nudge 86 -6
-triangle c32 c33 c34 t nudge 86 -6
-triangle c33 c35 c34 t nudge 86 -6
-triangle c36 c37 c38 t nudge 86 -6
-triangle c37 c39 c38 t nudge 86 -6
-triangle c40 c41 c42 t nudge 86 -6
-triangle c41 c43 c42 t nudge 86 -6
-triangle c44 c45 c46 t nudge 86 -6
-triangle c45 c47 c46 t nudge 86 -6
-triangle c48 c49 c50 r nudge 86 -6
-triangle c48 c50 c51 r nudge 86 -6
-triangle c49 c52 c53 r nudge 86 -6
-triangle c49 c53 c50 r nudge 86 -6
-triangle c52 c54 c55 r nudge 86 -6
-triangle c52 c55 c53 r nudge 86 -6
-triangle c54 c56 c57 r nudge 86 -6
-triangle c54 c57 c55 r nudge 86 -6
-triangle c56 c58 c59 r nudge 86 -6
-triangle c56 c59 c57 r nudge 86 -6
-triangle c58 c60 c61 r nudge 86 -6
-triangle c58 c61 c59 r nudge 86 -6
-triangle c60 c62 c63 r nudge 86 -6
-triangle c60 c63 c61 r nudge 86 -6
-triangle c62 c48 c51 r nudge 86 -6
-triangle c62 c51 c63 r nudge 86 -6
-triangle c48 c49 c52 r nudge 86 -6
-triangle c48 c52 c54 r nudge 86 -6
-triangle c48 c54 c56 r nudge 86 -6
-triangle c48 c56 c58 r nudge 86 -6
-triangle c48 c58 c60 r nudge 86 -6
-triangle c48 c60 c62 r nudge 86 -6
-triangle c51 c50 c53 r nudge 86 -6
-triangle c51 c53 c55 r nudge 86 -6
-triangle c51 c55 c57 r nudge 86 -6
-triangle c51 c57 c59 r nudge 86 -6
-triangle c51 c59 c61 r nudge 86 -6
-triangle c51 c61 c63 r nudge 86 -6
+triangle c0 c1 c2 h
+triangle c0 c2 c3 h
+triangle c4 c5 c6 h
+triangle c5 c7 c6 h
+triangle c3 c2 c8 h
+triangle c3 c8 c9 h
+triangle c6 c7 c10 h
+triangle c7 c11 c10 h
+triangle c9 c8 c12 h
+triangle c9 c12 c13 h
+triangle c10 c11 c14 h
+triangle c11 c15 c14 h
+triangle c13 c12 c16 h
+triangle c13 c16 c17 h
+triangle c14 c15 c18 h
+triangle c14 c18 c19 h
+triangle c17 c16 c20 h
+triangle c17 c20 c21 h
+triangle c19 c18 c22 h
+triangle c18 c23 c22 h
+triangle c21 c20 c24 h
+triangle c21 c24 c25 h
+triangle c22 c23 c26 h
+triangle c23 c27 c26 h
+triangle c25 c24 c28 h
+triangle c25 c28 c29 h
+triangle c26 c27 c30 h
+triangle c27 c31 c30 h
+triangle c32 c33 c34 i nudge 0 14
+triangle c33 c35 c34 i nudge 0 14
+triangle c36 c37 c38 i nudge 0 14
+triangle c37 c39 c38 i nudge 0 14
+triangle c40 c41 c42 i nudge 0 14
+triangle c41 c43 c42 i nudge 0 14
+triangle c44 c45 c46 i nudge 0 14
+triangle c45 c47 c46 i nudge 0 14
+triangle c48 c49 c50 h
+triangle c48 c50 c51 h
+triangle c49 c52 c53 h
+triangle c49 c53 c50 h
+triangle c52 c54 c55 h
+triangle c52 c55 c53 h
+triangle c54 c56 c57 h
+triangle c54 c57 c55 h
+triangle c56 c58 c59 h
+triangle c56 c59 c57 h
+triangle c58 c60 c61 h
+triangle c58 c61 c59 h
+triangle c60 c62 c63 h
+triangle c60 c63 c61 h
+triangle c62 c48 c51 h
+triangle c62 c51 c63 h
+triangle c48 c49 c52 h
+triangle c48 c52 c54 h
+triangle c48 c54 c56 h
+triangle c48 c56 c58 h
+triangle c48 c58 c60 h
+triangle c48 c60 c62 h
+triangle c51 c50 c53 h
+triangle c51 c53 c55 h
+triangle c51 c55 c57 h
+triangle c51 c57 c59 h
+triangle c51 c59 c61 h
+triangle c51 c61 c63 h
 
 # The TENDER's painted sides and roof. In white.
 solid boat_paint_7
@@ -1568,34 +1568,34 @@ corner c60 4.5 -18.5 32.8
 corner c61 4.5 -18.5 34.4
 corner c62 41.5 -18.5 32.8
 corner c63 41.5 -18.5 34.4
-triangle c0 c1 c2 O nudge -170 14
-triangle c0 c2 c3 O nudge -170 14
-triangle c4 c5 c6 O nudge -170 14
-triangle c5 c7 c6 O nudge -170 14
-triangle c3 c2 c8 O nudge -170 14
-triangle c3 c8 c9 O nudge -170 14
-triangle c6 c7 c10 O nudge -170 14
-triangle c7 c11 c10 O nudge -170 14
-triangle c9 c8 c12 O nudge -170 14
-triangle c9 c12 c13 O nudge -170 14
-triangle c10 c11 c14 O nudge -170 14
-triangle c11 c15 c14 O nudge -170 14
-triangle c13 c12 c16 O nudge -170 14
-triangle c13 c16 c17 O nudge -170 14
-triangle c14 c15 c18 O nudge -170 14
-triangle c14 c18 c19 O nudge -170 14
-triangle c17 c16 c20 O nudge -170 14
-triangle c17 c20 c21 O nudge -170 14
-triangle c19 c18 c22 O nudge -170 14
-triangle c18 c23 c22 O nudge -170 14
-triangle c21 c20 c24 O nudge -170 14
-triangle c21 c24 c25 O nudge -170 14
-triangle c22 c23 c26 O nudge -170 14
-triangle c23 c27 c26 O nudge -170 14
-triangle c25 c24 c28 O nudge -170 14
-triangle c25 c28 c29 O nudge -170 14
-triangle c26 c27 c30 O nudge -170 14
-triangle c27 c31 c30 O nudge -170 14
+triangle c0 c1 c2 O nudge -170 15
+triangle c0 c2 c3 O nudge -170 15
+triangle c4 c5 c6 O nudge -170 15
+triangle c5 c7 c6 O nudge -170 15
+triangle c3 c2 c8 O nudge -170 15
+triangle c3 c8 c9 O nudge -170 15
+triangle c6 c7 c10 O nudge -170 15
+triangle c7 c11 c10 O nudge -170 15
+triangle c9 c8 c12 O nudge -170 15
+triangle c9 c12 c13 O nudge -170 15
+triangle c10 c11 c14 O nudge -170 15
+triangle c11 c15 c14 O nudge -170 15
+triangle c13 c12 c16 O nudge -170 15
+triangle c13 c16 c17 O nudge -170 15
+triangle c14 c15 c18 O nudge -170 15
+triangle c14 c18 c19 O nudge -170 15
+triangle c17 c16 c20 O nudge -170 15
+triangle c17 c20 c21 O nudge -170 15
+triangle c19 c18 c22 O nudge -170 15
+triangle c18 c23 c22 O nudge -170 15
+triangle c21 c20 c24 O nudge -170 15
+triangle c21 c24 c25 O nudge -170 15
+triangle c22 c23 c26 O nudge -170 15
+triangle c23 c27 c26 O nudge -170 15
+triangle c25 c24 c28 O nudge -170 15
+triangle c25 c28 c29 O nudge -170 15
+triangle c26 c27 c30 O nudge -170 15
+triangle c27 c31 c30 O nudge -170 15
 triangle c32 c33 c34 8
 triangle c33 c35 c34 8
 triangle c36 c37 c38 8
@@ -1604,34 +1604,34 @@ triangle c40 c41 c42 8
 triangle c41 c43 c42 8
 triangle c44 c45 c46 8
 triangle c45 c47 c46 8
-triangle c48 c49 c50 O nudge -170 14
-triangle c48 c50 c51 O nudge -170 14
-triangle c49 c52 c53 O nudge -170 14
-triangle c49 c53 c50 O nudge -170 14
-triangle c52 c54 c55 O nudge -170 14
-triangle c52 c55 c53 O nudge -170 14
-triangle c54 c56 c57 O nudge -170 14
-triangle c54 c57 c55 O nudge -170 14
-triangle c56 c58 c59 O nudge -170 14
-triangle c56 c59 c57 O nudge -170 14
-triangle c58 c60 c61 O nudge -170 14
-triangle c58 c61 c59 O nudge -170 14
-triangle c60 c62 c63 O nudge -170 14
-triangle c60 c63 c61 O nudge -170 14
-triangle c62 c48 c51 O nudge -170 14
-triangle c62 c51 c63 O nudge -170 14
-triangle c48 c49 c52 O nudge -170 14
-triangle c48 c52 c54 O nudge -170 14
-triangle c48 c54 c56 O nudge -170 14
-triangle c48 c56 c58 O nudge -170 14
-triangle c48 c58 c60 O nudge -170 14
-triangle c48 c60 c62 O nudge -170 14
-triangle c51 c50 c53 O nudge -170 14
-triangle c51 c53 c55 O nudge -170 14
-triangle c51 c55 c57 O nudge -170 14
-triangle c51 c57 c59 O nudge -170 14
-triangle c51 c59 c61 O nudge -170 14
-triangle c51 c61 c63 O nudge -170 14
+triangle c48 c49 c50 O nudge -170 15
+triangle c48 c50 c51 O nudge -170 15
+triangle c49 c52 c53 O nudge -170 15
+triangle c49 c53 c50 O nudge -170 15
+triangle c52 c54 c55 O nudge -170 15
+triangle c52 c55 c53 O nudge -170 15
+triangle c54 c56 c57 O nudge -170 15
+triangle c54 c57 c55 O nudge -170 15
+triangle c56 c58 c59 O nudge -170 15
+triangle c56 c59 c57 O nudge -170 15
+triangle c58 c60 c61 O nudge -170 15
+triangle c58 c61 c59 O nudge -170 15
+triangle c60 c62 c63 O nudge -170 15
+triangle c60 c63 c61 O nudge -170 15
+triangle c62 c48 c51 O nudge -170 15
+triangle c62 c51 c63 O nudge -170 15
+triangle c48 c49 c52 O nudge -170 15
+triangle c48 c52 c54 O nudge -170 15
+triangle c48 c54 c56 O nudge -170 15
+triangle c48 c56 c58 O nudge -170 15
+triangle c48 c58 c60 O nudge -170 15
+triangle c48 c60 c62 O nudge -170 15
+triangle c51 c50 c53 O nudge -170 15
+triangle c51 c53 c55 O nudge -170 15
+triangle c51 c55 c57 O nudge -170 15
+triangle c51 c57 c59 O nudge -170 15
+triangle c51 c59 c61 O nudge -170 15
+triangle c51 c61 c63 O nudge -170 15
 
 # The wheelhouse, open inside: walls with their windows cut, the roof, and the helm's desk.
 solid boat_house
