@@ -27,6 +27,7 @@ TEAL = ("#147a78", "#2fc6b8", "#b4fff0")
 VIOLET = ("#4c2a78", "#8a4fc0", "#cf9cf2")
 SAND = ("#8d7a55", "#c9b587", "#f3e8c4")
 COPPER = ("#8a431c", "#d0733a", "#ffb27d")
+LEMON = ("#8f9417", "#e4e23a", "#fdffb0")
 
 
 class Pen:
@@ -597,7 +598,7 @@ def credit(p):
 
 
 ICONS = [
-    scrap, kelp, silica, ore(COPPER), ore(BLUE), ore(GOLD), ore(TEAL), biogel,
+    scrap, kelp, silica, ore(COPPER), ore(BLUE), ore(LEMON), ore(TEAL), biogel,
     plate, wire, glass, weave, cell, alloy, core,
     medgel, flask, flare, patch, torpedo,
     suit(GREEN), suit(STEEL, 3), suit(RED, 1), suit(DARK, 0, TEAL[1]),

@@ -75,6 +75,9 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     }
     if sub.is_none() {
         hints.push(Hint::key("{tablet}", "your pack"));
+        if diver.at == At::Water && diver.kit.stats(&world.tuning.supply).lamp > 0.0 {
+            hints.push(Hint::key("{lamp}", "lamp"));
+        }
     }
     BAR.fit(hints)
 }
@@ -285,14 +288,14 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Some((format!("OUT COLD  {}", diver.out / 60 + 1), WARN))
     } else if diver.at == At::Water && diver.air == 0 {
         Some(("NO AIR: GET TO THE SURFACE".into(), WARN))
+    } else if diver.at == At::Water && stats.depth < depth {
+        Some(("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN))
     } else if diver.at == At::Water && air <= 0.25 {
         Some(("AIR LOW".into(), AMBER))
     } else if sub.is_some_and(|craft| world.serviced(craft)) {
-        Some(("BY THE BOAT: HULL MENDED, TUBES LOADED, HOLD EMPTIED".into(), GOOD))
+        Some(("BY THE BOAT: MENDING AND LOADING".into(), GOOD))
     } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {
         Some(("USING A MEDGEL".into(), GOOD))
-    } else if diver.at == At::Water && stats.depth < depth {
-        Some(("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN))
     } else if diver.full || (diver.at == At::Water && no_room_for(world, member)) {
         Some(("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER))
     } else {

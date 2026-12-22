@@ -139,7 +139,7 @@ pub struct Diver {
     /// How far through a stroke or a stride, in 256ths. It changes only the
     /// picture.
     pub stride: u32,
-    /// Whether the lamp is lit.
+    /// Whether the lamp is lit, for one who wears one.
     pub lamp: bool,
     /// Whether the last step cut at ore with no room for it.
     pub full: bool,
@@ -256,7 +256,7 @@ impl Diver {
             kit,
             out: 0,
             stride: 0,
-            lamp: false,
+            lamp: true,
             full: false,
             panel: None,
             build: None,
@@ -975,8 +975,9 @@ impl World {
             let gear = diver.kit.figure(usize::from(diver.member) - 1, usize::from(diver.member) % 4);
             let arm = match diver.kit.worn.at(Slot::Weapon) {
                 None => Tool::Knife,
-                Some(Good::ShockLance) => Tool::Torch,
-                Some(_) => Tool::Speargun,
+                Some(Good::BoltGun) => Tool::BoltGun,
+                Some(Good::ShockLance) => Tool::ShockLance,
+                Some(_) => Tool::RailSpear,
             };
             let (heading, tilt) = self.view_of(diver.member);
             let mut stance = Stance::new(Pose::Stand, diver.stride);

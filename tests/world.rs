@@ -46,7 +46,7 @@ fn the_sea_s_files_are_what_its_shape_gives() {
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "dive", "sub", "ore", "slope", "trench", "hunt"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "sub", "ore", "slope", "trench", "hunt"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");
