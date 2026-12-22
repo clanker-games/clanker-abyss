@@ -24,7 +24,7 @@ const TRACKS: [&str; SEATS as usize] = [
     "up~1,0:20 mine~-2,1:30 fire up+a:25 right~7,-2:10 b+up:20",
     "left:20 up~4,1:30 up+a:30 use up~-3,2:40 fire:5 b:30",
     "~260,0 up:35 use wait:2 up+right~1,0:50 use left+a~-3,0:30",
-    "left~2,0:30 right+a:40 up~-5,3:50 mine:20 use",
+    "left~2,0:30 right+a:40 up~-5,3:50 mine:20 use tablet:2 ~9,6:12 fire:2 ~-14,3:9 fire:2 tablet:2 mark:2",
 ];
 
 fn track(seat: u32) -> Script {
