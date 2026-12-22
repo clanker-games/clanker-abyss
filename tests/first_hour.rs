@@ -5,7 +5,7 @@
 //! `HOUR_SHOTS=out/hour` it draws each part there too.
 
 use abyss::crew::{At, Prompt};
-use abyss::lessons::LESSONS;
+use abyss::lessons::{LESSONS, line};
 use abyss::life::Mood;
 use abyss::supply::contracts::ContractId;
 use abyss::supply::gear::Slot;
@@ -148,7 +148,7 @@ impl Bot {
     /// Gather a good, cut or taken by hand, until the pack has so many.
     fn gather(&mut self, good: Good, count: u32) {
         let (mut last, mut tries, mut left) = (u32::MAX, 0, Vec::new());
-        while self.world.crew.get(1).kit.pack.count(good) < count {
+        while self.world.crew.get(1).kit.pack.count(good) < count && self.world.room(1) > 0 {
             self.fight();
             self.breathe();
             let body = self.world.body(1);
@@ -177,6 +177,12 @@ impl Bot {
             }
             self.swim(heart);
         }
+    }
+
+    /// Aft by the steps, and in.
+    fn dive(&mut self) {
+        self.walk(vec2(-66.0, 0.0));
+        self.walk(vec2(-130.0, 0.0));
     }
 
     /// Back to the boat and up its ladder.
@@ -257,9 +263,7 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
     let mut bot = Bot::new();
     bot.step(Input::NONE);
     assert_eq!(bot.asked(), Some("first_dive"));
-    // Aft by the steps, and in.
-    bot.walk(vec2(-66.0, 0.0));
-    bot.walk(vec2(-130.0, 0.0));
+    bot.dive();
     assert_eq!(bot.world.crew.get(1).at, At::Water);
     bot.say("in the water");
     bot.gather(Good::Copper, 6);
@@ -300,8 +304,7 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
         }
         bot.step(Input { look, ..Input::NONE });
     }
-    bot.walk(vec2(-66.0, 0.0));
-    bot.walk(vec2(-130.0, 0.0));
+    bot.dive();
     while bot.world.crew.get(1).kit.pack.count(Good::SteelTank) == 0 {
         bot.fight();
         bot.breathe();
@@ -320,8 +323,48 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
     assert_eq!(bot.world.crew.get(1).kit.worn.at(Slot::Tank), Some(Good::SteelTank));
     bot.tap(TABLET);
     bot.say("a better tank");
-    assert_eq!(bot.asked(), Some("workshop_make"));
+    assert_eq!(bot.asked(), None);
     assert!(bot.world.crew.get(1).gear(&bot.world.tuning).air > 45 * 60);
+    // No lesson is left, and the line goes on: what the next contract wants,
+    // down to what lies on the seabed.
+    let told = |bot: &Bot| line(&bot.world, 1).map(|(text, _, _)| text).unwrap_or_default();
+    assert_eq!(told(&bot), "Gather 6 scrap, 6 copper, 4 silica");
+    bot.gather(Good::Silica, 4);
+    bot.shot("silica for the next");
+    loop {
+        let pack = bot.world.crew.get(1).kit.pack.clone();
+        let Some(&(good, count)) = bot.world.supply.needs(ContractId::WorkingKit, &pack).gather.first() else {
+            break;
+        };
+        if bot.world.room(1) == 0 {
+            // What hunted them has filled the pack: home with it first.
+            assert_eq!(told(&bot), "Your pack is full: take it aboard");
+            bot.aboard();
+            bot.dive();
+        }
+        bot.gather(good, pack.count(good) + count);
+    }
+    assert_eq!(told(&bot), "Climb aboard: you have all for Working kit");
+    bot.aboard();
+    bot.step(Input::NONE);
+    assert_eq!(told(&bot), "Make the parts for Working kit");
+    bot.shot("make the parts");
+    bot.station(Does::Orders);
+    if bot.world.crew.get(1).kit.screen.page != Some(Page::Contracts) {
+        bot.press(Press::Page(Page::Contracts));
+    }
+    bot.shot("parts");
+    bot.press(Press::Parts(ContractId::WorkingKit));
+    bot.shot("parts pressed");
+    assert_eq!(bot.world.supply.jobs.len(), 8, "one press makes all of them");
+    while !bot.world.supply.jobs.is_empty() {
+        bot.step(Input::NONE);
+    }
+    bot.press(Press::Send(ContractId::WorkingKit));
+    bot.shot("working kit sent");
+    bot.tap(USE);
+    bot.shot("footing next");
+    bot.say("the second contract");
     assert_eq!(bot.world.losses, 0, "they went out cold on the way");
 }
 

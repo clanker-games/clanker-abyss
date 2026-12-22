@@ -15,7 +15,7 @@ use crate::base::parts::Part;
 use crate::base::plan::hatch_out;
 use crate::base::Base;
 use crate::craft::{Craft, CraftKind, Does, grampus};
-use crate::crew::At;
+use crate::crew::{At, Diver};
 use crate::seabed::BASE_SITE;
 use crate::supply::contracts::ContractId;
 use crate::supply::gear::Slot;
@@ -40,24 +40,14 @@ const FIRST_DAY: Lesson<World> = Lesson::new(
         Step::new("first_stow", "Climb aboard: your pack goes in the stores", |w| w.has_for(FIRST, false)),
         Step::new("first_send", "Send the contract up from the console", |w| w.has_met(FIRST)),
         Step::new("first_order", "Order a better tank from orbit", |w| {
-            tanks(w) || w.supply.drops.iter().any(|drop| drop.goods.lines().any(|(good, _)| is_tank(good)))
+            has_gear(w) || has_spent(w)
         }),
-        Step::new("first_fetch", "Fetch the pod: open it with {use}", tanks),
-        Step::new("first_wear", "Put the tank on: {tablet} opens your pack", |w| {
-            w.crew.divers.iter().any(|diver| diver.kit.worn.at(Slot::Tank).is_some())
+        Step::new("first_fetch", "Fetch the pod: open it with {use}", |w| {
+            has_gear(w) || (has_spent(w) && w.supply.drops.is_empty())
         }),
-    ],
-);
-
-/// The workshop, once the first contract has shown what contracts are.
-const WORKSHOP: Lesson<World> = Lesson::new(
-    "workshop",
-    |w| w.crew.divers.iter().any(|diver| diver.kit.worn.at(Slot::Tank).is_some()),
-    &[
-        Step::new("workshop_make", "Make parts for the next contract at the bench", |w| {
-            w.has_for(ContractId::WorkingKit, false)
+        Step::new("first_wear", "Put it on: {tablet} opens your pack", |w| {
+            wears(w) || (has_spent(w) && w.supply.drops.is_empty() && !has_gear(w))
         }),
-        Step::new("workshop_send", "Send the parts up from the console", |w| w.has_met(ContractId::WorkingKit)),
     ],
 );
 
@@ -109,19 +99,26 @@ const FIRST_LARGE: Lesson<World> = Lesson::new(
     ],
 );
 
-pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, WORKSHOP, FIRST_SUB, FIRST_BASE, FIRST_LARGE];
+pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, FIRST_SUB, FIRST_BASE, FIRST_LARGE];
 
 const FIRST: ContractId = ContractId::FirstClaim;
 
-fn is_tank(good: Good) -> bool {
-    Slot::of(good) == Some(Slot::Tank)
+/// Whether somebody of the crew wears a thing they did not begin with.
+fn wears(w: &World) -> bool {
+    let bare = |diver: &Diver| Slot::ALL.iter().all(|slot| diver.kit.worn.at(*slot).is_none());
+    w.crew.divers.iter().any(|diver| !bare(diver))
 }
 
-/// Whether the crew has a tank to put on, or has put one on.
-fn tanks(w: &World) -> bool {
-    let has = |stock: &Stock| stock.lines().any(|(good, _)| is_tank(good));
-    has(&w.supply.stores)
-        || (w.crew.divers.iter()).any(|diver| has(&diver.kit.pack) || diver.kit.worn.at(Slot::Tank).is_some())
+/// Whether the crew has gear to put on, or has put some on. A crew that orders
+/// something else than a tank is not held up by it.
+fn has_gear(w: &World) -> bool {
+    let has = |stock: &Stock| stock.lines().any(|(good, _)| Slot::of(good).is_some());
+    wears(w) || has(&w.supply.stores) || w.crew.divers.iter().any(|diver| has(&diver.kit.pack))
+}
+
+/// Whether the crew has bought anything.
+fn has_spent(w: &World) -> bool {
+    w.supply.credits < w.supply.earned
 }
 
 fn pike(w: &World) -> Option<&Craft> {
@@ -162,12 +159,11 @@ fn place(world: &World, step: &str, body: Vec3) -> Option<Vec3> {
             .min_by(|a, b| (*a - body).length().total_cmp(&(*b - body).length())),
         "first_fill" => lacking(world, body),
         "first_stow" => Some(home.pos + vec3(0.0, 0.0, 30.0)),
-        "first_send" | "first_order" | "workshop_send" | "sub_order" => station(home, Does::Orders, world.tick),
+        "first_send" | "first_order" | "sub_order" => station(home, Does::Orders, world.tick),
         "first_fetch" => {
             let drops = world.supply.drops.iter().filter(|drop| drop.vessel.is_none());
             drops.map(|drop| drop.at.at_height(10.0)).next()
         }
-        "workshop_make" => station(home, Does::Bench, world.tick),
         "sub_board" => pike(world).map(|craft| craft.pos),
         "base_found" => Some(BASE_SITE),
         "base_room" => world.crafts.bases.first().map(|base| base.frame.pos),
@@ -199,7 +195,7 @@ fn lacking(world: &World, body: Vec3) -> Option<Vec3> {
 }
 
 /// Where a craft's station of a kind is in the world.
-fn station(craft: &Craft, does: Does, tick: u32) -> Option<Vec3> {
+pub(crate) fn station(craft: &Craft, does: Does, tick: u32) -> Option<Vec3> {
     let station = craft.kind.stations().iter().find(|station| station.does == does)?;
     Some(craft.pose(tick).to_world(station.at + vec3(0.0, 0.0, 14.0)))
 }
@@ -229,20 +225,36 @@ fn said_to(world: &World, member: u8, step: &Step) -> Option<&'static str> {
     }
 }
 
+/// What one diver is told to do next, where it is if it is anywhere, and for
+/// how many steps they have been told: gear to put on, then the lesson of the
+/// crew, then what the contract in hand wants.
+pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
+    let diver = world.crew.get(member);
+    if !diver.free() {
+        return None;
+    }
+    let now = world.lessons.now(LESSONS);
+    if diver.build.is_none()
+        && let Some(good) = world.better_gear(member)
+    {
+        return Some((format!("Put on the {}: {{tablet}} opens your pack", good.title().to_lowercase()), None, world.tick));
+    }
+    let Some(now) = now else {
+        let next = world.next_for(member).filter(|_| diver.build.is_none())?;
+        return Some((next.text, next.at, world.tick));
+    };
+    let text = said_to(world, member, now.step)?;
+    let to = place(world, now.step.name, world.body(member)).filter(|_| text == now.step.text);
+    Some((text.to_string(), to, now.age))
+}
+
 /// The line of what is next and its mark, for one diver.
 pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
-    let diver = world.crew.get(member);
-    let Some(now) = world.lessons.now(LESSONS).filter(|_| diver.free())
-    else {
+    let Some((mut said, to, age)) = line(world, member) else {
         return;
     };
     let (wide, high) = (CANVAS_SIZE.0 as f32, CANVAS_SIZE.1 as f32);
-    let Some(text) = said_to(world, member, now.step) else {
-        return;
-    };
     let body = world.body(member);
-    let to = place(world, now.step.name, body).filter(|_| text == now.step.text);
-    let mut said = text.to_string();
     if let Some(to) = to {
         said = format!("{said}  {}m", ((to - body).length() / 8.0) as i32);
     }
@@ -252,7 +264,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
     d.text(vec2(x, 87.0), said, LINE).tag("lesson", 0);
 
     let Some(to) = to else { return };
-    let lift = bob(now.age);
+    let lift = bob(age);
     let shows = |at: &Vec2| at.x > 12.0 && at.x < wide - 12.0 && at.y > 84.0 && at.y < high - 74.0;
     if let Some(at) = camera.project(to, CANVAS_SIZE).filter(shows) {
         let tip = vec2(at.x.floor(), at.y.floor() - 6.0 - lift);

@@ -412,6 +412,15 @@ pub enum Ore {
 pub type Ores = [u32; Ore::COUNT];
 
 impl Ore {
+    /// How many pieces of it a diver has in one grab at what lies loose or
+    /// grows. Scrap is the scarcest of what a crew needs first.
+    pub const fn a_handful(self) -> u32 {
+        match self {
+            Ore::Scrap => 2,
+            _ => 1,
+        }
+    }
+
     pub const ALL: [Ore; 7] = [
         Ore::Scrap,
         Ore::Kelp,

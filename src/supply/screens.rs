@@ -137,6 +137,8 @@ pub enum Press {
     Launch,
     Sell(Good),
     Send(ContractId),
+    /// Make the parts a contract is short of, as far as the goods go.
+    Parts(ContractId),
     Make(Good),
     TakeOff(Slot),
     /// A good of the pack, and one of the stores.
@@ -163,7 +165,12 @@ impl Press {
     fn repeats(self) -> bool {
         matches!(
             self,
-            Press::Buy(_) | Press::Unbuy(_) | Press::Sell(_) | Press::Packed(_) | Press::Stored(_)
+            Press::Buy(_)
+                | Press::Unbuy(_)
+                | Press::Sell(_)
+                | Press::Make(_)
+                | Press::Packed(_)
+                | Press::Stored(_)
         )
     }
 }
@@ -270,6 +277,12 @@ pub fn shelf_goods(shelf: Shelf, supply: &Supply) -> Vec<Good> {
     }
 }
 
+/// Whether some part a contract is short of can be made now.
+fn makes_for(supply: &Supply, id: ContractId, kit: &Kit, place: &Place) -> bool {
+    let make = supply.needs(id, &Stock::new()).make;
+    place.workshop && make.iter().any(|(good, _)| supply.plan(*good, kit, place).is_ok())
+}
+
 /// The recipes the workshop lists: the open ones first.
 pub fn listed_recipes(supply: &Supply) -> Vec<Good> {
     let of = |open: bool| {
@@ -305,7 +318,9 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                 let rect = Rect::new(on.x + 8.0, on.bottom() - 24.0, on.w - 16.0, 18.0);
                 let owed = supply.contracts.owed(id);
                 let some = owed.iter().any(|(good, _)| supply.stores.count(*good) > 0);
-                if !supply.contracts.is_met(id) {
+                if supply.contracts.is_open(id) && makes_for(supply, id, kit, view.place) {
+                    put(rect, Press::Parts(id), true);
+                } else if !supply.contracts.is_met(id) {
                     put(rect, Press::Send(id), supply.contracts.is_open(id) && some);
                 }
             }
@@ -506,6 +521,7 @@ impl Screen {
             Press::Launch => return Some(Command::Order(self.basket.clone())),
             Press::Sell(good) => return Some(Command::Sell(good, 1)),
             Press::Send(id) => return Some(Command::Send(id)),
+            Press::Parts(id) => return Some(Command::MakeFor(id)),
             Press::Make(good) => return Some(Command::Make(good)),
             Press::TakeOff(slot) => return Some(Command::TakeOff(slot)),
             Press::Packed(good) => {
@@ -579,6 +595,9 @@ impl Supply {
             Ok(()) => {
                 if let Command::Order(_) = command {
                     kit.screen.basket = Stock::new();
+                }
+                if let Command::MakeFor(_) = command {
+                    kit.screen.say("The bench is at work", true);
                 }
                 for event in &asked.events[before..] {
                     if let Some(text) = said_of(event, self, asked.tick) {

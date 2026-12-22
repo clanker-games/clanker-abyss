@@ -607,7 +607,7 @@ fn a_pike_is_ordered_floats_free_and_is_driven_off() {
 
 #[test]
 fn a_grampus_is_ordered_floats_free_and_is_boarded() {
-    let mut world = bought(Good::Grampus, 5600, vec2(400.0, -1000.0));
+    let mut world = bought(Good::Grampus, Good::Grampus.about().price, vec2(400.0, -1000.0));
     let sub = large(&world);
     let id = sub.id;
     assert!(sub.fits.slots.iter().all(Option::is_none), "she comes bare");

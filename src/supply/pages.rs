@@ -8,6 +8,7 @@ use super::craft::recipe_of;
 use super::gauges::METRE;
 use super::gear::Slot;
 use super::goods::{Class, GOODS, Good};
+use super::stock::Stock;
 use super::screens::{
     BODY, CELLS_ACROSS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RIGHT, STORE_CELLS,
     STORES_AT, Screen, Shelf, View, Widget, contract_card, contracts_of, on_the_way, under, widgets,
@@ -232,12 +233,14 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             let whole = owed.iter().all(|&(good, count)| supply.stores.count(good) >= count);
             let text = match (ready, whole) {
                 _ if !supply.contracts.is_open(id) => "LOCKED".to_string(),
-                (0, _) => "NOTHING TO SEND".to_string(),
                 (_, true) => "SEND UP AND FINISH".to_string(),
+                _ if supply.needs(id, &Stock::new()).making > 0 => "BEING MADE".to_string(),
+                (0, _) => "NOTHING TO SEND".to_string(),
                 (ready, false) => format!("SEND UP {ready}"),
             };
             button(p, &text);
         }
+        Press::Parts(_) => button(p, "MAKE THE PARTS"),
         Press::Make(good) => {
             p.panel(rect, 4.0, back);
             p.good(rect.x + 4.0, rect.y + 4.0, good);
@@ -311,6 +314,20 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);
             y += 18.0;
         }
+        // What is still to be picked up for the parts it wants.
+        let needs = supply.needs(id, &Stock::new());
+        if open && !needs.gather.is_empty() && contract.wants.iter().any(|(good, _)| recipe_of(*good).is_some()) {
+            p.text(x, y + 4.0, "TO FIND", DIM);
+            let mut at = right;
+            for (good, count) in needs.gather.iter().rev() {
+                let count = count.to_string();
+                p.ends(at, y + 4.0, &count, INK);
+                at -= count.len() as f32 * 8.0 + 18.0;
+                p.good(at, y, *good);
+                at -= 5.0;
+            }
+            y += 18.0;
+        }
         y += 3.0;
         p.text(x, y + 4.0, "PAYS", DIM);
         p.icon(right - 16.0, y, COIN);
@@ -333,7 +350,12 @@ fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color)
         at += 20.0;
     }
     let names: Vec<&str> = goods.iter().map(|good| good.title()).collect();
-    p.wrapped(x, y + 20.0, 23, &names.join(", "), ink);
+    let names = names.join(", ");
+    // Where there is room for them over the button.
+    let lines = names.len() as f32 / 19.0;
+    if y + 20.0 + lines.ceil() * 10.0 < contract_card(0).bottom() - 25.0 {
+        p.wrapped(x, y + 20.0, 23, &names, ink);
+    }
 }
 
 fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
@@ -456,7 +478,10 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
     } else {
         let text = match screen.page {
             Some(Page::Contracts) => {
-                "Send up what a contract wants. Meet every contract of a tier to open the next."
+                match over.map(|widget| widget.press) {
+                    Some(Press::Parts(_)) => "Make every part it wants that you have the goods for.",
+                    _ => "Send up what a contract wants. Meet every contract of a tier to open the next.",
+                }
             }
             Some(Page::Orders) => {
                 "Order goods and they drop by the boat. A pod costs the same full or not."
@@ -464,7 +489,9 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
             Some(Page::Workshop) => "Parts that are short are made on the way, if you have the ore.",
             _ => "Pick gear to wear it, and goods to move them.",
         };
-        p.wrapped(x, y + 2.0, 76, text, DIM);
+        // Beside what the page has just said, not under it.
+        let said = screen.said.as_ref().map_or(0, |said| said.text.len() + 3);
+        p.wrapped(x, y + 2.0, 76 - said, text, DIM);
     }
     if let Some(said) = &screen.said {
         let wide = said.text.len() as f32 * 8.0 + 14.0;

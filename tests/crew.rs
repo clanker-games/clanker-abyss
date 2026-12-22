@@ -267,7 +267,7 @@ fn a_diver_takes_what_lies_loose_by_hand_until_the_pack_is_full() {
     assert!(matches!(prompt, Some(Prompt::Take { ore: Ore::Scrap, .. })), "{prompt:?}");
     let (mut world, events) = played(world, "use:1 wait:2");
     let took = events.iter().filter(|e| matches!(e, Event::Took { member: 1, ore: Ore::Scrap, .. })).count();
-    assert_eq!((took, world.crew.get(1).kit.pack.count(Good::Scrap), world.mined), (1, 1, 1));
+    assert_eq!((took, world.crew.get(1).kit.pack.count(Good::Scrap), world.mined), (1, 2, 2), "two pieces to a grab");
     assert_eq!(world.mining.touched.len(), 1);
     assert_eq!(world.mining.noise, 0.0, "a hand makes no noise");
     let gone = world.mining.touched[0].spot;

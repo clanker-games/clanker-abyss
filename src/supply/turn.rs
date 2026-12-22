@@ -97,7 +97,10 @@ impl Supply {
     ) -> Given {
         let mut given = Given::default();
         let fresh = turn.input.newly_pressed(turn.prev);
-        kit.step_notes();
+        // The feed waits under an open page, to be read when it closes.
+        if !kit.screen.is_open() {
+            kit.step_notes();
+        }
         kit.strike_wait = kit.strike_wait.saturating_sub(1);
         if turn.place.stores {
             self.stow(turn.by, kit, asked.events);
