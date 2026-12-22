@@ -38,6 +38,7 @@ v0.3, dated today, and commits nothing. -->
 
 - Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
 - Rooms aboard and in bases are lived in: each kind has its own things on its walls, and no two are the same.
+- Cliffs show their layers of rock and the deep floor its drifts, where both were one flat color.
 - The sea has its sounds: engines, breath, sonar, a drop out of the sky, and the deep itself.
 - From the boat you see down through the water to the reef.
 - Pages for contracts, orders, the workshop and your pack, by mouse, keys or pad. Tab opens your pack anywhere.
