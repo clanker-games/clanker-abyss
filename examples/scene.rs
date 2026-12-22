@@ -4,7 +4,9 @@
 //! that ends in `#2` draws the second seat.
 
 use abyss::{CANVAS_SIZE, Tuning, World};
+use engine::Device;
 use engine::assets::Assets;
+use engine::buttons::Names;
 use engine::prelude::*;
 
 fn main() {
@@ -33,7 +35,7 @@ fn main() {
         };
         let mut d = DrawList::new();
         world.draw_seat(seat, &mut d);
-        abyss::hud::name_buttons(&mut d, Device::Keyboard);
+        d.name_marks(&Names::begin(World::ACTIONS, Device::Keyboard));
         let picture = rasterize_at(&d, &assets, CANVAS_SIZE, Overlay::Off);
         println!("out/scene/{name}.png");
         picture.write_png(format!("out/scene/{name}.png"), 1).expect("a picture");

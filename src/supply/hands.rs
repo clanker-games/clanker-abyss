@@ -389,6 +389,7 @@ impl Hands {
                     .no_shadow()
                     .tag("flare", flare.id);
             }
+            d.solid("tool_flare", flare.at - vec3(3.0, 0.0, 0.0)).no_shadow().tag("flare", flare.id);
             // Its smoke, rising in beads.
             for bead in 0..8_u32 {
                 let age = (tick + bead * 12) % 96;

@@ -5,6 +5,7 @@ use engine::prelude::*;
 
 use super::contracts::{ContractId, TIERS, opened_by};
 use super::craft::recipe_of;
+use super::gauges::METRE;
 use super::gear::Slot;
 use super::goods::{Class, GOODS, Good};
 use super::screens::{
@@ -296,8 +297,15 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             let ready = given + supply.stores.count(good).min(wants - given);
             p.good(x, y, good);
             p.text(x + 20.0, y + 2.0, good.title(), title);
-            let count = format!("{given}/{wants}");
-            p.ends(right, y + 2.0, &count, if given == wants { GOOD } else { INK });
+            // What is sent up and what lies ready in the stores, as the line
+            // over the scene counts it.
+            let count = format!("{ready}/{wants}");
+            let color = match ready {
+                _ if given == wants => GOOD,
+                ready if ready == wants => GOLD,
+                _ => INK,
+            };
+            p.ends(right, y + 2.0, &count, color);
             let share = |count: u32| count as f32 / wants as f32;
             let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
             p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);
@@ -420,7 +428,7 @@ fn pack(p: &mut Pencil, view: &View) {
     p.panel(Rect::new(PACK_AT.x, y, wide - 1.0, 107.0), 4.0, CARD_OFF);
     let lines = [
         ("AIR", format!("{} s", stats.air / 60)),
-        ("DEPTH", format!("{:.0} m", stats.depth / super::gauges::METRE)),
+        ("DEPTH", format!("{:.0} m", stats.depth / METRE)),
         ("SPEED", format!("{:.0}%", stats.speed * 100.0)),
         ("CUTTING", format!("x{}", stats.cut)),
         ("LIGHT", if stats.lamp > 0.0 { format!("{:.0}", stats.lamp) } else { "none".into() }),

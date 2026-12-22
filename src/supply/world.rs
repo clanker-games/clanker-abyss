@@ -3,8 +3,10 @@
 
 use engine::prelude::*;
 
-use super::goods::Good;
+use super::contracts::CONTRACTS;
+use super::goods::{Class, Good};
 use super::hands::Fight;
+use super::stock::Stock;
 use super::turn::{Given, Station, Turn};
 use super::{Asked, Place, SupplyEvent};
 use crate::craft::station::Post;
@@ -158,6 +160,7 @@ impl World {
         for event in said {
             match event {
                 SupplyEvent::Slain { .. } => self.kills += 1,
+                SupplyEvent::Used { by, good: Good::Patch } => self.patch_near(by as u8),
                 SupplyEvent::Arrived { good: Good::Pike, x, y, heading } => {
                     self.add_craft(CraftKind::Pike, vec3(x, y, -FLOATS), heading);
                     self.tell("A PIKE floats free: swim to it");
@@ -191,6 +194,75 @@ impl World {
         }
     }
 
+    /// Dress a diver for a scenario: `dusk` for the slope and `deep` for the
+    /// trench.
+    pub(crate) fn outfit(&mut self, member: u8, name: &str) {
+        let gear: &[Good] = match name {
+            "dusk" => &[Good::PlatedSuit, Good::TwinTank, Good::Fins, Good::HandLamp, Good::Satchel, Good::Cutter, Good::BoltGun],
+            "deep" => &[
+                Good::AbyssalSuit,
+                Good::Rebreather,
+                Good::JetFins,
+                Good::ArcLamp,
+                Good::CargoHarness,
+                Good::HeavyCutter,
+                Good::RailSpear,
+            ],
+            _ => return,
+        };
+        let diver = self.crew.get_mut(member);
+        for good in gear {
+            diver.kit.worn.wear(*good);
+        }
+        diver.kit.pack = Stock::of(&[(Good::Medgel, 3), (Good::Flare, 4), (Good::AirFlask, 1)]);
+        diver.air = diver.gear(&self.tuning).air;
+    }
+
+    /// The crew as they are some hours in, for a scenario: three tiers of
+    /// contracts met, credits, and stores of what those took and gave.
+    pub(crate) fn stock_up(&mut self) {
+        self.supply.credits = 6000;
+        for contract in CONTRACTS.iter().filter(|contract| contract.tier <= 3) {
+            self.supply.contracts.met.insert(contract.id);
+        }
+        for good in Good::all() {
+            let count = match good.class() {
+                Class::Raw => 24,
+                Class::Part => 12,
+                Class::Field => 6,
+                _ => continue,
+            };
+            self.supply.stores.add(good, count);
+        }
+    }
+
+    /// A patch kit used: the hull a diver is in, or the nearest beside them,
+    /// is mended a good part. With none that needs it the kit is kept.
+    fn patch_near(&mut self, member: u8) {
+        let (at, aboard) = (self.body(member), self.crew.get(member).aboard());
+        let tuning = &self.tuning;
+        let far = |craft: &Craft| match aboard {
+            Some(id) if id == craft.id => 0.0,
+            _ => (craft.pos - at).length() - craft.kind.bound(),
+        };
+        let hurt = (self.crafts.list.iter_mut())
+            .filter(|craft| craft.whole() && !craft.dead && far(craft) < PATCH_REACH)
+            .filter(|craft| craft.hull.points < craft.stats(tuning).hull)
+            .min_by(|a, b| far(a).total_cmp(&far(b)));
+        let said = match hurt {
+            Some(craft) => {
+                let most = craft.stats(tuning).hull;
+                craft.hull.points = (craft.hull.points + PATCHES).min(most);
+                format!("{} patched", craft.kind.title())
+            }
+            None => {
+                self.crew.get_mut(member).kit.pack.add(Good::Patch, 1);
+                "Nothing here needs a patch".to_string()
+            }
+        };
+        self.crew.get_mut(member).kit.note(&said);
+    }
+
     /// A line in the feed of everyone here.
     pub(crate) fn tell(&mut self, text: &str) {
         for diver in self.crew.divers.iter_mut().filter(|diver| diver.here()) {
@@ -222,3 +294,7 @@ impl World {
 }
 
 const STEPS_A_SECOND: f32 = 60.0;
+
+/// How near a hull a patch kit is used, and the points it mends.
+const PATCH_REACH: f32 = 30.0;
+const PATCHES: i32 = 60;
