@@ -15,6 +15,7 @@ use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Diver};
 use crate::mining::Node;
 use crate::supply::goods::Good;
+use crate::water::WaterTuning;
 use crate::{CANVAS_SIZE, World, seabed};
 
 /// How far off a way in is marked.
@@ -159,6 +160,20 @@ impl World {
             hints.push(Hint::key("{use}", prompt.words()));
         }
         Some(hints)
+    }
+
+    /// The water as a seat sees it by the lamps of the craft it looks out of:
+    /// they reach further into the murk the deeper it is.
+    pub(crate) fn lit_water(&self, seat: u32) -> WaterTuning {
+        let craft = self.crew.seated(seat).and_then(|diver| diver.aboard()).and_then(|id| self.crafts.get(id));
+        let lit = craft.filter(|craft| craft.lamps && craft.whole() && !craft.hull.dark());
+        let reach = lit.map_or(0.0, |craft| craft.stats(&self.tuning).lamp);
+        let water = &self.tuning.water;
+        WaterTuning {
+            murk_from: water.murk_from + reach * 0.12,
+            murk_full_deep: water.murk_full_deep + reach * 0.6,
+            ..water.clone()
+        }
     }
 
     /// What a ping marks: creatures in red, ore in its own color.

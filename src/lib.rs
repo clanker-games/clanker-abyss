@@ -667,7 +667,7 @@ impl World {
     }
 
     /// The scene, from over the water or under it.
-    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, swimmer: Option<Vec3>) {
+    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, water: &WaterTuning, swimmer: Option<Vec3>) {
         // In a room with no way to see out, only the room.
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
@@ -683,7 +683,7 @@ impl World {
         let hides = |at: Vec3| {
             self.crafts.hides(at) || swimmer.is_some_and(|body| seabed::growth_between(at, eye, body))
         };
-        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &hides, &|d, side, reach| {
+        water::draw_scene(d, camera, eye, self.tick, water, &hides, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
                     self.draw_deep(d, eye, reach);
@@ -973,7 +973,7 @@ impl Game for World {
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {
         let (eye, camera) = self.view(seat);
         let swimmer = self.crew.seated(seat).filter(|diver| diver.at == At::Water).map(|diver| diver.pos);
-        self.draw_sea(d, eye, camera, swimmer);
+        self.draw_sea(d, eye, camera, &self.lit_water(seat), swimmer);
         if let Some(diver) = self.crew.seated(seat) {
             marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);
