@@ -436,3 +436,33 @@ fn a_pack_leaves_a_moment_between_its_bites() {
         assert!(two[1].0 - two[0].0 >= spare, "bites at {} and {}", two[0].0, two[1].0);
     }
 }
+
+#[test]
+fn a_large_hull_has_minutes_under_a_pack_and_a_small_one_has_most_of_one() {
+    let bitten = |radius: f32, seconds: u32| {
+        let mut sea = Sea::new();
+        let at = open() + vec3(0.0, 0.0, 10.0);
+        for n in 0..4 {
+            sea.loose(Kind::Lancer, at + (Vec2::from_angle(n as f32 * 1.5) * 150.0).at_height(0.0));
+        }
+        for _ in 0..seconds * 60 {
+            sea.step(&[craft(at, radius)]);
+        }
+        sea.bites.iter().map(|(_, bite)| bite.damage).sum::<i32>()
+    };
+    let (large, small) = (bitten(36.0, 120), bitten(8.0, 20));
+    assert!((60..800).contains(&large), "{large} from a bare GRAMPUS's 800 in two minutes");
+    assert!((20..180).contains(&small), "{small} from a PIKE in 20 seconds");
+}
+
+#[test]
+fn an_ember_reaches_one_who_floats_as_far_off_as_a_cinder_spits() {
+    let mut sea = Sea::new();
+    let floor = open() - vec3(0.0, 0.0, 54.0);
+    sea.loose(Kind::Cinder, floor);
+    let at = floor + vec3(150.0, 0.0, 30.0);
+    for _ in 0..900 {
+        sea.step(&[diver(at)]);
+    }
+    assert!(sea.bites.len() > 1, "{} embers struck", sea.bites.len());
+}

@@ -62,7 +62,7 @@ const fn folk(zone: Zone) -> Folk {
     match zone {
         Zone::Reef => (62, &[(26, Drifter, 1, 2), (24, Skate, 1, 2), (30, Jelly, 2, 4), (20, Snapper, 1, 2)]),
         Zone::Flats => (56, &[(44, Snapper, 2, 3), (28, Skate, 1, 3), (12, Drifter, 1, 1), (16, Clamper, 1, 1)]),
-        Zone::Kelp => (74, &[(58, Snapper, 2, 4), (12, Drifter, 1, 2), (18, Coiler, 1, 1), (12, Jelly, 2, 4)]),
+        Zone::Kelp => (74, &[(58, Snapper, 2, 3), (12, Drifter, 1, 2), (18, Coiler, 1, 1), (12, Jelly, 2, 4)]),
         Zone::Graveyard => (72, &[(42, Clamper, 1, 3), (30, Lancer, 1, 1), (18, Snapper, 2, 4), (10, Glow, 2, 4)]),
         Zone::BlueHole => (60, &[(60, Glow, 3, 5), (40, Coiler, 1, 1)]),
         Zone::Wall => (60, &[(46, Lancer, 1, 2), (24, Glow, 2, 5), (20, Snapper, 3, 4), (10, Skate, 1, 2)]),

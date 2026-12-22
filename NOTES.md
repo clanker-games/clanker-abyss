@@ -27,6 +27,7 @@ v0.3, dated today, and commits nothing. -->
 - Twelve kinds of creature, each in its own waters: snappers in packs, lancers that line up and charge, crabs that spring, cinders that spit embers, rays that drop them, eels in the caves, maws in the trench, and one very old thing.
 - Jellies, rays and shelled drifters that mean no harm, though a jelly stings.
 - What lives in the deep stays there: only the reef's own hunters come for noise on the reef.
+- Packs circle a big sub between their charges, so a crew has time to weld, shoot or run. The caves are worth the danger: there is cobalt all through them.
 - Rock, wrecks and cave roofs stop creatures as they stop you.
 - Torpedoes for subs. The boat empties and mends a sub beside it, and loads it from the stores.
 - Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod and open it; what is too big to carry you put on a line, and the boat hauls it in. Subs come down in a cradle on rockets.
