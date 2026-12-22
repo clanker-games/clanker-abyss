@@ -12,11 +12,12 @@
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
 //! - [`gear`]: what a diver wears and what it comes to.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
-//! - [`show`]: the drops in the scene.
+//! - [`show`]: the drops in the scene. [`gauges`]: a diver's own numbers.
 
 pub mod contracts;
 pub mod craft;
 pub mod drops;
+pub mod gauges;
 pub mod gear;
 pub mod goods;
 pub mod pages;
@@ -29,6 +30,7 @@ use serde::{Deserialize, Serialize};
 
 use contracts::{ContractId, Contracts};
 use drops::{Drop, DropTuning, Lift, Phase};
+use gauges::Note;
 use gear::{GearTuning, Slot, Stats, Worn};
 use goods::{Class, Good};
 use screens::Screen;
@@ -176,6 +178,8 @@ pub struct Kit {
     pub worn: Worn,
     /// The page they have open, if any, and what is in their basket.
     pub screen: Screen,
+    /// The feed of what came in.
+    pub notes: Vec<Note>,
 }
 
 impl Kit {

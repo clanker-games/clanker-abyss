@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use abyss::supply::contracts::ContractId;
+use abyss::supply::gauges::{self, Vitals};
 use abyss::supply::goods::{Class, Good};
 use abyss::supply::pages;
 use abyss::supply::screens::{Page, SHELVES, Shelf, View, widgets};
@@ -114,6 +115,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     shot("pack-aboard", &supply, &kit, &aboard)?;
     kit.screen.open(Page::Pack, &supply);
     shot("pack-away", &supply, &kit, &Place::default())?;
+    // A diver at work, and one in trouble.
+    kit.notes.clear();
+    kit.note_goods(Good::Copper, 2);
+    kit.note_goods(Good::Scrap, 1);
+    kit.note("Pack is nearly full");
+    kit.screen.close();
+    for (name, air, depth) in [("diver-well", 3100.0, 96.0), ("diver-trouble", 700.0, 342.0)] {
+        let stats = kit.stats(&tuning);
+        let vitals = Vitals {
+            air: Some(air),
+            health: air / 45.0,
+            health_most: 100.0,
+            depth,
+            strain: stats.strain(depth, &tuning.gear),
+        };
+        let mut list = DrawList::new();
+        list.clear(Color::hex(0x1f_7f_a0));
+        gauges::draw(&mut list, &supply, &kit, &vitals, &tuning, 5);
+        let eye = vec3(500.0, 600.0, -20.0);
+        let facing = vec3(0.0, -1.0, 0.0);
+        let camera = Camera3::look(eye, eye + facing);
+        gauges::draw_drop_marks(&mut list, &supply, (&camera, eye, facing), abyss::CANVAS_SIZE, 900, &tuning.drop);
+        rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off).write_png(folder.join(format!("{name}.png")), 2)?;
+    }
     println!("out/pages: {} pictures", std::fs::read_dir(folder)?.count());
     Ok(())
 }
