@@ -94,6 +94,7 @@ impl World {
             (Part::Locker, [0, 0, 0], 3),
             (Part::Turbine, [1, 1, 0], 0),
             (Part::Brace, [0, 0, 0], 1),
+            (Part::Sentry, [1, -1, 0], 0),
         ];
         // The first level ground that takes all of it.
         let built = rings(boat).filter(deep).find_map(|at| {

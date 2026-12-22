@@ -231,6 +231,12 @@ impl World {
         let tell = |event: VesselEvent, events: &mut Vec<Event>| events.push(Event::Vessel(event));
         match prompt {
             Prompt::Guns { craft } => self.take_post(member, craft, Post::Guns),
+            Prompt::LeaveGuns { craft } => {
+                let diver = self.crew.get_mut(member);
+                diver.at = At::Deck { craft };
+                diver.heading = std::f32::consts::FRAC_PI_2;
+                diver.tilt = 0.0;
+            }
             Prompt::Helm { craft }
                 if self.crafts.aboard(craft).is_some_and(|aboard| aboard.roomy()) =>
             {

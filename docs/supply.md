@@ -25,7 +25,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp |
 | | Working kit | plate, wire, glass | cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
-| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights |
+| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights, sentry |
 | | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk |
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells |
 | 3 Slope | Slope survey | cobalt, biogel | alloy, composite tank, arc lamp, shock lance, cargo harness, dock pool |

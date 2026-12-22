@@ -197,7 +197,7 @@ impl Refusal {
             Refusal::PackFull => "Your pack is full",
             Refusal::TooBig => "Too big to carry: bring the boat to it",
             Refusal::DropsFull => "Fetch the drops on the water first",
-            Refusal::NoRoom => "No clear water here: move the boat",
+            Refusal::NoRoom => "Move the boat to deeper, clearer water",
             Refusal::QueueFull => "The workshop is busy",
             Refusal::Nothing => "Nothing to do",
         }

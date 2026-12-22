@@ -420,17 +420,6 @@ def blast():
     return s
 
 
-def dock_dome():
-    s = Solid("dock_dome", "The dock's dome of glass in a frame, ten sides.")
-    s.lathe([(-0.5, 18.6, 18.6), (1.2, 18.6, 18.6)], 10, HAZARD, axis="z")
-    s.lathe([(1.2, 17.6, 17.6), (7, 16.3, 16.3), (12.6, 11, 11), (15.4, 4, 4)], 10, lambda span, side: "7" if (side == 7 and span < 2) else ("6" if (span + side) % 2 == 0 else "5"), axis="z", ends=(None, STEEL))
-    for k in range(5):
-        angle = TAU * k / 5
-        c, n = math.cos(angle), math.sin(angle)
-        s.tube([(17.8 * c, 17.8 * n, 1), (16.5 * c, 16.5 * n, 7), (11.2 * c, 11.2 * n, 12.7), (4 * c, 4 * n, 15.6)], 0.45, 3, STEEL_LIGHT)
-    return s
-
-
 SOLIDS = [
     sub(),
     sub_pods(),
@@ -469,5 +458,4 @@ SOLIDS = [
     blast(),
     simple_gem("blast_core", "The middle of a blast.", "8"),
     bubble(),
-    dock_dome(),
 ]

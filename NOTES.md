@@ -27,13 +27,16 @@ v0.3, dated today, and commits nothing. -->
 - Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod, or bring the boat beside it and it is hauled in. Subs come down in a cradle on rockets.
 - Fifteen contracts in five tiers, from the reef to the trench. Send up what one wants and it pays, and opens new goods to buy and make.
 - A workshop on deck: make parts, medgels, flares, flasks and gear out of what you find.
-- The GRAMPUS, a great sub for the whole crew: rooms on two decks to walk, a helm, guns, sonar, a bay that carries a PIKE, and slots to fit as you like. Name her, paint her, weld her when she is breached.
-- Bases: found one on the sea floor and build it piece by piece with B, with power, air, windows, a workshop and a pool to dock a PIKE in.
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.
 - A knife to begin with, then a bolt gun, a shock lance and a rail spear. What you kill leaves biogel.
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.
 - Mark ore, a creature, a sub or a place for the crew with G or the middle mouse button.
 - A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
+- The GRAMPUS, a sub 45 metres long to walk about in while a friend drives: helm, command room, workshop, engine room, a pool to dive from and a bay that carries a PIKE.
+- At her helm an order stands when you leave it, so one diver alone can set her going and walk aft. Torpedoes, an arc shock, sonar and decoys are fired from the helm, or by a friend at the guns.
+- What bites her opens a breach in the room it bit. Water comes in, runs through open doors and down ladders, and weighs her down: weld it, shut doors, or run for the surface. A wreck lies where it sank till divers patch her.
+- Every craft has a depth it is rated for, power it runs on, and slots to fit out: plating, screws, a silent drive, reactors, lamps, sonar, weapons, holds, a medbay. Paint and name each one at a refit console.
+- Build bases on the seabed: foundations, rooms, passages, shafts, domes, hatches, windows, lockers, bunks to wake in, power from the current or a hot vent, a sentry that shoots what comes near, and a pool that a PIKE docks in from below. A base must bear the depth it stands at.
 - Three saves to play alone, and Save in the menu at any time.
 
 ## Interface
@@ -45,6 +48,8 @@ v0.3, dated today, and commits nothing. -->
 - From the boat you see down through the water to the reef.
 - Pages for contracts, orders, the workshop and your pack, by mouse, keys or pad. Tab opens your pack anywhere.
 - The contract the crew is on shows at the top right, with what is still to find.
+- From inside a sub or a base you look out by its windows, with your own eyes; at the GRAMPUS's helm, Outside view shows her from behind.
+- Hatches and docks near you are marked.
 - Gauges show depth, air, health and what you carry, marks show who hunts and from where, where the boat is, and where your friends are.
 
 ## Fixes

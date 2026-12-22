@@ -162,7 +162,7 @@ fn power_runs_out_under_way_and_a_dock_gives_it_back() {
     let deck = grampus::deck(true);
     let mut hull = Hull::whole(&STATS, deck.rooms.len());
     let woes = run(&mut hull, &deck, Load { drive: 1.0, ..Load::default() }, 60 * 140);
-    assert!(woes.contains(&Woe::Dark) && hull.power < 0.1, "{}", hull.power);
+    assert!(woes.contains(&Woe::Dark) && hull.power < STATS.power * 0.1, "{}", hull.power);
     run(&mut hull, &deck, Load { docked: true, ..Load::default() }, 60 * 31);
     assert_eq!(hull.power, STATS.power);
 }

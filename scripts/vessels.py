@@ -14,7 +14,7 @@ are the plan's in `src/craft/grampus.rs` and `src/base/plan.rs`: keep them.
 import math
 
 from colors import *
-from mesh import Solid, TAU, write
+from mesh import Solid, TAU, section, write
 
 EIGHTH = TAU / 16
 
@@ -446,6 +446,36 @@ def lamp_post():
     return s
 
 
+def sentry():
+    s = Solid("base_sentry", "A sentry's mast and its ring; its head is at (0, 0, 22).")
+    s.lathe([(-0.6, 8, 8), (1.6, 7.4, 7.4), (3.4, 4.4, 4.4)], 8, lambda span, _side: IRON if span == 0 else STEEL_DARK, axis="z", phase=EIGHTH)
+    s.lathe([(3, 3.2, 3.2), (13, 2.2, 2.2), (16.6, 4.2, 4.2), (18.2, 4.2, 4.2)], 8, lambda span, _side: "trim" if span == 1 else STEEL_LIGHT, axis="z", phase=EIGHTH, ends=(None, STEEL_DARK))
+    for k in range(4):
+        with s.at(rz=90 * k):
+            s.prism([(3, 3), (6.4, 3), (2.6, 11)], -0.6, 0.6, HAZARD if k % 2 else STEEL)
+    return s
+
+
+def sentry_head():
+    s = Solid("base_sentry_head", "A sentry's gun, which the game turns: two barrels ahead, an eye between.")
+    s.loft(
+        [
+            section(-7.5, [(2.2, -2.4), (2.2, 2.4), (-2.2, 2.4), (-2.2, -2.4)]),
+            section(-3.0, [(3.6, -3.4), (3.6, 3.6), (-3.6, 3.6), (-3.6, -3.4)]),
+            section(4.0, [(3.0, -3.0), (3.0, 2.8), (-3.0, 2.8), (-3.0, -3.0)]),
+        ],
+        lambda span, side: HAZARD if span == 0 else CREAM if side % 2 else STEEL_LIGHT,
+        ends=(STEEL_DARK, STEEL_DARK),
+    )
+    for side in (-1, 1):
+        s.tube([(1.0, side * 4.3, 0.2), (13.5, side * 4.3, 0.2)], 1.1, 6, IRON, ends=(STEEL_DARK, BLACK))
+        s.tube([(9.6, side * 4.3, 0.2), (12.0, side * 4.3, 0.2)], 1.6, 6, STEEL_DARK, ends=(STEEL, STEEL))
+        s.box((-1.0, side * 3.9, 0.2), (6, 1.6, 3.6), STEEL_DARK)
+    s.gem((4.6, 0, 0.3), 1.5, LAMP)
+    s.box((-2.4, 0, 4.4), (4, 1.4, 1.8), HAZARD)
+    return s
+
+
 def leg():
     s = Solid("base_foot", "The foot of a base's leg, on the ground.")
     s.lathe([(-1.2, 5.2, 5.2), (0.8, 4.8, 4.8), (3.4, 2.2, 2.2)], 8, lambda span, _side: IRON if span == 0 else HAZARD, axis="z", phase=EIGHTH)
@@ -453,7 +483,7 @@ def leg():
 
 
 def base():
-    for made in (room(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post()):
+    for made in (room(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post(), sentry()):
         coats(made.name, made.note, made, BASE)
     for made in (
         join("base_join", "What joins a room to its cell's edge at +x.", 23.0),
@@ -462,6 +492,7 @@ def base():
         coats(made.name, made.note, made, BASE)
     BASE.append(turbine_blades())
     BASE.append(leg())
+    BASE.append(sentry_head())
 
 
 def main():
