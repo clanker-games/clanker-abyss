@@ -279,6 +279,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/models.mesh"),
         },
         AssetFile {
+            name: "vessels.mesh",
+            bytes: include_bytes!("../assets/vessels.mesh"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },
