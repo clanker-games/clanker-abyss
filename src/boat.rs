@@ -224,7 +224,12 @@ pub fn steer(craft: &mut Craft, input: &Input, tuning: &BoatTuning) {
 pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool) {
     let pose = pose(craft, tick);
     let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
-        d.solid(name, pose.to_world(at)).orient(pose.turn * own).tag("boat", craft.id);
+        let solid = d.solid(name, pose.to_world(at)).orient(pose.turn * own);
+        // The large parts shade the deck. The many small ones would cost more
+        // than the rest of the frame.
+        let casts = matches!(name, "boat_hull" | "boat_house" | "boat_crane");
+        let solid = if casts { solid } else { solid.no_shadow() };
+        solid.tag("boat", craft.id);
     };
     let whole = Turn3::NONE;
     let turned = |axis: Vec3, share: f32| Turn3::about(axis, share * TAU);
