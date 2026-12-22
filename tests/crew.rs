@@ -319,6 +319,7 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
             goods: Stock::of(&[(Good::Plate, 3)]),
             vessel: None,
             hauled: 0,
+            line: false,
         });
     }
     let node = cut_first(&world);

@@ -27,7 +27,7 @@ v0.3, dated today, and commits nothing. -->
 - What lives in the deep stays there: only the reef's own hunters come for noise on the reef.
 - Rock, wrecks and cave roofs stop creatures as they stop you.
 - Torpedoes for subs. The boat empties and mends a sub beside it, and loads it from the stores.
-- Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod, or bring the boat beside it and it is hauled in. Subs come down in a cradle on rockets.
+- Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod and open it; what is too big to carry you put on a line, and the boat hauls it in. Subs come down in a cradle on rockets.
 - Fifteen contracts in five tiers, from the reef to the trench. Send up what one wants and it pays, and opens new goods to buy and make.
 - A workshop on deck: make parts, medgels, flares, flasks and gear out of what you find.
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.
@@ -35,7 +35,8 @@ v0.3, dated today, and commits nothing. -->
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.
 - Mark ore, a creature, a sub or a place for the crew with G or the middle mouse button.
 - A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
-- The line of what is next goes on till you have a sub of your own: what to gather, how much and how far, when to make, send and sell.
+- The line of what is next goes all the way, to a sub of your own, the GRAMPUS and the last contract: what to gather, how much and how far, when to make, send, sell and order.
+- The boat turns on the spot with the jet at her bow, so she gets out from among the corals.
 - A contract shows what is still to be found for its parts, and one press makes them all.
 - Spare gear you carry aboard goes to the stores, for a friend to put on. Scrap comes two pieces at a time.
 - The GRAMPUS, a sub 45 metres long to walk about in while a friend drives: helm, command room, workshop, engine room, a pool to dive from and a bay that carries a PIKE.

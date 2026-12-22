@@ -243,7 +243,11 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
         let next = world.next_for(member).filter(|_| diver.build.is_none())?;
         return Some((next.text, next.at, world.tick));
     };
-    let text = said_to(world, member, now.step)?;
+    // One who can do nothing about the step goes on with the crew's work.
+    let Some(text) = said_to(world, member, now.step) else {
+        let next = world.next_for(member).filter(|_| diver.build.is_none())?;
+        return Some((next.text, next.at, world.tick));
+    };
     let to = place(world, now.step.name, world.body(member)).filter(|_| text == now.step.text);
     Some((text.to_string(), to, now.age))
 }

@@ -199,7 +199,7 @@ impl Refusal {
             Refusal::Credits => "Not enough credits",
             Refusal::Goods => "Not enough goods",
             Refusal::PackFull => "Your pack is full",
-            Refusal::TooBig => "Too big to carry: bring the boat to it",
+            Refusal::TooBig => "It is on a line: bring the boat nearer",
             Refusal::DropsFull => "Fetch the drops on the water first",
             Refusal::NoRoom => "Move the boat to deeper, clearer water",
             Refusal::QueueFull => "The workshop is busy",
@@ -562,6 +562,7 @@ impl Supply {
                 goods,
                 vessel,
                 hauled: 0,
+                line: false,
             });
         }
         self.credits -= cost;
@@ -704,7 +705,13 @@ impl Supply {
             return Err(Refusal::Nothing);
         };
         let pieces = kit.pack.fill_from(&mut pod.goods, room);
-        if pieces == 0 {
+        // What is too big for them goes on a line, and the boat hauls it in.
+        let lined = pod.heavy() && !pod.line;
+        if lined {
+            pod.line = true;
+            kit.note("A line is on it: the boat hauls it in");
+        }
+        if pieces == 0 && !lined {
             let carried = pod.goods.lines().any(|(good, _)| good.carried());
             return Err(if carried { Refusal::PackFull } else { Refusal::TooBig });
         }
@@ -754,7 +761,8 @@ impl Supply {
                 }
             }
             let down = drop.phase(tick, &tuning.drop) == Phase::Down && drop.vessel.is_none();
-            let beside = |boat: &Vec2| (*boat - drop.at).length() <= tuning.drop.haul_reach;
+            let reach = if drop.line { tuning.drop.line_reach } else { tuning.drop.haul_reach };
+            let beside = |boat: &Vec2| (*boat - drop.at).length() <= reach;
             if down && boats.iter().any(beside) {
                 drop.hauled += 1;
             } else {

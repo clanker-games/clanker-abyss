@@ -1,0 +1,28 @@
+# Try this first
+
+What was built in the night of 2026-12-21 has been played by code and never by a person. This is the order to look at it in, and then what only a person can check.
+
+`cargo play` opens the game. WASD swims and walks, the mouse looks, the left button strikes, the right one cuts, E uses, Tab opens your pack, B builds, G marks a thing for the crew, F3 shows the frame's time, Esc quits. Where the game starts is `start` in `tuning.toml`, read again with R.
+
+## An hour, in this order
+
+1. `start = "boat"`: a new game. Follow the yellow line at the top. It leads from the first dive to a sub, a base, the GRAMPUS and the last contract.
+2. `start = "shop"`: on the boat with 6,000 credits, full stores and three tiers of contracts met. Order a PIKE or a GRAMPUS, watch it come down, board it. For a GRAMPUS sail to deep water first: the line says where.
+3. `start = "grampus"`: at the helm of the large sub, with a PIKE in her bay. Walk her rooms, refit and paint her, take the PIKE out.
+4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
+5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
+
+Every other start: `deck` on the boat with nothing told, `dive` at copper, `dusk` at cobalt in the gear for it, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
+
+## What only you can check
+
+- **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The processor draws the picture on one core, so a better graphics card does not help. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.
+- **Two machines.** Host a match, have a friend join from their own computer, and look at `again` and `waited` on F3. Four players on one machine stayed in step over iroh; two machines have never tried.
+- **A shared world.** Sign in, make one, leave, and come back the next day. The sign-in and the hub were never reached from here.
+- **The sounds.** All 54 were made without being heard. No creature has a call: those are recordings to pick with `sound_pick.py`.
+- **The browser.** GitHub builds the page on a push that changes the build, and it was never opened. `ship-ubuntu-latest-web` on the newest run of the Actions tab is that page, and the Windows and Mac zips are beside it. To build it here, install `wasm-bindgen-cli` and run `cargo ship web`, then `cargo ship serve`.
+- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in 40 minutes alone and 30 as four; the model says three hours for people. They go out cold twice on the way, always on the wall, at 25 to 40 m, to a pack of lancers.
+
+## Numbers to turn
+
+All of them are guesses, in `tuning.toml`: `[supply.drop]` for the pods, `[life]` and a table a creature, `[diver]` for the swim, `[boat]` for how she turns, `[vessels]` and `[base]`. Prices are in `src/supply/goods.rs`, contracts in `src/supply/contracts.rs`.

@@ -42,13 +42,13 @@ A contract that wants parts says on its page what is still to be picked up for t
 
 ## What to do next
 
-A new crew always has a line of what is next, with how far it is and a mark at it: `src/lessons.rs` up to the first piece of gear, then `World::next_for` in `src/supply/needs.rs` till they have a sub. It is worked out from the stores, the packs and the contract in hand (`gauges::current`: the first that is open, unless another is much nearer to done), so whatever they do first, it says the next thing. `Supply::needs` is a contract's raw goods and parts yet to come. Gear better than what a diver wears, at hand, comes before all of it.
+A new crew always has a line of what is next, with how far it is and a mark at it: `src/lessons.rs` up to the first piece of gear, then `World::next_for` in `src/supply/needs.rs` to the last contract, by way of the PIKE and the GRAMPUS. It is worked out from the stores, the packs and the contract in hand (`gauges::current`: the first that is open, unless another is much nearer to done), so whatever they do first, it says the next thing. `Supply::needs` is a contract's raw goods and parts yet to come. Gear better than what a diver wears, at hand, comes before all of it.
 
 ## Drops
 
 - An order is paid for as it is sent. Every pod costs a fee, whatever is in it, so it pays to fill one: a pod takes 16 places of goods, a fitting or a base part being 4.
 - A pod lands 110 to 230 units from the boat, off other pods, where the water is clear. It floats till it is emptied; nothing on the water is ever lost.
-- A diver takes what fits their pack. Aboard, gear in a pack that is no better than what its diver wears goes to the stores, so a friend can put it on. Base parts and fittings are too big to carry: the boat hauls them in, by lying beside the pod for a second and a half.
+- A diver takes what fits their pack. Aboard, gear in a pack that is no better than what its diver wears goes to the stores, so a friend can put it on. Base parts and fittings are too big to carry: a diver puts a line on the pod with `use`, and the boat hauls it in from up to 52 m off, or it lies beside the pod for a second and a half. So a pod that came down among corals is never out of reach.
 - A vessel comes down alone in a cradle, which lets it go on the water and is gone. `SupplyEvent::Arrived` says where, and the vessel's own code puts it there.
 - Goods sent up go in a lifter from the deck.
 

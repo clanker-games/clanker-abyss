@@ -1,8 +1,8 @@
 //! The TENDER: the boat the crew starts on, lives on and dives from.
 //!
 //! It rides on the surface with a swell under it. At its helm, up and down
-//! are the throttle and left and right the rudder, which bites only under
-//! way, while the mouse looks round. Its deck, wheelhouse and stern platform
+//! are the throttle and left and right the wheel, which turns it at a stand too,
+//! slower, while the mouse looks round. Its deck, wheelhouse and stern platform
 //! are [`BLOCKS`]; its helm, ladder, store and order console are
 //! [`STATIONS`]. Its solids are the `boat_*` of `assets/boat.mesh`, from
 //! `scripts/art_boat.py`, to the same measures: change both together.
@@ -26,8 +26,10 @@ use crate::ways::{aside, facing, wrapped};
 pub struct BoatTuning {
     /// The share of the speed asked for that it gains a step.
     pub response: f32,
-    /// Radians a second it turns at full speed.
+    /// Radians a second it turns at full speed, and what its bow jet turns it
+    /// at a stand.
     pub turn: f32,
+    pub turn_still: f32,
     /// How near the boat nothing hunts, and how near a craft is mended,
     /// loaded and emptied.
     pub safe: f32,
@@ -166,6 +168,9 @@ const KEEL: [Vec3; 7] = [
     vec3(-80.0, 16.0, -9.0),
 ];
 
+/// The speed at which the bow jet no longer helps.
+const BOW_JET: f32 = 60.0;
+
 /// Its length, as the waves lift it.
 const LONG: f32 = 150.0;
 
@@ -206,14 +211,13 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
     let throttle = -input.axis_y();
     let wanted = stats.speed * if throttle < 0.0 { throttle / 3.0 } else { throttle };
     let way = way + (wanted - way) * tuning.response;
-    // The rudder bites with the water past it, and the screw gives a little.
+    // The rudder bites with the water past it, and slower than that a jet at
+    // her bow brings her round, so she turns on the spot among the corals.
+    // Astern both go the other way, as a wheel does.
     let bite = (way / stats.speed).clamp(-0.4, 1.0);
-    let bite = if input.axis_y() != 0.0 && bite.abs() < 0.25 {
-        0.25 * throttle.signum()
-    } else {
-        bite
-    };
-    let turn = input.axis_x() * bite * tuning.turn * DT;
+    let still = tuning.turn_still * (1.0 - way.abs() / BOW_JET).max(0.0);
+    let still = if way < -4.0 { -still } else { still };
+    let turn = input.axis_x() * (bite * tuning.turn + still) * DT;
     craft.lean.x += (-input.axis_x() * bite * 0.05 - craft.lean.x) * 0.05;
     let heading = wrapped(craft.heading + turn);
     if !aground(craft.pos, heading) || aground(craft.pos, craft.heading) {

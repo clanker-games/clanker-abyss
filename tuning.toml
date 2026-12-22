@@ -24,6 +24,7 @@ side = 11.0               # and to their right
 [boat]
 response = 0.012          # the share of the speed asked for that it gains a step
 turn = 0.75               # radians a second it turns at full speed
+turn_still = 0.4          # and at a stand, by the jet at its bow
 safe = 170.0              # how near the boat nothing hunts
 reach = 130.0             # how near a sub comes to be mended, loaded and emptied
 mend_every = 4            # steps a point of a sub's hull takes to mend
@@ -215,6 +216,7 @@ near = 110.0              # how near the boat a drop lands, and how far
 far = 230.0
 reach = 26.0              # how near a diver opens a pod
 haul_reach = 70.0         # how near the boat hauls one in
+line_reach = 420.0        # and one that a diver has put a line on
 haul = 90                 # the steps that takes
 most = 16                 # the most drops on their way or on the water
 
