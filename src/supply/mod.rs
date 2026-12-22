@@ -11,13 +11,15 @@
 //! - [`contracts`]: the tiers, what each contract wants and opens.
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
 //! - [`gear`]: what a diver wears and what it comes to.
-//! - [`screens`]: the pages for all of it. [`show`]: the drops in the scene.
+//! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
 
 pub mod contracts;
 pub mod craft;
 pub mod drops;
 pub mod gear;
 pub mod goods;
+pub mod pages;
+pub mod screens;
 pub mod stock;
 
 use engine::prelude::*;
@@ -27,6 +29,7 @@ use contracts::{ContractId, Contracts};
 use drops::{Drop, DropTuning, Lift, Phase};
 use gear::{GearTuning, Slot, Stats, Worn};
 use goods::{Class, Good};
+use screens::Screen;
 use stock::Stock;
 
 /// The numbers of supply, `[supply]` of `tuning.toml`.
@@ -37,6 +40,8 @@ pub struct SupplyTuning {
     pub credits: u32,
     /// The most makings one diver may have waiting.
     pub queue: usize,
+    /// The canvas pixels a page's pointer moves for one count of the mouse.
+    pub cursor: f32,
     pub drop: DropTuning,
     pub gear: GearTuning,
 }
@@ -64,6 +69,8 @@ pub enum SupplyEvent {
     /// A making is done.
     Made { by: u32, good: Good, count: u32 },
     Wore { by: u32, good: Good },
+    /// A diver used a field good up: the diver's module does what it does.
+    Used { by: u32, good: Good },
     /// A diver's pack was emptied in the stores.
     Stowed { by: u32, pieces: u32 },
 }
@@ -87,6 +94,8 @@ pub enum Command {
     Stow(Good, u32),
     /// Let go of goods in the pack, for good.
     Discard(Good, u32),
+    /// Use one of the pack's field goods up.
+    Use(Good),
 }
 
 /// Why a command was not done. Its text is what the player reads.
@@ -161,6 +170,8 @@ pub struct Supply {
 pub struct Kit {
     pub pack: Stock,
     pub worn: Worn,
+    /// The page they have open, if any, and what is in their basket.
+    pub screen: Screen,
 }
 
 impl Kit {
@@ -333,6 +344,16 @@ impl Supply {
                     return Err(Refusal::Goods);
                 }
                 self.stores.add(*good, count);
+                Ok(())
+            }
+            Command::Use(good) => {
+                if good.class() != Class::Field || *good == Good::Torpedo {
+                    return Err(Refusal::Nothing);
+                }
+                if !kit.pack.take(*good, 1) {
+                    return Err(Refusal::Goods);
+                }
+                asked.events.push(SupplyEvent::Used { by, good: *good });
                 Ok(())
             }
             Command::Discard(good, count) => {

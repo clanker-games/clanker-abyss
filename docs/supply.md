@@ -25,17 +25,17 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp |
 | | Working kit | plate, wire, glass | cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, passage, hatch |
-| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes |
+| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights |
 | | Deeper lungs | weave, biogel | twin tank, plated suit, cells |
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, flood lamp |
-| 3 Slope | Slope survey | cobalt, biogel | alloy, composite tank, arc lamp, shock lance |
-| | Fleet refit | alloy, cells | thermal suit, Pike fittings, dock pool, cargo harness, heavy cutter |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, composite tank, arc lamp, shock lance, cargo harness, dock pool |
+| | Fleet refit | alloy, cells | thermal suit, Pike plating and hold, heavy cutter, twin screws, cell bank |
 | | Heavy keel | alloy, cells, plate, glass | the Grampus, and its first fittings |
-| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay |
-| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins |
+| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor |
+| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
 | 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
-| | Quiet water | cores, cells | silent drive, decoys |
+| | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
 | | The abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
 
 ## Drops

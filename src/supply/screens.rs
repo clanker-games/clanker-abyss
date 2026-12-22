@@ -1,0 +1,616 @@
+//! The pages a player works supply with: orders, contracts, the workshop and
+//! their own pack.
+//!
+//! A page is a list of [`Widget`]s, places on the canvas that can be pressed,
+//! which [`widgets`] works out from the state. The step and the drawing (in
+//! [`super::pages`]) both ask it, so what is pressed is always what is seen.
+//! The game's mouse turns the view, so a page has a pointer of its own, moved
+//! by the same counts: the mouse and a pad's right stick move it, the arrows
+//! and the d-pad jump it to the next widget that way, `{a}` or a click
+//! presses, and `{b}` goes back.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use super::contracts::{CONTRACTS, ContractId, TIERS};
+use super::craft::RECIPES;
+use super::drops;
+use super::gear::Slot;
+use super::goods::{Class, Good};
+use super::stock::Stock;
+use super::{Asked, Command, Kit, Place, Refusal, Supply, SupplyEvent, SupplyTuning};
+
+/// A page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Page {
+    Contracts,
+    Orders,
+    Workshop,
+    Pack,
+}
+
+impl Page {
+    pub const ALL: [Page; 4] = [Page::Contracts, Page::Orders, Page::Workshop, Page::Pack];
+
+    pub const fn title(self) -> &'static str {
+        match self {
+            Page::Contracts => "CONTRACTS",
+            Page::Orders => "ORDERS",
+            Page::Workshop => "WORKSHOP",
+            Page::Pack => "PACK",
+        }
+    }
+
+    /// Whether the page is of use where the player stands.
+    pub const fn here(self, place: &Place) -> bool {
+        match self {
+            Page::Contracts | Page::Orders => place.uplink,
+            Page::Workshop | Page::Pack => true,
+        }
+    }
+}
+
+/// A shelf of the orders page: a class of goods to buy, or what the stores
+/// have to sell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shelf {
+    Of(Class),
+    Sell,
+}
+
+pub const SHELVES: [Shelf; 7] = [
+    Shelf::Of(Class::Gear),
+    Shelf::Of(Class::Field),
+    Shelf::Of(Class::Base),
+    Shelf::Of(Class::Vessel),
+    Shelf::Of(Class::Fitting),
+    Shelf::Of(Class::Part),
+    Shelf::Sell,
+];
+
+impl Shelf {
+    pub const fn title(self) -> &'static str {
+        match self {
+            Shelf::Of(class) => class.title(),
+            Shelf::Sell => "SELL",
+        }
+    }
+}
+
+/// What a page tells the player for a moment.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Said {
+    pub text: String,
+    pub good: bool,
+    /// The steps it shows for yet.
+    pub left: u32,
+}
+
+/// The steps a page's word shows for.
+const SAID_STEPS: u32 = 150;
+
+/// A player's page: which is open, where their pointer is, their basket.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Screen {
+    pub page: Option<Page>,
+    pub cursor: Vec2,
+    pub shelf: Shelf,
+    /// The tier the contracts page shows, from 1.
+    pub tier: u32,
+    pub basket: Stock,
+    pub said: Option<Said>,
+    /// The steps the press, and an arrow, have been held for: a held one
+    /// repeats.
+    pub held: u32,
+    pub arrow: u32,
+}
+
+impl Default for Screen {
+    fn default() -> Screen {
+        Screen {
+            page: None,
+            cursor: vec2(320.0, 180.0),
+            shelf: SHELVES[0],
+            tier: 1,
+            basket: Stock::new(),
+            said: None,
+            held: 0,
+            arrow: 0,
+        }
+    }
+}
+
+/// What a widget does when it is pressed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Press {
+    Page(Page),
+    Shelf(Shelf),
+    Tier(u32),
+    /// One more in the basket, and one fewer.
+    Buy(Good),
+    Unbuy(Good),
+    Launch,
+    Sell(Good),
+    Send(ContractId),
+    Make(Good),
+    TakeOff(Slot),
+    /// A good of the pack, and one of the stores.
+    Packed(Good),
+    Stored(Good),
+}
+
+impl Press {
+    /// The good it is about, whose lines the foot of the page shows.
+    pub fn good(self, kit: &Kit) -> Option<Good> {
+        match self {
+            Press::Buy(good)
+            | Press::Unbuy(good)
+            | Press::Sell(good)
+            | Press::Make(good)
+            | Press::Packed(good)
+            | Press::Stored(good) => Some(good),
+            Press::TakeOff(slot) => kit.worn.at(slot),
+            _ => None,
+        }
+    }
+
+    /// Whether it goes on while it is held down.
+    fn repeats(self) -> bool {
+        matches!(
+            self,
+            Press::Buy(_) | Press::Unbuy(_) | Press::Sell(_) | Press::Packed(_) | Press::Stored(_)
+        )
+    }
+}
+
+/// A place on a page that can be pressed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Widget {
+    pub rect: Rect,
+    pub press: Press,
+    /// Whether a press does something now.
+    pub live: bool,
+}
+
+/// What a page is worked out from.
+#[derive(Clone, Copy)]
+pub struct View<'a> {
+    pub supply: &'a Supply,
+    pub kit: &'a Kit,
+    pub place: &'a Place,
+    pub tuning: &'a SupplyTuning,
+}
+
+/// A player's hands on a page in one step.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Hands {
+    /// How far the pointer is moved, in the mouse's counts.
+    pub look: (i32, i32),
+    /// The arrows held: right less left, and down less up.
+    pub arrows: (i32, i32),
+    /// The press, held, and whether it went down in this step.
+    pub press: bool,
+    pub pressed: bool,
+    /// Whether back went down in this step.
+    pub back: bool,
+}
+
+impl Hands {
+    /// From a step's input and the last's. `click` is the game's own action
+    /// that the mouse's left button holds.
+    pub fn of(input: &Input, prev: &Input, click: Act) -> Hands {
+        let fresh = input.newly_pressed(prev);
+        Hands {
+            look: (i32::from(input.look.0), i32::from(input.look.1)),
+            arrows: (input.axis_x() as i32, input.axis_y() as i32),
+            press: input.a || input.held(click),
+            pressed: fresh.a || fresh.held(click),
+            back: fresh.b,
+        }
+    }
+}
+
+// Where the parts of a page stand. The canvas is 640 by 360, and the hint bar
+// has its last 11 rows.
+pub const HEAD: Rect = Rect::new(6.0, 5.0, 628.0, 24.0);
+pub const BODY: Rect = Rect::new(6.0, 33.0, 628.0, 268.0);
+pub const FOOT: Rect = Rect::new(6.0, 305.0, 628.0, 40.0);
+/// The column at the left of the body and the one at its right.
+pub const LEFT: Rect = Rect::new(10.0, 37.0, 92.0, 260.0);
+pub const RIGHT: Rect = Rect::new(482.0, 37.0, 148.0, 260.0);
+
+/// A good's card in a list of two columns.
+fn card(place: usize) -> Rect {
+    let (column, row) = (place % 2, place / 2);
+    Rect::new(106.0 + column as f32 * 187.0, 37.0 + row as f32 * 26.0, 184.0, 24.0)
+}
+
+/// The cells of the pack and of the stores: how many across, and one's place.
+pub const PACK_AT: Vec2 = vec2(190.0, 51.0);
+pub const STORES_AT: Vec2 = vec2(412.0, 51.0);
+pub const CELLS_ACROSS: usize = 7;
+
+fn cell(at: Vec2, place: usize) -> Rect {
+    let (column, row) = (place % CELLS_ACROSS, place / CELLS_ACROSS);
+    Rect::new(at.x + column as f32 * 31.0, at.y + row as f32 * 24.0, 30.0, 23.0)
+}
+
+/// The contracts of a tier.
+pub fn contracts_of(tier: u32) -> impl Iterator<Item = ContractId> {
+    CONTRACTS.iter().filter(move |c| c.tier == tier).map(|c| c.id)
+}
+
+/// The column of a contract on its page.
+pub fn contract_card(place: usize) -> Rect {
+    Rect::new(10.0 + place as f32 * 208.0, 61.0, 204.0, 236.0)
+}
+
+/// The goods a shelf shows: those to buy, the open ones first, or what the
+/// stores have that orbit pays for.
+pub fn shelf_goods(shelf: Shelf, supply: &Supply) -> Vec<Good> {
+    match shelf {
+        Shelf::Of(class) => {
+            let of = |open: bool| {
+                Good::all().filter(move |good| {
+                    good.class() == class && good.about().price > 0 && supply.sells(*good) == open
+                })
+            };
+            of(true).chain(of(false)).collect()
+        }
+        Shelf::Sell => (supply.stores.lines())
+            .map(|(good, _)| good)
+            .filter(|good| good.about().worth > 0)
+            .take(20)
+            .collect(),
+    }
+}
+
+/// The recipes the workshop lists: the open ones first.
+pub fn listed_recipes(supply: &Supply) -> Vec<Good> {
+    let of = |open: bool| {
+        (RECIPES.iter())
+            .map(|recipe| recipe.makes)
+            .filter(move |good| supply.contracts.opened(*good) == open)
+    };
+    of(true).chain(of(false)).collect()
+}
+
+/// Every widget of the page that is open, none for none.
+pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
+    let mut all = Vec::new();
+    let Some(page) = screen.page else {
+        return all;
+    };
+    let mut put = |rect: Rect, press: Press, live: bool| all.push(Widget { rect, press, live });
+    let mut x = HEAD.x + 4.0;
+    for tab in Page::ALL {
+        let wide = tab.title().len() as f32 * 8.0 + 16.0;
+        put(Rect::new(x, HEAD.y + 4.0, wide, 16.0), Press::Page(tab), tab.here(view.place));
+        x += wide + 4.0;
+    }
+    let (supply, kit) = (view.supply, view.kit);
+    match page {
+        Page::Contracts => {
+            for (place, _) in TIERS.iter().enumerate() {
+                let rect = Rect::new(10.0 + place as f32 * 125.0, 37.0, 120.0, 18.0);
+                put(rect, Press::Tier(place as u32 + 1), true);
+            }
+            for (place, id) in contracts_of(screen.tier).enumerate() {
+                let on = contract_card(place);
+                let rect = Rect::new(on.x + 8.0, on.bottom() - 24.0, on.w - 16.0, 18.0);
+                let owed = supply.contracts.owed(id);
+                let some = owed.iter().any(|(good, _)| supply.stores.count(*good) > 0);
+                if !supply.contracts.is_met(id) {
+                    put(rect, Press::Send(id), supply.contracts.is_open(id) && some);
+                }
+            }
+        }
+        Page::Orders => {
+            for (place, shelf) in SHELVES.into_iter().enumerate() {
+                let rect = Rect::new(LEFT.x, LEFT.y + place as f32 * 26.0, LEFT.w, 24.0);
+                put(rect, Press::Shelf(shelf), true);
+            }
+            for (place, good) in shelf_goods(screen.shelf, supply).into_iter().enumerate() {
+                match screen.shelf {
+                    Shelf::Sell => put(card(place), Press::Sell(good), true),
+                    Shelf::Of(_) => put(card(place), Press::Buy(good), supply.sells(good)),
+                }
+            }
+            for (place, (good, _)) in screen.basket.lines().take(BASKET_LINES).enumerate() {
+                let y = RIGHT.y + 16.0 + place as f32 * 18.0;
+                put(Rect::new(RIGHT.x, y, RIGHT.w, 17.0), Press::Unbuy(good), true);
+            }
+            let (cost, _) = supply.cost(&screen.basket, view.tuning);
+            let live = !screen.basket.is_empty() && cost <= supply.credits;
+            let rect = Rect::new(RIGHT.x + 4.0, RIGHT.bottom() - 24.0, RIGHT.w - 8.0, 20.0);
+            put(rect, Press::Launch, live);
+        }
+        Page::Workshop => {
+            for (place, good) in listed_recipes(supply).into_iter().enumerate() {
+                let live = supply.plan(good, kit, view.place).is_ok();
+                put(card(place), Press::Make(good), live);
+            }
+        }
+        Page::Pack => {
+            for (place, slot) in Slot::ALL.into_iter().enumerate() {
+                let rect = Rect::new(LEFT.x, LEFT.y + 14.0 + place as f32 * 30.0, 172.0, 28.0);
+                let on = kit.worn.at(slot).is_some();
+                put(rect, Press::TakeOff(slot), on && view.place.stores);
+            }
+            for (place, (good, _)) in kit.pack.lines().enumerate() {
+                put(cell(PACK_AT, place), Press::Packed(good), true);
+            }
+            if view.place.stores {
+                for (place, (good, _)) in supply.stores.lines().take(STORE_CELLS).enumerate() {
+                    put(cell(STORES_AT, place), Press::Stored(good), good.carried());
+                }
+            }
+        }
+    }
+    all
+}
+
+/// The most lines of a basket and cells of the stores a page has room for.
+pub const BASKET_LINES: usize = 10;
+pub const STORE_CELLS: usize = 70;
+
+/// The widget under the pointer.
+pub fn under(widgets: &[Widget], cursor: Vec2) -> Option<&Widget> {
+    widgets.iter().find(|widget| widget.rect.contains(cursor))
+}
+
+/// The nearest widget from `from` the way the arrows point: one ahead, and
+/// rather straight ahead than aside.
+fn toward(widgets: &[Widget], from: Vec2, way: (i32, i32)) -> Option<Vec2> {
+    let here = under(widgets, from).map_or(from, |widget| widget.rect.center());
+    let ahead = vec2(way.0 as f32, way.1 as f32);
+    let mut best: Option<(Vec2, f32)> = None;
+    for widget in widgets {
+        let to = widget.rect.center() - here;
+        let along = to.dot(ahead);
+        if along < 4.0 {
+            continue;
+        }
+        let aside = (to.x * ahead.y - to.y * ahead.x).abs();
+        let far = along + aside * 2.5;
+        if best.is_none_or(|(_, least)| far < least) {
+            best = Some((widget.rect.center(), far));
+        }
+    }
+    best.map(|(at, _)| at)
+}
+
+/// Whether something held for `steps` goes again now: at once, then after a
+/// while, then quickly.
+fn again(steps: u32) -> bool {
+    match steps {
+        0 => false,
+        1 => true,
+        2..=22 => false,
+        23..=80 => (steps - 23).is_multiple_of(6),
+        _ => steps.is_multiple_of(2),
+    }
+}
+
+impl Screen {
+    pub fn is_open(&self) -> bool {
+        self.page.is_some()
+    }
+
+    /// Open a page, its pointer on the first thing to press there.
+    pub fn open(&mut self, page: Page, supply: &Supply) {
+        self.page = Some(page);
+        self.tier = supply.contracts.tier();
+        self.said = None;
+        // The press that opened it is not a press on it.
+        self.held = 0;
+        self.arrow = 0;
+        self.cursor = match page {
+            Page::Contracts => {
+                let on = contract_card(0);
+                vec2(on.center().x, on.bottom() - 15.0)
+            }
+            Page::Orders | Page::Workshop => card(0).center(),
+            Page::Pack => cell(PACK_AT, 0).center(),
+        };
+    }
+
+    pub fn close(&mut self) {
+        self.page = None;
+        self.said = None;
+    }
+
+    pub fn say(&mut self, text: impl Into<String>, good: bool) {
+        self.said = Some(Said {
+            text: text.into(),
+            good,
+            left: SAID_STEPS,
+        });
+    }
+
+    /// One step of the player's hands on their page: what they ask for.
+    fn step(&mut self, hands: &Hands, view: &View) -> Option<Command> {
+        if let Some(said) = &mut self.said {
+            said.left -= 1;
+        }
+        self.said = self.said.take().filter(|said| said.left > 0);
+        if self.page.is_some_and(|page| !page.here(view.place)) {
+            // The player was carried away from the terminal.
+            self.close();
+        }
+        self.page?;
+        if hands.back {
+            self.close();
+            return None;
+        }
+        let all = widgets(self, view);
+        if hands.look != (0, 0) {
+            let speed = view.tuning.cursor;
+            self.cursor += vec2(hands.look.0 as f32, hands.look.1 as f32) * speed;
+            self.cursor.x = self.cursor.x.clamp(2.0, 637.0);
+            self.cursor.y = self.cursor.y.clamp(2.0, 347.0);
+        }
+        self.arrow = if hands.arrows == (0, 0) { 0 } else { self.arrow + 1 };
+        if again(self.arrow)
+            && let Some(at) = toward(&all, self.cursor, hands.arrows)
+        {
+            self.cursor = at;
+        }
+        // A press counts from the step it goes down on, on this page.
+        self.held = match (hands.pressed, hands.press && self.held > 0) {
+            (true, _) => 1,
+            (false, true) => self.held + 1,
+            (false, false) => 0,
+        };
+        let widget = under(&all, self.cursor).copied()?;
+        if self.held != 1 && !(widget.press.repeats() && again(self.held)) {
+            return None;
+        }
+        if !widget.live {
+            if self.held == 1 {
+                self.say(why_not(widget.press, view), false);
+            }
+            return None;
+        }
+        self.pressed(widget.press, view)
+    }
+
+    fn pressed(&mut self, press: Press, view: &View) -> Option<Command> {
+        match press {
+            Press::Page(page) => {
+                let cursor = self.cursor;
+                self.open(page, view.supply);
+                self.cursor = cursor;
+            }
+            Press::Shelf(shelf) => self.shelf = shelf,
+            Press::Tier(tier) => self.tier = tier,
+            Press::Buy(good) => {
+                let kinds = self.basket.lines().count();
+                if self.basket.count(good) == 0 && kinds >= BASKET_LINES {
+                    self.say("Launch this order first", false);
+                } else {
+                    self.basket.add(good, 1);
+                }
+            }
+            Press::Unbuy(good) => {
+                self.basket.take(good, 1);
+            }
+            Press::Launch => return Some(Command::Order(self.basket.clone())),
+            Press::Sell(good) => return Some(Command::Sell(good, 1)),
+            Press::Send(id) => return Some(Command::Send(id)),
+            Press::Make(good) => return Some(Command::Make(good)),
+            Press::TakeOff(slot) => return Some(Command::TakeOff(slot)),
+            Press::Packed(good) => {
+                return Some(if Slot::of(good).is_some() {
+                    Command::Wear(good)
+                } else if view.place.stores {
+                    Command::Stow(good, 1)
+                } else {
+                    Command::Use(good)
+                });
+            }
+            Press::Stored(good) => {
+                return Some(if Slot::of(good).is_some() {
+                    Command::Wear(good)
+                } else {
+                    Command::Take(good, 1)
+                });
+            }
+        }
+        None
+    }
+}
+
+/// Why a press on a widget that is not live does nothing.
+fn why_not(press: Press, view: &View) -> &'static str {
+    let refusal = match press {
+        Press::Page(_) | Press::TakeOff(_) => Refusal::NotHere,
+        Press::Buy(_) => Refusal::NotOpen,
+        Press::Launch if view.kit.screen.basket.is_empty() => return "Put something in the order",
+        Press::Launch => Refusal::Credits,
+        Press::Send(id) if !view.supply.contracts.is_open(id) => {
+            return "Meet the last tier's contracts first";
+        }
+        Press::Send(_) => return "Gather what it wants first",
+        Press::Make(good) => match view.supply.plan(good, view.kit, view.place) {
+            Err(refusal) => refusal,
+            Ok(_) => Refusal::Nothing,
+        },
+        Press::Stored(_) => return "Too big to carry",
+        _ => Refusal::Nothing,
+    };
+    refusal.text()
+}
+
+impl Supply {
+    /// One step of a player at their page, and what they ask for done.
+    pub fn work_screen(
+        &mut self,
+        by: u32,
+        hands: &Hands,
+        kit: &mut Kit,
+        place: &Place,
+        asked: &mut Asked,
+        open: &impl Fn(Vec2) -> bool,
+    ) {
+        let mut screen = kit.screen.clone();
+        let view = View {
+            supply: self,
+            kit,
+            place,
+            tuning: asked.tuning,
+        };
+        let command = screen.step(hands, &view);
+        kit.screen = screen;
+        let Some(command) = command else {
+            return;
+        };
+        let before = asked.events.len();
+        match self.act(by, &command, kit, place, asked, open) {
+            Err(refusal) => kit.screen.say(refusal.text(), false),
+            Ok(()) => {
+                if let Command::Order(_) = command {
+                    kit.screen.basket = Stock::new();
+                }
+                for event in &asked.events[before..] {
+                    if let Some(text) = said_of(event, self, asked.tick) {
+                        kit.screen.say(text, true);
+                    }
+                    if let SupplyEvent::TierOpened { tier } = event {
+                        kit.screen.tier = *tier;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What a page says of an event the player just made.
+fn said_of(event: &SupplyEvent, supply: &Supply, tick: u32) -> Option<String> {
+    Some(match event {
+        SupplyEvent::Ordered { .. } => {
+            let last = supply.drops.last()?;
+            format!("On its way: lands in {} s", last.seconds(tick))
+        }
+        SupplyEvent::Sold { credits, .. } => format!("Sold for {credits}"),
+        SupplyEvent::Sent { pieces, .. } => format!("Sent up {pieces}"),
+        SupplyEvent::ContractMet { credits, .. } => format!("Contract met: {credits} credits"),
+        SupplyEvent::TierOpened { tier } => {
+            format!("The {} tier is open", TIERS[(*tier as usize).clamp(1, TIERS.len()) - 1])
+        }
+        SupplyEvent::Made { good, .. } => format!("Made: {}", good.title()),
+        SupplyEvent::Wore { good, .. } => format!("Wearing: {}", good.title()),
+        SupplyEvent::Used { good, .. } => format!("Used: {}", good.title()),
+        _ => return None,
+    })
+}
+
+/// The most drops a page's list has room for, soonest first.
+pub fn on_the_way(supply: &Supply, tick: u32) -> Vec<&drops::Drop> {
+    let mut coming: Vec<&drops::Drop> =
+        supply.drops.iter().filter(|drop| drop.lands > tick).collect();
+    coming.sort_by_key(|drop| (drop.lands, drop.id));
+    coming
+}

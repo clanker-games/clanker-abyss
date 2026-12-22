@@ -84,6 +84,7 @@ count = 5
 [supply]
 credits = 0               # what the crew begins with
 queue = 6                 # the makings one diver may have waiting
+cursor = 0.6              # pixels a page's pointer moves for one count of the mouse
 
 [supply.drop]
 fee = 20                  # credits a pod costs to send, whatever is in it

@@ -284,6 +284,14 @@ impl Game for World {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },
+        AssetFile {
+            name: "icons.sprites",
+            bytes: include_bytes!("../assets/icons.sprites"),
+        },
+        AssetFile {
+            name: "icons.png",
+            bytes: include_bytes!("../assets/icons.png"),
+        },
     ];
 
     type Tuning = Tuning;

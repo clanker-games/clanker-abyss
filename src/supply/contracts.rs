@@ -97,7 +97,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A sub of your own, if you can feed it.",
         wants: &[(Good::Plate, 8), (Good::Wire, 6), (Good::Glass, 4)],
         pays: 450,
-        opens: &[Good::Pike, Good::Torpedo],
+        opens: &[Good::Pike, Good::Torpedo, Good::Floodlights],
     },
     Contract {
         id: ContractId::DeeperLungs,
@@ -130,7 +130,14 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Cobalt lies where the light stops.",
         wants: &[(Good::Cobalt, 10), (Good::Biogel, 6)],
         pays: 700,
-        opens: &[Good::Alloy, Good::CompositeTank, Good::ArcLamp, Good::ShockLance],
+        opens: &[
+            Good::Alloy,
+            Good::CompositeTank,
+            Good::ArcLamp,
+            Good::ShockLance,
+            Good::CargoHarness,
+            Good::DockPool,
+        ],
     },
     Contract {
         id: ContractId::FleetRefit,
@@ -143,9 +150,9 @@ pub const CONTRACTS: &[Contract] = &[
             Good::ThermalSuit,
             Good::PikePlating,
             Good::PikeHold,
-            Good::DockPool,
-            Good::CargoHarness,
             Good::HeavyCutter,
+            Good::TwinScrews,
+            Good::CellBank,
         ],
     },
     Contract {
@@ -170,7 +177,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Tap the heat, and plate the hull for it.",
         wants: &[(Good::Sulfur, 12), (Good::Alloy, 8)],
         pays: 2000,
-        opens: &[Good::HeatTap, Good::PlatingTwo, Good::Medbay],
+        opens: &[Good::HeatTap, Good::PlatingTwo, Good::Medbay, Good::Reactor],
     },
     Contract {
         id: ContractId::LongEars,
@@ -179,7 +186,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Hear the deep before it hears you.",
         wants: &[(Good::Sulfur, 8), (Good::Cell, 8), (Good::Glass, 10)],
         pays: 2000,
-        opens: &[Good::Sonar, Good::DockingBay, Good::JetFins],
+        opens: &[Good::Sonar, Good::DockingBay, Good::JetFins, Good::ArcRing],
     },
     Contract {
         id: ContractId::DeepBreath,
@@ -206,7 +213,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Cross the trench without waking it.",
         wants: &[(Good::Core, 4), (Good::Cell, 10)],
         pays: 5000,
-        opens: &[Good::SilentDrive, Good::Decoys],
+        opens: &[Good::SilentDrive, Good::Decoys, Good::PikeRibs],
     },
     Contract {
         id: ContractId::AbyssCharter,

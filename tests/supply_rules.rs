@@ -94,7 +94,7 @@ impl Crew {
 fn every_list_is_in_the_order_of_its_names() {
     for (place, about) in GOODS.iter().enumerate() {
         assert_eq!(about.good as usize, place, "{:?}", about.good);
-        assert!(about.title.len() <= 20, "{} is too long for a row", about.title);
+        assert!(about.title.len() <= 15, "{} is too long for a row", about.title);
         assert!(about.note.len() <= 44, "{}: the note is too long", about.title);
     }
     for (place, contract) in CONTRACTS.iter().enumerate() {
