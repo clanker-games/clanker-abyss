@@ -40,7 +40,9 @@ v0.3, dated today, and commits nothing. -->
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.
 - Mark ore, a creature, a sub or a place for the crew with G or the middle mouse button.
 - A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
-- The line of what is next goes all the way, to a sub of your own, the GRAMPUS and the last contract: what to gather, how much and how far, when to make, send, sell and order.
+- The line of what is next goes all the way, to a sub of your own, the GRAMPUS and the last contract: what to gather, how much and how far, when to make, send, sell and order. With a PIKE it asks for torpedoes and a first base too, and sends a diver to the ore only she can reach.
+- A PIKE that is lost is not the end of it: orbit sends another for a quarter of the price. She has a stronger hull, and holds twice the ore.
+- What lies right under the boat's ladder can be picked up. Setting the last base kit leaves your hands free.
 - The boat turns on the spot with the jet at her bow, so she gets out from among the corals, and no shore holds her for good.
 - A contract shows what is still to be found for its parts, and one press makes them all.
 - Spare gear you carry aboard goes to the stores, for a friend to put on. Scrap comes two pieces at a time.

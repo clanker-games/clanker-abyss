@@ -241,6 +241,9 @@ pub struct Supply {
     pub drops: Vec<Drop>,
     pub lifts: Vec<Lift>,
     pub hands: Hands,
+    /// The PIKEs that were lost and not replaced yet.
+    #[serde(default)]
+    pub lost_pikes: u32,
 }
 
 /// One diver's part.
@@ -321,6 +324,7 @@ impl Supply {
             drops: Vec::new(),
             lifts: Vec::new(),
             hands: Hands::default(),
+            lost_pikes: 0,
         }
     }
 
@@ -361,10 +365,23 @@ impl Supply {
         good.about().price > 0 && self.contracts.opened(good)
     }
 
+    /// What one of a good costs now: orbit replaces a PIKE that was lost for
+    /// a quarter of the price.
+    pub fn price(&self, good: Good) -> u32 {
+        let price = good.about().price;
+        if good == Good::Pike && self.lost_pikes > 0 { price / 4 } else { price }
+    }
+
     /// What an order costs, the pods' fee with it, and its drops.
     pub fn cost(&self, order: &Stock, tuning: &SupplyTuning) -> (u32, u32) {
         let (pods, vessels) = drops::packed(order, tuning.drop.load);
-        let goods: u32 = order.lines().map(|(good, count)| good.about().price * count).sum();
+        let goods: u32 = (order.lines())
+            .map(|(good, count)| {
+                // As many PIKEs for less as were lost, and no more.
+                let less = if good == Good::Pike { self.lost_pikes.min(count) } else { 0 };
+                self.price(good) * less + good.about().price * (count - less)
+            })
+            .sum();
         let fee = pods.len() as u32 * tuning.drop.fee;
         (goods + fee, (pods.len() + vessels.len()) as u32)
     }
@@ -428,7 +445,9 @@ impl Supply {
                     for _ in 0..count.div_ceil(each) {
                         match self.make(by, good, kit, place, asked) {
                             Ok(()) => made = Ok(()),
-                            Err(Refusal::Goods) => break,
+                            // On to the next kind: this one is short, or no
+                            // contract has opened it yet.
+                            Err(Refusal::Goods | Refusal::NotOpen) => break,
                             Err(refusal) => return made.or(Err(refusal)),
                         }
                     }
@@ -566,6 +585,7 @@ impl Supply {
             });
         }
         self.credits -= cost;
+        self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
         self.drops.append(&mut coming);
         asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
         Ok(())

@@ -104,6 +104,33 @@ fn a_jump_over_the_rail_is_a_dive_and_the_ladder_leads_back() {
 }
 
 #[test]
+fn what_lies_under_the_ladder_is_picked_up_before_the_ladder_is_climbed() {
+    let mut world = started("dive");
+    let boat = world.crafts.home().pos.ground();
+    let scrap = (world.mining.near(boat, 3000.0))
+        .find(|node| node.ore() == Ore::Scrap && (-34.0..-20.0).contains(&node.heart().z))
+        .expect("scrap in the shallows");
+    // The boat with its side ladder right over it.
+    let home = &mut world.crafts.list[0];
+    (home.heading, home.vel) = (0.0, Vec3::ZERO);
+    home.pos = (scrap.heart().ground() - vec2(-20.0, 29.0)).at_height(home.pos.z);
+    let home = home.id;
+    let diver = world.crew.get_mut(1);
+    diver.pos = scrap.heart() + vec3(-6.0, 0.0, 6.0);
+    (diver.heading, diver.tilt) = (0.0, 0.7);
+    assert_eq!(world.prompt(1), Some(Prompt::Take { spot: scrap.spot, ore: Ore::Scrap }));
+    // With no room for it, and with the back turned to it, the ladder.
+    let mut full = world.clone();
+    let room = full.room(1);
+    full.crew.get_mut(1).kit.pack.add(Good::Copper, room);
+    assert_eq!(full.prompt(1), Some(Prompt::Climb { craft: home }));
+    let diver = world.crew.get_mut(1);
+    diver.pos = scrap.heart() + vec3(-11.0, 0.0, 8.0);
+    (diver.heading, diver.tilt) = (PI, 0.0);
+    assert_eq!(world.prompt(1), Some(Prompt::Climb { craft: home }));
+}
+
+#[test]
 fn the_stern_platform_is_walked_down_to_and_off() {
     let world = started("deck");
     let turn = counts(&world, PI);

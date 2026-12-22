@@ -161,7 +161,7 @@ pub const CONTRACTS: &[Contract] = &[
         tier: 3,
         title: "Heavy keel",
         note: "The yard will build you a Grampus.",
-        wants: &[(Good::Alloy, 12), (Good::Cell, 8), (Good::Plate, 20), (Good::Glass, 12)],
+        wants: &[(Good::Alloy, 8), (Good::Cell, 6), (Good::Plate, 8), (Good::Glass, 8)],
         pays: 2500,
         opens: &[
             Good::Grampus,

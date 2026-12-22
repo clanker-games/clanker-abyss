@@ -818,6 +818,13 @@ impl World {
                 if self.supply.pod_near(diver.pos, self.tick, &self.tuning.supply).is_some() {
                     return Some(Prompt::Pod);
                 }
+                // What they look at within reach goes before a ladder over it:
+                // it is gone once they have it, and the ladder is still there.
+                let way = facing(diver.heading, diver.tilt);
+                let loose = || {
+                    let node = self.mining.in_hand(diver.pos, way).filter(|_| self.room(member) > 0)?;
+                    Some(Prompt::Take { spot: node.spot, ore: node.ore() })
+                };
                 let small = self.crafts.list.iter().find_map(|craft| {
                     if !craft.whole() || craft.docked.is_some() {
                         return None;
@@ -827,18 +834,13 @@ impl World {
                         return (free && near(craft.pos) < craft.kind.bound() + 16.0)
                             .then_some(Prompt::Board { craft: craft.id });
                     }
-                    self.ladder(craft, diver.pos).map(|_| Prompt::Climb { craft: craft.id })
+                    self.ladder(craft, diver.pos).map(|_| loose().unwrap_or(Prompt::Climb { craft: craft.id }))
                 });
                 small.or_else(|| self.hull_prompt(diver.pos)).or_else(|| {
-                    let way = facing(diver.heading, diver.tilt);
                     if let Some(find) = self.find_in_hand(diver.pos, way) {
                         return Some(Prompt::Find { find });
                     }
-                    if self.room(member) == 0 {
-                        return None;
-                    }
-                    let node = self.mining.in_hand(diver.pos, way)?;
-                    Some(Prompt::Take { spot: node.spot, ore: node.ore() })
+                    loose()
                 })
             }
         }

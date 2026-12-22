@@ -5,6 +5,7 @@ use engine::prelude::*;
 
 use super::contracts::{ContractId, TIERS, opened_by};
 use super::craft::recipe_of;
+use super::drops;
 use super::gauges::METRE;
 use super::gear::Slot;
 use super::goods::{Class, GOODS, Good};
@@ -190,7 +191,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.good(rect.x + 4.0, rect.y + 4.0, good);
             p.text(rect.x + 24.0, line, good.title(), ink);
             if w.live {
-                let price = good.about().price;
+                let price = supply.price(good);
                 let enough = price <= supply.credits;
                 let color = if enough { GOLD } else { BAD };
                 p.ends(rect.right() - 5.0, line, &price.to_string(), color);
@@ -368,10 +369,7 @@ fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
     if screen.basket.is_empty() {
         p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, "Pick goods to add them here.", FAINT);
     } else {
-        let fee = view.supply.cost(&screen.basket, view.tuning).0
-            - (screen.basket.lines())
-                .map(|(good, count)| good.about().price * count)
-                .sum::<u32>();
+        let fee = drops::packed(&screen.basket, view.tuning.drop.load).0.len() as u32 * view.tuning.drop.fee;
         let y = RIGHT.bottom() - 38.0;
         p.text(RIGHT.x + 5.0, y, "Pod fee", DIM);
         p.ends(RIGHT.right() - 5.0, y, &fee.to_string(), DIM);

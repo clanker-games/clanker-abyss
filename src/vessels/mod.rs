@@ -417,6 +417,10 @@ impl World {
         }
         let craft = craft.clone();
         self.losses += 1;
+        if kind == CraftKind::Pike {
+            self.supply.lost_pikes += 1;
+            self.tell("The PIKE is lost: orbit sends another for a quarter");
+        }
         events.push(Event::CraftLost { craft: id, kind, at: craft.pos.into() });
         for member in 1..=self.crew.divers.len() as u8 {
             let diver = self.crew.get_mut(member);

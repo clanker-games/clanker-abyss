@@ -137,7 +137,8 @@ impl World {
             events.push(Event::Vessel(VesselEvent::Built { member, part, at }));
             if self.stored(good) == 0 {
                 let next = self.kits().first().copied();
-                self.crew.get_mut(member).build = Some(next.unwrap_or(part));
+                // With the last kit set their hands are their own again.
+                self.crew.get_mut(member).build = next;
             }
         } else if diver.presses(MINE) {
             let Some((base, id, Ok(()))) = self.pointed(member) else {
