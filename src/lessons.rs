@@ -3,7 +3,7 @@
 //! The list is the crew's, not a player's: whoever does a thing does it for
 //! all, and a friend who comes in late sees what the crew is at. A step is
 //! done when the world shows it done, so nobody who knows the way is held
-//! back. The words are over the line of what `use` does, with a mark where to
+//! back. The words are under the top of the screen, with a mark where to
 //! go and how far.
 //!
 //! To add a step, give [`FIRST_DAY`] one where it belongs, or [`LESSONS`] a
@@ -164,12 +164,12 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
     }
     let long = buttons::shown_len(&said) as f32 * 8.0;
     let x = (wide / 2.0 - long / 2.0).floor();
-    d.rect(Rect::new(x - 5.0, 269.0, long + 10.0, 13.0), BACK).tag("lesson", 0);
-    d.text(vec2(x, 272.0), said, LINE).tag("lesson", 0);
+    d.rect(Rect::new(x - 5.0, 63.0, long + 10.0, 13.0), BACK).tag("lesson", 0);
+    d.text(vec2(x, 66.0), said, LINE).tag("lesson", 0);
 
     let Some(to) = to else { return };
     let lift = bob(now.age);
-    let shows = |at: &Vec2| at.x > 12.0 && at.x < wide - 12.0 && at.y > 60.0 && at.y < high - 70.0;
+    let shows = |at: &Vec2| at.x > 12.0 && at.x < wide - 12.0 && at.y > 84.0 && at.y < high - 74.0;
     if let Some(at) = camera.project(to, CANVAS_SIZE).filter(shows) {
         let tip = vec2(at.x.floor(), at.y.floor() - 6.0 - lift);
         d.triangle(tip + vec2(-5.0, -8.0), tip + vec2(5.0, -8.0), tip, LINE)

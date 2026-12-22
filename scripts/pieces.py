@@ -26,6 +26,11 @@ CUT = [
     ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container")),
 ]
 
+# What has a plainer twin for far off, `NAME_far`: every solid of the reef with
+# more triangles than this but those too big or too few to need one.
+PLAIN = 90
+WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate")
+
 
 def solids(file):
     """Each solid of a mesh file: its name, its corners and its triangles."""
@@ -55,6 +60,63 @@ def cut(places, faces):
     return cut(places, [faces[n] for n in order[:half]]) + cut(places, [faces[n] for n in order[half:]])
 
 
+def plainer(places, faces):
+    """The faces with corners that lie near each other made one, in cells a
+    sixth of the solid's size: what is left of it from far off."""
+    spots = {name: tuple(float(v) for v in at) for name, at in places.items()}
+    used = {corner for face in faces for corner in face[:3]}
+    low = [min(spots[c][k] for c in used) for k in range(3)]
+    size = max(max(spots[c][k] for c in used) - low[k] for k in range(3))
+    best = None
+    for parts in (9, 8, 7, 6, 5):
+        cell = size / parts
+        held = {}
+        for corner in sorted(used):
+            held.setdefault(tuple(int((spots[corner][k] - low[k]) / cell) for k in range(3)), []).append(corner)
+        # A cell's corner is the one of its own nearest their middle, so edges stay sharp.
+        into = {}
+        for corners in held.values():
+            middle = [sum(spots[c][k] for c in corners) / len(corners) for k in range(3)]
+            chosen = max(corners, key=lambda c: (sum((spots[c][k] - low[k] - size / 2) ** 2 for k in range(3)) - 2 * sum((spots[c][k] - middle[k]) ** 2 for k in range(3)), c))
+            into.update(dict.fromkeys(corners, chosen))
+        left, known = [], set()
+        for face in faces:
+            a, b, c = (into[corner] for corner in face[:3])
+            if len({a, b, c}) == 3 and frozenset((a, b, c)) not in known:
+                known.add(frozenset((a, b, c)))
+                left.append([a, b, c, *face[3:]])
+        best = left
+        if len(left) <= max(36, len(faces) * 0.42):
+            break
+    return best
+
+
+def far():
+    """Writes `assets/far.mesh` and gives its rows of the table."""
+    out, rows, before, after = [], [], 0, 0
+    for name, places, faces in solids("reef.mesh"):
+        if len(faces) <= PLAIN or name.startswith(WHOLE):
+            continue
+        left = plainer(places, faces)
+        if len(left) * 3 >= len(faces) * 2:
+            continue
+        used = {}
+        for face in left:
+            for corner in face[:3]:
+                used.setdefault(corner, f"c{len(used)}")
+        out.append(f"solid {name}_far")
+        out += [f"corner {new} {' '.join(places[old])}" for old, new in used.items()]
+        out += [" ".join(["triangle", *(used[c] for c in face[:3]), *face[3:]]) for face in left]
+        out.append("")
+        rows.append(f'    ("{name}", "{name}_far"),\n')
+        before, after = before + len(faces), after + len(left)
+    with open(os.path.join(ASSETS, "far.mesh"), "w", newline="\n", encoding="utf-8") as mesh:
+        mesh.write("# Plainer solids for far off, written by `python scripts/pieces.py`.\n# Change that script, not this file.\n\n")
+        mesh.write("\n".join(out))
+    print(f"assets/far.mesh: {len(rows)} solids, {after} triangles for {before}")
+    return "".join(sorted(rows))
+
+
 def main():
     out, table = [], []
     for file, starts in CUT:
@@ -81,6 +143,7 @@ def main():
     with open(path, encoding="utf-8") as source:
         text = source.read()
     text = re.sub(r"(const PIECES: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + rows + m[2], text, flags=re.S)
+    text = re.sub(r"(const FAR: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + far() + m[2], text, flags=re.S)
     with open(path, "w", newline="\n", encoding="utf-8") as source:
         source.write(text)
     print(f"assets/pieces.mesh: {len(table)} solids in {sum(len(names) for _, names in table)} pieces")

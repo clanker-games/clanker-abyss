@@ -241,7 +241,7 @@ pub fn draw_contract(d: &mut DrawList, supply: &Supply, kit: &Kit) {
 pub fn draw_notes(d: &mut DrawList, kit: &Kit) {
     let mut p = Pencil(d);
     for (back, note) in kit.notes.iter().rev().enumerate() {
-        let y = 248.0 - back as f32 * 18.0;
+        let y = 268.0 - back as f32 * 18.0;
         let color = if note.left < 30 { DIM } else { INK };
         match note.good {
             Some(good) => {
