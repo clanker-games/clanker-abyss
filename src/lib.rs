@@ -24,6 +24,7 @@ pub mod craft;
 pub mod crew;
 pub mod figure;
 pub mod hud;
+pub mod lessons;
 pub mod life;
 pub mod mining;
 pub mod save;
@@ -160,6 +161,8 @@ pub struct World {
     pub mining: Mining,
     pub arms: Arms,
     pub bubbles: Vec<Bubble>,
+    /// How far the crew is through what a new one is shown.
+    pub lessons: Lessons,
     pub kills: u32,
     /// Times a diver went out cold or a craft was lost.
     pub losses: u32,
@@ -374,6 +377,11 @@ impl World {
             }
             Prompt::Helm { .. } | Prompt::LeaveHelm { .. } | Prompt::Orders | Prompt::Bench => {}
         }
+    }
+
+    /// Whether the crew has ever put ore in its store.
+    pub fn has_banked(&self) -> bool {
+        self.store.ore.iter().any(|pieces| *pieces > 0)
     }
 
     /// Put ore in the crew's store, which pays for it.
@@ -756,6 +764,7 @@ impl Game for World {
             mining,
             arms: Arms::new(),
             bubbles: Vec::new(),
+            lessons: Lessons::default(),
             kills: 0,
             losses: 0,
             mined: 0,
@@ -855,6 +864,7 @@ impl Game for World {
             }
         }
         self.bubble();
+        Lessons::step_in(self, lessons::LESSONS, |world| &mut world.lessons);
     }
 
     /// Seat 0's view.
@@ -871,6 +881,7 @@ impl Game for World {
         }
         if let Some(diver) = self.crew.seated(seat) {
             hud::draw(self, diver.member, &camera, eye, d);
+            lessons::draw(self, diver.member, &camera, d);
             screens::draw(self, diver.member, d);
         }
     }
@@ -882,6 +893,7 @@ impl Game for World {
     fn check_invariants(&self) -> Result<(), String> {
         self.crafts.check(&self.tuning)?;
         self.crew.check(self)?;
+        self.lessons.check(lessons::LESSONS)?;
         let tuning = &self.tuning;
         if self.life.creatures.len() > tuning.life.most {
             return Err(format!(
@@ -1009,6 +1021,7 @@ impl Game for World {
     }
 
     fn goals(&self, goals: &mut Goals) {
+        self.lessons.goals(lessons::LESSONS, goals);
         goals.reach("mined", self.mined > 0);
         goals.reach("banked", self.store.credits > 0);
         goals.reach("kill", self.kills > 0);

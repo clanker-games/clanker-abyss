@@ -18,6 +18,7 @@ v0.3, dated today, and commits nothing. -->
 - Copper, cobalt and lumen to cut, the richer the deeper. Cutting is loud, and what hears it comes hunting.
 - Snappers in the shallows, lancers on the slope and maws in the trench, each harder than the last.
 - A dart gun for divers, and torpedoes for subs. The boat empties, mends and loads a sub beside it.
+- A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
 - Three saves to play alone, and Save in the menu at any time.
 
 ## Interface

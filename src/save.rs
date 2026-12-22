@@ -35,6 +35,8 @@ pub struct Kept {
     pub mined: u32,
     #[serde(default)]
     pub deepest: f32,
+    #[serde(default)]
+    pub lessons: Lessons,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -90,6 +92,7 @@ impl World {
             losses: self.losses,
             mined: self.mined,
             deepest: self.deepest,
+            lessons: self.lessons.clone(),
         }
     }
 
@@ -132,6 +135,7 @@ impl World {
         world.losses = kept.losses;
         world.mined = kept.mined;
         world.deepest = kept.deepest;
+        world.lessons = kept.lessons;
         Ok(world)
     }
 }

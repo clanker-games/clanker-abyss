@@ -266,3 +266,38 @@ fn an_engine_is_heard_while_it_turns() {
     assert!(heard(&still, 0, "sub_motor") < heard(&under_way, 0, "sub_motor"));
     assert_eq!(heard(&under_way, 0, "boat_engine"), 0.0);
 }
+
+/// What the crew is asked to do now.
+fn asked(world: &World) -> Option<&'static str> {
+    world.lessons.now(abyss::lessons::LESSONS).map(|now| now.step.name)
+}
+
+#[test]
+fn a_new_crew_is_shown_to_dive_to_cut_and_to_stow() {
+    assert_eq!(engine::lessons::check_lessons(abyss::lessons::LESSONS), Ok(()));
+    let (deck, _) = played(started("deck"), "wait:5");
+    assert_eq!(asked(&deck), Some("first_dive"));
+    let (mut wet, _) = played(started("dive"), "wait:5");
+    assert_eq!(asked(&wet), Some("first_cut"));
+    let mut d = DrawList::new();
+    wet.draw(&mut d);
+    let tagged = d.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|t| t.kind == "lesson"));
+    assert!(tagged.count() >= 3, "the line and the mark show");
+    wet.mined = 1;
+    let (cut, _) = played(wet, "wait:1");
+    assert_eq!(asked(&cut), Some("first_stow"));
+    // A friend who comes in late is shown the same, and a save keeps it.
+    let (two, _) = played(cut, "wait:2 | up:2");
+    assert_eq!(asked(&two), Some("first_stow"));
+    let save = two.save().expect("a save");
+    let again = World::load(3, Tuning::default(), &save).expect("it loads");
+    assert_eq!(asked(&again), Some("first_stow"));
+}
+
+#[test]
+fn a_crew_that_has_cut_ore_is_shown_nothing() {
+    let mut world = started("deck");
+    world.mined = 4;
+    let (world, _) = played(world, "wait:5");
+    assert_eq!(asked(&world), None);
+}
