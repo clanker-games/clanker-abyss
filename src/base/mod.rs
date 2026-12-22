@@ -145,6 +145,57 @@ impl Base {
         self.at(beside).is_some_and(Piece::airy)
     }
 
+    /// Whether an eye is in one of its rooms or passages.
+    pub fn within(&self, eye: Vec3) -> bool {
+        let at = self.frame.to_local(eye);
+        self.airy().any(|piece| {
+            let middle = plan::middle(piece.part, piece.cell);
+            let half = f32::from(piece.part.across()) * CELL / 2.0;
+            let off = at - middle;
+            let level = off.z > -2.0 && off.z < plan::HIGH + 2.0;
+            let inner = plan::half(piece.part) + 1.0;
+            let (x, y) = (off.x.abs(), off.y.abs());
+            let across = plan::TUBE_HALF;
+            level
+                && ((x < inner && y < inner)
+                    || (x <= half && y < across)
+                    || (y <= half && x < across)
+                    || (piece.part == Part::DockPool && x <= half && y <= half))
+        })
+    }
+
+    /// Whether a ball at `at`, in the sea, is in one of its shells.
+    pub fn holds(&self, at: Vec3, radius: f32) -> bool {
+        let at = self.frame.to_local(at);
+        self.pieces.iter().any(|piece| {
+            if matches!(piece.part.goes(), Goes::Wall | Goes::Corner) {
+                return false;
+            }
+            let off = at - plan::middle(piece.part, piece.cell);
+            let cell = f32::from(piece.part.across()) * CELL / 2.0;
+            // Half its breadth, and its foot and its top.
+            let (half, foot, top) = match piece.part {
+                Part::Foundation => (cell, LEVEL - 6.0, LEVEL - 1.0),
+                Part::Turbine => (5.0, 0.0, 40.0),
+                Part::HeatTap => (10.0, 0.0, 20.0),
+                Part::Lamp => (2.0, 0.0, 28.0),
+                part => (plan::half(part) + 3.0, -4.0, plan::HIGH + 3.0),
+            };
+            if off.z < foot - radius || off.z > top + radius {
+                return false;
+            }
+            let (x, y) = (off.x.abs(), off.y.abs());
+            if x < half + radius && y < half + radius {
+                return true;
+            }
+            // The joins to what is beside it.
+            let across = plan::TUBE_HALF + 3.0 + radius;
+            piece.airy()
+                && ((x <= cell && y < across && self.joined(piece, if off.x > 0.0 { 0 } else { 2 }))
+                    || (y <= cell && x < across && self.joined(piece, if off.y > 0.0 { 1 } else { 3 })))
+        })
+    }
+
     /// How deep its lowest floor lies.
     pub fn depth(&self) -> f32 {
         let low = self.pieces.iter().map(|piece| piece.cell[2]).min().unwrap_or(0);

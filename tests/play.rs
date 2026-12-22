@@ -137,7 +137,7 @@ fn the_laser_cuts_nothing_it_does_not_face() {
 fn a_full_hold_cuts_no_more_and_says_so_once() {
     let mut world = empty_sea("ore");
     world.tuning.laser.shard_steps = 20;
-    world.tuning.sub.hold = 2;
+    world.tuning.vessels.pike.hold = 2;
     let (full, events) = played(world, "mine:120");
     assert_eq!(my_sub(&full).held(), 2);
     let said = (events.iter())
@@ -202,7 +202,7 @@ fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
     let boat = world.crafts.home().pos;
     let craft = my_sub_mut(&mut world);
     craft.pos = boat + vec3(0.0, 90.0, -30.0);
-    (craft.hold, craft.hull, craft.torpedoes) = (ores(2, 1, 1), 40, 3);
+    (craft.hold, craft.hull.points, craft.torpedoes) = (ores(2, 1, 1), 40, 3);
     let (served, events) = played(world, "wait:400");
     let banked: Vec<_> = (events.iter())
         .filter_map(|(frame, event)| match event {
@@ -214,8 +214,8 @@ fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
     assert_eq!((served.store.credits, served.store.ore), (18, ores(2, 1, 1)));
     let craft = my_sub(&served);
     assert_eq!(craft.hold, Ores::default());
-    assert_eq!(craft.hull, served.tuning.sub.hull);
-    assert_eq!(craft.torpedoes, served.tuning.sub.torpedoes);
+    assert_eq!(craft.hull.points, served.tuning.vessels.pike.hull);
+    assert_eq!(craft.torpedoes, served.tuning.vessels.pike.torpedoes);
 }
 
 // The creatures.
@@ -224,7 +224,7 @@ fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
 fn a_hunter_swims_at_the_sub_bites_it_and_falls_back() {
     let world = World::new(1, tuned("hunt"));
     assert_eq!(world.life.hunters(), 1);
-    let hull = my_sub(&world).hull;
+    let hull = my_sub(&world).hull.points;
     let (after, events) = played(world, "wait:240");
     let bites: Vec<_> = (events.iter())
         .filter_map(|(frame, event)| match event {
@@ -234,7 +234,7 @@ fn a_hunter_swims_at_the_sub_bites_it_and_falls_back() {
         .collect();
     assert!(!bites.is_empty(), "no bite in 240 steps: {events:?}");
     let taken: i32 = bites.iter().map(|(_, damage)| damage).sum();
-    assert_eq!(my_sub(&after).hull, hull - taken);
+    assert_eq!(my_sub(&after).hull.points, hull - taken);
     // Bites of one creature are apart by its wait at least.
     for pair in bites.windows(2) {
         assert!(pair[1].0 - pair[0].0 >= u64::from(after.tuning.life.bite_wait));
@@ -256,7 +256,7 @@ fn nothing_hunts_by_the_boat() {
 #[test]
 fn a_lost_hull_puts_the_pilot_in_the_water_and_the_sub_sinks_and_is_gone() {
     let mut world = World::new(1, tuned("hunt"));
-    my_sub_mut(&mut world).hull = 4;
+    my_sub_mut(&mut world).hull.points = 4;
     world.tuning.sub.sinks = 60;
     let id = my_sub(&world).id;
     let (after, events) = played(world, "wait:300");
@@ -290,13 +290,13 @@ fn a_torpedo_kills_the_snapper_it_strikes() {
     assert_eq!(world.kills, 1, "no kill in {steps} steps: {events:?}");
     assert!(events.iter().any(|e| matches!(e, Event::Killed { kind: Kind::Snapper, .. })));
     assert_eq!(world.life.hunters(), 0);
-    assert_eq!(my_sub(&world).hull, world.tuning.sub.hull, "it was struck before it bit");
+    assert_eq!(my_sub(&world).hull.points, world.tuning.vessels.pike.hull, "it was struck before it bit");
 }
 
 #[test]
 fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
     let mut world = empty_sea("ore");
-    world.tuning.sub.torpedoes = 2;
+    world.tuning.vessels.pike.torpedoes = 2;
     my_sub_mut(&mut world).torpedoes = 2;
     let wait = world.tuning.torpedo.wait;
     let (after, events) = played(world, &format!("~0,200 fire:{}", wait * 3));

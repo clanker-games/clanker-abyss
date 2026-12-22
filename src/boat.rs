@@ -12,23 +12,22 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::craft::fit::Stats;
 use crate::craft::{Block, Craft, Does, Part, Pose, Station, block};
 use crate::pieces;
 use crate::seabed;
 use crate::surface::riding;
 use crate::ways::{aside, facing, wrapped};
 
-/// The boat's numbers.
+/// The boat's numbers. Its speed and its hull are `[vessels.tender]`'s, by
+/// what is fitted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BoatTuning {
-    /// Units per second ahead at full throttle; astern it makes a third.
-    pub speed: f32,
     /// The share of the speed asked for that it gains a step.
     pub response: f32,
     /// Radians a second it turns at full speed.
     pub turn: f32,
-    pub hull: i32,
     /// How near the boat nothing hunts, and how near a craft is mended,
     /// loaded and emptied.
     pub safe: f32,
@@ -97,6 +96,12 @@ pub const BLOCKS: &[Block] = &[
 
 pub const STATIONS: &[Station] = &[
     Station {
+        does: Does::Refit,
+        at: vec3(9.5, -5.5, DECK),
+        reach: 7.0,
+        to: vec3(9.5, -5.5, DECK),
+    },
+    Station {
         does: Does::Helm,
         at: vec3(31.0, 0.0, DECK),
         reach: 11.0,
@@ -164,6 +169,17 @@ const KEEL: [Vec3; 7] = [
 /// Its length, as the waves lift it.
 const LONG: f32 = 150.0;
 
+const PAINT: [&str; 8] = [
+    "boat_paint_0",
+    "boat_paint_1",
+    "boat_paint_2",
+    "boat_paint_3",
+    "boat_paint_4",
+    "boat_paint_5",
+    "boat_paint_6",
+    "boat_paint_7",
+];
+
 /// Where the boat is on the waves. A hull lifted by its speed noses up.
 pub fn pose(craft: &Craft, tick: u32) -> Pose {
     let way = craft.vel.dot(facing(craft.heading, 0.0)) / 130.0;
@@ -184,14 +200,14 @@ fn aground(pos: Vec3, heading: f32) -> bool {
 }
 
 /// One step of the boat, under a hand at its helm or none.
-pub fn steer(craft: &mut Craft, input: &Input, tuning: &BoatTuning) {
+pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTuning) {
     let ahead = facing(craft.heading, 0.0);
     let way = craft.vel.dot(ahead);
     let throttle = -input.axis_y();
-    let wanted = tuning.speed * if throttle < 0.0 { throttle / 3.0 } else { throttle };
+    let wanted = stats.speed * if throttle < 0.0 { throttle / 3.0 } else { throttle };
     let way = way + (wanted - way) * tuning.response;
     // The rudder bites with the water past it, and the screw gives a little.
-    let bite = (way / tuning.speed).clamp(-0.4, 1.0);
+    let bite = (way / stats.speed).clamp(-0.4, 1.0);
     let bite = if input.axis_y() != 0.0 && bite.abs() < 0.25 {
         0.25 * throttle.signum()
     } else {
@@ -235,7 +251,7 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         solid("boat_screw", vec3(-66.0, 0.0, -8.0), spin);
     }
     if part != Part::Under {
-        for name in ["boat_hull", "boat_paint_0", "boat_house", "boat_rails", "boat_gear", "boat_stores"] {
+        for name in ["boat_hull", PAINT[craft.look.paint as usize], "boat_house", "boat_rails", "boat_gear", "boat_stores"] {
             solid(name, Vec3::ZERO, whole);
         }
         if !inside {
