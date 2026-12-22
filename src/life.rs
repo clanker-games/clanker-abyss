@@ -400,7 +400,7 @@ fn held(at: Vec3, body: f32) -> Vec3 {
         }
     }
     // Where the water is too thin for it, in the middle of what there is.
-    let z = if low > high { (low + high) * 0.5 } else { at.z.min(high).max(low) };
+    let z = if low > high { ((low + high) * 0.5).min(CEILING) } else { at.z.min(high).max(low) };
     vec3(x, y, z)
 }
 
@@ -1053,7 +1053,8 @@ fn advance(
         creature.stuck = creature.stuck.saturating_sub(1);
     }
     // Never out of the water, whatever pushed it.
-    creature.pos = if next.z > CEILING { from } else { next };
+    let out = next.z > CEILING || next.z < floor_height(next.x, next.y);
+    creature.pos = if out { from } else { next };
     face(creature, stands.is_some() && !springs);
 }
 
