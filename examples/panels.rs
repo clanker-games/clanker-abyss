@@ -17,7 +17,7 @@ fn main() {
     fits.put(0, Fitting::PlatingI).expect("it fits");
     fits.put(5, Fitting::Tubes).expect("it fits");
     let have = |fitting: Fitting| u32::from((fitting as usize).is_multiple_of(2));
-    let look = Look::fresh(Paint::Yellow, Paint::White, 5);
+    let look = Look::fresh(Paint::Amber, Paint::White, 5);
     let save = |name: &str, d: &DrawList| {
         rasterize_at(d, &assets, (640, 360), Overlay::Off)
             .write_png(format!("out/panels/{name}.png"), 1)
