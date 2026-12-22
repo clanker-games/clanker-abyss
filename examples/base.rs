@@ -99,11 +99,11 @@ fn main() {
     let up = vec3(0.0, 0.0, DIVER_EYE);
     for (name, feet, look) in [
         ("room", vec3(-17.0, -6.0, 0.0), vec3(1.0, 0.35, -0.15)),
-        ("dome", vec3(-14.0, 82.0, 0.0), vec3(0.8, 0.6, -0.05)),
+        ("dome", vec3(-16.0, 80.0, 0.0), vec3(0.8, 0.75, -0.12)),
         ("pool", vec3(-96.0, 58.0, 0.0), vec3(-0.6, -0.7, -0.3)),
         ("tube", vec3(20.0, 0.0, 0.0), vec3(1.0, 0.02, -0.1)),
         ("shaft", vec3(48.0, 34.0, 0.0), vec3(0.1, 1.0, 0.1)),
-        ("upstairs", vec3(80.0, 34.0, 26.0), vec3(0.8, 0.6, -0.1)),
+        ("upstairs", vec3(78.0, 32.0, 26.0), vec3(0.8, 0.6, -0.1)),
     ] {
         let eye = frame.to_world(feet + up);
         let camera = Camera3::look(eye, eye + frame.way_out(look) * 10.0).angle(1.15).near(0.4);

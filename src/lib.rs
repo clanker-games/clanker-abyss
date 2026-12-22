@@ -738,6 +738,10 @@ impl Game for World {
     /// leaves out.
     const ASSETS: &'static [AssetFile<'static>] = &[
         AssetFile {
+            name: "dress.mesh",
+            bytes: include_bytes!("../assets/dress.mesh"),
+        },
+        AssetFile {
             name: "pieces.mesh",
             bytes: include_bytes!("../assets/pieces.mesh"),
         },

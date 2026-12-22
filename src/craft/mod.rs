@@ -17,6 +17,7 @@
 
 pub mod deck;
 pub mod dock;
+pub mod dress;
 pub mod drive;
 pub mod fit;
 pub mod gear;

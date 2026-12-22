@@ -130,6 +130,16 @@ pub const WHATS: [What; 18] = [
     What::Pool,
 ];
 
+/// What stands aboard as she is fitted: the medbay is where the bunks were.
+pub fn whats(fits: &Fits) -> &'static [What] {
+    const FITTED: [What; 18] = {
+        let mut whats = WHATS;
+        whats[6] = What::Medbay;
+        whats
+    };
+    if fits.has(Fitting::Medbay) { &FITTED } else { &WHATS }
+}
+
 /// The deck with a docking bay's pool in the belly, and with a floor there.
 pub const WITH_BAY: Deck<'static> = Deck {
     rooms: &ROOMS,
