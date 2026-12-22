@@ -63,7 +63,7 @@ fn main() {
             .tint(LIT, SHADE)
             .haze(Color::rgb(24, 104, 136), 60.0, 460.0)
             .sky(Color::rgb(110, 190, 200), Color::rgb(24, 104, 136));
-        abyss::seabed::draw(&mut d, frame.to_world(eye), 460.0, 100);
+        abyss::seabed::draw(&mut d, frame.to_world(eye), 460.0, 100, &|_| false);
         inside.draw(&mut d, eye);
         d.end_scene();
         let picture = rasterize_at(&d, &assets, SIZE, Overlay::Off);

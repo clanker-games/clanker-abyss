@@ -30,6 +30,7 @@ v0.3, dated today, and commits nothing. -->
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.
 - A knife to begin with, then a bolt gun, a shock lance and a rail spear. What you kill leaves biogel.
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.
+- Mark ore, a creature, a sub or a place for the crew with G or the middle mouse button.
 - A new crew is shown what to do next, with a mark where to go: whoever does it does it for all.
 - Three saves to play alone, and Save in the menu at any time.
 

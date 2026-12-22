@@ -301,7 +301,7 @@ impl Mining {
 
     /// The nodes' part of the scene: each stone and the shards it has left,
     /// none farther than `reach` from `eye` along the ground.
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(Vec3) -> bool) {
         // Where each shard stands on its stone: off the middle, and leaning.
         const SHARD_AT: [(f32, f32, f32, f32); SHARDS as usize] = [
             (0.0, 0.0, 0.0, 1.25),
@@ -311,6 +311,9 @@ impl Mining {
         ];
         for node in self.near(eye.ground(), reach) {
             let (pos, spot) = (node.pos(), node.stands());
+            if !node.is_cut() && hides(pos) {
+                continue;
+            }
             if !node.is_cut() {
                 draw_spot(d, node.spot, spot, eye, tick);
                 continue;

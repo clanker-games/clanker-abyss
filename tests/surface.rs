@@ -12,7 +12,7 @@ const OVER: Vec3 = vec3(3072.0, 4380.0, 46.0);
 fn drawn(eye: Vec3, tick: u32) -> DrawList {
     let mut d = DrawList::new();
     let camera = Camera3::look(eye, eye + vec3(0.0, -100.0, -30.0));
-    draw_scene(&mut d, camera, eye, tick, &Tuning::default().water, &|_, _, _| {});
+    draw_scene(&mut d, camera, eye, tick, &Tuning::default().water, &|_| false, &|_, _, _| {});
     d
 }
 
@@ -94,7 +94,7 @@ fn every_picture_of_the_sea_takes_only_what_the_assets_have() {
     let sides_seen = std::cell::RefCell::new(&mut sides);
     let mut d = DrawList::new();
     let camera = Camera3::look(OVER, OVER + vec3(1.0, 0.0, 0.0));
-    draw_scene(&mut d, camera, OVER, 0, &Tuning::default().water, &|_, side, _| {
+    draw_scene(&mut d, camera, OVER, 0, &Tuning::default().water, &|_| false, &|_, side, _| {
         sides_seen.borrow_mut().push(side);
     });
     assert_eq!(sides, [Side::Under, Side::Over]);
