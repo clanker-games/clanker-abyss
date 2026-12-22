@@ -12,6 +12,7 @@
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
 //! - [`gear`]: what a diver wears and what it comes to.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
+//! - [`show`]: the drops in the scene.
 
 pub mod contracts;
 pub mod craft;
@@ -20,6 +21,7 @@ pub mod gear;
 pub mod goods;
 pub mod pages;
 pub mod screens;
+pub mod show;
 pub mod stock;
 
 use engine::prelude::*;
@@ -59,8 +61,8 @@ pub enum SupplyEvent {
     /// empty.
     PodOpened { drop: u32, by: u32, pieces: u32 },
     PodHauled { drop: u32, pieces: u32 },
-    /// A vessel came down here and floats free.
-    Arrived { good: Good, x: f32, y: f32 },
+    /// A vessel came down here, facing this way, and floats free.
+    Arrived { good: Good, x: f32, y: f32, heading: f32 },
     Sold { by: u32, credits: u32 },
     /// Goods were sent up for a contract.
     Sent { by: u32, contract: ContractId, pieces: u32 },
@@ -110,6 +112,7 @@ pub enum Refusal {
     PackFull,
     TooBig,
     DropsFull,
+    NoRoom,
     QueueFull,
     Nothing,
 }
@@ -125,6 +128,7 @@ impl Refusal {
             Refusal::PackFull => "Your pack is full",
             Refusal::TooBig => "Too big to carry: bring the boat to it",
             Refusal::DropsFull => "Fetch the drops on the water first",
+            Refusal::NoRoom => "No clear water here: move the boat",
             Refusal::QueueFull => "The workshop is busy",
             Refusal::Nothing => "Nothing to do",
         }
@@ -245,8 +249,8 @@ impl Supply {
         }
     }
 
-    /// Do what member `by` asks, or say why not. `open` says where on the
-    /// water a drop may land.
+    /// Do what member `by` asks, or say why not. `open` says whether the
+    /// water at a place is deep and clear for so far round it.
     pub fn act(
         &mut self,
         by: u32,
@@ -254,7 +258,7 @@ impl Supply {
         kit: &mut Kit,
         place: &Place,
         asked: &mut Asked,
-        open: &impl Fn(Vec2) -> bool,
+        open: &impl Fn(Vec2, f32) -> bool,
     ) -> Result<(), Refusal> {
         let need = |there: bool| if there { Ok(()) } else { Err(Refusal::NotHere) };
         match command {
@@ -372,7 +376,7 @@ impl Supply {
         order: &Stock,
         boat: Vec2,
         asked: &mut Asked,
-        open: &impl Fn(Vec2) -> bool,
+        open: &impl Fn(Vec2, f32) -> bool,
     ) -> Result<(), Refusal> {
         if order.is_empty() {
             return Err(Refusal::Nothing);
@@ -389,16 +393,18 @@ impl Supply {
         if self.drops.len() + count as usize > tuning.most {
             return Err(Refusal::DropsFull);
         }
-        self.credits -= cost;
         let (pods, vessels) = drops::packed(order, tuning.load);
         let loads = (pods.into_iter().map(|goods| (goods, None)))
             .chain(vessels.into_iter().map(|good| (Stock::new(), Some(good))));
+        let mut taken: Vec<Vec2> = self.drops.iter().map(|drop| drop.at).collect();
+        let mut coming = Vec::new();
         for (index, (goods, vessel)) in loads.enumerate() {
-            let taken: Vec<Vec2> = self.drops.iter().map(|drop| drop.at).collect();
-            let at = drops::landing(asked.rng, boat, vessel.is_some(), &taken, tuning, open);
+            let at = drops::landing(asked.rng, boat, vessel, &taken, tuning, open)
+                .ok_or(Refusal::NoRoom)?;
+            taken.push(at);
             let wait = if vessel.is_some() { tuning.wait_vessel } else { tuning.wait };
             let seen = asked.tick + wait + index as u32 * tuning.apart;
-            self.drops.push(Drop {
+            coming.push(Drop {
                 id: asked.ids.next_id(),
                 by,
                 at,
@@ -409,6 +415,8 @@ impl Supply {
                 hauled: 0,
             });
         }
+        self.credits -= cost;
+        self.drops.append(&mut coming);
         asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
         Ok(())
     }
@@ -583,7 +591,8 @@ impl Supply {
                 let (x, y) = (drop.at.x, drop.at.y);
                 events.push(SupplyEvent::DropLanded { drop: drop.id, x, y });
                 if let Some(good) = drop.vessel {
-                    events.push(SupplyEvent::Arrived { good, x, y });
+                    let heading = drop.heading();
+                    events.push(SupplyEvent::Arrived { good, x, y, heading });
                 }
             }
             let down = drop.phase(tick, &tuning.drop) == Phase::Down && drop.vessel.is_none();

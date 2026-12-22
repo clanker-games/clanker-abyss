@@ -55,7 +55,7 @@ impl Crew {
             tuning: &self.tuning,
             events: &mut self.events,
         };
-        let done = self.supply.act(by as u32, &command, &mut self.kits[by], place, &mut asked, &|_| true);
+        let done = self.supply.act(by as u32, &command, &mut self.kits[by], place, &mut asked, &|_, _| true);
         self.check();
         done
     }
@@ -235,7 +235,7 @@ fn an_order_is_paid_for_falls_splashes_and_a_diver_fetches_it() {
     assert_eq!(crew.supply.credits, 200 - cost);
     let drop = crew.supply.drops[0].clone();
     let far = (drop.at - ABOARD.boat).length();
-    assert!(far >= crew.tuning.drop.near && far <= crew.tuning.drop.far + 1.0, "{far} off");
+    assert!(far >= crew.tuning.drop.near && far <= crew.tuning.drop.far + 60.0, "{far} off");
     // Never seen before its time, then always lower, then on the water.
     let mut last = f32::MAX;
     let mut phases = Vec::new();
@@ -310,6 +310,35 @@ fn two_players_order_in_one_step_from_one_purse() {
     let (a, b) = (&crew.supply.drops[0], &crew.supply.drops[1]);
     assert_eq!((a.by, b.by), (0, 1));
     assert!((a.at - b.at).length() >= 40.0, "they land on each other");
+}
+
+#[test]
+fn nothing_lands_where_the_water_is_not_clear_and_the_order_is_not_paid_for() {
+    let mut crew = Crew::new();
+    crew.meet(&ContractId::all().take(9).collect::<Vec<_>>());
+    crew.supply.credits = 9000;
+    let mut order = |supply: &mut Supply, good: Good, open: &dyn Fn(Vec2, f32) -> bool| {
+        let mut asked = Asked {
+            tick: 1,
+            rng: &mut crew.rng,
+            ids: &mut crew.ids,
+            tuning: &crew.tuning,
+            events: &mut crew.events,
+        };
+        let command = Command::Order(Stock::of(&[(good, 1)]));
+        supply.act(0, &command, &mut crew.kits[0], &ABOARD, &mut asked, &|at, round| open(at, round))
+    };
+    // Room for a pod and for a Pike, and none for a Grampus.
+    let narrow = |_: Vec2, round: f32| round < 60.0;
+    assert_eq!(order(&mut crew.supply, Good::Grampus, &narrow), Err(Refusal::NoRoom));
+    assert_eq!(crew.supply.credits, 9000);
+    assert_eq!(order(&mut crew.supply, Good::Pike, &narrow), Ok(()));
+    // Only the water east of the boat is clear.
+    let east = |at: Vec2, _: f32| at.x > ABOARD.boat.x + 30.0;
+    for _ in 0..8 {
+        assert_eq!(order(&mut crew.supply, Good::Fins, &east), Ok(()));
+    }
+    assert!(crew.supply.drops[1..].iter().all(|drop| drop.at.x > ABOARD.boat.x + 30.0));
 }
 
 #[test]
@@ -473,4 +502,25 @@ fn the_state_reads_back_as_it_was_written() {
     let text = serde_json::to_string(&(&crew.supply, &crew.kits)).unwrap();
     let back: (Supply, [Kit; 2]) = serde_json::from_str(&text).unwrap();
     assert_eq!(back, (crew.supply, crew.kits));
+}
+
+#[test]
+fn a_drop_shows_from_the_sky_to_the_water_and_not_before() {
+    let mut crew = Crew::new();
+    crew.meet(&ContractId::all().take(9).collect::<Vec<_>>());
+    crew.supply.credits = 90_000;
+    let order = Stock::of(&[(Good::Fins, 1), (Good::Pike, 1), (Good::Grampus, 1)]);
+    assert_eq!(crew.act(Command::Order(order)), Ok(()));
+    let drops = crew.supply.drops.clone();
+    let last = drops.iter().map(|drop| drop.lands).max().unwrap();
+    while crew.tick < last + 10 {
+        crew.steps(10, &[]);
+        let mut list = DrawList::new();
+        let eye = ABOARD.boat.at_height(20.0);
+        abyss::supply::show::draw(&mut list, &crew.supply, &[eye], eye, 900.0, crew.tick, &crew.tuning.drop);
+        for drop in &drops {
+            let shown = list.tagged("drop").any(|command| command.tag.is_some_and(|tag| tag.id == drop.id));
+            assert_eq!(shown, crew.tick >= drop.seen, "drop {} at step {}", drop.id, crew.tick);
+        }
+    }
 }

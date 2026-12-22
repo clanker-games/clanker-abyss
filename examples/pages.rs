@@ -34,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             tuning: &tuning,
             events: &mut events,
         };
-        supply.act(0, &command, kit, &aboard, &mut asked, &|_| true)
+        supply.act(0, &command, kit, &aboard, &mut asked, &|_, _| true)
     };
     let assets = Assets::load(World::ASSETS).map_err(|errors| errors.to_string())?;
     let shot = |name: &str, supply: &Supply, kit: &Kit, place: &Place| {

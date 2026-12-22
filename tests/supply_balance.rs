@@ -101,7 +101,7 @@ impl Evening {
             tuning: &self.tuning,
             events: &mut events,
         };
-        let done = self.supply.act(by as u32, &command, &mut self.kits[by], &ABOARD, &mut asked, &|_| true);
+        let done = self.supply.act(by as u32, &command, &mut self.kits[by], &ABOARD, &mut asked, &|_, _| true);
         for event in events {
             match event {
                 SupplyEvent::ContractMet { contract, .. } => {
