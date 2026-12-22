@@ -241,14 +241,21 @@ pub fn draw_decoys(d: &mut DrawList, decoys: &[Decoy], tick: u32) {
     }
 }
 
-/// The ping's marks over the scene: a ring on each creature it found, and on
-/// each place of `ore`, brighter the newer.
-#[allow(clippy::type_complexity)]
+/// A thing a ping can find: a creature or ore, its mark's color and size.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Found {
+    pub id: u32,
+    pub at: Vec3,
+    pub color: Color,
+    pub size: f32,
+}
+
+/// The ping's marks over the scene, brighter the newer.
 pub fn draw_ping(
     d: &mut DrawList,
     ping: &Ping,
     (camera, canvas): (&Camera3, (u32, u32)),
-    (creatures, ore): (&[(u32, Vec3)], &[(u32, Vec3, Color)]),
+    found: &[Found],
     tick: u32,
     tuning: &GearTuning,
 ) {
@@ -266,10 +273,7 @@ pub fn draw_ping(
             d.rect(Rect::centered(place, 2.0, 2.0), color).tag("ping", id);
         }
     };
-    for (id, at, color) in ore {
-        mark(*id, *at, *color, 9.0);
-    }
-    for (id, at) in creatures {
-        mark(*id, *at, Color::hex(0xff_5a_4a), 13.0);
+    for thing in found {
+        mark(thing.id, thing.at, thing.color, thing.size);
     }
 }
