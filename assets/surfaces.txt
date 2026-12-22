@@ -1,4 +1,8 @@
 # The patterns drawn on faces: NAME, a texture, and the steps along a ramp each
-# of its values moves a face.
-# The net of light the waves throw on a shallow floor.
+# of its values moves a face. A face steeper than it is level takes the `side`.
+# The net of light the waves throw on a shallow floor, and layers in its rock.
 surface ripples  cells 26  steps 1 0 0  far 3
+side    streaks 170 13 0  steps -1 0 0 0  far 2
+# A deeper floor: soft lighter drifts, and the same layers in the cliffs.
+surface ground   noise 22  steps 1 0 0 0  far 3
+side    streaks 170 13 0  steps -1 0 0 0  far 2
