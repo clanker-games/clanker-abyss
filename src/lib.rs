@@ -20,6 +20,7 @@ pub mod life;
 pub mod mining;
 pub mod seabed;
 pub mod sub;
+pub mod surface;
 pub mod water;
 
 use std::f32::consts::PI;
@@ -32,7 +33,7 @@ use life::{Kind, Life, LifeTuning};
 use mining::{LaserTuning, Mining};
 use seabed::{DEEPEST, DOCK, Ore, Zone};
 use sub::{CameraTuning, Sub, SubTuning, pointing};
-use water::{Bubble, WaterTuning};
+use water::{Bubble, Side, WaterTuning};
 
 /// The canvas: a scene wants the room.
 pub const CANVAS_SIZE: (u32, u32) = (640, 360);
@@ -279,8 +280,16 @@ impl Game for World {
             bytes: include_bytes!("../assets/caves.mesh"),
         },
         AssetFile {
+            name: "surface.mesh",
+            bytes: include_bytes!("../assets/surface.mesh"),
+        },
+        AssetFile {
             name: "models.mesh",
             bytes: include_bytes!("../assets/models.mesh"),
+        },
+        AssetFile {
+            name: "surfaces.txt",
+            bytes: include_bytes!("../assets/surfaces.txt"),
         },
         AssetFile {
             name: "sounds.toml",
@@ -436,32 +445,20 @@ impl Game for World {
     fn draw(&self, d: &mut DrawList) {
         let camera = self.camera();
         let eye = self.sub.eye(&self.tuning.camera);
-        let water = &self.tuning.water;
-        let look = water::look(-eye.z, water);
-        d.clear(look.far);
-        d.scene(camera)
-            .light(water::LIGHT)
-            .shadows(water.shadow_reach)
-            .shadow_steps(water.shadow_steps)
-            .soft()
-            .tint(water::LIT, water::SHADE)
-            .haze(Color::rgba(look.far.r, look.far.g, look.far.b, 255), look.from, look.full)
-            .sky(look.up, look.far);
-        // The murk hides everything past its end, so nothing past it is drawn.
-        let reach = look.full;
-        seabed::draw(d, eye, reach, self.tick);
-        seabed::draw_dock(d, self.tick);
-        self.mining.draw(d, eye, reach);
-        self.life.draw(d, eye, reach, self.tick);
-        self.arms.draw(d, self.tick);
-        water::draw_bubbles(d, &self.bubbles, self.tick);
-        water::draw_schools(d, eye, reach, self.tick);
-        water::draw_specks(d, eye, self.tick);
-        self.sub.draw(d);
-        if self.sub.alive() {
-            self.mining.draw_beam(d, &self.sub, self.tick);
-        }
-        d.end_scene();
+        water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, &|d, side, reach| {
+            if side == Side::Over {
+                return;
+            }
+            seabed::draw_dock(d, self.tick);
+            self.mining.draw(d, eye, reach);
+            self.life.draw(d, eye, reach, self.tick);
+            self.arms.draw(d, self.tick);
+            water::draw_bubbles(d, &self.bubbles, self.tick);
+            self.sub.draw(d);
+            if self.sub.alive() {
+                self.mining.draw_beam(d, &self.sub, self.tick);
+            }
+        });
         hud::draw(self, &camera, eye, d);
     }
 

@@ -1,0 +1,4 @@
+# The patterns drawn on faces: NAME, a texture, and the steps along a ramp each
+# of its values moves a face.
+# The net of light the waves throw on a shallow floor.
+surface ripples  cells 26  steps 1 0 0  far 3

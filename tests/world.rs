@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use abyss::seabed::{caves_mesh, sea_land};
+use abyss::surface::surface_mesh;
 use abyss::{Tuning, World};
 use engine::assets::check_folder;
 use engine::prelude::*;
@@ -30,6 +31,7 @@ fn the_sea_s_files_are_what_its_shape_gives() {
     for (name, file, text) in [
         ("sea.land", include_str!("../assets/sea.land"), sea_land()),
         ("caves.mesh", include_str!("../assets/caves.mesh"), caves_mesh()),
+        ("surface.mesh", include_str!("../assets/surface.mesh"), surface_mesh()),
     ] {
         assert!(
             file.replace("\r\n", "\n") == text,

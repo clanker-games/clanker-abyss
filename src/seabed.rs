@@ -19,6 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::World;
+use crate::surface;
 use crate::heights::{Over, corner, noise};
 
 pub use crate::heights::{
@@ -169,15 +170,23 @@ const STEEP: i32 = 15;
 
 /// The palette key of the ground's cell at (x, y), `low` and `high` its
 /// corners' heights: sand, weed or rock by the zone, rock where it is steep.
-fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
+pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
     let depth = -(low + high) / 2;
     let steep = high - low;
     let draw = mixed(i, j, 9) % 100;
     let patch = noise(f64::from(x), f64::from(y), 120.0, 97);
-    let fine = noise(f64::from(x), f64::from(y), 46.0, 98);
+    // Ragged at the edge, so no patch is a square.
+    let fine = noise(f64::from(x), f64::from(y), 46.0, 98) + f64::from(draw) / 250.0 - 0.2;
+    let patch = patch + f64::from(draw) / 400.0 - 0.125;
     if depth < 0 {
-        return if steep > 12 { 'N' } else { 'e' };
+        // Out of the water: beach, then grass on what is not cliff.
+        return match (steep, depth) {
+            (13.., _) => 'N',
+            (_, -11..) => 'e',
+            _ if draw < 80 => 'h',
+            _ => 'g',
+        };
     }
     if tunnel {
         return match draw {
@@ -188,24 +197,26 @@ fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     }
     let zone = Zone::at(vec2(x, y));
     let rock = match zone {
-        Zone::Reef | Zone::BlueHole => 'N',
-        Zone::Vents | Zone::Trench => 'K',
-        Zone::Hollows => 'L',
+        Zone::Reef => 'N',
+        Zone::Vents => 'L',
+        Zone::Trench => 'L',
+        Zone::Hollows => 'M',
         _ => 'M',
     };
     if steep > STEEP {
         return match (zone, draw) {
-            (Zone::Reef, 0..=17) => 'v',
-            (Zone::Reef, 18..=27) => 'h',
+            (Zone::Reef, 0..=5) => 'v',
+            (Zone::Reef, 6..=8) => 'h',
             (Zone::Vents, 0..=8) => 'p',
             _ => rock,
         };
     }
     match zone {
         Zone::Reef if depth > 50 => 'e',
-        Zone::Reef if fine > 0.42 => 'v',
-        Zone::Reef if fine < -0.45 => 'h',
-        Zone::Reef if patch > 0.3 => 'N',
+        Zone::Reef if fine > 0.55 => 'v',
+        Zone::Reef if fine < -0.62 => 'h',
+        Zone::Reef if patch > 0.35 => 'N',
+        Zone::Reef if patch < -0.45 => 'c',
         Zone::Reef => 'd',
         Zone::BlueHole => 'd',
         Zone::Flats if patch + fine * 0.3 > 0.28 => 'h',
@@ -218,11 +229,12 @@ fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
         Zone::Wall => 'b',
         Zone::Hollows if patch > 0.25 => '2',
         Zone::Hollows => 'b',
-        Zone::Vents if fine > 0.5 => 'p',
-        Zone::Vents if patch > 0.0 => 'L',
-        Zone::Vents => 'K',
-        Zone::Trench if fine > 0.35 => 'a',
-        Zone::Trench => 'L',
+        Zone::Vents if fine > 0.45 => 'p',
+        Zone::Vents if patch > 0.1 => 'M',
+        Zone::Vents => 'a',
+        Zone::Trench if fine > 0.4 => 'a',
+        Zone::Trench if patch > 0.25 => 'N',
+        Zone::Trench => 'M',
     }
 }
 
@@ -363,23 +375,26 @@ pub fn caves_mesh() -> String {
     text
 }
 
+/// The solids named `PREFIX` and then their column and row of squares `cells`
+/// cells a side, each with its place.
+pub(crate) fn named_pieces(prefix: &str, cells: i32) -> Vec<(&'static str, Vec3)> {
+    let Ok(assets) = Assets::of::<World>() else {
+        return Vec::new();
+    };
+    let side = (cells * CELL) as f32;
+    (assets.meshes())
+        .filter_map(|mesh| {
+            let (column, row) = mesh.name().strip_prefix(prefix)?.split_once('_')?;
+            let (column, row): (i32, i32) = (column.parse().ok()?, row.parse().ok()?);
+            Some((mesh.name(), vec3(column as f32 * side, row as f32 * side, 0.0)))
+        })
+        .collect()
+}
+
 /// The solids of the rock over the tunnels, each with its place.
 fn cave_solids() -> &'static [(&'static str, Vec3)] {
     static SOLIDS: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
-    SOLIDS.get_or_init(|| {
-        let Ok(assets) = Assets::of::<World>() else {
-            return Vec::new();
-        };
-        let side = (CAVE_PIECE * CELL) as f32;
-        (assets.meshes())
-            .filter_map(|mesh| {
-                let (column, row) = mesh.name().strip_prefix("cave_")?.split_once('_')?;
-                let (column, row): (i32, i32) = (column.parse().ok()?, row.parse().ok()?);
-                let at = vec3(column as f32 * side, row as f32 * side, 0.0);
-                Some((mesh.name(), at))
-            })
-            .collect()
-    })
+    SOLIDS.get_or_init(|| named_pieces("cave_", CAVE_PIECE))
 }
 
 /// An ore, by where it lies: copper in the shallows, cobalt on the
@@ -524,6 +539,9 @@ impl Spot {
 const SQUARE: i32 = 48;
 const REEF_SQUARE: i32 = 26;
 
+/// How tall the solid of kelp is.
+const KELP_HIGH: f32 = 60.0;
+
 /// What stands in a zone, each with its share of 100, and how much of the
 /// squares hold something, of 100, and how much of that is ore.
 struct Growth {
@@ -627,12 +645,17 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
                 Stands::Ore(_) => 1,
                 _ => 70,
             };
+            let mut size = 90 + draw(6, wide);
+            if stands == Stands::Kelp {
+                // As tall as the water lets it be, and no taller.
+                size = size.min(((-z - 6.0) / KELP_HIGH * 100.0) as i32).max(12);
+            }
             out.push(Spot {
                 x,
                 y,
                 z,
                 stands,
-                size: 90 + draw(6, wide),
+                size,
                 turn: draw(7, 64),
             });
         }
@@ -752,6 +775,25 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
     Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
 }
 
+/// Whether a piece of the floor is shallow enough for the light through the
+/// waves to show on it.
+fn lit_by_waves(piece: u32) -> bool {
+    static LIT: OnceLock<Vec<bool>> = OnceLock::new();
+    LIT.get_or_init(|| {
+        let span = sea().piece_cells();
+        (sea().pieces())
+            .map(|piece| {
+                (0..=piece.cells.1).all(|j| {
+                    (0..=piece.cells.0).all(|i| {
+                        let (i, j) = (piece.column * span + i, piece.row * span + j);
+                        sea().height(i, j).is_none_or(|height| height > -130)
+                    })
+                })
+            })
+            .collect()
+    })[piece as usize]
+}
+
 /// How far a small thing is drawn, whatever the water shows.
 const SMALL_REACH: f32 = 330.0;
 
@@ -759,7 +801,20 @@ const SMALL_REACH: f32 = 330.0;
 /// what stands on it but the ore, each no farther than `reach` from `eye`
 /// along the ground, since the water hides the rest.
 pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
-    sea().draw_far(d, Vec3::ZERO, eye, [reach * 0.75, reach, reach]);
+    let still = surface::drifted_light(tick);
+    for piece in sea().pieces_near(eye.x, eye.y, reach) {
+        let side = piece.cells.0 as f32 * CELL as f32;
+        let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
+        let off = (middle.ground() - eye.ground()).length();
+        let name = if off < reach * 0.8 + side { piece.name } else { piece.coarse[0] };
+        let solid = d.solid(name, piece.at).no_shadow();
+        // Near and shallow, the light through the waves plays on the floor.
+        if off < 300.0 && lit_by_waves(piece.index) {
+            solid.surface("ripples").surface_at(piece.at + still).tag("sea", piece.index);
+        } else {
+            solid.tag("sea", piece.index);
+        }
+    }
     let half = (CAVE_PIECE * CELL) as f32 / 2.0;
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
         let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());

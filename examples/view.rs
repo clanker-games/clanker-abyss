@@ -1,0 +1,80 @@
+//! Draws the sea from any place, with nothing of a player in it, to
+//! `out/view/NAME.png`:
+//! `cargo run -q --release --example view -- NAME X Y Z HEADING TILT [TICK]`,
+//! the heading and the tilt in degrees, a tilt over 0 looking down. More than
+//! one view may follow, each its own NAME; with `list` in place of a view it
+//! draws the kept ones of the places worth a look.
+
+// A clock is read here and nowhere in the game: this only times a frame.
+#[allow(clippy::disallowed_types)]
+use std::time::Instant;
+
+use abyss::seabed::floor_height;
+use abyss::sub::facing;
+use abyss::water::draw_scene;
+use abyss::{CANVAS_SIZE, Tuning, World};
+use engine::assets::Assets;
+use engine::prelude::*;
+
+const KEPT: [(&str, [f32; 6]); 14] = [
+    ("boat_north", [3072.0, 4380.0, 46.0, -90.0, 18.0, 60.0]),
+    ("boat_down", [3072.0, 4380.0, 60.0, -140.0, 38.0, 60.0]),
+    ("boat_far", [3072.0, 4380.0, 30.0, 20.0, 2.0, 60.0]),
+    ("cay", [3300.0, 4200.0, 40.0, -45.0, 12.0, 60.0]),
+    ("reef", [3130.0, 4290.0, -30.0, -120.0, 8.0, 60.0]),
+    ("reef_up", [3072.0, 4300.0, -48.0, -60.0, -25.0, 60.0]),
+    ("reef_edge", [3000.0, 3600.0, -60.0, 90.0, 4.0, 60.0]),
+    ("blue_hole", [2760.0, 4470.0, -24.0, 180.0, 40.0, 60.0]),
+    ("kelp", [1400.0, 4100.0, -110.0, 0.0, 0.0, 60.0]),
+    ("wreck", [4700.0, 4200.0, -190.0, -45.0, 14.0, 60.0]),
+    ("wall", [3000.0, 3060.0, -240.0, -90.0, 20.0, 60.0]),
+    ("hall", [4330.0, 2620.0, -330.0, -45.0, 0.0, 60.0]),
+    ("vents", [1500.0, 2350.0, -500.0, -120.0, 4.0, 60.0]),
+    ("trench", [3072.0, 1000.0, -980.0, -90.0, 8.0, 60.0]),
+];
+
+#[allow(clippy::disallowed_types)]
+fn main() {
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    let mut views: Vec<(String, [f32; 6])> = Vec::new();
+    if words.first().is_none_or(|word| word == "list") {
+        let tick = words.get(1).and_then(|word| word.parse::<f32>().ok());
+        for (name, mut view) in KEPT {
+            view[5] = tick.unwrap_or(view[5]);
+            views.push((name.to_string(), view));
+        }
+    } else {
+        let mut name = String::new();
+        let mut numbers: Vec<f32> = Vec::new();
+        for word in words.iter().chain([&"end".to_string()]) {
+            if let Ok(number) = word.parse::<f32>() {
+                numbers.push(number);
+                continue;
+            }
+            if let [x, y, z, heading, tilt, rest @ ..] = numbers.as_slice() {
+                let tick = rest.first().copied().unwrap_or(60.0);
+                views.push((name.clone(), [*x, *y, *z, *heading, *tilt, tick]));
+            }
+            numbers.clear();
+            name.clone_from(word);
+        }
+    }
+    let assets = Assets::load(World::ASSETS).expect("the assets load");
+    let tuning = Tuning::default();
+    std::fs::create_dir_all("out/view").expect("the folder is made");
+    for (name, [x, y, z, heading, tilt, tick]) in views {
+        // Never in the floor, whatever the numbers say.
+        let eye = vec3(x, y, z.max(floor_height(x, y) + 14.0));
+        let way = facing(heading.to_radians(), tilt.to_radians());
+        let camera = Camera3::look(eye, eye + way * 100.0).angle(tuning.camera.view_angle);
+        let mut list = DrawList::new();
+        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_, _, _| {});
+        let began = Instant::now();
+        let frame = rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off);
+        let time = began.elapsed().as_secs_f64() * 1000.0;
+        (frame.to_image())
+            .write_png(format!("out/view/{name}.png"), 1)
+            .expect("the picture is written");
+        println!("{name:<12} {time:6.1} ms  {} commands", list.commands().len());
+    }
+}
