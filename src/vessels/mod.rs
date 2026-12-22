@@ -114,6 +114,8 @@ impl VesselEvent {
 /// between two listens.
 const HEARD: f32 = 95.0;
 const LISTEN_EVERY: u32 = 30;
+/// The share of her speed the large sub makes with no power left.
+const CRAWL: f32 = 0.3;
 /// The hull a wreck is patched to before it lives.
 pub const LIVES: i32 = 60;
 /// The power a second a base gives each sub it feeds.
@@ -222,7 +224,11 @@ fn sail(
         motion.order = STOP;
     }
     let deck = craft.deck().unwrap_or(deck::NONE);
-    let power = if craft.dead || craft.hull.dark() { 0.0 } else { 1.0 };
+    let power = match (craft.dead, craft.hull.dark()) {
+        (true, _) => 0.0,
+        (false, true) => CRAWL,
+        (false, false) => 1.0,
+    };
     let load = (power, craft.hull.flooded(&deck), tuning.vessels.hull.swamped);
     let was = craft.frame();
     let mut frame = was;

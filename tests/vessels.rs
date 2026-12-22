@@ -513,3 +513,20 @@ fn four_play_her_at_once_and_it_comes_out_the_same_from_any_frame() {
         panic!("{failure}");
     }
 }
+
+/// With no power she goes dark once, crawls, and comes back when there is
+/// some again, not at the first trickle.
+#[test]
+fn a_sub_with_no_power_goes_dark_once_and_crawls() {
+    let mut world = started("grampus");
+    let craft = large_mut(&mut world);
+    craft.hull.power = 1.0;
+    let (after, events) = played(world, "up:1 wait:1 up:1 wait:1 up:1 wait:500");
+    let dark = events.iter().filter(|event| {
+        matches!(event, Event::Vessel(VesselEvent::Dark { .. }))
+    });
+    assert_eq!(dark.count(), 1);
+    let craft = large(&after);
+    let speed = craft.vel.length();
+    assert!(craft.hull.dark() && speed > 5.0 && speed < 25.0, "{speed} at {}", craft.hull.power);
+}

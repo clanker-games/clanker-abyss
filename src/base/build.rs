@@ -420,6 +420,7 @@ pub fn found(id: u32, frame: Frame, tuning: &BaseTuning) -> Base {
             shut: 0,
             strain: 0,
             pumps: true,
+            out: false,
         },
         air: 1.0,
         trim: Paint::Amber,
