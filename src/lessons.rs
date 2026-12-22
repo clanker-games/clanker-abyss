@@ -39,10 +39,9 @@ fn place(world: &World, step: &str, body: Vec3) -> Option<Vec3> {
     match step {
         "first_cut" => world
             .mining
-            .nodes
-            .iter()
-            .filter(|node| node.left > 0)
-            .map(crate::mining::Node::heart)
+            .near(body.ground(), 700.0)
+            .filter(crate::mining::Node::is_cut)
+            .map(|node| node.heart())
             .min_by(|a, b| (*a - body).length().total_cmp(&(*b - body).length())),
         "first_stow" => station(home, Does::Store, world.tick),
         _ => None,

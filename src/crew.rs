@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, Crafts, Does, Figure};
 use crate::screens::Screen;
-use crate::seabed::{self, Ores, floor_height};
+use crate::seabed::{self, Ore, Ores, floor_height};
 use crate::surface::swell;
 use crate::figure::{self, Pose, Stance, Tool};
 use crate::ways::{aside, between, facing, pointing, wrapped};
@@ -158,6 +158,8 @@ pub enum Prompt {
     Orders,
     Bench,
     Revive { member: u8 },
+    /// Take what lies loose at a spot of the sea, or kelp.
+    Take { spot: u32, ore: Ore },
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -184,6 +186,15 @@ impl Prompt {
             Prompt::Orders => "order from orbit",
             Prompt::Bench => "craft at the bench",
             Prompt::Revive { .. } => "revive",
+            Prompt::Take { ore, .. } => match ore {
+                Ore::Scrap => "take the scrap",
+                Ore::Kelp => "gather kelp",
+                Ore::Silica => "take the silica",
+                Ore::Copper => "take the copper",
+                Ore::Cobalt => "take the cobalt",
+                Ore::Sulfur => "take the sulfur",
+                Ore::Lumen => "take the lumen",
+            },
         }
     }
 }
@@ -600,7 +611,7 @@ impl World {
                 if let Some(mate) = mate {
                     return Some(Prompt::Revive { member: mate.member });
                 }
-                self.crafts.list.iter().find_map(|craft| {
+                let craft = self.crafts.list.iter().find_map(|craft| {
                     if !craft.whole() {
                         return None;
                     }
@@ -610,6 +621,14 @@ impl World {
                             .then_some(Prompt::Board { craft: craft.id });
                     }
                     self.ladder(craft, diver.pos).map(|_| Prompt::Climb { craft: craft.id })
+                });
+                craft.or_else(|| {
+                    if self.room(member) == 0 {
+                        return None;
+                    }
+                    let way = facing(diver.heading, diver.tilt);
+                    let node = self.mining.in_hand(diver.pos, way)?;
+                    Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 })
             }
         }
@@ -671,7 +690,7 @@ impl World {
                 diver.pos = Vec3::ZERO;
                 diver.vel = Vec3::ZERO;
             }
-            Prompt::Store | Prompt::Bench => {}
+            Prompt::Store | Prompt::Bench | Prompt::Take { .. } => {}
             Prompt::Orders => {
                 self.crew.get_mut(member).screen = Some(Screen::Orders { row: 0 });
             }

@@ -65,6 +65,8 @@ noise_rise = 0.007        # what the noise gains a step of cutting, of 1
 noise_fall = 0.004        # what it loses a step of none
 hear_near = 130.0         # how far the cutting is heard as it starts
 hear_far = 440.0          # and with the noise at 1
+kelp_back = 28800         # steps after which cut kelp has grown again, where nobody is
+ore_back = 172800         # and after which ore has: two days
 calls = 0.6               # the chance a shard cut at the trench's floor calls one more creature
 
 [torpedo]

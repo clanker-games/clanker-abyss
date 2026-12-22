@@ -17,6 +17,7 @@ v0.3, dated today, and commits nothing. -->
 - Copper, silica, cobalt, sulfur and lumen to cut, the richer the deeper. Cutting is loud, and what hears it comes hunting.
 - A drowned crater to explore: a sunlit reef, a blue hole, a kelp forest, a ship graveyard, cliffs, caves, hot vents and a dark trench.
 - A wrecked freighter to swim through, hold by hold, for the scrap it carried; arches, a hall of stone columns, and vents that smoke.
+- Loose ore, scrap and kelp to pick up by hand, without a sound. What is taken grows again in time, where nobody is near.
 - Shoals of fish, and scrap, silica, copper and sulfur to find beside cobalt and lumen.
 - Clear water you can look down into, waves, clouds, and a day that turns to dusk and night.
 - Twelve kinds of creature, each in its own waters: snappers in packs, lancers that line up and charge, crabs that spring, cinders that spit embers, rays that drop them, eels in the caves, maws in the trench, and one very old thing.

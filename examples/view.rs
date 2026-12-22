@@ -11,7 +11,8 @@ use std::time::Instant;
 
 use abyss::seabed::floor_height;
 use abyss::sub::facing;
-use abyss::water::draw_scene;
+use abyss::mining::Mining;
+use abyss::water::{Side, draw_scene};
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -73,7 +74,11 @@ fn main() {
         let way = facing(heading.to_radians(), tilt.to_radians());
         let camera = Camera3::look(eye, eye + way * 100.0).angle(tuning.camera.view_angle);
         let mut list = DrawList::new();
-        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_, _, _| {});
+        draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|d, side, reach| {
+            if side == Side::Under {
+                Mining::default().draw(d, eye, reach, tick as u32);
+            }
+        });
         // The least of three, so a busy machine says less.
         let mut time = f64::MAX;
         let mut frame = None;

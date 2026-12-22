@@ -10,7 +10,7 @@
 //! What stands on the floor is [`all_spots`]: plants, coral, rocks and ore,
 //! worked once from the shape, the same on every machine.
 
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::TAU;
 use std::fmt::Write as _;
 use std::sync::OnceLock;
 
@@ -562,7 +562,7 @@ impl Stands {
             Stands::Anemone => &["anemone", "anemone_o"],
             Stands::Sponge => &["sponge_barrel", "sponge_vase", "sponge"],
             Stands::Whip => &["sea_whip"],
-            Stands::Clam => &["clam", "clam_shut", "clam_low"],
+            Stands::Clam => &["clam", "clam_shut"],
             Stands::Star => &["sea_star"],
             Stands::Urchin => &["urchin"],
             Stands::Shell => &["shell_spiral"],
@@ -1156,7 +1156,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
     shoals::draw_smoke(d, eye, reach, tick);
     for (id, spot) in spots_near(eye.ground(), reach) {
         // What is gathered is drawn with what is left of it, by the mining.
-        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_)) {
+        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) {
             continue;
         }
         draw_spot(d, id, spot, eye, tick);
@@ -1165,9 +1165,6 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
 
 /// How far off a thing on the floor still casts its shadow.
 const CASTS: f32 = 85.0;
-
-/// How far a clam's upper shell is tipped open, in radians.
-const CLAM_OPEN: f32 = 0.55;
 
 /// One thing that stands on the floor, whole.
 pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
@@ -1178,10 +1175,6 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
     }
     let name = spot.name();
     let turn = Turn3::about_z(spot.angle());
-    if spot.stands == Stands::Clam {
-        let lid = turn * Turn3::about(vec3(0.0, 1.0, 0.0), -CLAM_OPEN) * Turn3::about(vec3(1.0, 0.0, 0.0), PI);
-        d.solid("clam_top", pos).scale(spot.scale()).orient(lid).tag(name, id);
-    }
     // A stand of kelp is three stalks, each leaning its own way.
     let stalks = if spot.stands == Stands::Kelp { 3 } else { 1 };
     for stalk in 0..stalks {

@@ -128,6 +128,8 @@ pub enum Event {
     Hit { creature: u32, hp: i32, at: Place3 },
     Killed { creature: u32, kind: Kind, at: Place3 },
     /// A cutter cut a shard from a node, which has this many left.
+    /// A loose piece or a frond of kelp taken by hand.
+    Took { member: u8, ore: Ore, at: Place3 },
     Mined { member: u8, node: u32, ore: Ore, left: u32, at: Place3 },
     /// A cutter was held on a node with no room for what it cuts.
     HoldFull { member: u8 },
@@ -302,8 +304,9 @@ impl World {
         // room beside it.
         let boat = self.crafts.home().pos;
         let away = self.tuning.boat.safe + 120.0;
-        let mut nodes: Vec<&mining::Node> = (self.mining.nodes.iter())
-            .filter(|node| node.ore == ore && (node.pos() - boat).length() > away)
+        let mut nodes: Vec<mining::Node> = (0..seabed::all_spots().len() as u32)
+            .map(mining::Node::whole)
+            .filter(|node| node.is_cut() && node.ore() == ore && (node.pos() - boat).length() > away)
             .collect();
         nodes.sort_by(|a, b| {
             let from = if ore == Ore::Lumen {
@@ -313,7 +316,7 @@ impl World {
                 boat.ground()
             };
             let far = |node: &mining::Node| (node.pos().ground() - from).length();
-            far(a).total_cmp(&far(b)).then(a.id.cmp(&b.id))
+            far(a).total_cmp(&far(b)).then(a.spot.cmp(&b.spot))
         });
         let found = nodes.into_iter().find_map(|node| {
             let heart = node.heart();
@@ -382,6 +385,14 @@ impl World {
             Prompt::Store => {
                 let mut pack = std::mem::take(&mut self.crew.get_mut(member).pack);
                 self.bank(&mut pack, at, events);
+            }
+            Prompt::Take { spot, .. } => {
+                let Some(ore) = self.mining.take(spot, self.played) else {
+                    return;
+                };
+                self.crew.get_mut(member).pack[ore.index()] += 1;
+                self.mined += 1;
+                events.push(Event::Took { member, ore, at });
             }
             Prompt::Revive { member: mate } => {
                 events.push(Event::Revived { member: mate, by: member, at });
@@ -467,7 +478,7 @@ impl World {
             diver.full = full;
             cutters.extend(cutter.filter(|_| room));
         }
-        for cut in self.mining.step(&cutters, &self.tuning.laser, events) {
+        for cut in self.mining.step(&cutters, &self.tuning.laser, self.played, events) {
             let safe = self.safe(cut.at);
             if !safe {
                 let count = self.life.alert(cut.at, self.mining.heard(&self.tuning.laser));
@@ -562,6 +573,9 @@ impl World {
     fn tend(&mut self, now: bool) {
         let mut eyes: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
         eyes.push(self.crafts.home().pos);
+        if self.tick.is_multiple_of(600) {
+            self.mining.regrow(self.played, &eyes, &self.tuning.laser);
+        }
         let life = &self.tuning.life;
         if now {
             self.life.tend_now(&eyes, life, self.tick, &mut self.ids);
@@ -599,7 +613,7 @@ impl World {
     /// sees `reach`.
     fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
         seabed::draw_dock(d, self.tick);
-        self.mining.draw(d, eye, reach);
+        self.mining.draw(d, eye, reach, self.tick);
         self.life.draw(d, eye, reach, self.tick);
         self.arms.draw(d, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
@@ -758,7 +772,6 @@ impl Game for World {
         let crafts = Crafts {
             list: vec![Craft::new(id, CraftKind::Tender, boat, -PI / 2.0, &tuning)],
         };
-        let mining = Mining::new(&mut ids);
         let start = tuning.start.clone();
         let mut world = World {
             rng,
@@ -770,7 +783,7 @@ impl Game for World {
             crafts,
             store: Store::default(),
             life: Life::default(),
-            mining,
+            mining: Mining::default(),
             arms: Arms::new(),
             bubbles: Vec::new(),
             lessons: Lessons::default(),
@@ -907,11 +920,11 @@ impl Game for World {
                 ));
             }
         }
-        for node in &self.mining.nodes {
+        for node in &self.mining.touched {
             if node.left > mining::SHARDS || node.cut >= tuning.laser.shard_steps.max(1) * 10 {
                 return Err(format!(
                     "node {} has {} shards and {} tenths of cutting",
-                    node.id, node.left, node.cut
+                    node.spot, node.left, node.cut
                 ));
             }
         }
@@ -942,6 +955,7 @@ impl Game for World {
             Event::Exploded { .. } => Some("blast"),
             Event::Killed { .. } => Some("killed"),
             Event::Mined { .. } => Some("mined"),
+            Event::Took { .. } => Some("gather"),
             Event::Alerted { .. } | Event::Spotted { .. } | Event::Called { .. } => Some("alerted"),
             Event::Bitten { who: Quarry::Diver(_), .. } => Some("hurt"),
             Event::Bitten { .. } => Some("bitten"),
@@ -967,6 +981,7 @@ impl Game for World {
             | Event::Hit { at, .. }
             | Event::Killed { at, .. }
             | Event::Mined { at, .. }
+            | Event::Took { at, .. }
             | Event::Alerted { at, .. }
             | Event::Spotted { at, .. }
             | Event::Called { at, .. }
