@@ -191,10 +191,38 @@ def pump():
     return s
 
 
+# The deep teal of a blanket and a sign.
+TEAL_DARK = ("5", (0, -6))
+
+
+def medbay():
+    s = Solid("in_medbay", "The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen.")
+    s.box((-4.7, 0, 7.0), (0.5, 27.6, 14.0), CREAM_DARK)
+    # The bed on its two feet, its blanket and its pillow.
+    for y in (-10.0, 1.6):
+        s.box((0, y, 1.8), (5.6, 2.4, 3.6), IRON)
+    s.soft_box((0, -4.2, 4.4), (8.0, 18.6, 1.6), CREAM, cut=0.5, axis="y")
+    s.box((0.1, -2.2, 5.5), (7.4, 12.4, 0.8), TEAL_DARK, top=SCREEN)
+    s.box((0, -11.2, 5.8), (5.2, 3.2, 1.2), "8", taper=(0.85, 0.8))
+    # The arch that goes over a diver, lit under.
+    for x in (-4.0, 4.2):
+        s.box((x, -3.2, 6.2), (0.9, 2.6, 12.4), HAZARD if x > 0 else STEEL)
+    s.box((0.1, -3.2, 12.8), (9.2, 3.2, 1.6), HAZARD)
+    s.box((0.1, -3.2, 11.9), (6.4, 1.6, 0.3), LAMP)
+    # The cabinet: drawers, a screen, and a plus on its door.
+    s.box((-0.6, 10.2, 5.2), (7.6, 6.6, 10.4), CREAM, top=STEEL_LIGHT)
+    s.box((3.25, 10.2, 5.2), (0.3, 5.8, 9.2), CREAM_DARK)
+    s.box((3.5, 10.2, 5.8), (0.3, 1.1, 3.6), TEAL_DARK)
+    s.box((3.5, 10.2, 5.8), (0.3, 3.6, 1.1), TEAL_DARK)
+    s.box((-3.0, 10.2, 12.4), (1.0, 5.6, 3.6), IRON)
+    s.quad((-2.45, 7.8, 11.0), (-2.45, 12.6, 11.0), (-2.45, 12.6, 13.8), (-2.45, 7.8, 13.8), SCREEN)
+    for y, key in ((8.6, RED), (10.0, ORANGE), (11.4, TEAL_DARK)):
+        s.lathe([(10.4, 0.5, 0.5, 1.6, y), (12.0, 0.5, 0.5, 1.6, y), (12.5, 0.25, 0.25, 1.6, y)], 5, key, axis="z", ends=(None, CREAM))
+    return s
 
 
 # What stands aboard and on the boat too: only the dark ones are made here.
 SHARED = [art_gear.bench(), art_gear.locker()] + [solid for solid in art_gear.SOLIDS if solid.name.startswith("crate_")]
 
-MADE = [console(), helm(), chart(), workbench(), suits(), bunk(), core(), engine(), pump()]
+MADE = [console(), helm(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay()]
 SOLIDS = [one for solid in MADE for one in (solid, darkened(solid))] + [darkened(solid) for solid in SHARED]

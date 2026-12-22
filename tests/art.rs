@@ -232,3 +232,30 @@ fn the_pieces_are_the_solids_they_are_cut_from() {
         assert_eq!(cut, own, "{name}: run python scripts/pieces.py");
     }
 }
+
+/// What hangs in the large sub's rooms is in the assets, lies on its wall and
+/// clear of the next thing, and no room but the helm is bare.
+#[test]
+fn rooms_are_dressed() {
+    use abyss::craft::deck::Stand;
+    use abyss::craft::interior::{Side, What};
+    use abyss::craft::{dress, grampus};
+
+    let deck = grampus::deck(true);
+    for (index, room) in deck.rooms.iter().enumerate() {
+        let inside = |(stand, _): &(&Stand, &What)| stand.room == index;
+        let whats: Vec<What> = (deck.stands.iter().zip(&grampus::WHATS)).filter(inside).map(|(_, what)| *what).collect();
+        let hung = dress::hang(room, &whats, &deck, index, |_| Vec::new());
+        assert!(hung.len() >= 4, "{} has {} things", room.title, hung.len());
+        for thing in &hung {
+            for name in [thing.solid.0, thing.solid.1] {
+                assert!(assets().mesh(name).is_some(), "no solid {name}");
+            }
+            let run = if matches!(thing.side, Side::Fore | Side::Aft) { room.y } else { room.x };
+            assert!(thing.along > run.0 + 1.0 && thing.along < run.1 - 1.0, "{}", room.title);
+        }
+        for pair in hung.windows(2).filter(|pair| pair[0].side == pair[1].side) {
+            assert!(pair[1].along - pair[0].along >= 4.0, "{}: {} on {}", room.title, pair[1].solid.0, pair[0].solid.0);
+        }
+    }
+}
