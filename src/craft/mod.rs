@@ -8,6 +8,7 @@ pub mod hull;
 pub mod interior;
 pub mod look;
 pub mod outside;
+pub mod panel;
 pub mod station;
 
 use serde::{Deserialize, Serialize};
