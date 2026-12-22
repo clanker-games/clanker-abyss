@@ -153,6 +153,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32) {
             d.solid(mark.name, pos)
                 .scale(mark.scale)
                 .turn(trig::atan2(trig::sin(mark.heading), trig::cos(mark.heading)))
+                .no_shadow()
                 .tag("landmark", index as u32);
         }
     }

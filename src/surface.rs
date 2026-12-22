@@ -171,6 +171,16 @@ fn solid_text(name: &str, faces: &[([Corner; 3], String)]) -> String {
     text + &rows
 }
 
+/// The key of a facet of the water, seen from below or from above, a little
+/// lighter or darker by its tone, from -4 to 4.
+fn tone_key(below: bool, tone: i32) -> String {
+    if below {
+        format!("7 nudge 8 {}", tone * 2 + 12)
+    } else {
+        format!("5 nudge 24 {}", tone * 2 + 4)
+    }
+}
+
 /// `surface.mesh`: the pattern of the waves from above, at each share of its
 /// facets, and from below; and the land that stands out of the water, cut off
 /// at it, as solids `isle_COLUMN_ROW`.
@@ -219,12 +229,10 @@ pub fn surface_mesh() -> String {
                         continue;
                     }
                     let tone = (mixed(i, j, salt + 10) % 9) as i32 - 4;
-                    let key = if below {
-                        format!("7 nudge 8 {}", tone * 2 + 12)
-                    } else if mixed(i, j, salt + 20) % 100 < 5 {
+                    let key = if !below && mixed(i, j, salt + 20) % 100 < 5 {
                         "7 nudge 12 -4".to_string()
                     } else {
-                        format!("5 nudge 24 {}", tone * 2 + 4)
+                        tone_key(below, tone)
                     };
                     faces.push((glint(corners, share), key));
                 }
@@ -236,6 +244,20 @@ pub fn surface_mesh() -> String {
         text.push_str(&solid_text(name, &facets(share, false)));
     }
     text.push_str(&solid_text("swell_under", &facets(100, true)));
+    // The same waves cut twice as coarse, for the water far off.
+    for (name, below) in [("swell_far", false), ("swell_under_far", true)] {
+        let mut faces = Vec::new();
+        for j in (0..TILE_CELLS).step_by(2) {
+            for i in (0..TILE_CELLS).step_by(2) {
+                let (a, b, c, d) = (corner(i, j), corner(i + 2, j), corner(i, j + 2), corner(i + 2, j + 2));
+                for (half, corners) in [[a, b, d], [a, d, c]].into_iter().enumerate() {
+                    let tone = (mixed(i, j, 420 + half as u32) % 9) as i32 - 4;
+                    faces.push((corners, tone_key(below, tone)));
+                }
+            }
+        }
+        text.push_str(&solid_text(name, &faces));
+    }
 
     for (index, name) in CLOUDS.into_iter().enumerate() {
         text.push_str(&solid_text(name, &cloud(index as i32)));
@@ -442,7 +464,8 @@ pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
         // The flatter the look at the water, the more of it shows.
         let near = (far / (eye.z.max(12.0) * 2.4 + 100.0)).min(far / WAVES_WHOLE * 2.0);
         let level = ((near * near * 1.7) as usize).min(SWELLS.len() - 1);
-        d.solid(SWELLS[level], at).no_shadow().tag("wave", level as u32);
+        let name = if far > WAVES_WHOLE { "swell_far" } else { SWELLS[level] };
+        d.solid(name, at).no_shadow().tag("wave", level as u32);
     }
 }
 
@@ -452,8 +475,9 @@ pub fn draw_under(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
     if -eye.z > reach {
         return;
     }
-    for (at, _) in tiles(eye, tick, reach) {
-        d.solid("swell_under", at).no_shadow().tag("wave", 100);
+    for (at, far) in tiles(eye, tick, reach) {
+        let name = if far > 230.0 { "swell_under_far" } else { "swell_under" };
+        d.solid(name, at).no_shadow().tag("wave", 100);
     }
 }
 

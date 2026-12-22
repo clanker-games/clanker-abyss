@@ -80,7 +80,7 @@ fn shoals() -> &'static [Vec<Shoal>] {
 }
 
 /// How far off a small fish is still drawn.
-const SEEN: f32 = 300.0;
+const SEEN: f32 = 240.0;
 
 /// The shoals within sight, each fish on its round; a shoal gives way to an
 /// eye that comes at it.

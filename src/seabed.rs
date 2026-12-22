@@ -674,8 +674,19 @@ impl Stands {
         match self {
             Stands::Star | Stands::Urchin | Stands::Shell | Stands::Grass | Stands::Pebbles | Stands::Crate | Stands::Barrel => 170.0,
             Stands::Kelp | Stands::RockA | Stands::RockC | Stands::Boulder | Stands::Spire | Stands::Stack | Stands::Plate | Stands::Container | Stands::Crystal | Stands::Lit | Stands::Bulb | Stands::Stalagmite | Stands::Tall | Stands::Vent | Stands::SmallVent => 1000.0,
+            // Those of many faces go first into the murk.
+            Stands::Tube | Stands::Pillar | Stands::Stag | Stands::Anemone | Stands::Bush => 215.0,
             _ => 300.0,
         }
+    }
+
+    /// Whether it casts a shadow when near: a thing of many small faces costs
+    /// more to shade by than its shadow shows.
+    const fn casts(self) -> bool {
+        !matches!(
+            self,
+            Stands::Tube | Stands::Anemone | Stands::Bush | Stands::Stag | Stands::Star | Stands::Shell | Stands::Pebbles
+        )
     }
 
     /// Whether the water moves it.
@@ -1082,6 +1093,10 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
     Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
 }
 
+/// How far off the middle of a piece of floor the light of the waves plays on
+/// it for an eye under the water: a pattern costs by the pixel.
+const RIPPLES: f32 = 175.0;
+
 /// Whether a piece of the floor is shallow enough for the light through the
 /// waves to show on it.
 fn lit_by_waves(piece: u32) -> bool {
@@ -1110,10 +1125,10 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
         let off = (middle.ground() - eye.ground()).length();
-        let name = if off < reach * 0.8 + side { piece.name } else { piece.coarse[0] };
+        let name = if off < reach * 0.55 + side { piece.name } else { piece.coarse[0] };
         let solid = d.solid(name, piece.at).no_shadow();
         // Near and shallow, the light through the waves plays on the floor.
-        if off < 300.0 && lit_by_waves(piece.index) {
+        if off < RIPPLES && eye.z < 0.0 && lit_by_waves(piece.index) {
             solid.surface("ripples").surface_at(piece.at + still).tag("sea", piece.index);
         } else {
             solid.tag("sea", piece.index);
@@ -1137,6 +1152,9 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         draw_spot(d, id, spot, eye, tick);
     }
 }
+
+/// How far off a thing on the floor still casts its shadow.
+const CASTS: f32 = 85.0;
 
 /// How far a clam's upper shell is tipped open, in radians.
 const CLAM_OPEN: f32 = 0.55;
@@ -1169,7 +1187,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
             (solid.orient(sway(tick, spot.x + stalk * 5) * turn))
                 .no_shadow()
                 .tag(name, id);
-        } else if off > 130.0 {
+        } else if off > CASTS || !spot.stands.casts() {
             solid.orient(turn).no_shadow().tag(name, id);
         } else {
             solid.orient(turn).tag(name, id);

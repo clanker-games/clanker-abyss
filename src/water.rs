@@ -125,6 +125,9 @@ pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
     }
 }
 
+/// How deep the sun still casts shadows.
+const SUNLESS: f32 = 420.0;
+
 /// Which side of the water's surface things are drawn for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -163,7 +166,7 @@ pub fn draw_scene(
         d.end_scene();
         d.scene(camera)
             .light(light)
-            .shadows(tuning.shadow_reach)
+            .shadows(tuning.shadow_reach * 2.0)
             .shadow_steps(tuning.shadow_steps)
             .soft()
             .tint(lit_over, shade_over)
@@ -178,14 +181,17 @@ pub fn draw_scene(
     let night = (1.0 - day) * (1.0 + eye.z / 420.0).clamp(0.0, 1.0);
     let (lit, shade) = tints(LIT, SHADE, night * 0.85);
     d.clear(look.far);
-    d.scene(camera)
+    let scene = d
+        .scene(camera)
         .light(LIGHT)
-        .shadows(tuning.shadow_reach)
-        .shadow_steps(tuning.shadow_steps)
         .soft()
         .tint(lit, shade)
         .haze(look.far, look.from, look.full)
         .sky(look.up, look.far);
+    // No sun comes down to cast a shadow in a tunnel or in the deep.
+    if eye.z > -SUNLESS && !in_cave(eye) {
+        scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+    }
     seabed::draw(d, eye, look.full, tick);
     surface::draw_under(d, eye, look.full, tick);
     things(d, Side::Under, look.full);

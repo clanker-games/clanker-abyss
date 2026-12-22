@@ -62,7 +62,10 @@ fn main() {
         }
     }
     let assets = Assets::load(World::ASSETS).expect("the assets load");
-    let tuning = Tuning::default();
+    let mut tuning = Tuning::default();
+    if let Some(reach) = std::env::var("SHADOW_REACH").ok().and_then(|v| v.parse().ok()) {
+        tuning.water.shadow_reach = reach;
+    }
     std::fs::create_dir_all("out/view").expect("the folder is made");
     for (name, [x, y, z, heading, tilt, tick]) in views {
         // Never in the floor, whatever the numbers say.
@@ -71,12 +74,46 @@ fn main() {
         let camera = Camera3::look(eye, eye + way * 100.0).angle(tuning.camera.view_angle);
         let mut list = DrawList::new();
         draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, &|_, _, _| {});
-        let began = Instant::now();
-        let frame = rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off);
-        let time = began.elapsed().as_secs_f64() * 1000.0;
+        // The least of three, so a busy machine says less.
+        let mut time = f64::MAX;
+        let mut frame = None;
+        for _ in 0..3 {
+            let began = Instant::now();
+            frame = Some(rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off));
+            time = time.min(began.elapsed().as_secs_f64() * 1000.0);
+        }
+        let Some(frame) = frame else {
+            continue;
+        };
         (frame.to_image())
             .write_png(format!("out/view/{name}.png"), 1)
             .expect("the picture is written");
         println!("{name:<12} {time:6.1} ms  {} commands", list.commands().len());
+        if std::env::var_os("PARTS").is_some() {
+            parts(&list, &assets);
+        }
+    }
+}
+
+/// What each kind of thing in a frame costs: how many, their triangles in all.
+fn parts(list: &DrawList, assets: &Assets) {
+    let mut kinds: Vec<&'static str> = Vec::new();
+    for command in list.commands() {
+        if let Some(tag) = &command.tag
+            && !kinds.contains(&tag.kind)
+        {
+            kinds.push(tag.kind);
+        }
+    }
+    for kind in kinds {
+        let faces: usize = (list.tagged(kind))
+            .filter_map(|command| match command.op {
+                Op::Solid { name, .. } => Some(name),
+                _ => None,
+            })
+            .filter_map(|name| assets.mesh(name))
+            .map(|mesh| mesh.triangles().len())
+            .sum();
+        println!("    {kind:<14} {:>4} things {faces:>6} faces", list.tagged(kind).count());
     }
 }
