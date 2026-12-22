@@ -643,7 +643,6 @@ impl World {
     /// What is under the water but the sea itself, for a camera at `eye` that
     /// sees `reach`.
     fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
-        seabed::draw_dock(d, self.tick);
         self.mining.draw(d, eye, reach, self.tick, &|at| self.crafts.hides(at));
         self.life.draw(d, eye, reach, self.tick);
         self.arms.draw(d, self.tick);

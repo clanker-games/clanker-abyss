@@ -10,7 +10,7 @@ use engine::prelude::*;
 
 /// Open water, off the floor.
 fn open_water() -> Vec3 {
-    abyss::seabed::DOCK + vec3(0.0, -140.0, 55.0)
+    abyss::seabed::BASE_SITE + vec3(0.0, -108.0, 55.0)
 }
 
 struct Sea {

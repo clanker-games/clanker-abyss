@@ -239,6 +239,19 @@ fn off(x: f64, y: f64, at: Vec2) -> f64 {
 
 /// How wide the crater's rim is, from the sea's edge in.
 const RIM: f64 = 330.0;
+/// How round its corners are, and how far a headland comes in from the edge.
+const CORNER: f64 = 1500.0;
+const HEADLAND: f64 = 330.0;
+
+/// How far a place is in from where the rim is highest: under 0 behind it.
+pub(crate) fn from_shore(x: f64, y: f64) -> f64 {
+    let middle = f64::from(LAND) / 2.0;
+    let (dx, dy) = ((x - middle).abs() - middle + CORNER, (y - middle).abs() - middle + CORNER);
+    let out = (dx.max(0.0) * dx.max(0.0) + dy.max(0.0) * dy.max(0.0)).sqrt();
+    let edge = CORNER - out - dx.max(dy).min(0.0);
+    let wide = 0.5 + 0.62 * noise(x, y, 760.0, 50) + 0.24 * noise(x, y, 260.0, 63);
+    edge - HEADLAND * wide.clamp(0.0, 1.0)
+}
 
 /// The ground's height at a place with no tunnel cut in it: the floor, and
 /// the roof of a tunnel.
@@ -316,8 +329,9 @@ pub fn ground(x: f64, y: f64) -> f64 {
     }
 
     // The crater's rim: up out of the water, higher here and lower there.
-    let edge = x.min(y).min(f64::from(LAND) - x).min(f64::from(LAND) - y);
-    let edge = edge + 90.0 * noise(x, y, 380.0, 50) * (edge / RIM).min(1.0);
+    // Its corners are round, and its shore runs in and out: headlands and
+    // coves, a shelf of shoals before the one and the other.
+    let edge = from_shore(x, y);
     if edge < RIM {
         let crest = 95.0 + 75.0 * noise(x, y, 520.0, 52) + 26.0 * noise(x, y, 90.0, 54);
         let t = eased((RIM - edge) / RIM);

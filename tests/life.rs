@@ -9,7 +9,7 @@ use abyss::{Tuning, World};
 use abyss::dens::dens;
 use abyss::life::{Around, Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
 use abyss::seabed::{
-    BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_dock, in_rock, roof, solid,
+    BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_rock, roof, solid,
 };
 use abyss::wreck::in_wreck;
 use engine::prelude::*;
@@ -337,7 +337,7 @@ fn rock_and_wrecks_and_roofs_stop_a_creature() {
                 if let Some((under, top)) = roof(at.x, at.y) {
                     assert!(at.z < under + 1.0 || at.z > top - 1.0, "{creature:?} is in a roof, {under} to {top}");
                 }
-                inside += u32::from(in_rock(at, least) || in_wreck(at, least) || in_dock(at, least));
+                inside += u32::from(in_rock(at, least) || in_wreck(at, least));
             }
         }
     }

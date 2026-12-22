@@ -8,6 +8,8 @@ use std::sync::OnceLock;
 use engine::prelude::*;
 
 use crate::seabed::{LAND, Stands, Zone, floor_height, mixed, roof, spots_near};
+use crate::surface::SMOKE;
+use crate::ways::{heading_tilt, pointing};
 
 /// The squares shoals live in, one or none to each.
 const SQUARE: f32 = 300.0;
@@ -120,7 +122,6 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
     }
 }
 
-const SMOKE: [&str; 3] = ["puff_0", "puff_1", "puff_2"];
 const SPARK: Color = Color::hex(0xff_9a_3c);
 
 /// The smoke over each vent within sight, rising and spreading, and sparks in
@@ -128,27 +129,34 @@ const SPARK: Color = Color::hex(0xff_9a_3c);
 pub fn draw_smoke(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
     for (id, spot) in spots_near(eye.ground(), reach) {
         let (high, puffs) = match spot.stands {
-            Stands::Vent => (45.0, 11),
-            Stands::SmallVent => (19.0, 6),
+            Stands::Vent => (45.0, 18),
+            Stands::SmallVent => (19.0, 10),
             _ => continue,
         };
         let mouth = spot.pos() + vec3(1.0, 1.0, high) * spot.scale();
         for puff in 0..puffs {
-            let life = 60 * puffs;
-            let age = (tick + puff * 60 + id * 13) % life;
+            let life = 36 * puffs;
+            let age = (tick + puff * 36 + id * 13) % life;
             let t = age as f32 / life as f32;
             let own = mixed(id as i32, puff as i32, 650);
             let (sin, cos) = trig::sin_cos((own % 628) as f32 / 100.0);
+            // The whole plume sways as one, more the higher it is, and each
+            // lump lies half in the next, so it is a column and not a stack.
+            let (wave, _) = trig::sin_cos(t * 5.0 - (tick % 754) as f32 / 120.0 + id as f32);
             let lean = t * t * high * 0.9;
-            let at = mouth + vec3(cos * (2.0 + t * 8.0) + lean, sin * (2.0 + t * 8.0) + lean * 0.4, t * high * 2.6);
-            let size = (3.0 + t * 12.0) * (1.0 - (t - 0.8).max(0.0) * 4.0);
+            let side = wave * t * high * 0.22;
+            let at = mouth + vec3(cos * (0.6 + t * 4.0) + lean - side * 0.4, sin * (0.6 + t * 4.0) + lean * 0.4 + side, t * high * 2.5);
+            let wide = high / 45.0;
+            let size = (4.0 + t * 22.0) * wide.max(0.6) * (1.0 - (t - 0.72).max(0.0) * 3.4);
             if size < 0.6 || at.z > -6.0 {
                 continue;
             }
-            let turn = Turn3::about(vec3(sin, cos, 0.4), t * 3.0 + (own % 6) as f32);
-            d.solid(SMOKE[own as usize % 3], at)
-                .orient(turn)
-                .scale(size * 1.25)
+            // Flat to the eye, and turning slowly in its own plane.
+            let (heading, tilt) = heading_tilt(eye - at);
+            let roll = Turn3::about(vec3(1.0, 0.0, 0.0), t * 2.0 + (own % 6) as f32);
+            d.solid(SMOKE[own as usize % SMOKE.len()], at)
+                .orient(pointing(heading, tilt) * roll)
+                .scale(size * 1.3)
                 .no_shadow()
                 .tag("smoke", id);
             if t < 0.35 {

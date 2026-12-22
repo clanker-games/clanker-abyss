@@ -14,7 +14,7 @@ fn sea() -> (Life, Ids, GearTuning, Tuning) {
     (world.life, world.ids, tuning.vessels.gear.clone(), tuning)
 }
 
-const FRAME: Frame = Frame::new(vec3(640.0, 640.0, -150.0), 0.0);
+const FRAME: Frame = Frame::new(vec3(3300.0, 2060.0, -300.0), 0.0);
 
 #[test]
 fn a_ping_runs_out_and_marks_what_it_has_passed_for_a_while() {

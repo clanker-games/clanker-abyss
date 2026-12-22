@@ -38,14 +38,6 @@ pub const CEILING: f32 = -10.0;
 /// deep the place is, for the water's color and for what mining calls.
 pub const DEEPEST: f32 = 1080.0;
 
-/// The dock's place on the level ground of the base site.
-pub const DOCK: Vec3 = vec3(BASE_SITE.x, BASE_SITE.y + 32.0, BASE_SITE.z);
-
-/// The dock stands on the floor as a box a sub cannot pass through: half its
-/// side, and its height over the floor.
-pub const DOCK_HALF: f32 = 30.0;
-pub const DOCK_HIGH: f32 = 34.0;
-
 /// The floor, as the assets hold it.
 pub fn sea() -> &'static Land {
     static SEA: OnceLock<&'static Land> = OnceLock::new();
@@ -933,11 +925,10 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             let steep = [(9.0, 0.0), (-9.0, 0.0), (0.0, 9.0), (0.0, -9.0)]
                 .into_iter()
                 .any(|(dx, dy)| (height(dx, dy) - z).abs() > 7.5);
-            // The sand lanes are bare, and so are the base site, the dock and
+            // The sand lanes are bare, and so are the base site and
             // the water under the boat.
             let bare = (zone == Zone::Reef && z < -52.0)
                 || (at - BASE_SITE.ground()).length() < BASE_LEVEL
-                || (at - DOCK.ground()).length() < 80.0
                 || (at - START_BOAT.ground()).length() < 40.0
                 || landmarks::taken(at, 8.0);
             if steep || bare {
@@ -1049,7 +1040,6 @@ pub fn solid(at: Vec3, radius: f32) -> bool {
     }
     at.z < floor_height(at.x, at.y) + radius
         || in_roof(at, radius)
-        || in_dock(at, radius)
         || in_rock(at, radius)
         || wreck::in_wreck(at, radius)
         || landmarks::in_landmark(at, radius)
@@ -1058,14 +1048,6 @@ pub fn solid(at: Vec3, radius: f32) -> bool {
 /// Whether a ball of `radius` at `at` is in the rock over a tunnel.
 pub fn in_roof(at: Vec3, radius: f32) -> bool {
     roof(at.x, at.y).is_some_and(|(under, top)| at.z + radius > under && at.z - radius < top)
-}
-
-/// Whether a ball of `radius` at `at` is in the dock.
-pub fn in_dock(at: Vec3, radius: f32) -> bool {
-    let reach = DOCK_HALF + radius * 0.7;
-    (at.x - DOCK.x).abs() < reach
-        && (at.y - DOCK.y).abs() < reach
-        && at.z < DOCK.z + DOCK_HIGH + radius * 0.6
 }
 
 /// The farthest a rock's drum reaches from its spot, at its largest.
@@ -1196,46 +1178,6 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
         } else {
             pieces::draw(d, name, at, turn, scale, (name, id));
         }
-    }
-}
-
-/// The dock's colors: its legs and deck, and its rails.
-const DOCK_STEEL: Color = Color::hex(0x83_8b_9c);
-const DOCK_LEG: Color = Color::hex(0x5f_67_7a);
-const DOCK_RAIL: Color = Color::hex(0xe3_ad_27);
-
-/// The dock: a deck on four legs with a dome of glass, rails, and a mast
-/// whose lamp blinks.
-pub fn draw_dock(d: &mut DrawList, tick: u32) {
-    for (id, (x, y)) in [(-24.0, -24.0), (24.0, -24.0), (-24.0, 24.0), (24.0, 24.0)]
-        .into_iter()
-        .enumerate()
-    {
-        d.block(DOCK + vec3(x, y, 8.0), vec3(5.0, 5.0, 18.0), DOCK_LEG)
-            .tag("dock", id as u32);
-    }
-    d.block(DOCK + vec3(0.0, 0.0, 17.5), vec3(60.0, 60.0, 3.0), DOCK_STEEL)
-        .tag("dock", 4);
-    for (id, (x, y, wide, deep)) in [
-        (0.0, -29.0, 60.0, 2.0),
-        (0.0, 29.0, 60.0, 2.0),
-        (-29.0, 0.0, 2.0, 60.0),
-        (29.0, 0.0, 2.0, 60.0),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        d.block(DOCK + vec3(x, y, 20.0), vec3(wide, deep, 2.0), DOCK_RAIL)
-            .tag("dock", 5 + id as u32);
-    }
-    d.solid("dock_dome", DOCK + vec3(0.0, 5.0, 19.0)).tag("dock", 9);
-    d.block(DOCK + vec3(-23.0, -23.0, 31.0), vec3(2.0, 2.0, 24.0), DOCK_LEG)
-        .tag("dock", 10);
-    if (tick / 30).is_multiple_of(2) {
-        d.solid("bubble", DOCK + vec3(-23.0, -23.0, 45.0))
-            .scale(2.6)
-            .no_shadow()
-            .tag("dock", 11);
     }
 }
 

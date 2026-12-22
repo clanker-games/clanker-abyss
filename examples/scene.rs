@@ -33,6 +33,8 @@ fn main() {
         };
         let mut d = DrawList::new();
         world.draw_seat(seat, &mut d);
+        // An action's mark shows its key, as the window shows it.
+        d.name_marks(&buttons::Names::begin(World::ACTIONS, Device::Keyboard));
         let picture = rasterize_at(&d, &assets, CANVAS_SIZE, Overlay::Off);
         println!("out/scene/{name}.png");
         picture.write_png(format!("out/scene/{name}.png"), 1).expect("a picture");

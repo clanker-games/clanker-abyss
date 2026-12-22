@@ -21,6 +21,7 @@ use std::sync::OnceLock;
 use engine::assets::Piece;
 use engine::prelude::*;
 
+use crate::heights::from_shore;
 use crate::seabed::{CELL, CELLS, LAND, corner_height, ground_key, mixed, sea};
 
 /// The side of the pattern of the waves, and its cells a side.
@@ -263,6 +264,10 @@ pub fn surface_mesh() -> String {
         text.push_str(&solid_text(name, &cloud(index as i32)));
     }
 
+    for (index, name) in SMOKE.into_iter().enumerate() {
+        text.push_str(&solid_text(name, &wisp(index as i32)));
+    }
+
     let across = CELLS + 1;
     let heights: Vec<i32> = (0..across * across)
         .map(|n| corner_height(n % across, n / across))
@@ -284,7 +289,9 @@ pub fn surface_mesh() -> String {
                     let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
                     let low = a.2.min(b.2).min(c.2).min(d.2) / 100;
                     let high = a.2.max(b.2).max(c.2).max(d.2) / 100;
-                    if high <= 0 {
+                    // Nobody sees the land behind the crater's crest.
+                    let place = |v: i32| f64::from(v) * f64::from(CELL);
+                    if high <= 0 || from_shore(place(i), place(j)) < -90.0 {
                         continue;
                     }
                     let middle = |v: i32| (v as f32 + stride as f32 * 0.5) * CELL as f32;
@@ -306,6 +313,25 @@ pub fn surface_mesh() -> String {
 
 /// The clouds' solids.
 const CLOUDS: [&str; 3] = ["cloud_0", "cloud_1", "cloud_2"];
+
+/// The lumps of a vent's smoke, `shoals::draw_smoke`'s.
+pub const SMOKE: [&str; 4] = ["smoke_0", "smoke_1", "smoke_2", "smoke_3"];
+
+/// One lump of smoke: a ragged disc 1 across that is turned to the eye, so
+/// that it has an edge and one tone, as smoke has, and no facets of a stone.
+fn wisp(index: i32) -> Vec<([Corner; 3], String)> {
+    const POINTS: i32 = 11;
+    let point = |n: i32| {
+        let n = n % POINTS;
+        let (sin, cos) = trig::sin_cos(n as f32 / POINTS as f32 * TAU);
+        let out = 40.0 + (mixed(n, index, 440) % 17) as f32;
+        (0, (cos * out).round() as i32, (sin * out).round() as i32)
+    };
+    let key = ["K nudge 6 0", "L nudge 4 -3", "L nudge 4 0", "K nudge 6 4"][index as usize % 4];
+    (0..POINTS)
+        .map(|n| ([(4, 0, 0), point(n), point(n + 1)], key.to_string()))
+        .collect()
+}
 
 /// The faces of a cloud: a few round lumps with flat undersides, about 700
 /// units long, drawn far off.
