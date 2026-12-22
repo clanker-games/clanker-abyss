@@ -7,8 +7,26 @@ use std::f32::consts::PI;
 use abyss::craft::CraftKind;
 use abyss::crew::{At, Prompt, SWIM_TOP};
 use abyss::life::Kind;
+use abyss::mining::Node;
+use abyss::seabed::{Ore, Ores, solid};
 use abyss::{Event, Tuning, World, boat};
 use engine::prelude::*;
+
+/// The first node of the sea that is cut.
+fn cut_first(world: &World) -> Node {
+    (0..200)
+        .map(|spot| world.mining.at(spot))
+        .find(Node::is_cut)
+        .expect("a node among the first spots")
+}
+
+/// So many pieces of copper and of cobalt.
+fn ores(copper: u32, cobalt: u32) -> Ores {
+    let mut ores = Ores::default();
+    ores[Ore::Copper.index()] = copper;
+    ores[Ore::Cobalt.index()] = cobalt;
+    ores
+}
 
 fn tuned(start: &str) -> Tuning {
     Tuning {
@@ -120,13 +138,13 @@ fn with_no_air_a_diver_is_hurt_goes_out_cold_and_wakes_aboard_with_an_empty_pack
     let mut world = started("dive");
     world.tuning.diver.out = 60;
     world.crew.get_mut(1).air = 10;
-    world.crew.get_mut(1).pack = [2, 0, 0];
+    world.crew.get_mut(1).pack = ores(2, 0);
     let (after, events) = played(world, "wait:600");
     assert!(events.iter().any(|e| matches!(e, Event::BlackedOut { member: 1, ore: 2, .. })), "{events:?}");
     assert!(events.contains(&Event::Woke { member: 1 }));
     let diver = after.crew.get(1);
     assert_eq!(diver.at, At::Deck { craft: after.crafts.home().id });
-    assert_eq!((diver.health, diver.pack), (after.tuning.diver.health, [0; 3]));
+    assert_eq!((diver.health, diver.pack), (after.tuning.diver.health, Ores::default()));
 }
 
 #[test]
@@ -150,15 +168,15 @@ fn a_diver_cuts_ore_by_hand_and_stows_it_aboard_for_credits() {
     let mut world = started("dive");
     world.tuning.laser.shard_steps = 20;
     let (cut, events) = played(world, "mine:90");
-    assert_eq!(cut.crew.get(1).pack, [2, 0, 0], "{events:?}");
+    assert_eq!(cut.crew.get(1).pack, ores(2, 0), "{events:?}");
     let mut aboard = cut;
     let home = aboard.crafts.home().id;
     let diver = aboard.crew.get_mut(1);
     (diver.at, diver.pos, diver.vel) = (At::Deck { craft: home }, vec3(-34.0, 12.0, boat::DECK), Vec3::ZERO);
     assert_eq!(aboard.prompt(1), Some(Prompt::Store));
     let (stowed, _) = played(aboard, "use wait:2");
-    assert_eq!((stowed.store.credits, stowed.store.ore), (2, [2, 0, 0]));
-    assert_eq!(stowed.crew.get(1).pack, [0; 3]);
+    assert_eq!((stowed.store.credits, stowed.store.ore), (4, ores(2, 0)));
+    assert_eq!(stowed.crew.get(1).pack, Ores::default());
 }
 
 #[test]
@@ -212,11 +230,67 @@ fn a_sub_is_boarded_from_the_water_and_left_into_it() {
 #[test]
 fn a_member_who_comes_back_in_another_seat_has_what_they_carried() {
     let (mut world, _) = played(started("boat"), "#3 wait | #5 wait");
-    world.crew.get_mut(3).pack = [4, 0, 0];
+    world.crew.get_mut(3).pack = ores(4, 0);
     let (after, events) = played(world, "away:5 #7 wait:5 | away:5 #3 wait:5");
     assert_eq!(after.crew.here(), [7, 3]);
-    assert_eq!(after.crew.get(3).pack, [4, 0, 0]);
+    assert_eq!(after.crew.get(3).pack, ores(4, 0));
     assert!(events.contains(&Event::Left { member: 5 }));
+}
+
+#[test]
+fn a_diver_takes_what_lies_loose_by_hand_until_the_pack_is_full() {
+    let mut world = started("dive");
+    let carry = world.tuning.diver.carry;
+    let boat = world.crafts.home().pos.ground();
+    // A loose piece and a stand of kelp, each with room beside it.
+    let near = |world: &World, ore: Ore| {
+        let mut nodes: Vec<Node> = (world.mining.near(boat, 2200.0))
+            .filter(|node| !node.is_cut() && node.ore() == ore)
+            .filter(|node| !solid(node.heart() + vec3(-12.0, 0.0, 6.0), 4.0))
+            .collect();
+        nodes.sort_by(|a, b| (a.pos().ground() - boat).length().total_cmp(&(b.pos().ground() - boat).length()));
+        nodes[0]
+    };
+    let beside = |world: &mut World, node: &Node| {
+        let diver = world.crew.get_mut(1);
+        diver.pos = node.heart() + vec3(-12.0, 0.0, 6.0);
+        (diver.heading, diver.tilt, diver.vel) = (0.0, 0.4, Vec3::ZERO);
+    };
+    let scrap = near(&world, Ore::Scrap);
+    beside(&mut world, &scrap);
+    let prompt = world.prompt(1);
+    assert!(matches!(prompt, Some(Prompt::Take { ore: Ore::Scrap, .. })), "{prompt:?}");
+    let (mut world, events) = played(world, "use:1 wait:2");
+    let took = events.iter().filter(|e| matches!(e, Event::Took { member: 1, ore: Ore::Scrap, .. })).count();
+    assert_eq!((took, world.crew.get(1).pack[Ore::Scrap.index()], world.mined), (1, 1, 1));
+    assert_eq!(world.mining.touched.len(), 1);
+    assert_eq!(world.mining.noise, 0.0, "a hand makes no noise");
+    let gone = world.mining.touched[0].spot;
+    assert!(world.mining.near(boat, 2200.0).all(|node| node.spot != gone));
+
+    let kelp = near(&world, Ore::Kelp);
+    beside(&mut world, &kelp);
+    let (mut world, _) = played(world, "use:1 wait:2");
+    assert_eq!(world.crew.get(1).pack[Ore::Kelp.index()], 1);
+
+    // It grows again, kelp sooner than ore, where nobody is near.
+    let laser = world.tuning.laser.clone();
+    let back = |world: &World, eyes: &[Vec3], after: u32| {
+        let mut mining = world.mining.clone();
+        mining.regrow(world.played + after, eyes, &laser);
+        mining.touched.len()
+    };
+    let far = [vec3(5800.0, 5800.0, -20.0)];
+    assert_eq!(back(&world, &far, laser.kelp_back - 100), 2);
+    assert_eq!(back(&world, &far, laser.kelp_back), 1);
+    assert_eq!(back(&world, &[kelp.pos()], laser.kelp_back), 2);
+    assert_eq!(back(&world, &far, laser.ore_back), 0);
+
+    // A full pack takes nothing more.
+    let more = near(&world, Ore::Scrap);
+    beside(&mut world, &more);
+    world.crew.get_mut(1).pack = ores(carry, 0);
+    assert_eq!(world.prompt(1), None);
 }
 
 #[test]
@@ -225,14 +299,15 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
     world.tuning.laser.shard_steps = 20;
     let (mut world, _) = played(world, "#1 use:1 up:30 | #2 wait:31");
     world.store.credits = 77;
-    world.crew.get_mut(2).pack = [1, 2, 0];
-    world.mining.nodes[3].left = 1;
+    world.crew.get_mut(2).pack = ores(1, 2);
+    let node = cut_first(&world);
+    world.mining.put(Node { left: 1, ..node });
     let save = world.save().expect("a save");
     let back = World::load(9, Tuning::default(), &save).expect("it loads");
     assert_eq!(back.save(), Some(save));
     assert_eq!(back.store, world.store);
-    assert_eq!(back.crew.get(2).pack, [1, 2, 0]);
-    assert_eq!(back.mining.nodes[3].left, 1);
+    assert_eq!(back.crew.get(2).pack, ores(1, 2));
+    assert_eq!(back.mining.at(node.spot).left, 1);
     assert_eq!(back.crafts.list.len(), 2);
     assert_eq!(back.crafts.home().pos, world.crafts.home().pos);
     assert_eq!(back.check_invariants(), Ok(()));

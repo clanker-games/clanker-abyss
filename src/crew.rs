@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, Crafts, Does, Figure};
 use crate::screens::Screen;
-use crate::seabed::{self, floor_height};
+use crate::seabed::{self, Ore, Ores, floor_height};
+use crate::surface::swell;
 use crate::figure::{self, Pose, Stance, Tool};
 use crate::ways::{aside, between, facing, pointing, wrapped};
 use crate::{MINE, World, boat, sub};
@@ -128,7 +129,7 @@ pub struct Diver {
     /// The steps of air left.
     pub air: u32,
     /// The pieces of ore carried, each by `Ore::index`.
-    pub pack: [u32; 3],
+    pub pack: Ores,
     /// Steps until the dart gun may fire again.
     pub fire_wait: u32,
     /// Steps until a diver out cold wakes aboard; 0 while awake.
@@ -157,6 +158,8 @@ pub enum Prompt {
     Orders,
     Bench,
     Revive { member: u8 },
+    /// Take what lies loose at a spot of the sea, or kelp.
+    Take { spot: u32, ore: Ore },
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -183,6 +186,15 @@ impl Prompt {
             Prompt::Orders => "order from orbit",
             Prompt::Bench => "craft at the bench",
             Prompt::Revive { .. } => "revive",
+            Prompt::Take { ore, .. } => match ore {
+                Ore::Scrap => "take the scrap",
+                Ore::Kelp => "gather kelp",
+                Ore::Silica => "take the silica",
+                Ore::Copper => "take the copper",
+                Ore::Cobalt => "take the cobalt",
+                Ore::Sulfur => "take the sulfur",
+                Ore::Lumen => "take the lumen",
+            },
         }
     }
 }
@@ -200,7 +212,7 @@ impl Diver {
             tilt: 0.0,
             health: tuning.health,
             air: tuning.air,
-            pack: [0; 3],
+            pack: Ores::default(),
             fire_wait: 0,
             out: 0,
             stride: 0,
@@ -599,7 +611,7 @@ impl World {
                 if let Some(mate) = mate {
                     return Some(Prompt::Revive { member: mate.member });
                 }
-                self.crafts.list.iter().find_map(|craft| {
+                let craft = self.crafts.list.iter().find_map(|craft| {
                     if !craft.whole() {
                         return None;
                     }
@@ -609,6 +621,14 @@ impl World {
                             .then_some(Prompt::Board { craft: craft.id });
                     }
                     self.ladder(craft, diver.pos).map(|_| Prompt::Climb { craft: craft.id })
+                });
+                craft.or_else(|| {
+                    if self.room(member) == 0 {
+                        return None;
+                    }
+                    let way = facing(diver.heading, diver.tilt);
+                    let node = self.mining.in_hand(diver.pos, way)?;
+                    Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 })
             }
         }
@@ -670,7 +690,7 @@ impl World {
                 diver.pos = Vec3::ZERO;
                 diver.vel = Vec3::ZERO;
             }
-            Prompt::Store | Prompt::Bench => {}
+            Prompt::Store | Prompt::Bench | Prompt::Take { .. } => {}
             Prompt::Orders => {
                 self.crew.get_mut(member).screen = Some(Screen::Orders { row: 0 });
             }
@@ -758,9 +778,10 @@ impl World {
         let angle = self.tuning.camera.view_angle;
         let Some(diver) = self.crew.seated(seat) else {
             let boat = self.crafts.home();
-            let round = facing(boat.heading + 2.5, 0.0);
-            let eye = boat.pos + round * 190.0 + vec3(0.0, 0.0, 62.0);
-            return (eye, Camera3::look(eye, boat.pos + vec3(0.0, 0.0, 14.0)).angle(angle));
+            // Near enough that her bow and stern show past the title's panel.
+            let round = facing(boat.heading + 2.0, 0.0);
+            let eye = boat.pos + round * 104.0 + vec3(0.0, 0.0, 24.0);
+            return (eye, Camera3::look(eye, boat.pos + vec3(0.0, 0.0, 12.0)).angle(angle));
         };
         let craft = diver.helm().and_then(|id| self.crafts.get(id));
         if let Some(craft) = craft.filter(|craft| !craft.kind.walked()) {
@@ -791,9 +812,10 @@ impl World {
             eye.z = eye.z.max(16.0);
         }
         // Never in the skin of the water, where neither side can be drawn.
-        if eye.z.abs() < 2.0 {
-            let over = self.head(diver.member).z > -2.0;
-            eye.z = if over { 2.0 } else { -2.0 };
+        let sea = swell(eye.ground(), self.tick);
+        if (eye.z - sea).abs() < 2.0 {
+            let over = self.head(diver.member).z > sea - 1.0;
+            eye.z = if over { sea + 2.0 } else { sea - 2.0 };
         }
         (eye, Camera3::look(eye, from + ahead * reach).angle(angle))
     }

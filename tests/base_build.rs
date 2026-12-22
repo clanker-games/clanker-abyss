@@ -8,7 +8,7 @@ use abyss::base::{Base, BaseTuning, CELL, cell_at, part_of, plan};
 use abyss::craft::deck::{DIVER_RADIUS, Frame};
 use abyss::craft::hull::{HullTuning, Woe};
 use abyss::craft::station::Post;
-use abyss::seabed::floor_height;
+use abyss::seabed::{BASE_SITE, floor_height};
 use abyss::sub::unit;
 use engine::prelude::*;
 
@@ -23,8 +23,7 @@ const COLD: &dyn Fn(Vec2) -> bool = &|_| false;
 /// A base set `up` over the ground, whatever is under it, for what does not
 /// turn on the ground.
 fn yard(up: f32) -> (Vec<Base>, Ids) {
-    let ground = floor_height(640.0, 900.0);
-    let frame = Frame::new(vec3(640.0, 900.0, ground + up), 0.0);
+    let frame = Frame::new(BASE_SITE + vec3(40.0, -60.0, up), 0.0);
     let (mut bases, mut ids) = (Vec::new(), Ids::new());
     let first = Ghost { base: None, frame, part: Part::Room, cell: [0, 0, 0], side: 0, ok: Ok(()) };
     place(&mut bases, &first, &mut ids, &tuning().0);
@@ -50,7 +49,7 @@ fn every_part_has_its_numbers_in_the_tuning() {
 #[test]
 fn a_first_room_stands_on_the_ground_one_looks_at_over_all_of_it() {
     let (tuning, _) = tuning();
-    let spot = vec2(560.0, 1000.0);
+    let spot = BASE_SITE.ground() + vec2(-60.0, 50.0);
     let ground = floor_height(spot.x, spot.y);
     let eye = vec3(spot.x - 70.0, spot.y, ground + 45.0);
     let sight = Sight { eye, way: unit(spot.at_height(ground) - eye), room: None };
@@ -142,7 +141,7 @@ fn a_part_is_refused_with_the_reason() {
     assert_eq!(try_at(&bases, Part::Room, [0, 1, -1], false), Err(Why::Ground));
     assert_eq!(try_at(&bases, Part::Room, [0, 9, 0], false), Err(Why::Full));
     // A pool needs open water under it, and nothing of the base there.
-    let (mut high, mut ids) = yard(48.0);
+    let (mut high, mut ids) = yard(42.0);
     assert_eq!(try_at(&high, Part::DockPool, [0, 1, 0], false), Err(Why::NoWayBelow));
     high[0].frame.pos.z += 16.0;
     assert_eq!(try_at(&high, Part::DockPool, [0, 1, 0], false), Ok(()));

@@ -84,9 +84,9 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
         }
         At::Water => {
             let body = world.body(member);
-            let near = |node: &&Node| (node.heart() - body).length();
-            let Some(node) = (world.mining.nodes.iter())
-                .filter(|node| node.left > 0 && node.heart().z > -170.0)
+            let near = |node: &Node| (node.heart() - body).length();
+            let Some(node) = (world.mining.near(body.ground(), 900.0))
+                .filter(|node| node.is_cut() && node.left > 0 && node.heart().z > -170.0)
                 .min_by(|a, b| near(a).total_cmp(&near(b)))
             else {
                 return hand;

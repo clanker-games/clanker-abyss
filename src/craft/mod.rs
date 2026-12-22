@@ -28,6 +28,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::ways::{pointing, wrapped};
+use crate::seabed::Ores;
 use crate::{Tuning, boat, seabed, sub};
 
 use drive::DriveTuning;
@@ -187,7 +188,7 @@ pub struct Craft {
     /// Steps until it may fire again.
     pub fire_wait: u32,
     /// The ore in its own hold, each by `Ore::index`.
-    pub hold: [u32; 3],
+    pub hold: Ores,
     /// Steps until it is gone after its hull was lost; 0 while it is whole.
     pub sinking: u32,
     /// How far its propeller has turned, in 256ths, and how it leans into a
@@ -212,7 +213,7 @@ impl Craft {
             hull,
             torpedoes,
             fire_wait: 0,
-            hold: [0; 3],
+            hold: Ores::default(),
             sinking: 0,
             prop: 0,
             lean: Vec2::ZERO,

@@ -1,0 +1,499 @@
+//! The water's surface: its waves, the land that stands out of it, and how a
+//! frame is put together when the eye is over the water or under it.
+//!
+//! A scene of the engine has one haze and no clear water, so an eye over the
+//! sea is three scenes, one over the other: [`sky`], far off, with the crater's
+//! rim and the open sea; the water below, near, seen through the surface; and
+//! what is over the water, with the waves. The waves are drawn as facets of
+//! low-poly water: a few by the boat, where one looks straight down into clear
+//! water, and more the flatter one looks at them, until they are all there is.
+//! From under the water it is one scene, and the waves are its ceiling.
+//!
+//! The waves are one pattern [`TILE`] units a side that repeats and drifts, so
+//! [`swell`] is the height of the water anywhere and at any step, the same on
+//! every machine: a boat rides it. `assets/surface.mesh` is written from it by
+//! `cargo run -q --release --example seabed`.
+
+use std::f32::consts::TAU;
+use std::fmt::Write as _;
+use std::sync::OnceLock;
+
+use engine::assets::Piece;
+use engine::prelude::*;
+
+use crate::seabed::{CELL, CELLS, LAND, corner_height, ground_key, mixed, sea};
+
+/// The side of the pattern of the waves, and its cells a side.
+pub const TILE: f32 = 192.0;
+const TILE_CELLS: i32 = 12;
+
+/// The way the pattern drifts, in units a second.
+const DRIFT: Vec2 = vec2(7.0, 4.0);
+
+/// The waves of the pattern: whole waves across it along x and y, the height
+/// of each, and where it starts, in turns.
+const WAVES: [(f32, f32, f32, f32); 4] = [
+    (1.0, 0.0, 1.3, 0.0),
+    (1.0, 2.0, 0.8, 0.3),
+    (-2.0, 1.0, 0.6, 0.6),
+    (3.0, 1.0, 0.35, 0.1),
+];
+
+/// How far the pattern has drifted by a step, within one tile.
+fn drifted(tick: u32) -> Vec2 {
+    // Both ways come back to the start together, every 192 seconds.
+    let at = (tick % (192 * 60)) as f32 / 60.0;
+    DRIFT * at
+}
+
+/// The pattern's height at a place of it.
+fn pattern(at: Vec2) -> f32 {
+    WAVES.iter().fold(0.0, |height, &(across, down, high, start)| {
+        let turns = (at.x * across + at.y * down) / TILE + start;
+        height + trig::sin(turns.rem_euclid(1.0) * TAU) * high
+    })
+}
+
+/// The water's height over a place at a step of the game: a unit or three
+/// from 0. For show: a boat's rules keep it at 0.
+pub fn swell(at: Vec2, tick: u32) -> f32 {
+    pattern(at - drifted(tick))
+}
+
+/// How a floating thing `long` units from end to end, facing `heading`, lies
+/// on the waves: its lift, and its turn from level.
+pub fn riding(at: Vec2, heading: f32, long: f32, tick: u32) -> (f32, Turn3) {
+    let (sin, cos) = trig::sin_cos(heading);
+    let (ahead, aside) = (vec2(cos, sin) * (long * 0.5), vec2(-sin, cos) * (long * 0.2));
+    let height = |off: Vec2| swell(at + off, tick);
+    let (bow, stern) = (height(ahead), height(ahead * -1.0));
+    let (left, right) = (height(aside * -1.0), height(aside));
+    let lift = (bow + stern + left + right) * 0.25;
+    let pitch = trig::atan2(stern - bow, long);
+    let roll = trig::atan2(right - left, long * 0.4);
+    let turn = Turn3::about(vec3(-sin, cos, 0.0), pitch * 0.8)
+        * Turn3::about(vec3(cos, sin, 0.0), roll * 0.6);
+    (lift, turn)
+}
+
+/// Where the light through the waves lies on the floor at a step: it swings
+/// round and creeps on, in whole turns every [`DAY`].
+pub fn drifted_light(tick: u32) -> Vec3 {
+    let turn = (tick % 720) as f32 / 720.0 * TAU;
+    let (sin, cos) = trig::sin_cos(turn);
+    vec3(sin * 9.0, cos * 6.0, 0.0)
+}
+
+// The day.
+
+/// The steps from one dawn to the next: 24 minutes.
+pub const DAY: u32 = 24 * 60 * 60;
+
+/// How light the day is at a step of the game, from 0 to 1, and how red the
+/// sky is, from 0 to 1. A game starts in the morning; the night is a fifth of
+/// the day.
+pub fn daylight(tick: u32) -> (f32, f32) {
+    let at = (tick % DAY) as f32 / DAY as f32;
+    let ramp = |from: f32, to: f32| ((at - from) / (to - from)).clamp(0.0, 1.0);
+    let light = 1.0 - ramp(0.62, 0.70) + ramp(0.90, 0.97);
+    let hump = |middle: f32, wide: f32| (1.0 - (at - middle).abs() / wide).max(0.0);
+    (light, hump(0.645, 0.06).max(hump(0.945, 0.04)))
+}
+
+/// `a` with `share` of `b` in it.
+pub fn mix(a: Color, b: Color, share: f32) -> Color {
+    let share = share.clamp(0.0, 1.0);
+    let part = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * share + 0.5) as u8;
+    Color::rgb(part(a.r, b.r), part(a.g, b.g), part(a.b, b.b))
+}
+
+/// The colors of the sky and of the open sea at a step.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sky {
+    pub top: Color,
+    pub horizon: Color,
+    /// The sea far off, and the water looked down into.
+    pub sea: Color,
+    pub water: Color,
+    /// How light it is, from 0 to 1.
+    pub light: f32,
+}
+
+pub fn sky_at(tick: u32) -> Sky {
+    let (light, red) = daylight(tick);
+    let by_day = |night: Color, day: Color, dusk: Color| mix(mix(night, day, light), dusk, red);
+    Sky {
+        top: by_day(Color::rgb(10, 16, 44), Color::rgb(66, 146, 222), Color::rgb(74, 78, 150)),
+        horizon: by_day(
+            Color::rgb(34, 54, 92),
+            Color::rgb(206, 234, 240),
+            Color::rgb(248, 176, 128),
+        ),
+        sea: by_day(Color::rgb(14, 36, 66), Color::rgb(36, 128, 168), Color::rgb(92, 96, 140)),
+        water: by_day(Color::rgb(8, 34, 58), Color::rgb(20, 112, 150), Color::rgb(40, 84, 122)),
+        light,
+    }
+}
+
+// The mesh file.
+
+/// The shares of the pattern's facets that each of its meshes has, few to all.
+const SHARES: [i32; 7] = [7, 13, 19, 25, 46, 72, 100];
+const SWELLS: [&str; SHARES.len()] = [
+    "swell_0", "swell_1", "swell_2", "swell_3", "swell_4", "swell_5", "swell_6",
+];
+
+/// The cells of the sea's land a side of one solid of the land over water.
+const ISLE_CELLS: i32 = 12;
+
+/// A corner of a solid being written, to hundredths of a unit.
+type Corner = (i32, i32, i32);
+
+/// The text of one solid, from its faces: each corner once.
+fn solid_text(name: &str, faces: &[([Corner; 3], String)]) -> String {
+    let mut text = format!("\nsolid {name}\n");
+    let mut named: Vec<Corner> = Vec::new();
+    let mut rows = String::new();
+    for (corners, key) in faces {
+        rows.push_str("triangle");
+        for corner in corners {
+            let index = named.iter().position(|known| known == corner).unwrap_or_else(|| {
+                named.push(*corner);
+                let (x, y, z) = *corner;
+                let part = |v: i32| f64::from(v) / 100.0;
+                let _ = writeln!(text, "corner c{} {} {} {}", named.len() - 1, part(x), part(y), part(z));
+                named.len() - 1
+            });
+            let _ = write!(rows, " c{index}");
+        }
+        let _ = writeln!(rows, " {key}");
+    }
+    text + &rows
+}
+
+/// The key of a facet of the water, seen from below or from above, a little
+/// lighter or darker by its tone, from -4 to 4.
+fn tone_key(below: bool, tone: i32) -> String {
+    if below {
+        format!("7 nudge 8 {}", tone * 2 + 12)
+    } else {
+        format!("5 nudge 24 {}", tone * 2 + 4)
+    }
+}
+
+/// `surface.mesh`: the pattern of the waves from above, at each share of its
+/// facets, and from below; and the land that stands out of the water, cut off
+/// at it, as solids `isle_COLUMN_ROW`.
+pub fn surface_mesh() -> String {
+    let mut text = String::from(
+        "# The water's surface and the land over it, written by\n\
+         # `cargo run -q --release --example seabed` from `abyss::surface::surface_mesh`.\n\
+         # A test fails when this file is not that.\n",
+    );
+    let side = TILE / TILE_CELLS as f32;
+    let corner = |i: i32, j: i32| {
+        let (wi, wj) = (i.rem_euclid(TILE_CELLS), j.rem_euclid(TILE_CELLS));
+        let nudge = |salt: u32| (mixed(wi, wj, salt) % 100) as f32 / 100.0 - 0.5;
+        let at = vec2(i as f32 + nudge(401) * 0.7, j as f32 + nudge(402) * 0.7) * side;
+        let hundredths = |v: f32| (v * 100.0).round() as i32;
+        (hundredths(at.x), hundredths(at.y), hundredths(pattern(at)))
+    };
+    // A facet of a pattern of few is small and drawn out: a glint on clear
+    // water. One of a pattern of many is whole, and meets those beside it.
+    let glint = |corners: [Corner; 3], share: i32| {
+        if share > 28 {
+            return corners;
+        }
+        let (long, wide) = (0.4 + share as f32 * 0.019, 0.1 + share as f32 * 0.023);
+        let mid = |of: &dyn Fn(Corner) -> i32| corners.iter().map(|c| of(*c)).sum::<i32>() / 3;
+        let (mx, my, mz) = (mid(&|c| c.0), mid(&|c| c.1), mid(&|c| c.2));
+        corners.map(|(x, y, z)| {
+            // Along the crests, which lie across the drift.
+            let (dx, dy) = ((x - mx) as f32, (y - my) as f32);
+            let (across, along) = (dx * 0.8 + dy * 0.6, dy * 0.8 - dx * 0.6);
+            let (across, along) = (across * wide, along * long);
+            let x = mx + (across * 0.8 - along * 0.6) as i32;
+            let y = my + (across * 0.6 + along * 0.8) as i32;
+            (x, y, mz + ((z - mz) as f32 * wide) as i32)
+        })
+    };
+    let facets = |share: i32, below: bool| {
+        let mut faces = Vec::new();
+        for j in 0..TILE_CELLS {
+            for i in 0..TILE_CELLS {
+                let (a, b, c, d) = (corner(i, j), corner(i + 1, j), corner(i, j + 1), corner(i + 1, j + 1));
+                let pair = if (i + j) % 2 == 0 { [[a, b, d], [a, d, c]] } else { [[a, b, c], [b, d, c]] };
+                for (half, corners) in pair.into_iter().enumerate() {
+                    let salt = 410 + half as u32;
+                    if (mixed(i, j, salt) % 100) as i32 >= share {
+                        continue;
+                    }
+                    let tone = (mixed(i, j, salt + 10) % 9) as i32 - 4;
+                    let key = if !below && mixed(i, j, salt + 20) % 100 < 5 {
+                        "7 nudge 12 -4".to_string()
+                    } else {
+                        tone_key(below, tone)
+                    };
+                    faces.push((glint(corners, share), key));
+                }
+            }
+        }
+        faces
+    };
+    for (name, share) in SWELLS.into_iter().zip(SHARES) {
+        text.push_str(&solid_text(name, &facets(share, false)));
+    }
+    text.push_str(&solid_text("swell_under", &facets(100, true)));
+    // The same waves cut twice as coarse, for the water far off.
+    for (name, below) in [("swell_far", false), ("swell_under_far", true)] {
+        let mut faces = Vec::new();
+        for j in (0..TILE_CELLS).step_by(2) {
+            for i in (0..TILE_CELLS).step_by(2) {
+                let (a, b, c, d) = (corner(i, j), corner(i + 2, j), corner(i, j + 2), corner(i + 2, j + 2));
+                for (half, corners) in [[a, b, d], [a, d, c]].into_iter().enumerate() {
+                    let tone = (mixed(i, j, 420 + half as u32) % 9) as i32 - 4;
+                    faces.push((corners, tone_key(below, tone)));
+                }
+            }
+        }
+        text.push_str(&solid_text(name, &faces));
+    }
+
+    for (index, name) in CLOUDS.into_iter().enumerate() {
+        text.push_str(&solid_text(name, &cloud(index as i32)));
+    }
+
+    let across = CELLS + 1;
+    let heights: Vec<i32> = (0..across * across)
+        .map(|n| corner_height(n % across, n / across))
+        .collect();
+    let height = |i: i32, j: i32| heights[(j * across + i) as usize];
+    for row in 0..CELLS / ISLE_CELLS {
+        for column in 0..CELLS / ISLE_CELLS {
+            let (ci, cj) = (column * ISLE_CELLS, row * ISLE_CELLS);
+            // The rim, which is seen from far, is cut coarser than a cay.
+            let rim = column < 3 || row < 3 || column >= CELLS / ISLE_CELLS - 3 || row >= CELLS / ISLE_CELLS - 3;
+            let stride = if rim { 2 } else { 1 };
+            let mut faces = Vec::new();
+            for j in (cj..cj + ISLE_CELLS).step_by(stride as usize) {
+                for i in (ci..ci + ISLE_CELLS).step_by(stride as usize) {
+                    let at = |di: i32, dj: i32| {
+                        let (i, j) = (i + di * stride, j + dj * stride);
+                        ((i - ci) * CELL * 100, (j - cj) * CELL * 100, height(i, j) * 100)
+                    };
+                    let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
+                    let low = a.2.min(b.2).min(c.2).min(d.2) / 100;
+                    let high = a.2.max(b.2).max(c.2).max(d.2) / 100;
+                    if high <= 0 {
+                        continue;
+                    }
+                    let middle = |v: i32| (v as f32 + stride as f32 * 0.5) * CELL as f32;
+                    let key = ground_key(middle(i), middle(j), low.max(1), high / stride, false);
+                    for corners in [[a, b, d], [a, d, c]] {
+                        for face in over_water(corners) {
+                            faces.push((face, key.to_string()));
+                        }
+                    }
+                }
+            }
+            if !faces.is_empty() {
+                text.push_str(&solid_text(&format!("isle_{column}_{row}"), &faces));
+            }
+        }
+    }
+    text
+}
+
+/// The clouds' solids.
+const CLOUDS: [&str; 3] = ["cloud_0", "cloud_1", "cloud_2"];
+
+/// The faces of a cloud: a few round lumps with flat undersides, about 700
+/// units long, drawn far off.
+fn cloud(index: i32) -> Vec<([Corner; 3], String)> {
+    let mut faces = Vec::new();
+    let lumps = 4 + index;
+    for lump in 0..lumps {
+        let draw = |n: i32| (mixed(index, lump * 8 + n, 440) % 1000) as f32 / 1000.0;
+        let along = (lump as f32 + 0.5) / lumps as f32 - 0.5;
+        let middle = vec3(along * 620.0, (draw(0) - 0.5) * 150.0, 0.0);
+        let wide = (1.0 - along * along * 2.4) * (110.0 + 80.0 * draw(1));
+        let ring = |level: usize, n: usize| -> Corner {
+            let (out, up) = [(0.92, 0.0), (1.0, 0.26), (0.66, 0.62), (0.0, 0.8)][level];
+            let turn = Vec2::from_angle(((n % 7) as f32 + draw(2) + level as f32 * 0.5) / 7.0 * TAU - TAU * 0.5);
+            let at = middle + (turn * (wide * out)).at_height(wide * up);
+            let hundredths = |v: f32| (v * 100.0).round() as i32;
+            (hundredths(at.x), hundredths(at.y), hundredths(at.z))
+        };
+        for n in 0..7 {
+            for level in 0..2 {
+                let (a, b) = (ring(level, n), ring(level, n + 1));
+                let (c, e) = (ring(level + 1, n), ring(level + 1, n + 1));
+                faces.push(([a, b, c], "8".to_string()));
+                faces.push(([b, e, c], "8".to_string()));
+            }
+            faces.push(([ring(2, n), ring(2, n + 1), ring(3, 0)], "8".to_string()));
+            if n > 0 && n < 6 {
+                faces.push(([ring(0, 0), ring(0, n), ring(0, n + 1)], "8 nudge 0 -8".to_string()));
+            }
+        }
+    }
+    faces
+}
+
+/// The part of a triangle over height 0, as triangles.
+fn over_water(corners: [Corner; 3]) -> Vec<[Corner; 3]> {
+    let mut kept: Vec<Corner> = Vec::new();
+    for n in 0..3 {
+        let (a, b) = (corners[n], corners[(n + 1) % 3]);
+        if a.2 >= 0 {
+            kept.push(a);
+        }
+        if (a.2 > 0 && b.2 < 0) || (a.2 < 0 && b.2 > 0) {
+            // From the end over the water, so two triangles agree on the place.
+            let (over, under) = if a.2 > 0 { (a, b) } else { (b, a) };
+            let part = |o: i32, u: i32| {
+                o + ((i64::from(u - o) * i64::from(over.2)) / i64::from(over.2 - under.2)) as i32
+            };
+            kept.push((part(over.0, under.0), part(over.1, under.1), 0));
+        }
+    }
+    let flat = |face: &[Corner; 3]| {
+        let [a, b, c] = face.map(|(x, y, z)| [i64::from(x), i64::from(y), i64::from(z)]);
+        let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+        u[1] * v[2] == u[2] * v[1] && u[2] * v[0] == u[0] * v[2] && u[0] * v[1] == u[1] * v[0]
+    };
+    (2..kept.len())
+        .map(|n| [kept[0], kept[n - 1], kept[n]])
+        .filter(|face| !flat(face) && face.iter().any(|corner| corner.2 > 0))
+        .collect()
+}
+
+// Drawing.
+
+/// The solids of the land over the water, each with its place.
+fn isles() -> &'static [(&'static str, Vec3)] {
+    static ISLES: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
+    ISLES.get_or_init(|| crate::seabed::named_pieces("isle_", ISLE_CELLS))
+}
+
+/// The pieces of the sea's land with a part over the water: what is seen of
+/// the land from far.
+fn shores() -> &'static [Piece<'static>] {
+    static SHORES: OnceLock<Vec<Piece<'static>>> = OnceLock::new();
+    SHORES.get_or_init(|| {
+        let span = sea().piece_cells();
+        (sea().pieces())
+            .filter(|piece| {
+                (0..=piece.cells.1).any(|j| {
+                    (0..=piece.cells.0).any(|i| {
+                        let (i, j) = (piece.column * span + i, piece.row * span + j);
+                        sea().height(i, j).is_some_and(|height| height > 0)
+                    })
+                })
+            })
+            .collect()
+    })
+}
+
+/// How far from the eye, along the ground, every facet of the water shows and
+/// how far the waves are drawn at all; past it the sea is flat.
+const WAVES_WHOLE: f32 = 430.0;
+const WAVES_REACH: f32 = 760.0;
+
+/// How far under the surface is looked down into from over it.
+pub const SEEN_BELOW: f32 = 470.0;
+
+/// What is far from an eye over the water: the sky, the crater's rim and the
+/// open sea, a scene of its own.
+pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3, tint: (Color, Color), tick: u32) {
+    d.clear(sky.horizon);
+    d.scene(camera)
+        .light(light)
+        .soft()
+        .tint(tint.0, tint.1)
+        .haze(sky.horizon, 500.0, 5200.0)
+        .sky(sky.top, sky.horizon);
+    let middle = LAND / 2.0;
+    d.block(vec3(middle, middle, -4.0), vec3(LAND * 3.0, LAND * 3.0, 4.0), sky.sea)
+        .no_shadow()
+        .tag("open_sea", 0);
+    for piece in shores() {
+        let side = 240.0;
+        let far = (piece.at + vec3(side / 2.0, side / 2.0, 0.0) - eye).ground().length();
+        let name = if far < 900.0 { piece.name } else { piece.coarse[usize::from(far > 1800.0)] };
+        d.solid(name, piece.at).no_shadow().tag("shore", piece.index);
+    }
+    for n in 0..11 {
+        let draw = |salt: i32| (mixed(n, salt, 450) % 1000) as f32 / 1000.0;
+        // Each creeps round the sky, all the way in some hours.
+        let round = (draw(0) + (tick % (DAY * 9)) as f32 / (DAY * 9) as f32).fract();
+        let turn = Vec2::from_angle((round - 0.5) * TAU);
+        let far = 3300.0 + draw(1) * 1500.0;
+        let at = eye + (turn * far).at_height(420.0 + draw(2) * 900.0);
+        d.solid(CLOUDS[n as usize % CLOUDS.len()], at)
+            .scale(0.8 + draw(3) * 1.1)
+            .turn((round - 0.5) * TAU + 1.3 + draw(4) * 0.6)
+            .no_shadow()
+            .tag("cloud", n as u32);
+    }
+    if sky.light < 0.5 {
+        for star in 0..70 {
+            let turn = Vec2::from_angle(((mixed(star, 0, 430) % 1000) as f32 / 1000.0 - 0.5) * TAU);
+            let up = (mixed(star, 1, 430) % 100) as f32 / 100.0;
+            let at = eye + (turn * (1.0 - up * 0.6)).at_height(0.12 + up * 0.8) * 5000.0;
+            let size = 9.0 + (mixed(star, 2, 430) % 14) as f32;
+            d.block(at, vec3(size, size, size), Color::rgb(238, 244, 255))
+                .no_shadow()
+                .tag("star", star as u32);
+        }
+    }
+    d.end_scene();
+}
+
+/// The waves about an eye over the water, and the land that stands out of it
+/// near: for the open scene of what is over the water.
+pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
+    let half = (ISLE_CELLS * CELL) as f32 / 2.0;
+    for (index, &(name, at)) in isles().iter().enumerate() {
+        let off = (at.ground() + vec2(half, half) - eye.ground()).length();
+        if off < SEEN_BELOW + half * 2.0 {
+            d.solid(name, at).no_shadow().tag("isle", index as u32);
+        }
+    }
+    for (at, far) in tiles(eye, tick, WAVES_REACH) {
+        // The flatter the look at the water, the more of it shows.
+        let near = (far / (eye.z.max(12.0) * 2.4 + 100.0)).min(far / WAVES_WHOLE * 2.0);
+        let level = ((near * near * 1.7) as usize).min(SWELLS.len() - 1);
+        let name = if far > WAVES_WHOLE { "swell_far" } else { SWELLS[level] };
+        d.solid(name, at).no_shadow().tag("wave", level as u32);
+    }
+}
+
+/// The surface over an eye under the water, for its scene: nothing from
+/// deeper than the murk shows it.
+pub fn draw_under(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+    if -eye.z > reach {
+        return;
+    }
+    for (at, far) in tiles(eye, tick, reach) {
+        let name = if far > 230.0 { "swell_under_far" } else { "swell_under" };
+        d.solid(name, at).no_shadow().tag("wave", 100);
+    }
+}
+
+/// The places of the pattern's tiles within `reach` of the eye along the
+/// ground, each with how far its middle is.
+fn tiles(eye: Vec3, tick: u32, reach: f32) -> impl Iterator<Item = (Vec3, f32)> {
+    let off = drifted(tick);
+    let first = |v: f32, off: f32| ((v - reach - off) / TILE).floor() as i32;
+    let last = |v: f32, off: f32| ((v + reach - off) / TILE).floor() as i32;
+    let (left, right) = (first(eye.x, off.x), last(eye.x, off.x));
+    let (top, bottom) = (first(eye.y, off.y), last(eye.y, off.y));
+    (top..=bottom)
+        .flat_map(move |j| (left..=right).map(move |i| vec2(i as f32, j as f32) * TILE + off))
+        .map(move |at| {
+            let middle = at + vec2(TILE, TILE) * 0.5;
+            (at.at_height(0.0), (middle - eye.ground()).length())
+        })
+        .filter(move |&(_, far)| far < reach + TILE)
+}

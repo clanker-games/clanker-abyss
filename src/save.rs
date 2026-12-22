@@ -14,6 +14,8 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, CraftKind};
+use crate::mining::Node;
+use crate::seabed::{Ores, all_spots};
 use crate::store::Store;
 use crate::{Tuning, World};
 
@@ -25,8 +27,9 @@ pub struct Kept {
     /// Those who have ever been here.
     pub crew: Vec<KeptDiver>,
     pub crafts: Vec<KeptCraft>,
-    /// The nodes with a shard gone: the spot, and the shards left.
-    pub cut: Vec<(u32, u32)>,
+    /// The spots with something gone: the spot, what is left, and the step of
+    /// play the last went at.
+    pub cut: Vec<(u32, u32, u32)>,
     #[serde(default)]
     pub kills: u32,
     #[serde(default)]
@@ -43,7 +46,7 @@ pub struct Kept {
 pub struct KeptDiver {
     pub member: u8,
     #[serde(default)]
-    pub pack: [u32; 3],
+    pub pack: Ores,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -57,7 +60,7 @@ pub struct KeptCraft {
     #[serde(default)]
     pub torpedoes: u32,
     #[serde(default)]
-    pub hold: [u32; 3],
+    pub hold: Ores,
 }
 
 impl World {
@@ -84,9 +87,9 @@ impl World {
                     hold: craft.hold,
                 })
                 .collect(),
-            cut: (self.mining.nodes.iter())
-                .filter(|node| node.left < crate::mining::SHARDS)
-                .map(|node| (node.spot, node.left))
+            cut: (self.mining.touched.iter())
+                .filter(|node| node.left < Node::whole(node.spot).left)
+                .map(|node| (node.spot, node.left, node.gone))
                 .collect(),
             kills: self.kills,
             losses: self.losses,
@@ -126,10 +129,13 @@ impl World {
             made.hold = craft.hold;
             world.crafts.list.push(made);
         }
-        for (spot, left) in kept.cut {
-            if let Some(node) = world.mining.nodes.iter_mut().find(|node| node.spot == spot) {
-                node.left = left.min(crate::mining::SHARDS);
+        for (spot, left, gone) in kept.cut {
+            // The sea may have changed since: what is no spot now is left out.
+            if spot as usize >= all_spots().len() {
+                continue;
             }
+            let left = left.min(Node::whole(spot).left);
+            world.mining.put(Node { spot, left, cut: 0, gone });
         }
         world.kills = kept.kills;
         world.losses = kept.losses;

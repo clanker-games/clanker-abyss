@@ -1,0 +1,179 @@
+//! Where the creatures live: the dens of the sea, worked once from its shape
+//! and the same on every machine, so none of them is in the state.
+//!
+//! A den is a kind, a home and a count. Each square of the sea may hold one,
+//! of a kind of its zone; the caves have theirs along their tunnels; and a few
+//! are put by hand: the crabs of the freighter and the old one of the trench.
+
+use std::f32::consts::TAU;
+use std::sync::OnceLock;
+
+use engine::prelude::*;
+
+use crate::heights::tunnel_places;
+use crate::life::Kind;
+use crate::seabed::{BASE_SITE, BLUE_HOLE, LAND, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid};
+
+/// Creatures that live together.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Den {
+    pub kind: Kind,
+    pub home: Vec3,
+    pub count: u32,
+}
+
+impl Den {
+    /// Where the nth of them wakes, round the home, and the way it faces.
+    pub fn place(&self, n: u32) -> (Vec3, f32) {
+        let draw = mixed(self.home.x as i32, self.home.y as i32, 301 + n);
+        let turn = (draw % 64) as f32 / 64.0 * TAU - TAU / 2.0;
+        if self.count == 1 {
+            return (self.home, turn);
+        }
+        let angle = n as f32 / self.count as f32 * TAU - TAU / 2.0;
+        let off = 14.0 + (draw / 64 % 16) as f32;
+        let up = (draw / 1024 % 17) as f32 - 4.0;
+        (self.home + (Vec2::from_angle(angle) * off).at_height(up), turn)
+    }
+}
+
+/// The squares of the sea, and how near its edge none is.
+const SQUARE: i32 = 230;
+const EDGE: i32 = 200;
+
+/// How far from the boat's first place, and from the base's level ground,
+/// anything that hunts lives.
+const QUIET: f32 = 480.0;
+const QUIET_BASE: f32 = 340.0;
+
+/// What lives in a zone: how many of 100 squares have a den, and the shares
+/// of 100 of each kind, with the least and the most of one den.
+type Folk = (u32, &'static [(u32, Kind, u32, u32)]);
+
+const fn folk(zone: Zone) -> Folk {
+    use Kind::*;
+    match zone {
+        Zone::Reef => (62, &[(26, Drifter, 1, 2), (24, Skate, 1, 2), (30, Jelly, 2, 4), (20, Snapper, 1, 2)]),
+        Zone::Flats => (56, &[(44, Snapper, 2, 3), (28, Skate, 1, 3), (12, Drifter, 1, 1), (16, Clamper, 1, 1)]),
+        Zone::Kelp => (74, &[(58, Snapper, 2, 4), (12, Drifter, 1, 2), (18, Coiler, 1, 1), (12, Jelly, 2, 4)]),
+        Zone::Graveyard => (72, &[(42, Clamper, 1, 3), (30, Lancer, 1, 1), (18, Snapper, 2, 4), (10, Glow, 2, 4)]),
+        Zone::BlueHole => (60, &[(60, Glow, 3, 5), (40, Coiler, 1, 1)]),
+        Zone::Wall => (60, &[(46, Lancer, 1, 2), (24, Glow, 2, 5), (20, Snapper, 3, 4), (10, Skate, 1, 2)]),
+        Zone::Hollows => (56, &[(44, Lancer, 1, 2), (30, Clamper, 1, 3), (26, Glow, 2, 5)]),
+        Zone::Vents => (78, &[(42, Cinder, 1, 2), (50, Emberwing, 1, 2), (8, Clamper, 1, 2)]),
+        Zone::Trench => (62, &[(48, Maw, 1, 1), (30, Glow, 3, 6), (22, Lancer, 2, 3)]),
+    }
+}
+
+/// How far over the floor a kind lives, from and to.
+const fn over(kind: Kind) -> (f32, f32) {
+    match kind {
+        Kind::Clamper | Kind::Cinder => (6.0, 6.0),
+        Kind::Skate => (9.0, 20.0),
+        Kind::Drifter => (16.0, 34.0),
+        Kind::Emberwing => (60.0, 110.0),
+        Kind::Jelly => (22.0, 44.0),
+        Kind::Glow => (40.0, 130.0),
+        Kind::Maw => (50.0, 110.0),
+        _ => (24.0, 70.0),
+    }
+}
+
+fn add(dens: &mut Vec<Den>, kind: Kind, at: Vec2, count: u32, draw: u32) {
+    let floor = floor_height(at.x, at.y);
+    let (low, high) = over(kind);
+    // In water too thin for it, a creature would lie in the sand.
+    if floor > -(low + 26.0) {
+        return;
+    }
+    let up = low + (high - low) * (draw % 101) as f32 / 100.0;
+    let mut home = at.at_height((floor + up).min(-22.0));
+    // Out of what stands there: over it, or nowhere.
+    for _ in 0..4 {
+        if solid(home, 5.0) {
+            home.z += 16.0;
+        }
+    }
+    if home.z > -20.0 || solid(home, 5.0) {
+        return;
+    }
+    if kind.hunts() {
+        let from = |place: Vec3| (place.ground() - at).length();
+        if from(START_BOAT) < QUIET || from(BASE_SITE) < QUIET_BASE {
+            return;
+        }
+    }
+    dens.push(Den { kind, home, count });
+}
+
+/// Every den of the sea.
+pub fn dens() -> &'static [Den] {
+    static DENS: OnceLock<Vec<Den>> = OnceLock::new();
+    DENS.get_or_init(|| {
+        let mut dens = Vec::new();
+        let squares = LAND as i32 / SQUARE;
+        for gy in 0..squares {
+            for gx in 0..squares {
+                let draw = |n: u32| mixed(gx, gy, 260 + n);
+                let x = gx * SQUARE + (draw(0) % SQUARE as u32) as i32;
+                let y = gy * SQUARE + (draw(1) % SQUARE as u32) as i32;
+                if x.min(y) < EDGE || x.max(y) > LAND as i32 - EDGE {
+                    continue;
+                }
+                let at = vec2(x as f32, y as f32);
+                // Over a tunnel it is the tunnel's to fill.
+                if roof(at.x, at.y).is_some() {
+                    continue;
+                }
+                let (kept, shares) = folk(Zone::at(at));
+                if draw(2) % 100 >= kept {
+                    continue;
+                }
+                let mut pick = draw(3) % 100;
+                for &(share, kind, least, most) in shares {
+                    if pick < share {
+                        let count = least + draw(4) % (most - least + 1);
+                        add(&mut dens, kind, at, count, draw(5));
+                        break;
+                    }
+                    pick -= share;
+                }
+            }
+        }
+        // The caves: coilers in the narrows, lights in the halls.
+        for (n, (at, wide)) in tunnel_places().enumerate() {
+            let draw = mixed(at.x as i32, at.y as i32, 270);
+            let vents = Zone::at(at.ground()) == Zone::Vents;
+            let (kind, count) = match (vents, n % 3) {
+                (true, 0) => (Kind::Cinder, 1),
+                (true, _) => (Kind::Glow, 2),
+                (_, 0) => (Kind::Coiler, 1),
+                (_, 1) if wide > 80.0 => (Kind::Glow, 5),
+                (_, 1) => (Kind::Clamper, 2),
+                _ => (Kind::Glow, 2 + draw % 2),
+            };
+            dens.push(Den { kind, home: at, count });
+        }
+        // The blue hole's lights, from its lip to its foot.
+        for (n, z) in [(0.0, -120.0), (2.1, -190.0), (4.2, -260.0)] {
+            let at = BLUE_HOLE + Vec2::from_angle(n - 3.0) * 40.0;
+            dens.push(Den {
+                kind: Kind::Glow,
+                home: at.at_height(z),
+                count: 4,
+            });
+        }
+        // The freighter's crabs, by its breaks.
+        for (x, y, count) in [(-190.0, 60.0, 2), (20.0, -90.0, 2), (170.0, 70.0, 3)] {
+            add(&mut dens, Kind::Clamper, WRECK + vec2(x, y), count, 0);
+        }
+        // The old one, which has the trench's end to itself.
+        let old = vec2(2560.0, 860.0);
+        dens.push(Den {
+            kind: Kind::Warden,
+            home: old.at_height(floor_height(old.x, old.y) + 130.0),
+            count: 1,
+        });
+        dens
+    })
+}

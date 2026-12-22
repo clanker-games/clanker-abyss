@@ -266,7 +266,7 @@ fn a_friend_comes_in_late_to_a_seat_no_one_took() {
 fn members_change_seats_and_keep_what_is_theirs() {
     let mut world = at("boat");
     world.crew.get_mut(2).known = true;
-    world.crew.get_mut(2).pack = [3, 1, 0];
+    world.crew.get_mut(2).pack[..2].copy_from_slice(&[3, 1]);
     let happens = [
         (150, Happens::Leaves(1)),
         (300, Happens::Comes(1, 6)),

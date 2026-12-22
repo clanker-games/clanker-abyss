@@ -91,23 +91,24 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let wet = diver.at == At::Water || sub.is_some();
 
     // Ore glints through the water, so it is found from a way off.
-    for node in world.mining.nodes.iter().filter(|_| eye.z < 0.0) {
+    let glints = if eye.z < 0.0 { GLINT_REACH } else { 0.0 };
+    for node in world.mining.near(eye.ground(), glints).filter(|node| node.ore() != Ore::Kelp) {
         let heart = node.heart();
         let far = (heart - eye).length();
-        if node.left == 0 || far > GLINT_REACH || floor_between(eye, heart) {
+        if far > GLINT_REACH || floor_between(eye, heart) {
             continue;
         }
         let Some(at) = camera.project(heart, CANVAS_SIZE).filter(|at| on_canvas(*at)) else {
             continue;
         };
         let near = 1.0 - far / GLINT_REACH;
-        let pulse = if (world.tick / 8 + node.id).is_multiple_of(4) { 1.5 } else { 0.0 };
-        let glint = node.ore.glint();
+        let pulse = if (world.tick / 8 + node.spot).is_multiple_of(4) { 1.5 } else { 0.0 };
+        let glint = node.ore().glint();
         let size = 1.5 + 3.0 * near + pulse;
         d.ellipse(at, size * 2.0, size * 2.0, Color::rgba(glint.r, glint.g, glint.b, 40))
-            .tag("glint", node.id);
+            .tag("glint", node.spot);
         d.ellipse(at, size, size, Color::rgba(glint.r, glint.g, glint.b, 150))
-            .tag("glint", node.id);
+            .tag("glint", node.spot);
     }
 
     // The node the cutter would cut, boxed and named.
@@ -115,13 +116,13 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     if let Some(node) = cutter.and_then(|cutter| world.mining.target(&cutter, &tuning.laser))
         && let Some(at) = camera.project(node.heart(), CANVAS_SIZE)
     {
-        let cutting = world.mining.beams.iter().any(|beam| beam.node == node.id);
+        let cutting = world.mining.beams.iter().any(|beam| beam.node == node.spot);
         let color = if cutting { AMBER } else { INK };
         d.rect_outline(Rect::new(at.x - 14.0, at.y - 14.0, 28.0, 28.0), color)
-            .tag("target", node.id);
-        let label = format!("{} x{}", node.ore.title(), node.left);
+            .tag("target", node.spot);
+        let label = format!("{} x{}", node.ore().title(), node.left);
         d.text(vec2(at.x - 14.0, at.y - 25.0), &label, color)
-            .tag("target", node.id);
+            .tag("target", node.spot);
         if cutting {
             let share = node.cut as f32 / (tuning.laser.shard_steps.max(1) * 10) as f32;
             gauge(d, vec2(at.x - 14.0, at.y + 17.0), 28.0, share, AMBER);
@@ -198,7 +199,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let rows = if sub.is_some() { 7 } else { 5 };
     d.rect(Rect::new(6.0, 6.0, 204.0, 6.0 + rows as f32 * 12.0), BACK).tag("hud", 0);
     let depth = (-body.z).max(0.0);
-    let zone = Zone::of(depth);
+    let zone = Zone::at(body.ground());
     let place = if wet { zone.title() } else { "ABOARD" };
     let said = format!("DEPTH {:>3}m  {}", (depth / 8.0) as i32, place);
     d.text(vec2(12.0, line(0)), &said, INK).tag("hud", 0);

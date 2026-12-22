@@ -6,7 +6,7 @@ use std::f32::consts::PI;
 
 use abyss::craft::Craft;
 use abyss::life::{Kind, Mood, Quarry};
-use abyss::seabed::{CEILING, LAND, Ore, Zone, floor_height};
+use abyss::seabed::{CEILING, LAND, Ore, Ores, floor_height};
 use abyss::{Event, FIRE, Tuning, World, sub};
 use engine::prelude::*;
 
@@ -15,6 +15,15 @@ fn tuned(start: &str) -> Tuning {
         start: start.into(),
         ..Tuning::default()
     }
+}
+
+/// So many pieces of copper, cobalt and lumen.
+fn ores(copper: u32, cobalt: u32, lumen: u32) -> Ores {
+    let mut ores = Ores::default();
+    ores[Ore::Copper.index()] = copper;
+    ores[Ore::Cobalt.index()] = cobalt;
+    ores[Ore::Lumen.index()] = lumen;
+    ores
 }
 
 /// The sub member 1 pilots.
@@ -108,7 +117,7 @@ fn the_laser_cuts_a_shard_in_its_time_and_the_noise_rises_and_falls() {
         .collect();
     assert_eq!(mined.len(), 1, "{events:?}");
     assert!(matches!(mined[0], (40, Event::Mined { ore: Ore::Copper, left: 3, .. })));
-    assert_eq!((my_sub(&cut).hold, cut.mined), ([1, 0, 0], 1));
+    assert_eq!((my_sub(&cut).hold, cut.mined), (ores(1, 0, 0), 1));
     assert!(cut.mining.noise > 0.25, "noise {}", cut.mining.noise);
     let (quiet, _) = played(cut, "wait:200");
     assert_eq!(quiet.mining.noise, 0.0);
@@ -193,46 +202,23 @@ fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
     let boat = world.crafts.home().pos;
     let craft = my_sub_mut(&mut world);
     craft.pos = boat + vec3(0.0, 90.0, -30.0);
-    (craft.hold, craft.hull, craft.torpedoes) = ([2, 1, 1], 40, 3);
+    (craft.hold, craft.hull, craft.torpedoes) = (ores(2, 1, 1), 40, 3);
     let (served, events) = played(world, "wait:400");
     let banked: Vec<_> = (events.iter())
         .filter_map(|(frame, event)| match event {
-            Event::Banked { copper, cobalt, lumen, credits, .. } => {
-                Some((*frame, *copper, *cobalt, *lumen, *credits))
-            }
+            Event::Banked { ore, credits, .. } => Some((*frame, *ore, *credits)),
             _ => None,
         })
         .collect();
-    assert_eq!(banked, [(1, 2, 1, 1, 2 + 3 + 8)]);
-    assert_eq!((served.store.credits, served.store.ore), (13, [2, 1, 1]));
+    assert_eq!(banked, [(1, ores(2, 1, 1), 4 + 4 + 10)]);
+    assert_eq!((served.store.credits, served.store.ore), (18, ores(2, 1, 1)));
     let craft = my_sub(&served);
-    assert_eq!(craft.hold, [0; 3]);
+    assert_eq!(craft.hold, Ores::default());
     assert_eq!(craft.hull, served.tuning.sub.hull);
     assert_eq!(craft.torpedoes, served.tuning.sub.torpedoes);
 }
 
 // The creatures.
-
-#[test]
-fn the_sea_is_stocked_with_each_kind_in_its_zone_and_each_harder_than_the_last() {
-    let world = World::new(3, tuned("boat"));
-    let life = &world.tuning.life;
-    for kind in Kind::ALL {
-        let of_kind: Vec<_> = (world.life.creatures.iter())
-            .filter(|c| c.kind == kind)
-            .collect();
-        assert_eq!(of_kind.len(), life.breed(kind).count as usize, "{kind:?}");
-        for creature in of_kind {
-            let floor = floor_height(creature.home.x, creature.home.y);
-            assert_eq!(Zone::of(-floor), kind.zone(), "{kind:?} {} at home", creature.id);
-        }
-    }
-    assert!(life.snapper.hp < life.lancer.hp && life.lancer.hp < life.maw.hp);
-    assert!(life.snapper.damage < life.lancer.damage && life.lancer.damage < life.maw.damage);
-    // A lancer outruns the sub; the sub outruns a maw.
-    assert!(life.lancer.speed > world.tuning.sub.speed);
-    assert!(life.maw.speed < world.tuning.sub.speed);
-}
 
 #[test]
 fn a_hunter_swims_at_the_sub_bites_it_and_falls_back() {

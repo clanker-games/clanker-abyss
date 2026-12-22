@@ -41,7 +41,7 @@ fn load() -> Assets {
     let entries = std::fs::read_dir(&folder).unwrap_or_else(|error| fail(error));
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name == "palette.txt" || (name.ends_with(".mesh") && name != "seabed.mesh") {
+        if name == "palette.txt" || (name.ends_with(".mesh") && name != "caves.mesh") {
             let bytes = std::fs::read(entry.path()).unwrap_or_else(|error| fail(error));
             files.push((name, bytes));
         }
@@ -143,7 +143,7 @@ fn main() {
         let size = (high - low).length();
         let middle = vec3(0.0, 0.0, (low.z + high.z) / 2.0);
         let away = if back > 0.0 { back } else { size * 1.25 };
-        let look = abyss::water::look(depth, &abyss::Tuning::default().water);
+        let look = abyss::water::look(abyss::seabed::START_BOAT + vec3(0.0, 0.0, -depth), 0, &abyss::Tuning::default().water);
         let eye = middle + vec3(0.0, level * away, up * away);
         d.scene(Camera3::look(eye, middle).angle(1.0))
             .light(LIGHT)

@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::craft::{Block, Craft, Does, Part, Pose, Station, block};
 use crate::seabed;
+use crate::surface::riding;
 use crate::ways::{aside, facing, wrapped};
 
 /// The boat's numbers.
@@ -159,21 +160,19 @@ const KEEL: [Vec3; 7] = [
     vec3(-80.0, 16.0, -9.0),
 ];
 
-/// A slow wave, from -1 to 1, that comes round every `every` steps.
-fn wave(tick: u32, every: u32, late: u32) -> f32 {
-    let phase = (tick.wrapping_add(late) % every) as f32 / every as f32;
-    trig::sin_cos(phase * TAU).0
-}
+/// Its length, as the waves lift it.
+const LONG: f32 = 150.0;
 
-/// Where the boat is on the swell. A hull lifted by its speed noses up.
+/// Where the boat is on the waves. A hull lifted by its speed noses up.
 pub fn pose(craft: &Craft, tick: u32) -> Pose {
-    let (rise, pitch, roll) = (wave(tick, 260, 0), wave(tick, 340, 70), wave(tick, 420, 200));
     let way = craft.vel.dot(facing(craft.heading, 0.0)) / 130.0;
-    let turn = Turn3::about_z(craft.heading)
-        * Turn3::about(vec3(0.0, 1.0, 0.0), pitch * 0.012 - way * 0.035)
-        * Turn3::about(vec3(1.0, 0.0, 0.0), roll * 0.02 + craft.lean.x);
+    let (lift, waves) = riding(craft.pos.ground(), craft.heading, LONG, tick);
+    let turn = waves
+        * Turn3::about_z(craft.heading)
+        * Turn3::about(vec3(0.0, 1.0, 0.0), way * -0.035)
+        * Turn3::about(vec3(1.0, 0.0, 0.0), craft.lean.x);
     Pose {
-        pos: craft.pos + vec3(0.0, 0.0, rise * 0.9),
+        pos: craft.pos + vec3(0.0, 0.0, lift),
         turn,
     }
 }
