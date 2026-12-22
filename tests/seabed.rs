@@ -196,12 +196,11 @@ fn the_surface_stops_a_sub_and_not_a_diver() {
 }
 
 #[test]
-fn the_boat_and_the_base_site_lie_in_open_water() {
+fn the_boat_lies_in_open_water() {
     for (x, y) in [(0.0, 0.0), (90.0, 0.0), (-90.0, 0.0), (0.0, 90.0), (0.0, -90.0)] {
         let at = START_BOAT + vec3(x, y, -20.0);
         assert!(!blocked(at, 8.0), "the water at ({}, {}) is not open", at.x, at.y);
     }
-    assert!(!blocked(BASE_SITE + vec3(0.0, 32.0, 30.0), 8.0), "the base site is not open");
 }
 
 #[test]

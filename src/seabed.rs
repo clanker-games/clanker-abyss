@@ -19,6 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::World;
+use crate::finds;
 use crate::landmarks;
 use crate::shoals;
 use crate::pieces;
@@ -930,9 +931,9 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             // the water under the boat.
             let bare = (zone == Zone::Reef && z < -52.0)
                 || (at - BASE_SITE.ground()).length() < BASE_LEVEL
-                || (at - BASE_SITE.ground() - vec2(0.0, 32.0)).length() < 80.0
                 || (at - START_BOAT.ground()).length() < 40.0
-                || landmarks::taken(at, 8.0);
+                || landmarks::taken(at, 8.0)
+                || finds::taken(at, 8.0);
             if steep || bare {
                 continue;
             }
@@ -1180,7 +1181,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: &dyn Fn(V
 }
 
 /// How far off a thing on the floor still casts its shadow.
-const CASTS: f32 = 85.0;
+pub(crate) const CASTS: f32 = 60.0;
 
 /// How far off a thing of many faces has its plainer twin in its place.
 const PLAINER: f32 = 200.0;

@@ -45,6 +45,9 @@ pub struct Kept {
     pub deepest: f32,
     #[serde(default)]
     pub lessons: Lessons,
+    /// Which of `finds::FINDS` are open, a bit a box.
+    #[serde(default)]
+    pub finds: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -107,6 +110,7 @@ impl World {
             mined: self.mined,
             deepest: self.deepest,
             lessons: self.lessons.clone(),
+            finds: self.finds,
         }
     }
 
@@ -159,6 +163,7 @@ impl World {
         world.mined = kept.mined;
         world.deepest = kept.deepest;
         world.lessons = kept.lessons;
+        world.finds = kept.finds;
         Ok(world)
     }
 }

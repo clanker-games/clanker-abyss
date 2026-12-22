@@ -11,6 +11,7 @@ and the engine's library of them is on the owner's machine.
 | Sound | When |
 |---|---|
 | `fire`, `dry`, `blast` | a torpedo leaves, none is left, it bursts |
+| `find` | a box of the earlier crew is opened |
 | `mined`, `gather`, `banked` | a shard is cut loose, a thing is picked up, goods go into the stores |
 | `alerted`, `bitten`, `killed` | a creature heard that, a hull is bitten, a creature is done for |
 | `lost`, `breach`, `weld`, `creak` | a hull gives way, is holed, is mended; deep water leans on it, now and then past nine tenths of what it bears |

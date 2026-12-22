@@ -157,6 +157,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             .tag("glint", node.spot);
     }
 
+    world.draw_find_lamps(camera, eye, d);
+
     // The node the cutter would cut, boxed and named.
     let cutter = world.cutter(member).filter(|_| diver.free());
     if let Some(node) = cutter.and_then(|cutter| world.mining.target(&cutter, &tuning.laser))

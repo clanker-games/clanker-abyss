@@ -73,6 +73,7 @@ heard = 220.0             # how far a blast is heard
 agility = 0.07            # the share of the speed asked for that a creature gains a step
 lose = 520.0              # how far off its prey is when a hunter gives up
 bite_wait = 55            # steps between bites of one creature
+spare = 20                # steps a diver just bitten is let be by all of them
 recoil = 45               # steps it falls back for after a bite
 wind = 34                 # steps one that charges lines up for
 charge_from = 170.0       # how far off it does

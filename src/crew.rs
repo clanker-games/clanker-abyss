@@ -171,6 +171,8 @@ pub enum Prompt {
     Revive { member: u8 },
     /// Take what lies loose at a spot of the sea, or kelp.
     Take { spot: u32, ore: Ore },
+    /// Open a box of the earlier crew: its place in `finds::FINDS`.
+    Find { find: usize },
     /// Take the large sub's guns.
     Guns { craft: u32 },
     LeaveGuns { craft: u32 },
@@ -227,6 +229,7 @@ impl Prompt {
                 Ore::Sulfur => "take the sulfur",
                 Ore::Lumen => "take the lumen",
             },
+            Prompt::Find { .. } => "open the box",
             Prompt::Guns { .. } => "man the guns",
             Prompt::LeaveGuns { .. } => "leave the guns",
             Prompt::Out { .. } => "dive out",
@@ -656,6 +659,21 @@ impl World {
                         _ => diver.vel.z = 0.0,
                     }
                 }
+                // Held on both sides, as by a shore that lies aslant: along it,
+                // the way nearest to the one they want.
+                let (want, went) = (step.ground(), (pos - diver.pos).ground());
+                if went.length() < want.length() * 0.2 {
+                    let along = [0.5, -0.5, 0.9, -0.9, 1.3, -1.3].into_iter().find_map(|angle: f32| {
+                        let (sin, cos) = trig::sin_cos(angle);
+                        let way = vec2(want.x * cos - want.y * sin, want.x * sin + want.y * cos) * cos;
+                        let next = pos + way.at_height(0.0);
+                        (!stops(crafts, next, tick)).then_some((next, way))
+                    });
+                    if let Some((next, way)) = along {
+                        pos = next;
+                        diver.vel = (way * (1.0 / DT)).at_height(diver.vel.z);
+                    }
+                }
                 diver.pos = pos;
                 // A craft has come over the diver: they are pushed down from
                 // it, or out to its side where the floor is near.
@@ -725,10 +743,13 @@ impl World {
                     self.ladder(craft, diver.pos).map(|_| Prompt::Climb { craft: craft.id })
                 });
                 small.or_else(|| self.hull_prompt(diver.pos)).or_else(|| {
+                    let way = facing(diver.heading, diver.tilt);
+                    if let Some(find) = self.find_in_hand(diver.pos, way) {
+                        return Some(Prompt::Find { find });
+                    }
                     if self.room(member) == 0 {
                         return None;
                     }
-                    let way = facing(diver.heading, diver.tilt);
                     let node = self.mining.in_hand(diver.pos, way)?;
                     Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 })
