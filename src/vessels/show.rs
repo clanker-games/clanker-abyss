@@ -117,7 +117,7 @@ impl World {
         }
         let aboard = diver.aboard().and_then(|id| self.crafts.aboard(id)).filter(Aboard::roomy)?;
         let prompt = self.prompt(member);
-        if let (Aboard::Craft(craft), At::Helm { .. } | At::Guns { .. }) = (aboard, diver.at) {
+        if let (Aboard::Craft(_), At::Helm { .. } | At::Guns { .. }) = (aboard, diver.at) {
             let helm = matches!(diver.at, At::Helm { .. });
             if helm {
                 hints.push(Hint::note("up, down: speed"));
