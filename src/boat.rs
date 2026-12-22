@@ -7,12 +7,13 @@
 //! [`STATIONS`]. Its solids are the `boat_*` of `assets/boat.mesh`, from
 //! `scripts/art_boat.py`, to the same measures: change both together.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{FRAC_PI_2, TAU};
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Block, Craft, Does, Part, Pose, Station, block};
+use crate::pieces;
 use crate::seabed;
 use crate::surface::riding;
 use crate::ways::{aside, facing, wrapped};
@@ -224,12 +225,7 @@ pub fn steer(craft: &mut Craft, input: &Input, tuning: &BoatTuning) {
 pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool) {
     let pose = pose(craft, tick);
     let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
-        let solid = d.solid(name, pose.to_world(at)).orient(pose.turn * own);
-        // The large parts shade the deck. The many small ones would cost more
-        // than the rest of the frame.
-        let casts = matches!(name, "boat_hull" | "boat_house" | "boat_crane");
-        let solid = if casts { solid } else { solid.no_shadow() };
-        solid.tag("boat", craft.id);
+        pieces::draw(d, name, pose.to_world(at), pose.turn * own, 1.0, ("boat", craft.id));
     };
     let whole = Turn3::NONE;
     let turned = |axis: Vec3, share: f32| Turn3::about(axis, share * TAU);
@@ -245,9 +241,11 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         if !inside {
             solid("boat_glass", Vec3::ZERO, whole);
         }
-        solid("terminal", vec3(-2.0, -20.0, DECK), whole);
-        solid("bench", vec3(-14.0, 19.0, DECK), whole);
-        solid("locker", vec3(-34.0, 20.0, DECK), whole);
+        // Each with its back to the bulwark and its front to the deck.
+        solid("terminal", vec3(-2.0, -20.5, DECK), Turn3::about_z(FRAC_PI_2));
+        for (name, x) in [("bench", -14.0), ("locker", -30.0), ("locker", -38.5)] {
+            solid(name, vec3(x, 20.0, DECK), Turn3::about_z(-FRAC_PI_2));
+        }
         for side in [-16.8, 16.8] {
             solid("life_ring", vec3(7.5, side, 22.5), whole);
         }
@@ -255,6 +253,6 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         solid("boat_wheel", vec3(35.0, 0.0, 19.0), wheel);
         let radar = Turn3::about_z((tick % 180) as f32 / 180.0 * TAU);
         solid("boat_radar", vec3(13.4, 0.0, 53.5), radar);
-        solid("boat_crane", vec3(-52.0, 20.0, DECK), Turn3::about_z(3.5));
+        solid("boat_crane", vec3(-52.0, 20.0, DECK), Turn3::about_z(1.1));
     }
 }

@@ -364,6 +364,7 @@ def section(x, shape, dy=0.0, dz=0.0):
 
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 
 
 def write(file, title, script, solids):

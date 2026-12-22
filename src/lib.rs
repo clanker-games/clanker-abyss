@@ -30,6 +30,7 @@ pub mod landmarks;
 pub mod lessons;
 pub mod life;
 pub mod mining;
+pub mod pieces;
 pub mod save;
 pub mod screens;
 pub mod seabed;
@@ -690,6 +691,10 @@ impl Game for World {
     /// embedded with `include_bytes!`. A test fails on a file there that this list
     /// leaves out.
     const ASSETS: &'static [AssetFile<'static>] = &[
+        AssetFile {
+            name: "pieces.mesh",
+            bytes: include_bytes!("../assets/pieces.mesh"),
+        },
         AssetFile {
             name: "palette.txt",
             bytes: include_bytes!("../assets/palette.txt"),

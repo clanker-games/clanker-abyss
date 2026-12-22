@@ -11,6 +11,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::{Block, Craft, block};
+use crate::pieces;
 use crate::seabed::{self, CEILING, floor_height};
 pub use crate::ways::{aside, facing, heading_tilt, pointing, unit, wrapped};
 
@@ -158,7 +159,7 @@ pub fn draw(craft: &Craft, d: &mut DrawList) {
     let turn = pointing(craft.heading + craft.lean.x, craft.tilt + craft.lean.y)
         * Turn3::about(vec3(1.0, 0.0, 0.0), craft.lean.x * 0.9);
     for part in ["sub", "sub_paint_0", "sub_pods"] {
-        d.solid(part, craft.pos).orient(turn).tag("sub", craft.id);
+        pieces::draw(d, part, craft.pos, turn, 1.0, ("sub", craft.id));
     }
     let spin = Turn3::about(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0 * TAU);
     d.solid("sub_prop", craft.pos + turn.apply(vec3(-17.2, 0.0, 0.4)))
