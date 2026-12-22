@@ -11,6 +11,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::Event;
+use crate::beasts::{self, Beast, Motion};
 use crate::seabed::{CEILING, CELL, LAND, Zone, floor_height};
 use crate::sub::{heading_tilt, pointing, unit};
 
@@ -43,13 +44,21 @@ impl Kind {
         }
     }
 
-    /// Its body's solid, which is its tag, its tail's, and how far behind its
-    /// middle the tail is joined.
-    pub const fn solids(self) -> (&'static str, &'static str, f32) {
+    /// Its figure.
+    pub const fn beast(self) -> Beast {
         match self {
-            Kind::Snapper => ("snapper", "snapper_tail", 8.3),
-            Kind::Lancer => ("lancer", "lancer_tail", 17.6),
-            Kind::Maw => ("maw", "maw_tail", 30.4),
+            Kind::Snapper => Beast::Snapper,
+            Kind::Lancer => Beast::Lancer,
+            Kind::Maw => Beast::Maw,
+        }
+    }
+
+    /// The tag of all its parts.
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Kind::Snapper => "snapper",
+            Kind::Lancer => "lancer",
+            Kind::Maw => "maw",
         }
     }
 }
@@ -353,18 +362,15 @@ impl Life {
             if (creature.pos - eye).length() > reach + 40.0 {
                 continue;
             }
-            let (body, tail, joint) = creature.kind.solids();
+            let rate = if creature.hunting() { 12 } else { 5 };
+            let motion = Motion {
+                beat: tick.wrapping_mul(rate).wrapping_add(creature.id * 53),
+                bite: if creature.hunting() { 0.7 } else { 0.05 },
+                bend: 0.0,
+            };
             let turn = pointing(creature.heading, creature.tilt);
-            d.solid(body, creature.pos)
-                .orient(turn)
-                .tag(body, creature.id);
-            let rate = if creature.hunting() { 24 } else { 9 };
-            let beat = (tick.wrapping_mul(rate).wrapping_add(creature.id * 53) % 256) as f32;
-            let (wag, _) = trig::sin_cos(beat / 256.0 * std::f32::consts::TAU);
-            d.solid(tail, creature.pos + turn.apply(vec3(-joint, 0.0, 0.0)))
-                .orient(turn * Turn3::about_z(wag * 0.5))
-                .no_shadow()
-                .tag(body, creature.id);
+            let tag = (creature.kind.tag(), creature.id);
+            beasts::draw(d, creature.kind.beast(), creature.pos, turn, 1.0, &motion, tag);
         }
     }
 }

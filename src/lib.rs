@@ -15,7 +15,9 @@
 
 pub mod arms;
 pub mod base;
+pub mod beasts;
 pub mod craft;
+pub mod figure;
 pub mod hud;
 pub mod life;
 pub mod mining;
@@ -287,6 +289,22 @@ impl Game for World {
         AssetFile {
             name: "vessels.mesh",
             bytes: include_bytes!("../assets/vessels.mesh"),
+        },
+        AssetFile {
+            name: "boat.mesh",
+            bytes: include_bytes!("../assets/boat.mesh"),
+        },
+        AssetFile {
+            name: "diver.mesh",
+            bytes: include_bytes!("../assets/diver.mesh"),
+        },
+        AssetFile {
+            name: "life.mesh",
+            bytes: include_bytes!("../assets/life.mesh"),
+        },
+        AssetFile {
+            name: "reef.mesh",
+            bytes: include_bytes!("../assets/reef.mesh"),
         },
         AssetFile {
             name: "sounds.toml",
