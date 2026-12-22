@@ -16,6 +16,8 @@ use super::fit::Stats;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HullTuning {
+    /// What the large sub's thick plates turn of each bite.
+    pub thick: i32,
     /// The damage that opens one more breach, and the most open at once.
     pub breach_every: i32,
     pub breach_most: usize,

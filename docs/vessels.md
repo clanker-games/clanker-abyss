@@ -28,7 +28,7 @@ The view inside is from the diver's own eyes: walls 26 units off leave no room f
 - Under her depth rating the hull is crushed, a little at a time and faster the deeper.
 - With no power there is no drive, no pumps, no lights but the red ones, and the air goes stale. Every craft makes a trickle of power, so none is stuck for good.
 - A large sub at 0 points is a wreck: flooded, dark and on the floor. She is not lost. Divers patch her from outside, holding `use` by her hull, and at 60 points she lives again, with a little power, to be pumped out. One who stands at the damage console patches a hull with no breach open, on its power. A small sub at 0 points is gone.
-- She is a row of balls to rock, to other hulls and to what bites, and a bite opens its breach in the room by the ball it was at. A creature is pushed out of any hull or base it would swim into.
+- She is a row of balls to rock, to other hulls and to what bites, and a bite opens its breach in the room by the ball it was at. Her plates turn part of every bite, `thick`, so small teeth do little. A creature is pushed out of any hull or base it would swim into.
 
 ## Fittings and looks
 

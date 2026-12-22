@@ -236,7 +236,7 @@ impl Deck<'_> {
         for part in [vec3(by.x, 0.0, 0.0), vec3(0.0, by.y, 0.0)] {
             if self.stands(now + part, radius, shut) {
                 now = now + part;
-            } else if let Some(ease) = self.to_opening(now, part, radius, shut)
+            } else if let Some(ease) = self.eased_through(now, part, radius, shut)
                 && self.stands(now + ease, radius, shut)
             {
                 now = now + ease;
@@ -248,7 +248,7 @@ impl Deck<'_> {
     /// For a walker stopped by the edge of an open door they walk at: the
     /// stride along the wall toward the middle of it, or they would catch on
     /// every door they are a hand's breadth off.
-    fn to_opening(&self, at: Vec3, by: Vec3, radius: f32, shut: Shut) -> Option<Vec3> {
+    fn eased_through(&self, at: Vec3, by: Vec3, radius: f32, shut: Shut) -> Option<Vec3> {
         self.doors.iter().enumerate().find_map(|(index, door)| {
             if is_shut(shut, index) || (self.rooms[door.rooms.0].floor - at.z).abs() > 0.5 {
                 return None;

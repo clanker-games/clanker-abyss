@@ -39,7 +39,7 @@ fn a_ping_runs_out_and_marks_what_it_has_passed_for_a_while() {
 fn a_shock_hurts_and_throws_off_what_is_close_along_the_whole_hull_and_nothing_far() {
     let (mut life, mut ids, tuning, all) = sea();
     // By the stern, by the bow, and well off the side.
-    let near = life.loose(&mut ids, &all.life, Kind::Lancer, FRAME.pos + vec3(-150.0, 50.0, 0.0));
+    let near = life.loose(&mut ids, &all.life, Kind::Maw, FRAME.pos + vec3(-150.0, 50.0, 0.0));
     let bow = life.loose(&mut ids, &all.life, Kind::Snapper, FRAME.pos + vec3(150.0, -50.0, 0.0));
     let far = life.loose(&mut ids, &all.life, Kind::Lancer, FRAME.pos + vec3(0.0, 150.0, 0.0));
     let (mut gear, mut power) = (Gear::default(), 100.0);
@@ -47,7 +47,7 @@ fn a_shock_hurts_and_throws_off_what_is_close_along_the_whole_hull_and_nothing_f
     assert_eq!(killed, [bow]);
     let of = |id: u32| life.creatures.iter().find(|c| c.id == id).unwrap();
     assert!(matches!(of(near).mood, Mood::Recoil { .. }) && of(near).vel.y > 50.0);
-    assert_eq!(of(near).hp, all.life.lancer.hp - tuning.arc_damage);
+    assert_eq!(of(near).hp, all.life.maw.hp - tuning.arc_damage);
     assert_eq!(of(far).hp, all.life.lancer.hp);
     assert!(gear.shock((&FRAME, &BALLS), &mut power, &mut life, 6, &tuning).is_none(), "it recharges");
 }

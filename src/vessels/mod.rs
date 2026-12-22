@@ -441,6 +441,10 @@ impl World {
         let stats = craft.stats(tuning);
         let deck = craft.deck().unwrap_or(deck::NONE);
         let of = Of { deck: &deck, stats: &stats, tuning: &tuning.vessels.hull };
+        let damage = match craft.kind {
+            CraftKind::Grampus => (damage - tuning.vessels.hull.thick).max(1),
+            _ => damage,
+        };
         let mut woes = Vec::new();
         craft.hull.hit(damage, at, of, ids, &mut woes);
         if !tell(id, &craft.frame(), &deck, &woes, events) {
