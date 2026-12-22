@@ -53,7 +53,7 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `crate_a` | 7 x 6 x 6 | 0 | A crate of stores. |
 | `crate_b` | 7 x 6 x 6 | 0 | A crate of ore. |
 | `crate_c` | 7 x 6 x 6 | 0 | A crate from orbit. |
-| `anchor` | 11 x 6 x 15 | -14 | An anchor, 14 tall, hung by its ring, which is at its origin. |
+| `boat_anchor` | 11 x 6 x 15 | -14 | The boat's anchor, 14 tall, hung by its ring, which is at its origin. |
 | `marker` | 6 x 1 x 12 | -1 | A small marker flag on a pole, 10 tall, to mark a place on the seabed. |
 | `item_copper` | 4 x 4 x 2 | 0 | Ingots of copper. |
 | `item_cobalt` | 4 x 4 x 2 | 0 | Ingots of cobalt. |
@@ -212,6 +212,16 @@ Abyss Miner's creatures.
 | `emberwing_wing_l` | 17 x 9 x 2 | -1 | An emberwing's inner wing for +y, for the other side. |
 | `emberwing_tip` | 15 x 12 x 0 | 0 | An emberwing's outer wing for +y, from the joint. |
 | `emberwing_tip_l` | 15 x 12 x 0 | 0 | An emberwing's outer wing for +y, for the other side. |
+| `skate` | 39 x 8 x 4 | -1 | A skate, a calm ray of the sand: its body and tail. |
+| `skate_wing` | 17 x 8 x 1 | -0 | A skate's inner wing for +y, from its root at its origin to its joint at (0, 8, 0). |
+| `skate_wing_l` | 17 x 8 x 1 | -0 | A skate's inner wing for +y, for the other side. |
+| `skate_tip` | 10 x 8 x 0 | 0 | A skate's outer wing for +y, from the joint. |
+| `skate_tip_l` | 10 x 8 x 0 | 0 | A skate's outer wing for +y, for the other side. |
+| `cinder` | 37 x 18 x 10 | -3 | A cinder of the vents: a low back of plates with the heat showing between them; its origin is 4 over the ground. |
+| `cinder_leg` | 2 x 6 x 5 | -4 | A cinder's leg for +y, from its hip at its origin, to the ground at (0, 5, -3.4). |
+| `cinder_leg_l` | 2 x 6 x 5 | -4 | A cinder's leg for +y, for the other side. |
+| `cinder_jaw` | 5 x 2 x 1 | -1 | A cinder's side jaw for +y, at (15, 1.6, -1.2): it opens about z. |
+| `cinder_jaw_l` | 5 x 2 x 1 | -1 | A cinder's side jaw for +y, for the other side. |
 | `warden_head` | 82 x 54 x 42 | -13 | The warden's head, the great serpent of the trench: 60 long, horned, its neck at its origin. |
 | `warden_jaw` | 42 x 28 x 15 | -5 | The warden's lower jaw; it hinges at (14, 0, -6). |
 | `warden_link` | 33 x 50 x 42 | -13 | A link of the warden's body, 26 long, its front at its origin; the game sizes each smaller toward the tail. |
@@ -244,9 +254,9 @@ What stands on Abyss Miner's seabed.
 | `coral_fan` | 19 x 13 x 20 | -1 | A sea fan in pink, 17 tall. |
 | `coral_fan_o` | 19 x 13 x 20 | -1 | The sea fan in orange. |
 | `coral_fan_v` | 19 x 13 x 20 | -1 | The sea fan in violet. |
-| `coral_stag` | 21 x 21 x 13 | -1 | A stag coral, all forks, in gold. |
-| `coral_stag_b` | 17 x 19 x 13 | -1 | Another stag coral, in blue. |
-| `coral_stag_p` | 20 x 20 x 13 | -1 | Another stag coral, in pink. |
+| `coral_stag` | 19 x 19 x 14 | -1 | A stag coral, all forks, in gold. |
+| `coral_stag_b` | 14 x 16 x 14 | -1 | Another stag coral, in blue. |
+| `coral_stag_p` | 17 x 17 x 14 | -1 | Another stag coral, in pink. |
 | `coral_tube` | 15 x 14 x 16 | -1 | Five tubes of coral with dark mouths, violet. |
 | `coral_tube_o` | 15 x 14 x 16 | -1 | The tubes in orange. |
 | `coral_brain` | 17 x 14 x 10 | -2 | A dome of grooved coral. |
@@ -264,32 +274,41 @@ What stands on Abyss Miner's seabed.
 | `anemone_o` | 12 x 11 x 9 | -1 | An anemone in orange. |
 | `sponge_barrel` | 13 x 13 x 16 | -2 | A barrel sponge, 14 tall. |
 | `sponge_vase` | 9 x 9 x 21 | -2 | A tall sponge, 19 tall. |
+| `sponge` | 12 x 12 x 18 | -2 | A sponge, 12 wide and 16 high. |
 | `sea_whip` | 6 x 6 x 31 | -1 | Whips of coral, 30 tall, that sway. |
-| `kelp` | 16 x 16 x 50 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
-| `sea_grass` | 7 x 6 x 8 | -1 | A tuft of sea grass, 7 tall. |
+| `kelp` | 18 x 19 x 52 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
+| `sea_grass` | 7 x 7 x 8 | -1 | A tuft of sea grass, 7 tall. |
 | `sea_grass_tall` | 8 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
 | `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
 | `weed_red` | 6 x 6 x 8 | -0 | A red weed of broad lobes. |
 | `glow_weed` | 8 x 8 x 18 | -1 | Bright blades of the trench with a lit bud at the tip of the tallest. |
 | `glow_bulb` | 17 x 13 x 26 | -1 | A stalk of the deep with a hanging lit bulb, 26 tall. |
+| `lantern_stalk` | 9 x 8 x 44 | -1 | A stalk of the trench, 40 tall, with lit pods up it. |
 | `glow_cap` | 15 x 13 x 14 | -1 | Caps of the deep that light the ground under them, 12 tall. |
+| `clam` | 8 x 13 x 6 | 1 | A giant clam open, its pearl in it, 14 across, open to +x. |
+| `clam_shut` | 7 x 13 x 5 | 1 | The clam shut. |
 | `clam_low` | 12 x 21 x 6 | -1 | The giant clam's lower shell with its pearl, 21 across, open to +x. |
 | `clam_top` | 12 x 21 x 5 | -1 | The giant clam's upper shell: draw it turned over about x, tipped open about y. |
-| `shell_spiral` | 5 x 4 x 3 | -0 | A spiral shell, empty on the sand, 5 long. |
+| `shell_spiral` | 6 x 4 x 4 | -0 | A spiral shell, empty on the sand, 6 long. |
 | `rock_a` | 24 x 21 x 17 | -3 | A rock, 24 wide and 14 high. |
 | `rock_b` | 27 x 19 x 12 | -3 | A low slab, 28 wide and 8 high. |
 | `rock_c` | 25 x 18 x 21 | -3 | A split rock, 26 wide and 18 high. |
 | `boulder` | 19 x 19 x 36 | -3 | A tall dark stone of the deep, 34 high. |
 | `pebbles` | 9 x 7 x 3 | -1 | A few stones on the sand. |
 | `rock_arch` | 147 x 36 x 88 | -10 | A natural arch, 130 wide and 78 high, a gap 74 wide and 52 high under it. |
+| `reef_arch` | 19 x 72 x 47 | -5 | A reef's arch, 70 long across +y, an opening 34 wide and 26 high, coral on its back. |
+| `rock_shelf` | 41 x 37 x 12 | -9 | A shelf of rock that juts from a wall, 40 long along +x and 12 thick, its back at its origin. |
+| `ember_rock` | 19 x 17 x 13 | -2 | A rock of the vents, 18 wide and 10 high, hot in its cracks. |
+| `ribs` | 154 x 70 x 62 | -3 | The rib cage of something vast, 150 long along +x and 60 high, half sunk in the trench's floor. |
+| `scrap_heap` | 13 x 12 x 8 | -2 | A heap of ship's scrap, 14 wide and 7 high, to cut up. |
 | `rock_spire` | 42 x 39 x 104 | -6 | A spire of the drop-off, 96 tall. |
 | `rock_stack` | 58 x 47 x 45 | -5 | Slabs of rock piled in steps, 60 wide and 40 high. |
 | `stalagmite` | 14 x 15 x 29 | -3 | Cave stone that stands, 26 tall. Turned over it hangs from a roof. |
 | `stalagmite_tall` | 21 x 23 x 55 | -3 | Taller cave stone, 52 tall. |
 | `cave_column` | 29 x 28 x 95 | -4 | A cave's column from floor to roof, 90 tall. |
-| `crystal_blue` | 14 x 13 x 18 | -2 | Crystals of the caves, blue. |
-| `crystal_rose` | 18 x 13 x 18 | -2 | Crystals of the caves, rose. |
-| `crystal_lit` | 19 x 16 x 22 | -2 | Crystals of the trench, lit. |
+| `crystal_blue` | 14 x 14 x 18 | -2 | Crystals of the caves, blue, 16 tall. |
+| `crystal_rose` | 18 x 13 x 18 | -2 | Crystals of the caves, rose, 16 tall. |
+| `crystal_lit` | 19 x 16 x 22 | -2 | Crystals of the trench, lit, 20 tall. |
 | `vent` | 31 x 30 x 51 | -4 | A vent's chimney, 46 tall: its mouth is at (1, 1, 45). |
 | `vent_small` | 19 x 18 x 24 | -4 | A small vent, 20 tall: its mouth is at (1, 1, 19). |
 | `tube_worms` | 13 x 13 x 18 | -1 | Worms of the vents: white tubes with red plumes, 15 tall. |
@@ -298,20 +317,24 @@ What stands on Abyss Miner's seabed.
 | `shard_cobalt` | 5 x 5 x 12 | -2 | A shard of cobalt ore. |
 | `shard_lumen` | 5 x 5 x 12 | -2 | A shard of lumen, the trench's ore. |
 | `shard_iron` | 5 x 5 x 12 | -2 | A shard of iron ore. |
-| `shard_quartz` | 5 x 5 x 12 | -2 | A shard of quartz, for glass. |
+| `shard_quartz` | 5 x 5 x 12 | -2 | A shard of silica, for glass. |
+| `shard_sulfur` | 5 x 5 x 12 | -2 | A shard of sulfur, from the vents. |
 | `shard_ember` | 5 x 5 x 12 | -2 | A shard of ember, the vents' ore. |
 | `ore_copper` | 3 x 3 x 3 | -0 | A loose piece of copper ore. |
 | `ore_cobalt` | 3 x 3 x 3 | -0 | A loose piece of cobalt ore. |
 | `ore_lumen` | 3 x 3 x 3 | -0 | A loose piece of lumen. |
 | `ore_iron` | 3 x 3 x 3 | -0 | A loose piece of iron ore. |
-| `ore_quartz` | 3 x 3 x 3 | -0 | A loose piece of quartz. |
+| `ore_quartz` | 3 x 3 x 3 | -0 | A loose piece of silica. |
+| `ore_sulfur` | 3 x 3 x 3 | -0 | A loose piece of sulfur. |
 | `ore_ember` | 3 x 2 x 3 | -0 | A loose piece of ember. |
-| `wreck_bow` | 135 x 76 x 76 | 0 | A freighter's bow, 120 long, torn off at x -50: its origin on its keel. |
+| `wreck_bow` | 135 x 76 x 76 | 0 | A freighter's bow, 120 long, torn off at x -50 and open there to swim in; its origin is on its keel. |
 | `wreck_mid` | 87 x 79 x 62 | 0 | A freighter's middle, 90 long, its plates gone on one side so that a diver swims in between the ribs. |
-| `wreck_stern` | 106 x 76 x 114 | 0 | A freighter's stern, 100 long, with its rudder and its bridge, torn at x 45. |
+| `wreck_stern` | 106 x 76 x 114 | 0 | A freighter's stern, 100 long, with its rudder, screw and bridge, torn open at x 45. |
 | `container` | 49 x 20 x 20 | -0 | A shipping container, 48 long, shut. |
 | `container_open` | 57 x 33 x 20 | -0 | A container with its doors open. |
 | `wreck_plate` | 40 x 29 x 6 | -1 | A torn hull plate lying on the sand, 40 across. |
 | `wreck_mast` | 88 x 16 x 13 | -0 | A ship's mast with its crow's nest, fallen, 90 long, along +x. |
-| `barrel` | 9 x 6 x 6 | -1 | A steel drum on its side, half sunk. |
+| `barrel` | 9 x 9 x 13 | -2 | A steel drum, 8 wide and 11 high, leaning in the sand. |
+| `crate` | 14 x 13 x 12 | -1 | A wooden crate from a wreck, 12 wide and 10 high, one board gone. |
+| `anchor` | 24 x 11 x 22 | -1 | A ship's anchor, 24 wide and 20 high, one fluke deep in the sand. |
 | `wreck_pipe` | 26 x 7 x 13 | 0 | Ship's pipes with a valve wheel, bent. |

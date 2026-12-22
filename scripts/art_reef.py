@@ -56,8 +56,8 @@ def coral_stag(name, note, colors, seed):
     dice = random.Random(seed)
     for k in range(4):
         a = TAU * k / 4 + dice.uniform(-0.3, 0.3)
-        way = unit((math.cos(a) * 0.75, math.sin(a) * 0.75, 1.0))
-        branch(s, (math.cos(a) * 0.8, math.sin(a) * 0.8, -0.8), way, 6.0, 1.15, 2, colors, dice, 0.72, 0.25)
+        way = unit((math.cos(a) * 0.52, math.sin(a) * 0.52, 1.0))
+        branch(s, (math.cos(a) * 0.8, math.sin(a) * 0.8, -0.8), way, 6.2, 1.15, 2, colors, dice, 0.66, 0.3)
     return s
 
 
@@ -214,24 +214,25 @@ def whip(name, note, colors):
 
 def kelp():
     s = Solid("kelp", "A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots.")
-    path = [(0, 0, -1), (1.8, 0.6, 12), (-1.4, -0.6, 25), (1.2, 0.4, 38), (0, 0, 49)]
-    s.tube(path, [0.8, 0.7, 0.6, 0.45, 0.0], 4, "f")
-    for k in range(13):
-        z = 3.5 + k * 3.5
-        t = min(3, int((z + 1) / 13))
+    s.placing = ((0.56, 0, 0, 0), (0, 0.56, 0, 0), (0, 0, 0.55, 0))
+    path = [(0, 0, -2), (2.2, 0.8, 18), (-1.8, -0.8, 38), (1.8, 0.8, 58), (-0.8, 0, 76), (0, 0, 90)]
+    s.tube(path, [1.1, 1.0, 0.85, 0.7, 0.5, 0.0], 4, "f")
+    for k in range(18):
+        z = 6 + k * 4.7
+        t = next(n for n in range(5) if path[n + 1][2] >= z)
         p, q = path[t], path[t + 1]
         f = (z - p[2]) / (q[2] - p[2])
         x, y = p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f
         a = k * 2.4
         c, n = math.cos(a), math.sin(a)
-        long = 9.5 - abs(k - 5) * 0.45
-        wide = 1.5
-        mid = (x + c * long * 0.5, y + n * long * 0.5, z + 3.4)
-        tip = (x + c * long, y + n * long, z + 3.0 + (k % 3))
+        long = 19 - abs(k - 7) * 0.7
+        wide = 3.6
+        mid = (x + c * long * 0.5, y + n * long * 0.5, z + 5.0)
+        tip = (x + c * long, y + n * long, z + 3.6 + (k % 3) * 1.4)
         key = "h" if k % 2 else "g"
-        s.quad((x, y, z), (mid[0] - n * wide, mid[1] + c * wide, mid[2]), tip, (mid[0] + n * wide, mid[1] - c * wide, mid[2]), "i" if k > 8 else key)
-        if k % 3 == 0:
-            s.gem((x + c * 0.9, y + n * 0.9, z + 0.4), (0.8, 0.8, 1.1), ("c", (16, 0)))
+        s.quad((x, y, z), (mid[0] - n * wide, mid[1] + c * wide, mid[2]), tip, (mid[0] + n * wide, mid[1] - c * wide, mid[2]), "i" if k > 12 else key)
+        if k % 2 == 0:
+            s.gem((x + c * 1.3, y + n * 1.3, z + 0.6), (1.1, 1.1, 1.5), ("c", (16, 0)))
     return s
 
 
@@ -282,6 +283,21 @@ def glow_bulb():
     return s
 
 
+def lantern_stalk():
+    s = Solid("lantern_stalk", "A stalk of the trench, 40 tall, with lit pods up it.")
+    path = [(0, 0, -1), (1.2, 0.4, 13), (-0.8, 0.6, 27), (0.6, 0, 40)]
+    s.tube(path, [1.3, 0.9, 0.7, 0.3], 5, ("f", (30, -6)))
+    for k in range(6):
+        z = 9 + k * 5.4
+        a = k * 2.4
+        c, n = math.cos(a), math.sin(a)
+        size = 1.9 - k * 0.12
+        s.tube([(0, 0, z - 1), (c * 2.2, n * 2.2, z + 1.6), (c * 3.2, n * 3.2, z + 0.6)], 0.25, 3, ("g", (30, -4)))
+        s.gem((c * 3.2, n * 3.2, z - 1.2), (size * 0.8, size * 0.8, size * 1.2), "7" if k % 2 else "6")
+    s.gem((0.6, 0, 40.6), (1.2, 1.2, 1.8), "7")
+    return s
+
+
 def lichen_cap():
     s = Solid("glow_cap", "Caps of the deep that light the ground under them, 12 tall.")
     for x, y, high, wide in ((0, 0, 12, 4.8), (5.0, 2.2, 7.4, 3.4), (-4.2, 3.0, 5.4, 2.8), (1.6, -4.8, 4.2, 2.4)):
@@ -316,9 +332,21 @@ def clam(name, note, top):
     return s
 
 
+def clam_whole(name, note, gape):
+    """Both valves of a clam, 14 across, open by `gape` degrees."""
+    s = Solid(name, note)
+    low, top = clam("low", "", False), clam("top", "", True)
+    with s.at(0.5, 0, 1.4, size=0.62):
+        s.add(low) if gape else s.add(top)
+        with s.at(-1.6, 0, 1.0, ry=-gape):
+            with s.at(1.6, 0, 1.0 if gape else 3.6, size=(1, 1, -1)):
+                s.add(top)
+    return s
+
+
 def shell_spiral():
-    s = Solid("shell_spiral", "A spiral shell, empty on the sand, 5 long.")
-    s.lathe([(-2.6, 0, 0, 0, 0.4), (-1.2, 0.8, 0.8, 0, 0.7), (0.0, 1.5, 1.5, 0, 1.2), (1.2, 1.9, 1.9, 0, 1.6), (2.2, 1.2, 1.2, 0, 1.2)], 6, lambda span, side: ("e", (-8, 0)) if span % 2 else ("d", (-14, 0)), ends=(None, ("w", (20, 6))))
+    s = Solid("shell_spiral", "A spiral shell, empty on the sand, 6 long.")
+    s.lathe([(-3.2, 0, 0, 0, 0.4), (-1.5, 0.9, 0.9, 0, 0.8), (0.0, 1.7, 1.7, 0, 1.4), (1.5, 2.2, 2.2, 0, 1.8), (2.7, 1.4, 1.4, 0, 1.4)], 6, lambda span, side: ("e", (-8, 0)) if span % 2 else ("d", (-14, 0)), ends=(None, ("w", (20, 6))))
     return s
 
 
@@ -340,6 +368,72 @@ def arch():
     s.tube(path, [17, 14, 13.5, 12, 10.5, 11.5, 13.5, 15, 18], 7, "M")
     s.rough(2.6, low=-4)
     s.mottle(3)
+    return s
+
+
+def reef_arch():
+    s = Solid("reef_arch", "A reef's arch, 70 long across +y, an opening 34 wide and 26 high, coral on its back.")
+    path = [(0, -27, -4), (1, -26, 10), (0, -20, 25), (-1, -8, 33), (0, 8, 33.5), (1, 20, 26), (0, 26, 11), (0, 27, -4)]
+    s.tube(path, [9.5, 8.4, 8, 7.2, 7, 7.8, 8.6, 10], 7, "M")
+    s.rough(1.4, low=-3)
+    s.mottle(3)
+    dice = random.Random(12)
+    for k, (y, z) in enumerate(((-24, 32), (-14, 38), (-3, 41), (8, 41), (17, 36), (25, 28))):
+        colors = (PINK, GOLD_C, VIOLET_C, ORANGE_C, BLUE_C, PINK)[k]
+        s.ball((dice.uniform(-2, 2), y, z - 1.4), (3.4, 3.0, 2.6), lambda span, side, c=colors: c[1 + (span + side) % 3], sides=6, levels=2)
+    return s
+
+
+def rock_shelf():
+    s = Solid("rock_shelf", "A shelf of rock that juts from a wall, 40 long along +x and 12 thick, its back at its origin.")
+    low = [(-4, -15, -9), (14, -14, -7), (28, -7, -4), (30, 6, -4), (16, 14, -6), (-4, 15, -9)]
+    mid = [(-4, -18, 0), (20, -17, 1), (35, -9, 1), (36, 8, 1), (20, 17, 1), (-4, 18, 0)]
+    top = [(-4, -16, 3), (18, -15, 3), (32, -8, 2.6), (33, 7, 2.6), (18, 15, 3), (-4, 16, 3)]
+    s.loft([low, mid, top], "M", ends=("L", "N"))
+    s.rough(1.0)
+    s.mottle(3)
+    return s
+
+
+def ember_rock():
+    s = rock("ember_rock", "A rock of the vents, 18 wide and 10 high, hot in its cracks.", [(-2, 9.6, 8.6), (3, 9, 8), (7.4, 6, 5.4, 0.6, 0), (10, 2, 2, 1, 0)], 7, ("K", (0, 3)), 0.9)
+    for a, z in ((0.3, 2.0), (1.9, 3.0), (3.4, 1.6), (5.0, 2.6)):
+        c, n = math.cos(a), math.sin(a)
+        s.quad((c * 9.4 - n * 1.6, n * 8.6 + c * 1.6, z - 1.4), (c * 9.7, n * 8.8, z), (c * 8.4, n * 7.6, z + 4.0), (c * 9.3 - n * 0.6, n * 8.5 + c * 0.6, z + 0.8), EMBER_HOT)
+    return s
+
+
+def ribs():
+    s = Solid("ribs", "The rib cage of something vast, 150 long along +x and 60 high, half sunk in the trench's floor.")
+    bone = lambda span, side: "e" if (span + side) % 2 else ("d", (0, 6))
+    spine = [(-75, 0, 14), (-45, 0, 40), (-10, 0, 54), (28, 0, 50), (58, 0, 34), (76, 0, 16)]
+    s.tube(spine, [2.0, 4.2, 5.0, 4.8, 4.0, 2.2], 5, bone)
+    for k in range(7):
+        x = -52 + k * 17.5
+        t = next(n for n in range(5) if spine[n + 1][0] >= x)
+        p, q = spine[t], spine[t + 1]
+        z = p[2] + (q[2] - p[2]) * (x - p[0]) / (q[0] - p[0])
+        wide = 20 + 13 * math.sin(math.pi * (k + 0.8) / 7.6)
+        for side in (-1, 1):
+            if (k, side) == (4, 1):
+                s.tube([(x, 0, z), (x - 1, wide * 0.62, z * 0.92), (x - 3, wide * 0.92, z * 0.66)], [2.6, 2.3, 1.4], 4, bone)
+                continue
+            s.tube([(x, 0, z), (x - 1, side * wide * 0.68, z * 0.94), (x - 3, side * wide, z * 0.5), (x - 6, side * wide * 0.8, -3)], [2.6, 2.4, 2.0, 1.0], 4, bone)
+    return s
+
+
+def scrap_heap():
+    s = Solid("scrap_heap", "A heap of ship's scrap, 14 wide and 7 high, to cut up.")
+    dice = random.Random(3)
+    s.lathe([(-1.5, 7, 6), (1.6, 5.4, 4.8), (3, 2, 2)], 7, "L", axis="z")
+    keys = [RUST, RUST_LIGHT, IRON, STEEL_DARK, ("i", (50, -14)), RUST]
+    for k in range(9):
+        a = TAU * k * 0.382
+        r = 1.2 + 0.42 * k
+        with s.at(math.cos(a) * r, math.sin(a) * r * 0.85, 3.8 - k * 0.26, rx=dice.uniform(-35, 35), ry=dice.uniform(-45, 45), rz=dice.uniform(0, 180)):
+            s.box((0, 0, 0), ((6.5, 1.1, 1.1), (4.6, 3.4, 0.5), (3.2, 2.2, 2.0))[k % 3], keys[k % 6])
+    with s.at(1.0, 0.6, 5.2, ry=30):
+        s.hoop((0, 0, 0), 1.7, 0.4, 7, RUST_LIGHT, axis="z")
     return s
 
 
@@ -447,19 +541,23 @@ def nugget(name, note, dark, mid, light):
 
 # Wrecked ships: a freighter 90 wide, in pieces that fit together or lie apart.
 
-HULL_R = [("p", (-16, -4)), ("p", (-12, 6)), ("q", (-18, -6)), ("L", (0, 2))]
+HULL_R = [("p", (-14, -6)), ("a", (-20, 0)), ("b", (-22, -10)), ("L", (0, 2))]
 
 
-def wreck_key(dice, clean=("M", (-20, 0))):
+def wreck_plate_key(dice, clean=("M", (-20, 0))):
+    """The color of one plate: painted steel, or one of the rusts."""
+    draw = dice.random()
+    return HULL_R[0] if draw < 0.22 else HULL_R[1] if draw < 0.5 else HULL_R[2] if draw < 0.62 else clean
+
+
+def wreck_key(dice):
+    """The colors of a hull's plates, one a plate."""
+    drawn = {}
+
     def key(span, side):
-        draw = dice.random()
-        if draw < 0.3:
-            return HULL_R[0]
-        if draw < 0.52:
-            return HULL_R[1]
-        if draw < 0.62:
-            return HULL_R[2]
-        return clean
+        if (span, side) not in drawn:
+            drawn[(span, side)] = wreck_plate_key(dice)
+        return drawn[(span, side)]
 
     return key
 
@@ -469,7 +567,7 @@ def ship_ring(x, half, keel, deck):
 
 
 def wreck_bow():
-    s = Solid("wreck_bow", "A freighter's bow, 120 long, torn off at x -50: its origin on its keel.")
+    s = Solid("wreck_bow", "A freighter's bow, 120 long, torn off at x -50 and open there to swim in; its origin is on its keel.")
     dice = random.Random(8)
     outer = [ship_ring(-50, 38, 0, 62), ship_ring(-14, 36, 0, 63), ship_ring(22, 26, 1, 66), ship_ring(50, 12, 6, 71), ship_ring(70, 2, 26, 76)]
     s.loft(outer, wreck_key(dice), ends=(False, None), closed=False)
@@ -498,13 +596,13 @@ def wreck_mid():
     # Port side whole, the bottom, and a few plates to starboard.
     for k in range(5):
         a, b = -42 + k * 16.8, -42 + (k + 1) * 16.8
-        s.quad((a, 38.5, 62), (b, 38.5, 62), (b, 37.5, 22), (a, 37.5, 22), wreck_key(dice))
-        s.quad((a, 37.5, 22), (b, 37.5, 22), (b, 24, 1), (a, 24, 1), wreck_key(dice))
-        s.quad((a, 24, 1), (b, 24, 1), (b, -24, 1), (a, -24, 1), wreck_key(dice))
+        s.quad((a, 38.5, 62), (b, 38.5, 62), (b, 37.5, 22), (a, 37.5, 22), wreck_plate_key(dice))
+        s.quad((a, 37.5, 22), (b, 37.5, 22), (b, 24, 1), (a, 24, 1), wreck_plate_key(dice))
+        s.quad((a, 24, 1), (b, 24, 1), (b, -24, 1), (a, -24, 1), wreck_plate_key(dice))
         if k in (0, 1, 3):
-            s.quad((a, -37.5, 22), (b, -37.5, 22), (b, -24, 1), (a, -24, 1), wreck_key(dice))
+            s.quad((a, -37.5, 22), (b, -37.5, 22), (b, -24, 1), (a, -24, 1), wreck_plate_key(dice))
         if k in (0, 3):
-            s.quad((a, -38.5, 46), (b, -38.5, 44), (b, -37.5, 22), (a, -37.5, 22), wreck_key(dice))
+            s.quad((a, -38.5, 46), (b, -38.5, 44), (b, -37.5, 22), (a, -37.5, 22), wreck_plate_key(dice))
     # A deck half fallen in.
     s.quad((-42, 37, 60), (10, 37, 60), (6, 2, 56), (-42, -4, 58), ("M", (-30, -8)))
     s.quad((10, 37, 60), (42, 37, 60), (36, 8, 38), (6, 2, 56), ("L", (-20, 2)))
@@ -514,7 +612,7 @@ def wreck_mid():
 
 
 def wreck_stern():
-    s = Solid("wreck_stern", "A freighter's stern, 100 long, with its rudder and its bridge, torn at x 45.")
+    s = Solid("wreck_stern", "A freighter's stern, 100 long, with its rudder, screw and bridge, torn open at x 45.")
     dice = random.Random(6)
     outer = [ship_ring(45, 38, 0, 62), ship_ring(10, 37, 2, 62), ship_ring(-24, 31, 16, 64), ship_ring(-44, 22, 38, 67)]
     s.loft(outer, wreck_key(dice), ends=(False, None), closed=False)
@@ -577,8 +675,37 @@ def wreck_mast():
 
 
 def barrel():
-    s = Solid("barrel", "A steel drum on its side, half sunk.")
-    s.lathe([(-4.4, 3.0, 3.0, 0, 2.2), (-1.5, 3.0, 3.0, 0, 2.2), (-1.3, 3.25, 3.25, 0, 2.2), (1.3, 3.25, 3.25, 0, 2.2), (1.5, 3.0, 3.0, 0, 2.2), (4.4, 3.0, 3.0, 0, 2.2)], 8, lambda span, side: RUST if (span + side) % 4 == 0 else (HAZARD if span == 2 else RUST_LIGHT), ends=(IRON, IRON))
+    s = Solid("barrel", "A steel drum, 8 wide and 11 high, leaning in the sand.")
+    with s.at(0, 0, -1.2, rx=9, ry=-7):
+        s.lathe([(0, 3.7, 3.7), (3.4, 3.7, 3.7), (3.6, 4.0, 4.0), (8.0, 4.0, 4.0), (8.2, 3.7, 3.7), (12, 3.7, 3.7)], 9, lambda span, side: RUST if (span * 3 + side) % 5 == 0 else (HAZARD if span == 2 else RUST_LIGHT), axis="z", ends=(IRON, IRON))
+        s.lathe([(12, 0.7, 0.7, 1.8, 0), (12.4, 0.7, 0.7, 1.8, 0)], 5, STEEL, axis="z")
+    return s
+
+
+def ship_crate():
+    s = Solid("crate", "A wooden crate from a wreck, 12 wide and 10 high, one board gone.")
+    with s.at(0, 0, -0.6, rx=3, ry=4):
+        s.box((0, 0, 5.2), (11, 11, 10.2), ("a", (-8, -10)))
+        for side in range(4):
+            with s.at(rz=90 * side):
+                for k, z in enumerate((1.8, 5.2, 8.6)):
+                    if (side, k) != (1, 1):
+                        s.box((5.7, 0, z), (0.6, 11.4, 2.9), WOOD if k % 2 else ("b", (-8, -2)))
+                s.box((6.0, 5.2, 5.2), (0.9, 1.6, 10.6), ("a", (-8, 0)))
+        for k in range(4):
+            s.box((0, -4.35 + k * 2.9, 10.5), (11.6, 2.6, 0.6), WOOD if k % 2 else ("b", (-8, -2)))
+    return s
+
+
+def ship_anchor():
+    s = Solid("anchor", "A ship's anchor, 24 wide and 20 high, one fluke deep in the sand.")
+    with s.at(0, 0, 1.5, rx=16, ry=0, rz=0):
+        s.tube([(0, 0, 0), (0, 0, 17)], [1.5, 1.1], 5, RUST)
+        s.box((0, 0, 14.0), (1.4, 11, 1.4), IRON)
+        s.hoop((0, 0, 18.8), 1.9, 0.5, 6, RUST_LIGHT, axis="y")
+        s.tube([(-11, 0, 7.5), (-7.6, 0, 2.2), (0, 0, -0.6), (7.6, 0, 2.2), (11, 0, 7.5)], [0.5, 1.5, 1.8, 1.5, 0.5], 5, RUST)
+        for side in (-1, 1):
+            s.prism([(side * 12, 9.8), (side * 7.4, 6.6), (side * 9.2, 3.8)], -2.4, 2.4, RUST_LIGHT)
     return s
 
 
@@ -615,15 +742,19 @@ SOLIDS = [
     anemone("anemone_o", "An anemone in orange.", ORANGE_C[0], ORANGE_C[2], ("e", None)),
     sponge("sponge_barrel", "A barrel sponge, 14 tall.", ORANGE_C, ORANGE_C[0], 14, 6.6),
     sponge("sponge_vase", "A tall sponge, 19 tall.", GOLD_C, GOLD_C[0], 19, 4.4, 7),
+    sponge("sponge", "A sponge, 12 wide and 16 high.", GOLD_C, GOLD_C[0], 16, 5.8, 8),
     whip("sea_whip", "Whips of coral, 30 tall, that sway.", PINK),
     kelp(),
-    blades("sea_grass", "A tuft of sea grass, 7 tall.", ["h", "i", "g"], 11, 7.5, 2.6, 0.42),
+    blades("sea_grass", "A tuft of sea grass, 7 tall.", ["h", "i", "g"], 14, 7.5, 3.0, 0.42),
     blades("sea_grass_tall", "Tall sea grass, 16 tall.", ["g", "h", ("h", (-14, 0))], 12, 16, 4.0, 0.5),
     blades("weed_ribbon", "Broad ribbons of brown weed, 22 tall.", [("h", (-48, -8)), ("g", (-52, 0)), ("h", (-40, -2))], 8, 22, 6.0, 1.3),
     weed_red(),
     glow_weed(),
     glow_bulb(),
+    lantern_stalk(),
     lichen_cap(),
+    clam_whole("clam", "A giant clam open, its pearl in it, 14 across, open to +x.", 38),
+    clam_whole("clam_shut", "The clam shut.", 0),
     clam("clam_low", "The giant clam's lower shell with its pearl, 21 across, open to +x.", False),
     clam("clam_top", "The giant clam's upper shell: draw it turned over about x, tipped open about y.", True),
     shell_spiral(),
@@ -633,14 +764,19 @@ SOLIDS = [
     rock("boulder", "A tall dark stone of the deep, 34 high.", [(-3, 10, 10), (4, 9.6, 9.2), (14, 8.4, 7.6, 1, 1), (25, 5.6, 5.4, -1, 2), (31, 2.6, 2.4, -0.4, 2.6), (34, 0, 0, 0, 3)], 7, "L", 0.9),
     pebbles(),
     arch(),
+    reef_arch(),
+    rock_shelf(),
+    ember_rock(),
+    ribs(),
+    scrap_heap(),
     spire(),
     stack(),
     stalagmite("stalagmite", "Cave stone that stands, 26 tall. Turned over it hangs from a roof.", 26, 5.0, 4),
     stalagmite("stalagmite_tall", "Taller cave stone, 52 tall.", 52, 8.0, 3),
     column(),
-    crystals("crystal_blue", "Crystals of the caves, blue.", ("5", (46, -10)), ("5", (46, 0)), ("6", (46, 0))),
-    crystals("crystal_rose", "Crystals of the caves, rose.", ("2", (30, 0)), ("3", (30, 0)), ("4", (30, 6))),
-    crystals("crystal_lit", "Crystals of the trench, lit.", "5", "6", "7", 7, 20),
+    crystals("crystal_blue", "Crystals of the caves, blue, 16 tall.", ("5", (46, -10)), ("5", (46, 0)), ("6", (46, 0)), 7, 16),
+    crystals("crystal_rose", "Crystals of the caves, rose, 16 tall.", ("2", (30, 0)), ("3", (30, 0)), ("4", (30, 6)), 6, 16),
+    crystals("crystal_lit", "Crystals of the trench, lit, 20 tall.", "5", "6", "7", 7, 20),
     chimney("vent", "A vent's chimney, 46 tall: its mouth is at (1, 1, 45).", 46, 11),
     chimney("vent_small", "A small vent, 20 tall: its mouth is at (1, 1, 19).", 20, 6.5),
     tube_worms(),
@@ -649,13 +785,15 @@ SOLIDS = [
     shard("shard_cobalt", "A shard of cobalt ore.", ("5", (46, -10)), ("5", (46, 2)), ("6", (46, 0))),
     shard("shard_lumen", "A shard of lumen, the trench's ore.", "5", "6", "7"),
     shard("shard_iron", "A shard of iron ore.", ("p", (-16, -6)), ("q", (-24, -4)), ("N", None)),
-    shard("shard_quartz", "A shard of quartz, for glass.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
+    shard("shard_quartz", "A shard of silica, for glass.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
+    shard("shard_sulfur", "A shard of sulfur, from the vents.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
     shard("shard_ember", "A shard of ember, the vents' ore.", ("u", (16, -8)), ("r", (-30, 0)), ("s", (-20, 4))),
     nugget("ore_copper", "A loose piece of copper ore.", ("q", (-18, -6)), ("r", (-18, 0)), ("s", (-18, 2))),
     nugget("ore_cobalt", "A loose piece of cobalt ore.", ("5", (46, -10)), ("5", (46, 2)), ("6", (46, 0))),
     nugget("ore_lumen", "A loose piece of lumen.", "5", "6", "7"),
     nugget("ore_iron", "A loose piece of iron ore.", ("p", (-16, -6)), ("L", None), ("N", None)),
-    nugget("ore_quartz", "A loose piece of quartz.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
+    nugget("ore_quartz", "A loose piece of silica.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
+    nugget("ore_sulfur", "A loose piece of sulfur.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
     nugget("ore_ember", "A loose piece of ember.", ("u", (16, -8)), ("r", (-30, 0)), ("s", (-20, 4))),
     wreck_bow(),
     wreck_mid(),
@@ -665,5 +803,7 @@ SOLIDS = [
     wreck_plate(),
     wreck_mast(),
     barrel(),
+    ship_crate(),
+    ship_anchor(),
     pipe(),
 ]
