@@ -125,6 +125,9 @@ impl Pencil<'_> {
     }
 }
 
+/// The sea's units in a metre. What a player reads is in metres.
+pub const METRE: f32 = 8.0;
+
 /// The diver's gauges, at the lower left: air, health and depth.
 pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) {
     let mut p = Pencil(d);
@@ -162,7 +165,7 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     };
     p.text(x + 7.0, y + 39.0, "DEPTH", DIM);
     p.bar(Rect::new(x + 66.0, y + 38.0, 74.0, 10.0), deep, color);
-    p.ends(x + 172.0, y + 39.0, &format!("{:.0}", vitals.depth.max(0.0)), color);
+    p.ends(x + 172.0, y + 39.0, &format!("{:.0}m", vitals.depth.max(0.0) / METRE), color);
     // What the water does to them, over the gauges.
     let word = if vitals.strain.crush > 0.0 {
         Some(("TOO DEEP FOR THIS SUIT", BAD))

@@ -27,6 +27,8 @@ v0.3, dated today, and commits nothing. -->
 - Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod, or bring the boat beside it and it is hauled in. Subs come down in a cradle on rockets.
 - Fifteen contracts in five tiers, from the reef to the trench. Send up what one wants and it pays, and opens new goods to buy and make.
 - A workshop on deck: make parts, medgels, flares, flasks and gear out of what you find.
+- The GRAMPUS, a great sub for the whole crew: rooms on two decks to walk, a helm, guns, sonar, a bay that carries a PIKE, and slots to fit as you like. Name her, paint her, weld her when she is breached.
+- Bases: found one on the sea floor and build it piece by piece with B, with power, air, windows, a workshop and a pool to dock a PIKE in.
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.
 - A knife to begin with, then a bolt gun, a shock lance and a rail spear. What you kill leaves biogel.
 - Everything the crew owns is shared: anyone may order, make, send up and take, all at once.
