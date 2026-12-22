@@ -241,8 +241,8 @@ fn a_wreck_lies_where_it_sank_till_it_is_patched() {
     (sunk, _) = played(sunk, "wait:1");
     let diver = sunk.crew.get_mut(1);
     (diver.at, diver.pos) = (At::Water, beside);
-    sunk.tuning.diver.air = 100_000;
-    sunk.crew.get_mut(1).air = 100_000;
+    sunk.tuning.supply.gear.air[0] = 1666.0;
+    sunk.crew.get_mut(1).air = 99_000;
     assert!(matches!(sunk.prompt(1), Some(Prompt::Patch { .. })), "{:?}", sunk.prompt(1));
     sunk.tuning.vessels.drive.sinks = 0.0;
     let (raised, events) = played(sunk, "use:380");
@@ -268,7 +268,7 @@ fn the_refit_console_fits_from_the_stores_and_paints() {
     let mut world = started("sub");
     let home = world.crafts.home().id;
     let sub = small(&world).id;
-    world.yard_stock.add(Good::of_fitting(Fitting::PikePlating).expect("a good"), 1);
+    world.supply.stores.add(Good::of_fitting(Fitting::PikePlating).expect("a good"), 1);
     let table = abyss::boat::STATIONS.iter().find(|s| s.does == abyss::craft::Does::Refit);
     world.crew.get_mut(1).pos = table.expect("a refit station").to;
     assert_eq!(world.prompt(1), Some(Prompt::Refit { hull: home }));

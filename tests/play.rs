@@ -4,9 +4,11 @@
 
 use std::f32::consts::PI;
 
+use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
 use abyss::craft::Craft;
 use abyss::life::{Kind, Mood, Quarry};
-use abyss::seabed::{CEILING, LAND, Ore, Ores, floor_height};
+use abyss::seabed::{CEILING, LAND, Ore, floor_height};
 use abyss::{Event, FIRE, Tuning, World, sub};
 use engine::prelude::*;
 
@@ -15,15 +17,6 @@ fn tuned(start: &str) -> Tuning {
         start: start.into(),
         ..Tuning::default()
     }
-}
-
-/// So many pieces of copper, cobalt and lumen.
-fn ores(copper: u32, cobalt: u32, lumen: u32) -> Ores {
-    let mut ores = Ores::default();
-    ores[Ore::Copper.index()] = copper;
-    ores[Ore::Cobalt.index()] = cobalt;
-    ores[Ore::Lumen.index()] = lumen;
-    ores
 }
 
 /// The sub member 1 pilots.
@@ -117,7 +110,7 @@ fn the_laser_cuts_a_shard_in_its_time_and_the_noise_rises_and_falls() {
         .collect();
     assert_eq!(mined.len(), 1, "{events:?}");
     assert!(matches!(mined[0], (40, Event::Mined { ore: Ore::Copper, left: 3, .. })));
-    assert_eq!((my_sub(&cut).hold, cut.mined), (ores(1, 0, 0), 1));
+    assert_eq!((&my_sub(&cut).hold, cut.mined), (&Stock::of(&[(Good::Copper, 1)]), 1));
     assert!(cut.mining.noise > 0.25, "noise {}", cut.mining.noise);
     let (quiet, _) = played(cut, "wait:200");
     assert_eq!(quiet.mining.noise, 0.0);
@@ -202,20 +195,23 @@ fn the_boat_banks_a_sub_s_hold_mends_its_hull_and_loads_its_tubes() {
     let boat = world.crafts.home().pos;
     let craft = my_sub_mut(&mut world);
     craft.pos = boat + vec3(0.0, 90.0, -30.0);
-    (craft.hold, craft.hull.points, craft.torpedoes) = (ores(2, 1, 1), 40, 3);
+    let hold = Stock::of(&[(Good::Copper, 2), (Good::Cobalt, 1), (Good::Lumen, 1)]);
+    (craft.hold, craft.hull.points, craft.torpedoes) = (hold.clone(), 40, 3);
+    world.supply.stores.add(Good::Torpedo, 5);
     let (served, events) = played(world, "wait:400");
     let banked: Vec<_> = (events.iter())
         .filter_map(|(frame, event)| match event {
-            Event::Banked { ore, credits, .. } => Some((*frame, *ore, *credits)),
+            Event::Banked { pieces, .. } => Some((*frame, *pieces)),
             _ => None,
         })
         .collect();
-    assert_eq!(banked, [(1, ores(2, 1, 1), 4 + 4 + 10)]);
-    assert_eq!((served.store.credits, served.store.ore), (18, ores(2, 1, 1)));
+    assert_eq!(banked, [(1, 4)]);
+    assert_eq!(served.supply.stores, hold);
     let craft = my_sub(&served);
-    assert_eq!(craft.hold, Ores::default());
+    assert_eq!(craft.held(), 0);
     assert_eq!(craft.hull.points, served.tuning.vessels.pike.hull);
-    assert_eq!(craft.torpedoes, served.tuning.vessels.pike.torpedoes);
+    // Torpedoes are made or bought: it takes what the stores have.
+    assert_eq!(craft.torpedoes, 3 + 5);
 }
 
 // The creatures.

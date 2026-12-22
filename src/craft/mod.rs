@@ -32,9 +32,9 @@ pub mod station;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
 use crate::ways::{pointing, wrapped};
-use crate::seabed::Ores;
 use crate::{Tuning, boat, seabed, sub};
 
 use deck::{Deck, Frame};
@@ -229,8 +229,8 @@ pub struct Craft {
     pub torpedoes: u32,
     /// Steps until it may fire again.
     pub fire_wait: u32,
-    /// The ore in its own hold, each by `Ore::index`.
-    pub hold: Ores,
+    /// The goods in its own hold.
+    pub hold: Stock,
     /// Steps until it is gone after its hull was lost; 0 while it is whole.
     pub sinking: u32,
     /// How far its propeller has turned, in 256ths, and how it leans into a
@@ -262,7 +262,7 @@ impl Craft {
             dead: false,
             torpedoes: stats.torpedoes,
             fire_wait: 0,
-            hold: Ores::default(),
+            hold: Stock::new(),
             sinking: 0,
             prop: 0,
             lean: Vec2::ZERO,
@@ -289,7 +289,7 @@ impl Craft {
     }
 
     pub fn held(&self) -> u32 {
-        self.hold.iter().sum()
+        self.hold.bulk()
     }
 
     /// Where it is at a step: a boat rides the swell.

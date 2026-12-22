@@ -163,8 +163,8 @@ fn a_lost_pack_waits_on_the_floor_and_a_kill_s_leavings_do_not() {
     let mut kit = Kit::default();
     let supply = sea.tuning.supply.clone();
     sea.hands.take_near(on, &mut kit, &supply);
-    assert_eq!(kit.pack.count(Good::Copper), 12);
-    assert_eq!(sea.hands.loot[0].goods.count(Good::Copper), 18);
+    assert_eq!(kit.pack.count(Good::Copper), 16);
+    assert_eq!(sea.hands.loot[0].goods.count(Good::Copper), 14);
 }
 
 #[test]

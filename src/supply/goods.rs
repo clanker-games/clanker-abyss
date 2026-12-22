@@ -323,6 +323,20 @@ impl Good {
         })
     }
 
+    /// The good a piece of ore is.
+    pub const fn of_ore(ore: crate::seabed::Ore) -> Good {
+        use crate::seabed::Ore;
+        match ore {
+            Ore::Scrap => Good::Scrap,
+            Ore::Kelp => Good::Kelp,
+            Ore::Silica => Good::Silica,
+            Ore::Copper => Good::Copper,
+            Ore::Cobalt => Good::Cobalt,
+            Ore::Sulfur => Good::Sulfur,
+            Ore::Lumen => Good::Lumen,
+        }
+    }
+
     /// The good a fitting, or a part of a base, is bought as.
     pub fn of_fitting(fitting: CraftFitting) -> Option<Good> {
         Good::all().find(|good| good.fitting() == Some(fitting))

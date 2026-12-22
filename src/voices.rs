@@ -76,7 +76,7 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
         let diver = world.crew.get(member);
         let at = world.head(member);
         let breathes = diver.at == At::Water && diver.awake() && at.z < -1.0;
-        let short = diver.air * 4 < diver.gear(&world.tuning.diver).air;
+        let short = diver.air * 4 < diver.gear(&world.tuning).air;
         // Their own fills their ears; a friend's is only near.
         let level = match (breathes, diver.seat.map(u32::from) == Some(seat)) {
             (false, _) => 0.0,

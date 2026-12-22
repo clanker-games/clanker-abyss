@@ -127,7 +127,8 @@ impl Drop {
                 // A plunge as it lands, gone in a second.
                 let plunge = (1.0 - age as f32 / 60.0).max(0.0);
                 let (dive, _) = trig::sin_cos(age as f32 / 60.0 * PI);
-                Some(self.at.at_height(bob * 1.5 - dive * plunge.min(1.0) * 14.0))
+                let wave = crate::surface::swell(self.at, tick);
+                Some(self.at.at_height(wave + bob - dive * plunge.min(1.0) * 14.0))
             }
         }
     }

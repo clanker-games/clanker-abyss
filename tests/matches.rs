@@ -4,6 +4,8 @@
 //! one world, the one `sim` gives for the inputs they held, also when a
 //! friend leaves, another member takes the seat, or one comes in late.
 
+use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
 use abyss::{Tuning, World};
 use engine::prelude::*;
 use net::{DirectRelay, Message, PacketHub, Relay, Rollback, RollbackLink};
@@ -266,7 +268,7 @@ fn a_friend_comes_in_late_to_a_seat_no_one_took() {
 fn members_change_seats_and_keep_what_is_theirs() {
     let mut world = at("boat");
     world.crew.get_mut(2).known = true;
-    world.crew.get_mut(2).pack[..2].copy_from_slice(&[3, 1]);
+    world.crew.get_mut(2).kit.pack = Stock::of(&[(Good::Copper, 3), (Good::Cobalt, 1)]);
     let happens = [
         (150, Happens::Leaves(1)),
         (300, Happens::Comes(1, 6)),
@@ -279,8 +281,9 @@ fn members_change_seats_and_keep_what_is_theirs() {
     assert_eq!(played.given.len(), 2);
     let kept = world.kept();
     let theirs = kept.crew.iter().find(|diver| diver.member == 2).expect("they are kept");
-    let aboard: u32 = world.store.ore.iter().sum();
-    assert!(theirs.pack.iter().sum::<u32>() + aboard >= 4, "the ore of member 2 is lost");
+    let pieces = |stock: &Stock| stock.lines().map(|(_, count)| count).sum::<u32>();
+    let aboard = pieces(&world.supply.stores);
+    assert!(pieces(&theirs.kit.pack) + aboard >= 4, "the ore of member 2 is lost");
 }
 
 /// A shared world's session: made from the save of the one before, the same

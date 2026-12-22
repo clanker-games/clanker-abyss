@@ -1067,6 +1067,27 @@ pub fn in_rock(at: Vec3, radius: f32) -> bool {
     })
 }
 
+/// Whether the soft growth whose spot is at `foot` stands between an eye and
+/// what it looks at, near enough to hide it. Rock never does: it stops the eye.
+pub fn growth_between(foot: Vec3, eye: Vec3, at: Vec3) -> bool {
+    let (line, to) = ((at - eye).ground(), (foot - eye).ground());
+    let along = (to.dot(line) / line.dot(line).max(1.0)).clamp(0.0, 1.0);
+    let near = eye + (at - eye) * along;
+    let off = (foot.ground() - near.ground()).length();
+    // Behind the diver, it hides nothing. The widest growth is 40 or so
+    // across and 60 high.
+    if off > 26.0 || near.z > foot.z + 60.0 || near.z < foot.z - 4.0 || along >= 1.0 {
+        return false;
+    }
+    spots_near(foot.ground(), 1.0).any(|(_, spot)| {
+        let scale = spot.scale();
+        spot.stands.drum().is_none()
+            && (spot.pos() - foot).length() < 1.0
+            && near.z < foot.z + spot.stands.high() * scale + 3.0
+            && off < (spot.stands.high() * 0.7).clamp(7.0, 18.0) * scale + 3.0
+    })
+}
+
 /// Whether the floor, a tunnel's roof or the wreck stands between two places: the line
 /// between them, tried every 8 units or so.
 pub fn floor_between(a: Vec3, b: Vec3) -> bool {

@@ -472,7 +472,7 @@ fn straps_do_not_come_off_a_pack_that_is_too_full_for_it() {
     crew.supply.stores.add(Good::Flare, 30);
     assert_eq!(crew.act(Command::Wear(Good::Satchel)), Ok(()));
     assert_eq!(crew.act(Command::Take(Good::Flare, 30)), Ok(()));
-    assert_eq!(crew.kits[0].pack.count(Good::Flare), 20);
+    assert_eq!(crew.kits[0].pack.count(Good::Flare), 24);
     assert_eq!(crew.act(Command::Take(Good::Flare, 1)), Err(Refusal::PackFull));
     assert_eq!(crew.act(Command::TakeOff(Slot::Straps)), Err(Refusal::PackFull));
     assert_eq!(crew.act(Command::Stow(Good::Flare, 9)), Ok(()));

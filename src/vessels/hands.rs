@@ -112,9 +112,10 @@ impl World {
             Post::Damage | Post::Control => Some(Prompt::Damage { hull: id }),
             Post::Stores => Some(Prompt::Store),
             Post::Bench => Some(Prompt::Bench),
-            Post::Suits => Some(Prompt::Bench),
+            // The page of the stores is where gear is put on.
+            Post::Suits => Some(Prompt::Store),
             Post::Medbay => {
-                let whole = diver.gear(&self.tuning.diver).health;
+                let whole = diver.gear(&self.tuning).health;
                 (diver.health < whole).then_some(Prompt::Heal { hull: id })
             }
             Post::Bay => {
@@ -271,7 +272,7 @@ impl World {
                 events.push(Event::Dived { member, at: out.into() });
             }
             Prompt::Heal { hull } => {
-                let whole = self.crew.get(member).gear(&self.tuning.diver).health;
+                let whole = self.crew.get(member).gear(&self.tuning).health;
                 let Some(power) = self.crafts.hull_mut(hull).map(|hull| &mut hull.power) else {
                     return true;
                 };
@@ -501,15 +502,15 @@ impl World {
 
     /// How many of a good the crew's stores have, and one taken or put back.
     pub fn stored(&self, good: Good) -> u32 {
-        self.yard_stock.count(good)
+        self.supply.stores.count(good)
     }
 
     pub(crate) fn unstore(&mut self, good: Good) -> bool {
-        self.yard_stock.take(good, 1)
+        self.supply.stores.take(good, 1)
     }
 
     pub(crate) fn store_good(&mut self, good: Good) {
-        self.yard_stock.add(good, 1);
+        self.supply.stores.add(good, 1);
     }
 
     /// How many of a fitting the stores have.

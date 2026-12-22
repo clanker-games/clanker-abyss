@@ -1,10 +1,11 @@
 //! The first day played from the start as players would, by hands made of
 //! code: each swims, looks and presses as the world before them asks. What
 //! they do is then a script, checked as any run is. It says how long a new
-//! crew takes to its first ore paid for.
+//! crew takes to its first ore stowed.
 
 use abyss::crew::{At, Prompt};
 use abyss::mining::Node;
+use abyss::supply::SupplyEvent;
 use abyss::{FIRE, MINE, Tuning, USE, World};
 use engine::prelude::*;
 
@@ -37,8 +38,8 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
     }
     // A press is one step in eight, so it is let go between.
     let press = step.is_multiple_of(8);
-    let gear = diver.gear(&world.tuning.diver);
-    let full = diver.carried() >= gear.carry;
+    let gear = diver.gear(&world.tuning);
+    let full = diver.kit.pack.bulk() >= gear.carry;
     let short = diver.air < gear.air * 2 / 5;
     let hurt = diver.health < gear.health / 2;
     let mut hand = Input::NONE;
@@ -105,8 +106,8 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
     hand
 }
 
-/// The first day of a crew of `players`, until the store has been paid for
-/// ore `loads` times, and the script of it.
+/// The first day of a crew of `players`, until ore has been
+/// stowed `loads` times, and the script of it.
 fn day(players: usize, loads: u32) -> (World, Script, u32) {
     let mut world = World::new(11, Tuning::default());
     let mut script = Script::new();
@@ -122,7 +123,7 @@ fn day(players: usize, loads: u32) -> (World, Script, u32) {
         world.step_players(&inputs, &mut events);
         script.add(&inputs, 1);
         for event in &events {
-            if matches!(event, abyss::Event::Banked { .. }) {
+            if matches!(event, abyss::Event::Supply { what: SupplyEvent::Stowed { .. }, .. }) {
                 paid += 1;
                 if first == 0 {
                     first = step;
@@ -134,10 +135,10 @@ fn day(players: usize, loads: u32) -> (World, Script, u32) {
         }
     }
     println!(
-        "{players} divers: first ore paid for at {} s, {paid} loads at {} s, {} credits, {} cold",
+        "{players} divers: first ore stowed at {} s, {paid} loads at {} s, {} pieces in the stores, {} cold",
         first / 60,
         world.played / 60,
-        world.store.credits,
+        world.supply.stores.lines().map(|(_, count)| count).sum::<u32>(),
         world.losses
     );
     assert!(paid >= loads, "{paid} loads in ten minutes");
@@ -157,7 +158,7 @@ fn holds(script: Script, end: &World) {
 #[test]
 fn one_diver_makes_a_first_day() {
     let (world, script, first) = day(1, 2);
-    assert!(first < 60 * 150, "the first ore is paid for within two and a half minutes");
+    assert!(first < 60 * 150, "the first ore is stowed within two and a half minutes");
     assert_eq!(world.losses, 0);
     holds(script, &world);
 }

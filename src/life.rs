@@ -400,13 +400,18 @@ fn held(at: Vec3, body: f32) -> Vec3 {
         }
     }
     // Where the water is too thin for it, in the middle of what there is.
-    let z = if low > high { (low + high) * 0.5 } else { at.z.min(high).max(low) };
+    let z = if low > high { ((low + high) * 0.5).min(CEILING) } else { at.z.min(high).max(low) };
     vec3(x, y, z)
+}
+
+/// Whether the water at a place is too thin for a creature.
+fn too_thin(at: Vec3, body: f32) -> bool {
+    floor_height(at.x, at.y) + body * 2.0 > CEILING
 }
 
 /// Whether something that stands is where a creature would be.
 fn in_way(at: Vec3, body: f32) -> bool {
-    floor_height(at.x, at.y) + body * 2.0 > CEILING
+    too_thin(at, body)
         || in_roof(at, body * 0.4)
         || in_rock(at, body)
         || in_wreck(at, body)
@@ -521,6 +526,9 @@ impl Life {
             let breed = tuning.breed(home.kind);
             for n in first..last {
                 let (at, heading) = home.place(n);
+                // Beside a shore some of a den's places are in water too thin
+                // to swim in, or on land.
+                let at = if too_thin(at, body(breed)) { home.home } else { at };
                 let at = held(at, body(breed));
                 let mut creature = newborn(ids.next_id(), home.kind, breed, at, heading);
                 creature.den = Some(id);
@@ -1043,7 +1051,9 @@ fn advance(
     } else {
         creature.stuck = creature.stuck.saturating_sub(1);
     }
-    creature.pos = next;
+    // Never out of the water, whatever pushed it.
+    let out = next.z > CEILING || next.z < floor_height(next.x, next.y);
+    creature.pos = if out { from } else { next };
     face(creature, stands.is_some() && !springs);
 }
 

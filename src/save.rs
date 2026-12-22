@@ -1,7 +1,7 @@
 //! What is kept between sessions, and the world made from it.
 //!
-//! A save is the whole of what the crew would miss: their store, each
-//! diver's things by member, the craft and where they lie, and the ore that
+//! A save is the whole of what the crew would miss: their stores, contracts
+//! and drops, each diver's things by member, the craft and where they lie, and the ore that
 //! is cut. A shared world begins each session from one, so what is kept here
 //! must draw the same sea. A creature, a shot or a panel is not kept.
 //!
@@ -15,9 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::craft::{Craft, CraftKind};
 use crate::mining::Node;
-use crate::seabed::{Ores, all_spots};
-use crate::store::Store;
+use crate::seabed::all_spots;
 use crate::supply::stock::Stock;
+use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptVessel};
 use crate::{Tuning, World};
 
@@ -25,15 +25,13 @@ use crate::{Tuning, World};
 pub struct Kept {
     /// The steps the world has been played for.
     pub played: u32,
-    pub store: Store,
+    #[serde(default)]
+    pub supply: Supply,
     /// Those who have ever been here.
     pub crew: Vec<KeptDiver>,
     pub crafts: Vec<KeptCraft>,
     #[serde(default)]
     pub bases: Vec<KeptBase>,
-    /// The fittings and the kits in the crew's stores.
-    #[serde(default)]
-    pub yard_stock: Stock,
     /// The spots with something gone: the spot, what is left, and the step of
     /// play the last went at.
     pub cut: Vec<(u32, u32, u32)>,
@@ -53,7 +51,7 @@ pub struct Kept {
 pub struct KeptDiver {
     pub member: u8,
     #[serde(default)]
-    pub pack: Ores,
+    pub kit: Kit,
     /// The bunk they wake in: the base's place in the list, and the piece's.
     #[serde(default)]
     pub bunk: Option<(usize, usize)>,
@@ -69,7 +67,7 @@ pub struct KeptCraft {
     #[serde(default)]
     pub torpedoes: u32,
     #[serde(default)]
-    pub hold: Ores,
+    pub hold: Stock,
     pub vessel: KeptVessel,
 }
 
@@ -79,12 +77,12 @@ impl World {
             self.crafts.list.iter().filter(|craft| craft.sinking == 0).collect();
         Kept {
             played: self.played,
-            store: self.store.clone(),
+            supply: self.supply.kept(self.tick),
             crew: (self.crew.divers.iter())
                 .filter(|diver| diver.known)
                 .map(|diver| KeptDiver {
                     member: diver.member,
-                    pack: diver.pack,
+                    kit: diver.kit.kept(),
                     bunk: diver.bunk.and_then(|bunk| kept::piece_at(&self.crafts.bases, bunk)),
                 })
                 .collect(),
@@ -95,12 +93,11 @@ impl World {
                     heading: craft.heading,
                     tilt: craft.tilt,
                     torpedoes: craft.torpedoes,
-                    hold: craft.hold,
+                    hold: craft.hold.clone(),
                     vessel: KeptVessel::of(craft, &whole, &self.crafts.bases),
                 })
                 .collect(),
             bases: self.crafts.bases.iter().map(KeptBase::of).collect(),
-            yard_stock: self.yard_stock.clone(),
             cut: (self.mining.touched.iter())
                 .filter(|node| node.left < Node::whole(node.spot).left)
                 .map(|node| (node.spot, node.left, node.gone))
@@ -121,8 +118,7 @@ impl World {
         };
         let mut world = World::new(seed, tuning);
         world.played = kept.played;
-        world.store = kept.store;
-        world.yard_stock = kept.yard_stock;
+        world.supply = kept.supply.from_kept(&mut world.ids);
         world.crafts.bases = kept.bases.into_iter().map(|base| base.base(&mut world.ids)).collect();
         for diver in kept.crew {
             if diver.member == 0 || usize::from(diver.member) > crate::crew::MEMBERS {
@@ -130,7 +126,8 @@ impl World {
             }
             let mine = world.crew.get_mut(diver.member);
             mine.known = true;
-            mine.pack = diver.pack;
+            mine.kit = diver.kit;
+            mine.air = mine.gear(&world.tuning).air;
             mine.bunk = diver.bunk.and_then(|at| kept::piece_id(&world.crafts.bases, at));
         }
         if !kept.crafts.iter().any(|craft| craft.kind == CraftKind::Tender) {

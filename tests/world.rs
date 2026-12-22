@@ -124,7 +124,7 @@ fn hunted() -> Run<World> {
     let mut runner = run.runner();
     runner.run_to(run.end());
     let mut world = runner.into_state();
-    world.tuning.diver.air = 100_000;
+    world.tuning.supply.gear.air[0] = 1666.0;
     let trench = world.body(1);
     let vents = vec3(1400.0, 1900.0, floor_height(1400.0, 1900.0) + 60.0);
     let diver = world.crew.get_mut(2);
