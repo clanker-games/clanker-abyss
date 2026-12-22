@@ -99,3 +99,11 @@ fn every_picture_of_the_sea_takes_only_what_the_assets_have() {
     });
     assert_eq!(sides, [Side::Under, Side::Over]);
 }
+
+#[test]
+fn the_reef_is_thick_with_fish_and_the_vents_smoke() {
+    let reef = drawn(vec3(3130.0, 4290.0, -30.0), 60);
+    assert!(reef.tagged("fish").count() > 20, "{} fish", reef.tagged("fish").count());
+    let vents = drawn(vec3(1430.0, 1950.0, -480.0), 60);
+    assert!(vents.tagged("smoke").count() > 10);
+}

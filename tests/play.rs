@@ -16,6 +16,15 @@ fn tuned(start: &str) -> Tuning {
     }
 }
 
+/// A hold with so many pieces of copper, cobalt and lumen.
+fn hold(copper: u32, cobalt: u32, lumen: u32) -> [u32; Ore::COUNT] {
+    let mut hold = [0; Ore::COUNT];
+    hold[Ore::Copper.index()] = copper;
+    hold[Ore::Cobalt.index()] = cobalt;
+    hold[Ore::Lumen.index()] = lumen;
+    hold
+}
+
 /// A run of `script` from `world`, to its end: the world then, and the
 /// events with their frames.
 fn played(world: World, script: &str) -> (World, Vec<(u64, Event)>) {
@@ -61,7 +70,7 @@ fn up_drives_the_sub_the_way_it_faces_and_the_mouse_turns_it() {
 fn a_look_down_is_a_dive_and_the_floor_stops_it() {
     let world = World::new(1, tuned("dock"));
     let radius = world.tuning.sub.radius;
-    let (dived, _) = played(world, "~0,600 up:600");
+    let (dived, _) = played(world, "~0,600 up:150");
     let pos = dived.sub.pos;
     assert!(pos.z < START.z - 30.0, "dived to {}", pos.z);
     let floor = floor_height(pos.x, pos.y);
@@ -103,7 +112,7 @@ fn the_laser_cuts_a_shard_in_its_time_and_the_noise_rises_and_falls() {
         .collect();
     assert_eq!(mined.len(), 1, "{events:?}");
     assert!(matches!(mined[0], (40, Event::Mined { ore: Ore::Copper, left: 3, .. })));
-    assert_eq!((cut.hold, cut.mined), ([1, 0, 0], 1));
+    assert_eq!((cut.hold, cut.mined), (hold(1, 0, 0), 1));
     assert!(cut.mining.noise > 0.25, "noise {}", cut.mining.noise);
     let (quiet, _) = played(cut, "wait:200");
     assert_eq!(quiet.mining.noise, 0.0);
@@ -184,7 +193,7 @@ fn a_shard_cut_in_the_trench_can_call_a_maw_and_one_on_the_shelf_calls_nothing()
 #[test]
 fn the_dock_banks_the_hold_mends_the_hull_and_loads_the_tubes() {
     let mut world = World::new(1, tuned("dock"));
-    world.hold = [2, 1, 1];
+    world.hold = hold(2, 1, 1);
     world.sub.hull = 40;
     world.sub.torpedoes = 3;
     let (docked, events) = played(world, "wait:400");
@@ -192,10 +201,10 @@ fn the_dock_banks_the_hold_mends_the_hull_and_loads_the_tubes() {
         copper: 2,
         cobalt: 1,
         lumen: 1,
-        credits: 2 + 3 + 8,
+        credits: 4 + 4 + 10,
     };
     assert_eq!(events, [(1, banked)]);
-    assert_eq!((docked.credits, docked.banked, docked.hold), (13, [2, 1, 1], [0; 3]));
+    assert_eq!((docked.credits, docked.banked, docked.hold), (18, hold(2, 1, 1), hold(0, 0, 0)));
     assert_eq!(docked.sub.hull, docked.tuning.sub.hull);
     assert_eq!(docked.sub.torpedoes, docked.tuning.sub.torpedoes);
     assert!(docked.docked);
@@ -259,7 +268,7 @@ fn nothing_hunts_by_the_dock() {
 fn a_lost_hull_loses_the_hold_and_a_new_sub_is_launched_at_the_dock() {
     let mut world = World::new(1, tuned("hunt"));
     world.sub.hull = 4;
-    world.hold = [3, 0, 0];
+    world.hold = hold(3, 0, 0);
     world.tuning.sub.relaunch = 60;
     let (after, events) = played(world, "wait:400");
     let lost = (events.iter())
@@ -267,7 +276,7 @@ fn a_lost_hull_loses_the_hold_and_a_new_sub_is_launched_at_the_dock() {
         .unwrap_or_else(|| panic!("the hull was not lost: {events:?}"));
     assert_eq!(lost.1, Event::SubLost { ore: 3 });
     assert!(events.contains(&(lost.0 + 60, Event::Launched)), "{events:?}");
-    assert_eq!((after.losses, after.hold), (1, [0; 3]));
+    assert_eq!((after.losses, after.hold), (1, hold(0, 0, 0)));
     assert!(after.sub.alive() && after.sub.hull == after.tuning.sub.hull);
     assert!((after.sub.pos - START).length() < 30.0);
     assert_eq!(after.life.hunters(), 0);

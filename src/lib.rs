@@ -14,11 +14,17 @@
 //! its window.
 
 pub mod arms;
+pub mod base;
+pub mod beasts;
+pub mod craft;
+pub mod figure;
 pub mod heights;
 pub mod hud;
+pub mod landmarks;
 pub mod life;
 pub mod mining;
 pub mod seabed;
+pub mod shoals;
 pub mod sub;
 pub mod surface;
 pub mod water;
@@ -68,6 +74,8 @@ pub struct Tuning {
     pub torpedo: TorpedoTuning,
     pub dock: DockTuning,
     pub life: LifeTuning,
+    pub vessels: craft::VesselTuning,
+    pub base: base::BaseTuning,
 }
 
 impl Default for Tuning {
@@ -295,6 +303,26 @@ impl Game for World {
         AssetFile {
             name: "surfaces.txt",
             bytes: include_bytes!("../assets/surfaces.txt"),
+        },
+        AssetFile {
+            name: "vessels.mesh",
+            bytes: include_bytes!("../assets/vessels.mesh"),
+        },
+        AssetFile {
+            name: "boat.mesh",
+            bytes: include_bytes!("../assets/boat.mesh"),
+        },
+        AssetFile {
+            name: "diver.mesh",
+            bytes: include_bytes!("../assets/diver.mesh"),
+        },
+        AssetFile {
+            name: "life.mesh",
+            bytes: include_bytes!("../assets/life.mesh"),
+        },
+        AssetFile {
+            name: "reef.mesh",
+            bytes: include_bytes!("../assets/reef.mesh"),
         },
         AssetFile {
             name: "sounds.toml",

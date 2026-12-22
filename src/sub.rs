@@ -256,9 +256,11 @@ impl Sub {
     pub fn draw(&self, d: &mut DrawList) {
         let turn = pointing(self.heading + self.lean.x, self.tilt + self.lean.y)
             * Turn3::about(vec3(1.0, 0.0, 0.0), self.lean.x * 0.9);
-        d.solid("sub", self.pos).orient(turn).tag("sub", 0);
+        for part in ["sub", "sub_paint_0", "sub_pods"] {
+            d.solid(part, self.pos).orient(turn).tag("sub", 0);
+        }
         let spin = Turn3::about(vec3(1.0, 0.0, 0.0), self.prop as f32 / 256.0 * TAU);
-        d.solid("sub_prop", self.pos + turn.apply(vec3(-17.2, 0.0, 0.0)))
+        d.solid("sub_prop", self.pos + turn.apply(vec3(-17.2, 0.0, 0.4)))
             .orient(turn * spin)
             .no_shadow()
             .tag("sub", 0);

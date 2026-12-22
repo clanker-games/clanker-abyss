@@ -10,7 +10,7 @@
 //! What stands on the floor is [`all_spots`]: plants, coral, rocks and ore,
 //! worked once from the shape, the same on every machine.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 use std::fmt::Write as _;
 use std::sync::OnceLock;
 
@@ -19,6 +19,8 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::World;
+use crate::landmarks;
+use crate::shoals;
 use crate::surface;
 use crate::wreck;
 use crate::heights::{Over, corner, noise};
@@ -206,16 +208,16 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     };
     if steep > STEEP {
         return match (zone, draw) {
-            (Zone::Reef, 0..=5) => 'v',
-            (Zone::Reef, 6..=8) => 'h',
+            (Zone::Reef, 0..=2) => 'v',
+            (Zone::Reef, 3..=22) => 'M',
             (Zone::Vents, 0..=8) => 'p',
             _ => rock,
         };
     }
     match zone {
         Zone::Reef if depth > 50 => 'e',
-        Zone::Reef if fine > 0.55 => 'v',
-        Zone::Reef if fine < -0.62 => 'h',
+        Zone::Reef if fine > 0.74 => 'v',
+        Zone::Reef if fine < -0.56 => 'c',
         Zone::Reef if patch > 0.35 => 'N',
         Zone::Reef if patch < -0.45 => 'c',
         Zone::Reef => 'd',
@@ -672,7 +674,7 @@ impl Stands {
         match self {
             Stands::Star | Stands::Urchin | Stands::Shell | Stands::Grass | Stands::Pebbles | Stands::Crate | Stands::Barrel => 170.0,
             Stands::Kelp | Stands::RockA | Stands::RockC | Stands::Boulder | Stands::Spire | Stands::Stack | Stands::Plate | Stands::Container | Stands::Crystal | Stands::Lit | Stands::Bulb | Stands::Stalagmite | Stands::Tall | Stands::Vent | Stands::SmallVent => 1000.0,
-            _ => 330.0,
+            _ => 300.0,
         }
     }
 
@@ -756,10 +758,10 @@ const fn growth(zone: Zone, tunnel: bool) -> Growth {
             82,
             13,
             &[
-                (30, Loose(Scrap)),
-                (26, Loose(Silica)),
-                (24, Loose(Copper)),
-                (14, Node(Copper)),
+                (26, Loose(Scrap)),
+                (24, Loose(Silica)),
+                (32, Loose(Copper)),
+                (12, Node(Copper)),
                 (6, Node(Silica)),
             ],
             &[
@@ -914,7 +916,8 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             let bare = (zone == Zone::Reef && z < -52.0)
                 || (at - BASE_SITE.ground()).length() < BASE_LEVEL
                 || (at - DOCK.ground()).length() < 80.0
-                || (at - START_BOAT.ground()).length() < 40.0;
+                || (at - START_BOAT.ground()).length() < 40.0
+                || landmarks::taken(at, 8.0);
             if steep || bare {
                 continue;
             }
@@ -1027,6 +1030,7 @@ pub fn solid(at: Vec3, radius: f32) -> bool {
         || in_dock(at, radius)
         || in_rock(at, radius)
         || wreck::in_wreck(at, radius)
+        || landmarks::in_landmark(at, radius)
 }
 
 /// Whether a ball of `radius` at `at` is in the rock over a tunnel.
@@ -1065,7 +1069,7 @@ pub fn floor_between(a: Vec3, b: Vec3) -> bool {
     let steps = ((b - a).length() / 8.0) as i32 + 1;
     (1..steps).any(|step| {
         let at = a + (b - a) * (step as f32 / steps as f32);
-        at.z < floor_height(at.x, at.y) || in_roof(at, 0.0) || wreck::in_wreck(at, 0.0)
+        at.z < floor_height(at.x, at.y) || in_roof(at, 0.0) || wreck::in_wreck(at, 0.0) || landmarks::in_landmark(at, 0.0)
     })
 }
 
@@ -1123,6 +1127,8 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         }
     }
     wreck::draw(d, eye, reach);
+    landmarks::draw(d, eye, reach);
+    shoals::draw_smoke(d, eye, reach, tick);
     for (id, spot) in spots_near(eye.ground(), reach) {
         // What is gathered is drawn with what is left of it, by the mining.
         if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_)) {
@@ -1131,6 +1137,9 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
         draw_spot(d, id, spot, eye, tick);
     }
 }
+
+/// How far a clam's upper shell is tipped open, in radians.
+const CLAM_OPEN: f32 = 0.55;
 
 /// One thing that stands on the floor, whole.
 pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
@@ -1141,6 +1150,10 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
     }
     let name = spot.name();
     let turn = Turn3::about_z(spot.angle());
+    if spot.stands == Stands::Clam {
+        let lid = turn * Turn3::about(vec3(0.0, 1.0, 0.0), -CLAM_OPEN) * Turn3::about(vec3(1.0, 0.0, 0.0), PI);
+        d.solid("clam_top", pos).scale(spot.scale()).orient(lid).tag(name, id);
+    }
     // A stand of kelp is three stalks, each leaning its own way.
     let stalks = if spot.stands == Stands::Kelp { 3 } else { 1 };
     for stalk in 0..stalks {
@@ -1156,7 +1169,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, eye: Vec3, tick: u32) {
             (solid.orient(sway(tick, spot.x + stalk * 5) * turn))
                 .no_shadow()
                 .tag(name, id);
-        } else if off > 200.0 {
+        } else if off > 130.0 {
             solid.orient(turn).no_shadow().tag(name, id);
         } else {
             solid.orient(turn).tag(name, id);

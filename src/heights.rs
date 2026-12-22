@@ -30,7 +30,7 @@ pub const LAND: f32 = (CELL * CELLS) as f32;
 pub const START_BOAT: Vec3 = vec3(3072.0, 4352.0, 0.0);
 /// The middle of the level ground meant for a first base, on its floor, and
 /// how far round it the floor is level.
-pub const BASE_SITE: Vec3 = vec3(3712.0, 5008.0, -96.0);
+pub const BASE_SITE: Vec3 = vec3(3712.0, 5008.0, -112.0);
 pub const BASE_LEVEL: f32 = 170.0;
 /// The middle of the blue hole in the reef's west, and its floor's depth.
 pub const BLUE_HOLE: Vec2 = vec2(2640.0, 4470.0);
@@ -42,8 +42,8 @@ pub const WRECK: Vec2 = vec2(4850.0, 4000.0);
 /// The way a large sub takes from the base site to the trench: (x, y, depth
 /// the floor is at least). [`LANE_HALF`] units each side of it are open.
 pub const LANE: [(f32, f32, f32); 9] = [
-    (3712.0, 5008.0, 96.0),
-    (4120.0, 4720.0, 112.0),
+    (3712.0, 5008.0, 112.0),
+    (4120.0, 4720.0, 118.0),
     (4230.0, 4180.0, 128.0),
     (4000.0, 3620.0, 156.0),
     (3700.0, 3150.0, 250.0),

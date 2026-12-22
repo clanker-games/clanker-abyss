@@ -1,0 +1,267 @@
+//! Bases on the seabed, built by the crew a piece at a time.
+//!
+//! A base is a frame that does not move and a lattice of cells in it, each
+//! [`CELL`] units a side and [`LEVEL`] high. [`parts`] is what there is to
+//! build, [`build`] where a piece may go and what stands in its way, [`plan`]
+//! the inside worked from the pieces, and [`draw`] how it looks. This file
+//! holds the state and its step: strength, power, air and water, by the same
+//! [`Hull`] a craft has.
+
+pub mod build;
+pub mod draw;
+pub mod parts;
+pub mod plan;
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::craft::deck::Frame;
+use crate::craft::fit::Stats;
+use crate::craft::hull::{Hull, HullTuning, Load, Of, Woe};
+use crate::craft::look::Paint;
+use parts::{Goes, Part, PartTuning, PartTunings};
+
+/// A cell of the lattice: its side, and from one floor to the next.
+pub const CELL: f32 = 48.0;
+pub const LEVEL: f32 = 26.0;
+
+/// The bases' numbers.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BaseTuning {
+    /// How far a builder reaches, and how near another base a new one is
+    /// joined to it instead.
+    pub reach: f32,
+    pub apart: f32,
+    /// The most bases, the most pieces of one, and how many cells from its
+    /// first a base goes, on the ground and up.
+    pub most: usize,
+    pub pieces: usize,
+    pub wide: i8,
+    pub tall: i8,
+    /// How far over the ground a piece may stand on its legs.
+    pub legs: f32,
+    /// The points of a base with every part sound.
+    pub points: i32,
+    /// What a base with no parts to it bears, keeps and makes.
+    pub bears: f32,
+    pub keeps: f32,
+    pub makes: f32,
+    /// The seconds the air of one room lasts one diver, and the share of all
+    /// the air a powered base makes a second.
+    pub air_room: f32,
+    pub air_makes: f32,
+    /// How near a pool room a large sub is moored, lying stopped.
+    pub moor: f32,
+    /// Every part's numbers.
+    pub part: PartTunings,
+}
+
+/// A part in its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Piece {
+    pub id: u32,
+    pub part: Part,
+    /// Its cell, the least of them for one that fills more: along x, along y
+    /// and the level.
+    pub cell: [i8; 3],
+    /// For what goes in a wall the side, and for what goes in a corner the
+    /// corner, from 0 to 3.
+    pub side: u8,
+}
+
+impl Piece {
+    /// The cells it fills. None for what goes in another's walls or corners.
+    pub fn cells(&self) -> impl Iterator<Item = [i8; 3]> {
+        let across = match self.part.goes() {
+            Goes::Cell | Goes::Yard => self.part.across(),
+            _ => 0,
+        };
+        let [x, y, level] = self.cell;
+        (0..across).flat_map(move |i| (0..across).map(move |j| [x + i, y + j, level]))
+    }
+
+    pub fn fills(&self, cell: [i8; 3]) -> bool {
+        self.cells().any(|own| own == cell)
+    }
+
+    /// Whether it has air inside.
+    pub fn airy(&self) -> bool {
+        self.part.goes() == Goes::Cell
+    }
+}
+
+/// The middle of a cell's floor in the base's own frame.
+pub fn cell_at(cell: [i8; 3]) -> Vec3 {
+    vec3(
+        f32::from(cell[0]) * CELL,
+        f32::from(cell[1]) * CELL,
+        f32::from(cell[2]) * LEVEL,
+    )
+}
+
+/// A base.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Base {
+    pub id: u32,
+    pub frame: Frame,
+    pub pieces: Vec<Piece>,
+    pub hull: Hull,
+    /// The share of its air that is good, from 0 to 1.
+    pub air: f32,
+    pub trim: Paint,
+}
+
+/// What a base's parts add up to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sum {
+    pub load: f32,
+    pub bears: f32,
+    pub makes: f32,
+    pub takes: f32,
+    pub keeps: f32,
+}
+
+impl Base {
+    /// The pieces with air in them, in the order of the rooms of
+    /// [`plan::inside`] and of the hull's water.
+    pub fn airy(&self) -> impl Iterator<Item = &Piece> {
+        self.pieces.iter().filter(|piece| piece.airy())
+    }
+
+    /// What fills a cell.
+    pub fn at(&self, cell: [i8; 3]) -> Option<&Piece> {
+        self.pieces.iter().find(|piece| piece.fills(cell))
+    }
+
+    pub fn has(&self, part: Part) -> bool {
+        self.pieces.iter().any(|piece| piece.part == part)
+    }
+
+    /// Whether a room of one cell joins another piece on a side.
+    pub fn joined(&self, piece: &Piece, side: usize) -> bool {
+        let (_, way) = plan::SIDES[side % 4];
+        let beside = [piece.cell[0] + way[0], piece.cell[1] + way[1], piece.cell[2]];
+        self.at(beside).is_some_and(Piece::airy)
+    }
+
+    /// How deep its lowest floor lies.
+    pub fn depth(&self) -> f32 {
+        let low = self.pieces.iter().map(|piece| piece.cell[2]).min().unwrap_or(0);
+        -(self.frame.pos.z + f32::from(low) * LEVEL)
+    }
+
+    /// Its parts' numbers added up.
+    pub fn sum(&self, tuning: &BaseTuning) -> Sum {
+        let mut sum = Sum {
+            load: 0.0,
+            bears: tuning.bears,
+            makes: tuning.makes,
+            takes: 0.0,
+            keeps: tuning.keeps,
+        };
+        for piece in &self.pieces {
+            let part = part_of(tuning, piece.part);
+            sum.load += part.load;
+            sum.bears += part.bears;
+            sum.makes += part.makes;
+            sum.takes += part.takes;
+            sum.keeps += part.keeps;
+        }
+        sum
+    }
+
+    /// Its numbers as a hull's: the depth it is rated for is where the load
+    /// is all it bears.
+    pub fn stats(&self, tuning: &BaseTuning) -> Stats {
+        let sum = self.sum(tuning);
+        Stats {
+            speed: 0.0,
+            lift: 0.0,
+            hull: tuning.points,
+            rated: 100.0 * sum.bears / sum.load.max(0.1),
+            power: sum.keeps,
+            makes: sum.makes,
+            uses: 0.0,
+            noise: 0.0,
+            lamp: 0.0,
+            sonar: 0.0,
+            hold: 0,
+            torpedoes: 0,
+        }
+    }
+
+    /// One step: strength, power, water and air. `divers` breathe inside, and
+    /// `feeds` is the power a second docked subs draw.
+    pub fn step(
+        &mut self,
+        (divers, feeds): (u32, f32),
+        (tuning, hulls): (&BaseTuning, &HullTuning),
+        ids: &mut Ids,
+        tick: u32,
+        woes: &mut Vec<Woe>,
+    ) {
+        if self.pieces.is_empty() {
+            return;
+        }
+        let stats = self.stats(tuning);
+        let inside = plan::inside(self);
+        let deck = inside.deck();
+        let load = Load {
+            drive: 0.0,
+            lamps: false,
+            docked: false,
+            depth: self.depth(),
+            other: (self.sum(tuning).takes + feeds) * DT,
+        };
+        let of = Of {
+            deck: &deck,
+            stats: &stats,
+            tuning: hulls,
+        };
+        self.hull.step(load, of, ids, tick, woes);
+        // A sound base within its depth mends by itself, slowly.
+        let sound = load.depth <= stats.rated && self.hull.breaches.is_empty();
+        if sound && !self.hull.dark() && tick.is_multiple_of(hulls.mend_every.max(1) * 4) {
+            self.hull.points = (self.hull.points + 1).min(stats.hull);
+        }
+        let rooms = deck.rooms.len().max(1) as f32;
+        let made = if self.hull.dark() { 0.0 } else { tuning.air_makes };
+        let used = divers as f32 / (tuning.air_room.max(1.0) * rooms);
+        self.air = (self.air + (made - used) * DT).clamp(0.0, 1.0);
+    }
+
+    /// The first thing wrong with it.
+    pub fn check(&self, tuning: &BaseTuning) -> Result<(), String> {
+        let airy = self.airy().count();
+        if self.hull.water.len() != airy {
+            return Err(format!("base {}: water in {} rooms of {airy}", self.id, self.hull.water.len()));
+        }
+        for (index, piece) in self.pieces.iter().enumerate() {
+            let twin = self.pieces[..index].iter().any(|other| {
+                piece.cells().any(|cell| other.fills(cell))
+                    || (piece.part.goes() == other.part.goes()
+                        && matches!(piece.part.goes(), Goes::Wall | Goes::Corner)
+                        && (piece.cell, piece.side) == (other.cell, other.side))
+            });
+            if twin {
+                return Err(format!(
+                    "base {}: {} {} stands where another does",
+                    self.id,
+                    piece.part.title(),
+                    piece.id
+                ));
+            }
+        }
+        let inside = plan::inside(self);
+        let deck = inside.deck();
+        deck.check().map_err(|problem| format!("base {}: {problem}", self.id))?;
+        (self.hull.check(&deck, &self.stats(tuning)))
+            .map_err(|problem| format!("base {}: {problem}", self.id))
+    }
+}
+
+/// A part's numbers; a part `tuning.toml` leaves out has none.
+pub fn part_of(tuning: &BaseTuning, part: Part) -> PartTuning {
+    tuning.part.get(&part).copied().unwrap_or_default()
+}

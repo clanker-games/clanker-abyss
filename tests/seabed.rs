@@ -7,6 +7,7 @@ use abyss::seabed::{
     in_dock, in_rock, roof, solid, spots_near,
 };
 use abyss::sub::START;
+use abyss::wreck::in_hold;
 use engine::prelude::*;
 
 fn depth(at: Vec2) -> f32 {
@@ -34,7 +35,7 @@ fn every_zone_has_a_fair_part_of_the_sea() {
 fn the_named_places_are_where_and_how_deep_they_say() {
     for (name, at, zone, from, to) in [
         ("the boat", START_BOAT.ground(), Zone::Reef, 40.0, 60.0),
-        ("the base site", BASE_SITE.ground(), Zone::Flats, 95.0, 97.0),
+        ("the base site", BASE_SITE.ground(), Zone::Flats, 111.0, 113.0),
         ("the blue hole", BLUE_HOLE, Zone::BlueHole, 290.0, 350.0),
         ("the wreck", WRECK, Zone::Graveyard, 240.0, 248.0),
         ("the hollows' door", vec2(4230.0, 3190.0), Zone::Hollows, 280.0, 360.0),
@@ -211,7 +212,8 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
         assert!(pos.z < -10.0, "a {:?} at ({}, {}) stands at {}", spot.stands, spot.x, spot.y, pos.z);
         let floor = floor_height(pos.x, pos.y);
         let top = roof(pos.x, pos.y).map(|(_, top)| top);
-        assert!(pos.z == floor || Some(pos.z) == top, "a {:?} hangs", spot.stands);
+        let held = in_hold(pos + vec3(0.0, 0.0, 2.0));
+        assert!(pos.z == floor || Some(pos.z) == top || held, "a {:?} hangs", spot.stands);
         if let Some(ore) = spot.stands.gives() {
             nodes[ore.index()] += 1;
         }

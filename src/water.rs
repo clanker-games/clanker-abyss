@@ -2,16 +2,15 @@
 //!
 //! The deeper the camera, the darker the water and the nearer its murk
 //! closes in: the scene's haze and sky are worked from the camera's depth on
-//! every frame. Specks that sink, schools of small fish and bubbles are drawn
-//! from the game's count of steps; only the bubbles are in the state, and
+//! every frame. Specks that sink and bubbles are drawn from the game's count of
+//! steps; only the bubbles are in the state, and
 //! nothing reads them.
-
-use std::f32::consts::TAU;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::seabed::{self, CEILING, DEEPEST, Zone, floor_height, in_cave, mixed};
+use crate::shoals;
 use crate::surface::{self, SEEN_BELOW, daylight, mix, sky_at};
 
 /// The water's numbers.
@@ -159,6 +158,7 @@ pub fn draw_scene(
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW);
         seabed::draw(d, eye, SEEN_BELOW, tick);
+        shoals::draw(d, eye, SEEN_BELOW, tick);
         things(d, Side::Under, SEEN_BELOW);
         d.end_scene();
         d.scene(camera)
@@ -190,7 +190,7 @@ pub fn draw_scene(
     surface::draw_under(d, eye, look.full, tick);
     things(d, Side::Under, look.full);
     things(d, Side::Over, look.full);
-    draw_schools(d, eye, look.full, tick);
+    shoals::draw(d, eye, look.full, tick);
     draw_specks(d, eye, tick);
     d.end_scene();
 }
@@ -247,40 +247,6 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32) {
                     .no_shadow()
                     .tag("speck", id);
             }
-        }
-    }
-}
-
-/// A school of small fish: its middle on the ground, how high over the floor
-/// it circles, how many it is and how wide its circle.
-const SCHOOLS: [(f32, f32, f32, u32, f32); 7] = [
-    (420.0, 1000.0, 26.0, 9, 30.0),
-    (650.0, 930.0, 34.0, 12, 38.0),
-    (860.0, 1060.0, 22.0, 8, 26.0),
-    (300.0, 1090.0, 30.0, 7, 24.0),
-    (980.0, 950.0, 28.0, 10, 32.0),
-    (600.0, 760.0, 40.0, 8, 34.0),
-    (820.0, 700.0, 46.0, 9, 36.0),
-];
-
-/// The schools, each fish on its round by the game's count of steps.
-pub fn draw_schools(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
-    for (school, &(x, y, over, count, wide)) in SCHOOLS.iter().enumerate() {
-        if (x - eye.x).abs() > reach || (y - eye.y).abs() > reach {
-            continue;
-        }
-        let middle = vec3(x, y, floor_height(x, y) + over);
-        for fish in 0..count {
-            let round = (tick.wrapping_mul(3) + fish * (1024 / count) + school as u32 * 97) % 1024;
-            let angle = round as f32 / 1024.0 * TAU;
-            let (sin, cos) = trig::sin_cos(angle);
-            let (bob, _) = trig::sin_cos(angle * 2.0 + fish as f32);
-            let at = middle + vec3(cos * wide, sin * wide * 0.7, bob * 4.0 + (fish % 3) as f32 * 3.0);
-            d.solid("minnow", at)
-                .scale(0.9)
-                .turn(trig::atan2(cos * 0.7, -sin))
-                .no_shadow()
-                .tag("minnow", school as u32);
         }
     }
 }

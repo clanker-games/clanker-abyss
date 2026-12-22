@@ -12,6 +12,8 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - A drowned crater to explore: a sunlit reef, a blue hole, a kelp forest, a ship graveyard, cliffs, caves, hot vents and a dark trench.
+- A wrecked freighter to swim through, hold by hold, for the scrap it carried; arches, a hall of stone columns, and vents that smoke.
+- Shoals of fish, and scrap, silica, copper and sulfur to find beside cobalt and lumen.
 - Clear water you can look down into, waves, clouds, and a day that turns to dusk and night.
 - A mining laser that cuts copper, cobalt and lumen, the richer the deeper. Cutting is loud, and what hears it comes hunting.
 - Snappers in the shallows, lancers on the slope and maws in the trench, each harder than the last.
@@ -19,6 +21,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
 - The mouse steers. Gauges show depth, hull, torpedoes, the hold and the noise, and marks show who hunts and from where.
 
 ## Fixes
