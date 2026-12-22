@@ -739,9 +739,19 @@ impl Spot {
 }
 
 /// The squares spots stand in, one to a square at most: over the whole sea,
-/// and a finer grid more on the reef.
+/// and finer grids more on the reef.
 const SQUARE: i32 = 48;
 const REEF_SQUARE: i32 = 26;
+/// And one in the caves, which are where the cobalt is.
+const CAVE_SQUARE: i32 = 34;
+
+/// Which part of the sea a grid of spots is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Grid {
+    Sea,
+    Reef,
+    Caves,
+}
 
 /// What stands in a zone: how much of the squares hold something, of 100;
 /// how much of that is a node or a loose piece to gather, of 100; the shares
@@ -855,7 +865,7 @@ const fn growth(zone: Zone, tunnel: bool) -> Growth {
         ),
         (Zone::Hollows, _) => (
             56,
-            14,
+            24,
             &[(80, Node(Cobalt)), (20, Node(Silica))],
             &[(18, Boulder), (18, RockA), (18, RockB), (20, Crystal), (6, Stack), (20, Whip)],
         ),
@@ -892,7 +902,7 @@ fn picked(shares: &[(u32, Stands)], mut draw: u32) -> Stands {
 }
 
 /// The spots of one grid, squares `side` wide, in the zones it is for.
-fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
+fn spots_of(side: i32, salt: u32, grid: Grid, out: &mut Vec<Spot>) {
     let squares = LAND as i32 / side;
     for gy in 0..squares {
         for gx in 0..squares {
@@ -905,13 +915,17 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             }
             let at = vec2(x as f32, y as f32);
             let zone = Zone::at(at);
-            if on_reef && zone != Zone::Reef {
+            if grid == Grid::Reef && zone != Zone::Reef {
                 continue;
             }
             let floor = floor_height(at.x, at.y);
             let roof = roof(at.x, at.y);
+            // In a cave there is a diver's room under the roof.
+            if grid == Grid::Caves && roof.is_none_or(|(under, _)| under - floor < 30.0) {
+                continue;
+            }
             // Over a tunnel, half stand in it and half on the rock over it.
-            let tunnel = roof.is_some() && draw(9, 2) == 0;
+            let tunnel = roof.is_some() && (grid == Grid::Caves || draw(9, 2) == 0);
             let z = match roof {
                 Some((_, top)) if !tunnel => top,
                 _ => floor,
@@ -926,7 +940,7 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             };
             let steep = [(9.0, 0.0), (-9.0, 0.0), (0.0, 9.0), (0.0, -9.0)]
                 .into_iter()
-                .any(|(dx, dy)| (height(dx, dy) - z).abs() > 7.5);
+                .any(|(dx, dy)| (height(dx, dy) - z).abs() > if grid == Grid::Caves { 11.0 } else { 7.5 });
             // The sand lanes are bare, and so are the base site and
             // the water under the boat.
             let bare = (zone == Zone::Reef && z < -52.0)
@@ -937,12 +951,17 @@ fn spots_of(side: i32, salt: u32, on_reef: bool, out: &mut Vec<Spot>) {
             if steep || bare {
                 continue;
             }
-            let gather = (draw(8, 100) as u32) < growth.gather;
+            let rich = if grid == Grid::Caves { 2 } else { 1 };
+            let gather = (draw(8, 100) as u32) < growth.gather * rich;
             let shares = if gather { growth.gives } else { growth.stands };
             let stands = picked(shares, draw(5, 100) as u32);
             // The holds of the wreck have what the ship carried, and no weed.
             let pos = at.at_height(z);
             if (at - WRECK).length() < 440.0 && wreck::in_wreck(pos + vec3(0.0, 0.0, 9.0), 9.0) {
+                continue;
+            }
+            // What the caves have more of leaves the way through them free.
+            if grid == Grid::Caves && stands.drum().is_some() {
                 continue;
             }
             // The large sub's lane has nothing in it that would stop it.
@@ -984,8 +1003,8 @@ fn spots() -> &'static Spots {
     static SPOTS: OnceLock<Spots> = OnceLock::new();
     SPOTS.get_or_init(|| {
         let mut all = Vec::new();
-        spots_of(SQUARE, 100, false, &mut all);
-        spots_of(REEF_SQUARE, 200, true, &mut all);
+        spots_of(SQUARE, 100, Grid::Sea, &mut all);
+        spots_of(REEF_SQUARE, 200, Grid::Reef, &mut all);
         for (n, at) in wreck::salvage().into_iter().enumerate() {
             let stands = [Stands::Node(Ore::Scrap), Stands::Loose(Ore::Scrap), Stands::Crate][n % 3];
             all.push(Spot {
@@ -997,6 +1016,7 @@ fn spots() -> &'static Spots {
                 turn: (mixed(n as i32, 1, 530) % 64) as i32,
             });
         }
+        spots_of(CAVE_SQUARE, 300, Grid::Caves, &mut all);
         let mut nests = vec![Vec::new(); (NESTS * NESTS) as usize];
         for (id, spot) in all.iter().enumerate() {
             nests[(spot.y / NEST * NESTS + spot.x / NEST) as usize].push(id as u32);
@@ -1089,6 +1109,13 @@ pub fn growth_between(foot: Vec3, eye: Vec3, at: Vec3) -> bool {
             && near.z < foot.z + spot.stands.high() * scale + 3.0
             && off < (spot.stands.high() * 0.7).clamp(7.0, 18.0) * scale + 3.0
     })
+}
+
+/// [`floor_between`], and the rocks: what stops an ember or a shot.
+pub fn rock_between(a: Vec3, b: Vec3) -> bool {
+    let steps = ((b - a).length() / 8.0) as i32 + 1;
+    floor_between(a, b)
+        || (1..steps).any(|step| in_rock(a + (b - a) * (step as f32 / steps as f32), 0.0))
 }
 
 /// Whether the floor, a tunnel's roof or the wreck stands between two places: the line

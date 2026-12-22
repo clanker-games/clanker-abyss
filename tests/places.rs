@@ -2,7 +2,7 @@
 //! arches, and what is there to gather, near the boat first.
 
 use abyss::landmarks::in_landmark;
-use abyss::seabed::{Ore, START_BOAT, Stands, WRECK, all_spots, floor_height, solid};
+use abyss::seabed::{Ore, START_BOAT, Stands, WRECK, all_spots, floor_height, roof, solid};
 use abyss::wreck::{HALF, PARTS, in_hold, in_wreck, salvage};
 use engine::prelude::*;
 
@@ -99,4 +99,22 @@ fn what_the_first_hour_needs_lies_near_the_boat() {
         .filter(|s| (s.pos().ground() - WRECK).length() < 500.0 && s.stands.gives() == Some(Ore::Scrap))
         .count();
     assert!(scrap > 40, "{scrap} pieces of scrap at the graveyard");
+}
+
+#[test]
+fn the_great_hall_has_more_ore_than_the_rock_over_it() {
+    let hall = vec2(4425.0, 2520.0);
+    let (mut under, mut over) = (0, 0);
+    for spot in all_spots() {
+        let at = vec2(spot.x as f32, spot.y as f32);
+        let ore = matches!(spot.stands, Stands::Node(_) | Stands::Loose(_));
+        if !ore || (at - hall).length() > 250.0 {
+            continue;
+        }
+        match roof(at.x, at.y) {
+            Some((below, _)) if spot.z < below => under += 1,
+            _ => over += 1,
+        }
+    }
+    assert!(under >= 20 && under > over, "{under} in the hall and {over} over it");
 }

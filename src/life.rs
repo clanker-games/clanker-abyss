@@ -24,7 +24,7 @@ use crate::beasts::{self, Beast, Motion};
 use crate::dens::dens;
 use crate::landmarks::in_landmark;
 use crate::seabed::{
-    CEILING, CELL, LAND, Zone, floor_between, floor_height, in_rock, in_roof, roof, solid,
+    CEILING, CELL, LAND, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
 };
 use crate::ways::{heading_tilt, pointing, unit, wrapped};
 use crate::wreck::in_wreck;
@@ -141,7 +141,7 @@ impl Kind {
         match (self, prey.who) {
             (_, Quarry::Lure(_)) => self.hunts(),
             (Kind::Snapper | Kind::Clamper | Kind::Cinder | Kind::Coiler, Quarry::Craft(_)) => {
-                prey.radius < 24.0
+                prey.radius < LARGE
             }
             _ => true,
         }
@@ -240,6 +240,10 @@ pub struct LifeTuning {
     pub recoil: u32,
     /// The steps a diver just bitten is let be, by all of them.
     pub spare: u32,
+    /// The same for a craft, and the steps between the bites of one creature
+    /// on a large hull.
+    pub spare_hull: u32,
+    pub hull_wait: u32,
     /// A charge: the steps it lines up for, how far off it starts, how many
     /// times its speed it goes at, and the steps it lasts at the most.
     pub wind: u32,
@@ -377,7 +381,7 @@ pub struct Life {
     pub embers: Vec<Ember>,
     /// Who has just been bitten, and the step it was.
     #[serde(default)]
-    pub spared: Vec<(u8, u32)>,
+    pub spared: Vec<(Quarry, u32)>,
 }
 
 /// How near the sea's edge a creature swims, and how near the floor and the
@@ -458,7 +462,7 @@ struct Hunt<'a> {
     tick: u32,
     rng: &'a mut Rng,
     bites: Vec<Bite>,
-    spared: &'a mut Vec<(u8, u32)>,
+    spared: &'a mut Vec<(Quarry, u32)>,
     embers: Vec<(Kind, Vec3, Vec3)>,
     events: &'a mut Vec<Event>,
 }
@@ -603,7 +607,10 @@ impl Life {
         ids: &mut Ids,
         events: &mut Vec<Event>,
     ) -> Vec<Bite> {
-        self.spared.retain(|&(_, bitten)| tick.wrapping_sub(bitten) < tuning.spare);
+        self.spared.retain(|&(who, bitten)| {
+            let spare = if matches!(who, Quarry::Craft(_)) { tuning.spare_hull } else { tuning.spare };
+            tick.wrapping_sub(bitten) < spare
+        });
         let mut hunt = Hunt {
             prey,
             walls,
@@ -678,6 +685,9 @@ impl Life {
     }
 }
 
+/// The ball from which on a hull is a large one, which the small leave alone.
+const LARGE: f32 = 24.0;
+
 /// How far under a noise a hunter may live and still come up for it.
 const RISES: f32 = 50.0;
 
@@ -713,16 +723,16 @@ impl Hunt<'_> {
     fn bite(&mut self, index: usize, at: Vec3, kind: Kind, creature: u32) {
         let breed = self.tuning.breed(kind);
         let who = self.prey[index].who;
-        let damage = match who {
-            // A pack does not land its bites all at once: one just bitten is
-            // let be for a moment, whoever comes next.
-            Quarry::Diver(member) => {
-                if self.spared.iter().any(|&(spared, _)| spared == member) {
-                    return;
-                }
-                self.spared.push((member, self.tick));
-                breed.damage
+        // A pack does not land its bites all at once: one just bitten is let
+        // be for a moment, whoever comes next.
+        if !matches!(who, Quarry::Lure(_)) {
+            if self.spared.iter().any(|&(spared, _)| spared == who) {
+                return;
             }
+            self.spared.push((who, self.tick));
+        }
+        let damage = match who {
+            Quarry::Diver(_) => breed.damage,
             Quarry::Craft(_) | Quarry::Lure(_) => breed.hull,
         };
         self.bites.push(Bite {
@@ -756,7 +766,7 @@ impl Hunt<'_> {
         let touches = far <= breed.radius + 2.0;
         // Who looks this step: each one step in eight, in its turn.
         let looks = (self.tick.wrapping_add(creature.id)).is_multiple_of(8);
-        let sees = |creature: &Creature| !floor_between(creature.pos, self.prey[index].pos);
+        let sees = |creature: &Creature| !rock_between(creature.pos, self.prey[index].pos);
         match kind.way() {
             Way::Drift => {
                 if touches && creature.bite_wait == 0 {
@@ -860,7 +870,13 @@ impl Hunt<'_> {
     /// A bite that lands, and the falling back after it.
     fn strike(&mut self, creature: &mut Creature, index: usize, toward: Vec3) {
         self.bite(index, creature.pos, creature.kind, creature.id);
-        creature.bite_wait = self.tuning.bite_wait;
+        let prey = &self.prey[index];
+        // Round a large hull it circles a good while between its charges.
+        creature.bite_wait = if matches!(prey.who, Quarry::Craft(_)) && prey.radius >= LARGE {
+            self.tuning.hull_wait
+        } else {
+            self.tuning.bite_wait
+        };
         creature.mood = Mood::Recoil {
             steps: self.tuning.recoil.max(1),
         };
@@ -878,7 +894,7 @@ impl Hunt<'_> {
         let wind = Mood::Wind {
             steps: tuning.wind.max(1),
         };
-        let clear = |creature: &Creature| !floor_between(creature.pos, at);
+        let clear = |creature: &Creature| !rock_between(creature.pos, at);
         let wanted = match creature.kind.way() {
             Way::Charge => {
                 if ready && far <= tuning.charge_from && far > 30.0 && clear(creature) {
@@ -902,7 +918,10 @@ impl Hunt<'_> {
                 if ready && far <= tuning.ember_from && clear(creature) {
                     creature.bite_wait = tuning.ember_wait;
                     let mouth = creature.pos + toward * breed.radius + vec3(0.0, 0.0, 4.0);
-                    self.embers.push((creature.kind, mouth, toward * tuning.ember_speed));
+                    // Thrown up a little, as it sinks on the way.
+                    let up = EMBER_SINK * far / tuning.ember_speed.max(1.0) * 0.5;
+                    let thrown = toward * tuning.ember_speed + vec3(0.0, 0.0, up);
+                    self.embers.push((creature.kind, mouth, thrown));
                 }
                 // It keeps its distance.
                 if far > tuning.ember_from * 0.6 { toward } else { round }
