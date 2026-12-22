@@ -209,6 +209,28 @@ impl World {
         if diver.panel.is_some() {
             return;
         }
+        // Each breach, through the walls, so that whoever is to weld it finds
+        // the room.
+        if !matches!(diver.at, At::Guns { .. }) {
+            let pose = aboard.pose(self.tick);
+            let weld = self.tuning.vessels.hull.weld.max(1) as f32;
+            let _ = aboard.rooms(|_, _, hull| {
+                for breach in &hull.breaches {
+                    let place = camera.project(pose.to_world(breach.at), CANVAS_SIZE);
+                    let Some(at) = place.filter(|at| at.y > 24.0 && at.y < 280.0) else {
+                        continue;
+                    };
+                    let shown = if self.tick % 40 < 28 { WARN } else { AMBER };
+                    d.triangle(at + vec2(0.0, -7.0), at + vec2(7.0, 6.0), at + vec2(-7.0, 6.0), shown)
+                        .tag("leak", breach.id);
+                    if breach.welded > 0 {
+                        d.rect(Rect::new(at.x - 15.0, at.y + 9.0, 30.0, 4.0), BACK).tag("leak", breach.id);
+                        let done = 30.0 * breach.welded as f32 / weld;
+                        d.rect(Rect::new(at.x - 15.0, at.y + 9.0, done, 4.0), GOOD).tag("leak", breach.id);
+                    }
+                }
+            });
+        }
         match aboard {
             Aboard::Craft(craft) => {
                 let stats = craft.stats(&self.tuning);

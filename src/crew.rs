@@ -19,7 +19,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::base::parts::Part;
-use crate::craft::{Aboard, Craft, Crafts, Does, Figure, deck};
+use crate::craft::{Aboard, Craft, Crafts, Does, Figure, deck, grampus};
 use crate::seabed::{self, Ore, floor_height};
 use crate::surface::swell;
 use crate::figure::{self, Pose, Stance, Tool};
@@ -173,6 +173,7 @@ pub enum Prompt {
     Take { spot: u32, ore: Ore },
     /// Take the large sub's guns.
     Guns { craft: u32 },
+    LeaveGuns { craft: u32 },
     /// Out by a hatch into the sea.
     Out { hull: u32 },
     /// The consoles of a craft or a base.
@@ -227,6 +228,7 @@ impl Prompt {
                 Ore::Lumen => "take the lumen",
             },
             Prompt::Guns { .. } => "man the guns",
+            Prompt::LeaveGuns { .. } => "leave the guns",
             Prompt::Out { .. } => "dive out",
             Prompt::Refit { .. } => "refit and paint",
             Prompt::Damage { .. } => "damage control",
@@ -683,7 +685,8 @@ impl World {
         match diver.at {
             _ if diver.build.is_some() => None,
             At::Helm { craft } if self.dock_near(craft).is_some() => Some(Prompt::Dock { craft }),
-            At::Helm { craft } | At::Guns { craft } => Some(Prompt::LeaveHelm { craft }),
+            At::Helm { craft } => Some(Prompt::LeaveHelm { craft }),
+            At::Guns { craft } => Some(Prompt::LeaveGuns { craft }),
             At::Deck { craft: id } => {
                 let aboard = self.crafts.aboard(id)?;
                 if aboard.roomy() {
@@ -911,7 +914,7 @@ impl World {
         if let Some(aboard) = aboard.filter(|aboard| aboard.roomy()) {
             let pose = aboard.pose(self.tick);
             let eye = match diver.at {
-                At::Guns { .. } => pose.to_world(vec3(40.0, 0.0, 50.0)),
+                At::Guns { .. } => pose.to_world(grampus::PERISCOPE),
                 At::Helm { .. } if diver.outside => {
                     let round = pose.to_world(vec3(0.0, 0.0, 20.0));
                     let mut eye = round;

@@ -216,6 +216,9 @@ pub fn within(at: Vec3) -> bool {
     at.x > -141.0 && at.x < 157.0 && at.y.abs() < 26.5 && at.z > LOWER - 1.0 && at.z < UPPER + HIGH + 1.0
 }
 
+/// The eye of whoever is at the guns: over the sail.
+pub const PERISCOPE: Vec3 = vec3(48.0, 0.0, 66.0);
+
 /// Where a sub in the bay hangs, and where it is let go under the hull.
 pub const BAY_HANG: Vec3 = vec3(14.0, 0.0, -26.0);
 pub const BAY_DROP: Vec3 = vec3(14.0, 0.0, -56.0);
