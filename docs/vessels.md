@@ -10,7 +10,7 @@ A craft is a `Frame`, a place in the sea and a heading, and it is always level t
 - Where a diver is in the sea is worked from the frame when it is needed: to draw them, to hear from, for a creature to bite.
 - Everything is plain data of the `World`, stepped the same on every window. There is no parent and child, and no physics engine: a deck is boxes and arithmetic, a few hundred comparisons a step for four divers.
 
-The order of a step: divers' input, then crafts move (docked ones follow their host), then hulls (water, power, breaches), then bases, then divers walk by the frames as they now are. Seats act in seat order, and a station one diver holds is refused to the next.
+The order of a step: divers' input, then crafts move, then hulls (water, power, breaches) and docked ones follow their host, then bases, then divers walk by the frames as they now are: `Crafts::step`, then `World::step_vessels`. Seats act in seat order, and a station one diver holds is refused to the next.
 
 ## Walking inside
 
@@ -27,21 +27,31 @@ The view inside is from the diver's own eyes: walls 26 units off leave no room f
 - A diver holds `use` at a breach to weld it. Water weighs the craft down: past a share she sinks whatever the helm says.
 - Under her depth rating the hull is crushed, a little at a time and faster the deeper.
 - With no power there is no drive, no pumps, no lights but the red ones, and the air goes stale. Every craft makes a trickle of power, so none is stuck for good.
-- A large sub at 0 points is a wreck that floods and settles on the floor. She is not lost: weld her breaches, pump her out and mend her.
+- A large sub at 0 points is a wreck: flooded, dark and on the floor. She is not lost. Divers patch her from outside, holding `use` by her hull, and at 60 points she lives again, with a little power, to be pumped out. One who stands at the damage console patches a hull with no breach open, on its power. A small sub at 0 points is gone.
+- She is a row of balls to rock, to other hulls and to what bites, and a bite opens its breach in the room by the ball it was at. A creature is pushed out of any hull or base it would swim into.
 
 ## Fittings and looks
 
 `src/craft/fit.rs`, `src/craft/look.rs`. A kind of craft has slots, each of one sort: hull, engine, core, lights, sonar, weapon, store, room, bay. A fitting names its sort and the kinds it fits, and has effects, a table in `tuning.toml`. `Fits::stats` is the craft's numbers with everything fitted, and is the only place an effect is applied. A fitting is a good that Supply sells and drops; fitting one takes it from the crew's stores, and taking it off puts it back. Looks are paint, trim and a name made of two words, free, changed at the same console.
 
+## At the posts
+
+`src/vessels/hands.rs`. The helm of the large sub rings orders, astern to full, that stand with nobody there, so one diver alone can set her going and walk aft. The rudder and the ballast are held. Her torpedoes and her shock are the gunner's while one is at the guns, by a periscope over the hull, and the pilot's while none is. `ping`, `decoy` and `lamp` work at the helm of any craft fitted for them, and `view` shows her from outside.
+
+A small sub docks from below, in the large one's bay or a base's pool, with `use` at its helm within reach of the berth. Docked it is fed, mended, loaded and refitted, goes where its host goes, and is boarded from inside. A large sub lying still by a pool room is moored, which feeds and mends her too. What feeds it all is the base's own power.
+
+A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, in the wheelhouse, works on every craft beside her.
+
 ## Bases
 
-`src/base/`. A base is a craft that does not move: a frame set on the floor and turned as its first piece was, and a lattice of cells 48 by 48 and 26 high. A piece fills cells and has ports, sides that join. Two pieces side by side join when both have a port there, and the join is a door, with nothing for the player to line up.
+`src/base/`. A base is a frame set on the floor and turned as its first piece was, and a lattice of cells 48 by 48 and 26 high. A piece fills cells and has ports, sides that join. Two pieces side by side join when both have a port there, and the join is a door, with nothing for the player to line up.
 
-- Placing: the builder carries a kit, looks, and a ghost stands at the nearest cell that touches the base. Green says it may be placed, red says why not in a line: too deep, in the ground, nothing to join, blocked.
+- Placing: `build` takes a kit in hand, straight from the crew's stores, and `use` goes to the next kind. The builder looks and a ghost stands at the nearest cell that touches the base. Green says it may be placed, red says why not in a line: too deep, in the ground, nothing to join, blocked.
 - Taking away gives the kit back, and is refused where it would cut the base in two or drop a diver or a craft in it.
 - Strength: each piece loads the base by the depth, windows most, and foundations and plates bear it. Under 0 it leaks until that is put right. That is the depth limit.
 - Power is made by turbines and heat taps, kept in cells, and used by what stands inside. With power the base makes air. Without, its air is used up.
-- A dock pool holds a craft from below, charges and mends it.
+- A dock pool holds a craft from below, charges and mends it. A sub must fit under it, so it goes on a slope's edge or up a shaft.
+- Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air.
 
 ## What a match and a save cost
 
