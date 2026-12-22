@@ -155,6 +155,14 @@ pub struct Deck<'a> {
     pub stands: &'a [Stand],
 }
 
+/// The inside of a craft that has none.
+pub const NONE: Deck<'static> = Deck {
+    rooms: &[],
+    doors: &[],
+    ladders: &[],
+    stands: &[],
+};
+
 /// Doors that are shut, a bit each by the door's place in the deck's list.
 pub type Shut = u64;
 
@@ -275,7 +283,16 @@ impl Deck<'_> {
             }
         };
         let (low, high) = self.ends(ladder);
-        Some(ladder.at.at_height((at.z + by).clamp(low, high)))
+        let z = (at.z + by).clamp(low, high);
+        // Within a hair of an end one is there.
+        let z = if high - z < 0.02 {
+            high
+        } else if z - low < 0.02 {
+            low
+        } else {
+            z
+        };
+        Some(ladder.at.at_height(z))
     }
 
     /// The first thing wrong with the deck, for a test: a door or a ladder

@@ -100,7 +100,7 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
                 hand = hand.holding(MINE);
             }
         }
-        At::Helm { .. } => {}
+        At::Helm { .. } | At::Guns { .. } => {}
     }
     hand
 }

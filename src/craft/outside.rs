@@ -66,15 +66,15 @@ pub fn draw(
         Class::Tender => {}
         Class::Pike => {
             for solid in ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"] {
-                part(solid, middle, 0.0, "pike");
+                part(solid, middle, 0.0, "sub");
             }
             if fits.has(Fitting::PikePlating) || fits.has(Fitting::PikeRibs) {
-                part("sub_plate", middle, 0.0, "pike");
+                part("sub_plate", middle, 0.0, "sub");
             }
             if fits.has(Fitting::PikeHold) {
-                part("sub_hold", middle, 0.0, "pike");
+                part("sub_hold", middle, 0.0, "sub");
             }
-            part("sub_prop", vec3(-17.2, 0.0, 0.4), 1.0, "pike");
+            part("sub_prop", vec3(-17.2, 0.0, 0.4), 1.0, "sub");
         }
         Class::Grampus => {
             let coats = [

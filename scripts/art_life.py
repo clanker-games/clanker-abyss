@@ -578,14 +578,14 @@ def star():
 
 def urchin():
     s = Solid("urchin", "An urchin of long spines.")
-    s.ball((0, 0, 1.2), (1.3, 1.3, 1.1), ("1", (30, 0)), sides=6, levels=2)
-    for k in range(16):
-        a, b = TAU * k * 0.382, 0.15 + (k % 4) * 0.4
-        c = math.cos(b)
-        way = (math.cos(a) * c, math.sin(a) * c, math.sin(b))
-        side = (-math.sin(a) * 0.16, math.cos(a) * 0.16, 0)
-        p = tuple(way[n] * 0.9 + (1.2 if n == 2 else 0) for n in range(3))
-        s.flat(tuple(p[n] + side[n] for n in range(3)), tuple(p[n] - side[n] for n in range(3)), tuple(way[n] * 3.4 + (1.2 if n == 2 else 0) for n in range(3)), ("2", (20, 0)))
+    s.ball((0, 0, 1.3), (1.7, 1.7, 1.5), lambda span, side: ("2", (22, -4)) if side % 2 else ("1", (26, 2)), sides=8, levels=3)
+    for ring, (count, up) in enumerate(((9, 0.12), (7, 0.62), (4, 1.1))):
+        for k in range(count):
+            a = TAU * (k + ring * 0.4) / count
+            c, h = math.cos(up), math.sin(up)
+            way = (math.cos(a) * c, math.sin(a) * c, h)
+            near, far = (tuple(way[n] * r + (1.3 if n == 2 else 0) for n in range(3)) for r in (1.2, 3.5 + 0.5 * (k % 2)))
+            s.tube([near, far], [0.24, 0.0], 3, ("3", (20, 0)) if (k + ring) % 3 == 0 else ("2", (20, 0)))
     return s
 
 

@@ -1237,3 +1237,8 @@ pub fn draw_dock(d: &mut DrawList, tick: u32) {
             .tag("dock", 11);
     }
 }
+
+/// Whether the ground at a place is hot enough for a tap: by a vent.
+pub fn hot(at: Vec2) -> bool {
+    Zone::at(at) == Zone::Vents
+}

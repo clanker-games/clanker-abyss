@@ -247,7 +247,7 @@ Abyss Miner's creatures.
 | `drifter_hind_l` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, for the other side. |
 | `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
-| `urchin` | 7 x 4 x 4 | 0 | An urchin of long spines. |
+| `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
 
 ## rooms.mesh
 
@@ -303,7 +303,7 @@ What stands on Abyss Miner's seabed.
 | `sea_grass` | 7 x 7 x 8 | -1 | A tuft of sea grass, 7 tall. |
 | `sea_grass_tall` | 8 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
 | `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
-| `weed_red` | 6 x 6 x 8 | -0 | A red weed of broad lobes. |
+| `weed_red` | 8 x 8 x 8 | -0 | A red weed: forked fronds, flat and broad at the tips. |
 | `glow_weed` | 8 x 8 x 18 | -1 | Bright blades of the trench with a lit bud at the tip of the tallest. |
 | `glow_bulb` | 17 x 13 x 26 | -1 | A stalk of the deep with a hanging lit bulb, 26 tall. |
 | `lantern_stalk` | 9 x 8 x 44 | -1 | A stalk of the trench, 40 tall, with lit pods up it. |
