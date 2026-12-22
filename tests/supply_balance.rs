@@ -1,0 +1,334 @@
+//! The balance of supply: a made-up crew plays the economy from nothing to
+//! the last contract, by the real rules and a rough clock for the diving, so
+//! no step is a grind or a dead end. What a dive takes is a model, not the
+//! game: how far the goods lie, how fast a diver swims and cuts.
+//! `cargo test --test supply_balance -- --nocapture` prints the evening.
+
+use abyss::Tuning;
+use abyss::supply::contracts::ContractId;
+use abyss::supply::craft::recipe_of;
+use abyss::supply::goods::{Class, Good};
+use abyss::supply::stock::Stock;
+use abyss::supply::{Asked, Command, Kit, Place, Supply, SupplyEvent, SupplyTuning};
+use engine::prelude::*;
+
+const ABOARD: Place = Place {
+    stores: true,
+    uplink: true,
+    workshop: true,
+    boat: vec2(500.0, 500.0),
+};
+
+/// Where a good is gathered: how deep, the seconds the boat takes there, and
+/// the seconds from one piece to the next, by hand and swimming.
+struct Ground {
+    depth: f32,
+    sail: f32,
+    pick: f32,
+    swim: f32,
+}
+
+fn ground(good: Good) -> Ground {
+    let of = |depth, sail, pick, swim| Ground {
+        depth,
+        sail,
+        pick,
+        swim,
+    };
+    match good {
+        Good::Scrap | Good::Silica => of(45.0, 0.0, 1.5, 5.0),
+        Good::Copper => of(60.0, 0.0, 4.0, 5.0),
+        Good::Kelp => of(110.0, 40.0, 1.5, 4.0),
+        Good::Biogel => of(110.0, 40.0, 12.0, 14.0),
+        Good::Cobalt => of(290.0, 60.0, 6.0, 7.0),
+        Good::Sulfur => of(560.0, 90.0, 6.0, 7.0),
+        Good::Lumen => of(950.0, 120.0, 9.0, 9.0),
+        other => panic!("{other:?} is not gathered"),
+    }
+}
+
+/// How fast a diver swims, in units a second, and the seconds between two
+/// dives: aboard, at the pages, back in the water.
+const SWIM: f32 = 60.0;
+const TURNAROUND: f32 = 35.0;
+
+struct Evening {
+    supply: Supply,
+    kits: Vec<Kit>,
+    tuning: SupplyTuning,
+    rng: Rng,
+    ids: Ids,
+    seconds: f32,
+    /// The seconds of diving since the last thing that opened, came or was
+    /// put on, and the longest there was.
+    dull: f32,
+    dullest: (f32, String),
+    subs: Vec<Good>,
+    log: Vec<(u32, String)>,
+}
+
+impl Evening {
+    fn new(divers: usize) -> Evening {
+        let tuning = Tuning::default().supply;
+        Evening {
+            supply: Supply::new(&tuning),
+            kits: vec![Kit::default(); divers],
+            tuning,
+            rng: Rng::new(3),
+            ids: Ids::new(),
+            seconds: 0.0,
+            dull: 0.0,
+            dullest: (0.0, String::new()),
+            subs: Vec::new(),
+            log: Vec::new(),
+        }
+    }
+
+    fn mark(&mut self, what: String) {
+        if self.dull > self.dullest.0 {
+            self.dullest = (self.dull, what.clone());
+        }
+        self.dull = 0.0;
+        self.log.push(((self.seconds / 60.0) as u32, what));
+    }
+
+    fn act(&mut self, by: usize, command: Command) -> bool {
+        let mut events = Vec::new();
+        let mut asked = Asked {
+            tick: (self.seconds * 60.0) as u32,
+            rng: &mut self.rng,
+            ids: &mut self.ids,
+            tuning: &self.tuning,
+            events: &mut events,
+        };
+        let done = self.supply.act(by as u32, &command, &mut self.kits[by], &ABOARD, &mut asked, &|_| true);
+        for event in events {
+            match event {
+                SupplyEvent::ContractMet { contract, .. } => {
+                    self.mark(format!("met {}", contract.contract().title));
+                }
+                SupplyEvent::Wore { good, .. } if by == 0 => self.mark(format!("wear {}", good.title())),
+                _ => {}
+            }
+        }
+        done.is_ok()
+    }
+
+    /// Let the clock run: drops are hauled in, makings end.
+    fn pass(&mut self, seconds: f32) {
+        self.seconds += seconds;
+        self.dull += seconds;
+        let boats: Vec<Vec2> = self.supply.drops.iter().map(|drop| drop.at).collect();
+        let from = ((self.seconds - seconds) * 60.0) as u32;
+        let mut events = Vec::new();
+        for tick in from + 1..=(self.seconds * 60.0) as u32 {
+            self.supply.step(tick, &boats, &self.tuning, &mut events);
+        }
+        for event in events {
+            if let SupplyEvent::Arrived { good, .. } = event {
+                self.subs.push(good);
+                self.mark(format!("the {} is here", good.title()));
+            }
+        }
+    }
+
+    /// The pieces one diver brings from a dive for `good` and the seconds it
+    /// takes, or None where the gear does not let them live there.
+    fn dive(&self, kit: &Kit, good: Good) -> Option<(u32, f32)> {
+        let (at, stats) = (ground(good), kit.stats(&self.tuning));
+        let armed = stats.weapon.is_some();
+        let pick = match good {
+            Good::Biogel => at.pick / if armed { 2.0 } else { 1.0 },
+            _ => at.pick / stats.cut,
+        };
+        let each = pick + at.swim / stats.speed;
+        let strain = stats.strain(at.depth, &self.tuning.gear);
+        if strain.crush > 0.0 {
+            return None;
+        }
+        let down = 2.0 * at.depth / (SWIM * stats.speed);
+        let air = stats.air as f32 / 60.0 * 0.85 / strain.air;
+        // A sub is taken down as far as it is rated, and air waits aboard.
+        let rated = match (self.subs.contains(&Good::Grampus), self.subs.contains(&Good::Pike)) {
+            (true, _) => 1200.0,
+            (false, true) => 350.0,
+            _ => 0.0,
+        };
+        let (down, hold) = if rated >= at.depth { (15.0, 10) } else { (down, 0) };
+        let work = air - down;
+        let most = (stats.pack - kit.pack.bulk()) + hold;
+        let pieces = ((work / each) as i32).clamp(0, most as i32) as u32;
+        (pieces > 0).then_some((pieces, down + pieces as f32 * each + TURNAROUND))
+    }
+
+    /// Everyone dives for a good once.
+    fn gather(&mut self, good: Good) -> bool {
+        let trips: Vec<_> = self.kits.iter().map(|kit| self.dive(kit, good)).collect();
+        let Some(longest) = trips.iter().flatten().map(|trip| trip.1).reduce(f32::max) else {
+            return false;
+        };
+        // The sail there is shared by the dives made there, about three.
+        self.pass(longest + ground(good).sail * 2.0 / 3.0);
+        for (pieces, _) in trips.into_iter().flatten() {
+            self.supply.stores.add(good, pieces);
+        }
+        true
+    }
+
+    /// Get `count` of a good into the stores, by making and by diving.
+    fn obtain(&mut self, good: Good, count: u32) {
+        let mut tries = 0;
+        while self.supply.stores.count(good) < count {
+            tries += 1;
+            assert!(tries < 400, "{good:?} never comes: {:?}", self.log);
+            if good.class() == Class::Raw {
+                assert!(self.gather(good), "nobody lives where {good:?} lies: {:?}", self.log);
+                continue;
+            }
+            let recipe = recipe_of(good).expect("it is made");
+            assert!(self.supply.contracts.opened(good), "{good:?} is not open");
+            let short = (count - self.supply.stores.count(good)).div_ceil(recipe.count);
+            for &(part, each) in recipe.from {
+                self.obtain(part, each * short);
+            }
+            for _ in 0..short {
+                if !self.act(0, Command::Make(good)) {
+                    break;
+                }
+            }
+            while !self.supply.jobs.is_empty() {
+                self.pass(1.0);
+            }
+        }
+    }
+
+    /// The best good to sell: what earns most in a second of diving now.
+    fn earner(&self) -> Good {
+        let rate = |good: Good| {
+            let all: f32 = (self.kits.iter())
+                .filter_map(|kit| self.dive(kit, good))
+                .map(|(pieces, seconds)| pieces as f32 * good.about().worth as f32 / seconds)
+                .sum();
+            all
+        };
+        (Good::all().filter(|good| good.class() == Class::Raw))
+            .max_by(|a, b| rate(*a).total_cmp(&rate(*b)))
+            .expect("there are goods")
+    }
+
+    fn earn(&mut self, credits: u32) {
+        while self.supply.credits < credits {
+            let good = self.earner();
+            assert!(self.gather(good));
+            let count = self.supply.stores.count(good);
+            assert!(self.act(0, Command::Sell(good, count)));
+        }
+    }
+
+    /// Buy or make a piece of gear for each diver, and put it on.
+    fn equip(&mut self, good: Good) {
+        for by in 0..self.kits.len() {
+            let price = good.about().price;
+            if recipe_of(good).is_some() && self.supply.credits < price + 400 {
+                self.obtain(good, 1);
+            } else {
+                self.buy(good);
+            }
+            assert!(self.act(by, Command::Wear(good)), "{good:?} does not go on");
+        }
+    }
+
+    fn buy(&mut self, good: Good) {
+        let order = Stock::of(&[(good, 1)]);
+        let (cost, _) = self.supply.cost(&order, &self.tuning);
+        self.earn(cost);
+        assert!(self.act(0, Command::Order(order)), "{good:?} is not sold");
+        while !self.supply.drops.is_empty() {
+            self.pass(1.0);
+        }
+    }
+
+    fn meet(&mut self, id: ContractId) {
+        for &(good, count) in id.contract().wants {
+            self.obtain(good, count);
+            self.act(0, Command::Send(id));
+        }
+        assert!(self.supply.contracts.is_met(id), "{id:?}");
+    }
+
+    fn minutes_at(&self, what: &str) -> u32 {
+        (self.log.iter())
+            .find(|(_, line)| line.contains(what))
+            .unwrap_or_else(|| panic!("never: {what}"))
+            .0
+    }
+}
+
+/// A crew that plays sensibly, contract by contract, geared as it opens.
+fn evening(divers: usize) -> Evening {
+    let mut crew = Evening::new(divers);
+    use ContractId as Id;
+    let plan: [(Id, &[Good]); 15] = [
+        (Id::FirstClaim, &[Good::Fins, Good::SteelTank]),
+        (Id::WorkingKit, &[Good::Satchel, Good::Cutter]),
+        (Id::Footing, &[]),
+        (Id::SeaLegs, &[Good::BoltGun, Good::RibbedSuit]),
+        (Id::DeeperLungs, &[Good::PlatedSuit, Good::TwinTank]),
+        (Id::PowerUp, &[]),
+        (Id::SlopeSurvey, &[Good::CompositeTank, Good::CargoHarness]),
+        (Id::FleetRefit, &[Good::ThermalSuit]),
+        (Id::HeavyKeel, &[Good::HeavyCutter]),
+        (Id::VentWorks, &[]),
+        (Id::LongEars, &[Good::JetFins]),
+        (Id::DeepBreath, &[Good::Rebreather, Good::AbyssalSuit]),
+        (Id::Lightfall, &[]),
+        (Id::QuietWater, &[]),
+        (Id::AbyssCharter, &[]),
+    ];
+    for (id, gear) in plan {
+        crew.meet(id);
+        for good in gear {
+            crew.equip(*good);
+        }
+        match id {
+            Id::Footing => {
+                for good in [Good::Foundation, Good::Room, Good::Hatch] {
+                    crew.buy(good);
+                }
+                crew.mark("the first base room".into());
+            }
+            Id::PowerUp => crew.buy(Good::Pike),
+            Id::HeavyKeel => crew.buy(Good::Grampus),
+            _ => {}
+        }
+    }
+    crew
+}
+
+fn told(crew: &Evening) -> String {
+    let lines: Vec<String> = crew.log.iter().map(|(m, line)| format!("{m:>4} min  {line}")).collect();
+    let (dull, before) = &crew.dullest;
+    format!("{}\nlongest wait {:.0} min, before: {before}", lines.join("\n"), dull / 60.0)
+}
+
+#[test]
+fn a_diver_alone_goes_from_nothing_to_the_grampus_and_the_charter() {
+    let crew = evening(1);
+    println!("ALONE\n{}", told(&crew));
+    assert!(crew.minutes_at("First claim") <= 6);
+    assert!(crew.minutes_at("Steel tank") <= 12);
+    assert!((15..=40).contains(&crew.minutes_at("first base room")));
+    assert!((35..=80).contains(&crew.minutes_at("Pike")));
+    assert!((90..=200).contains(&crew.minutes_at("Grampus")));
+    assert!(crew.minutes_at("charter") <= 480);
+    assert!(crew.dullest.0 <= 40.0 * 60.0, "a long wait before {}", crew.dullest.1);
+}
+
+#[test]
+fn four_divers_get_there_sooner_but_not_at_once() {
+    let (one, four) = (evening(1), evening(4));
+    println!("FOUR\n{}", told(&four));
+    let (alone, together) = (one.minutes_at("Grampus"), four.minutes_at("Grampus"));
+    assert!(together < alone, "four take {together} minutes, one {alone}");
+    assert!(together * 4 > alone, "four take {together} minutes, one {alone}");
+}

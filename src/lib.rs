@@ -26,6 +26,7 @@ pub mod mining;
 pub mod seabed;
 pub mod shoals;
 pub mod sub;
+pub mod supply;
 pub mod surface;
 pub mod water;
 pub mod wreck;
@@ -40,6 +41,7 @@ use life::{Kind, Life, LifeTuning};
 use mining::{LaserTuning, Mining};
 use seabed::{DEEPEST, DOCK, Ore, Zone};
 use sub::{CameraTuning, Sub, SubTuning, pointing};
+use supply::SupplyTuning;
 use water::{Bubble, Side, WaterTuning};
 
 /// The canvas: a scene wants the room.
@@ -74,6 +76,7 @@ pub struct Tuning {
     pub torpedo: TorpedoTuning,
     pub dock: DockTuning,
     pub life: LifeTuning,
+    pub supply: SupplyTuning,
     pub vessels: craft::VesselTuning,
     pub base: base::BaseTuning,
 }
@@ -327,6 +330,14 @@ impl Game for World {
         AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
+        },
+        AssetFile {
+            name: "icons.sprites",
+            bytes: include_bytes!("../assets/icons.sprites"),
+        },
+        AssetFile {
+            name: "icons.png",
+            bytes: include_bytes!("../assets/icons.png"),
         },
     ];
 

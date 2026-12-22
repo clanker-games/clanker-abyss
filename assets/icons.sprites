@@ -1,0 +1,8 @@
+# The goods' icons, written by scripts/icons.py: change that, not this. A
+# frame is a good's place in `Good`; the last three are signs.
+
+sprite icon
+png icons.png 0 0 16 16 79
+
+sprite icon_big
+png icons.png 0 16 32 32 79

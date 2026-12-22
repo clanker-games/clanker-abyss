@@ -1,92 +1,93 @@
-//! How a craft is drawn from outside: its hull, its paint and trim over it,
-//! and its screws.
+//! How a sub is drawn from outside: its hull, its paint and trim over it,
+//! what is fitted that shows, and its screws.
 
 use std::f32::consts::TAU;
 
 use engine::prelude::*;
 
-use super::fit::Class;
-use super::look::{Look, Paint};
+use super::fit::{Class, Fits, Fitting};
+use super::look::Look;
 
-/// What of a kind is never painted: as many solids as its corners need.
-const GRAMPUS_PLAIN: [&str; 3] = ["grampus", "grampus_2", "grampus_3"];
-const PIKE_PLAIN: [&str; 1] = ["pike"];
-
-/// The painted solids of a kind, `NAME_paint_COLOR`, by [`Paint::ALL`].
-const GRAMPUS_PAINT: [&str; 7] = [
-    "grampus_paint_yellow",
-    "grampus_paint_white",
-    "grampus_paint_coral",
-    "grampus_paint_green",
-    "grampus_paint_violet",
-    "grampus_paint_teal",
-    "grampus_paint_slate",
-];
-const GRAMPUS_TRIM: [&str; 7] = [
-    "grampus_trim_yellow",
-    "grampus_trim_white",
-    "grampus_trim_coral",
-    "grampus_trim_green",
-    "grampus_trim_violet",
-    "grampus_trim_teal",
-    "grampus_trim_slate",
-];
-const PIKE_PAINT: [&str; 7] = [
-    "pike_paint_yellow",
-    "pike_paint_white",
-    "pike_paint_coral",
-    "pike_paint_green",
-    "pike_paint_violet",
-    "pike_paint_teal",
-    "pike_paint_slate",
-];
-const PIKE_TRIM: [&str; 7] = [
-    "pike_trim_yellow",
-    "pike_trim_white",
-    "pike_trim_coral",
-    "pike_trim_green",
-    "pike_trim_violet",
-    "pike_trim_teal",
-    "pike_trim_slate",
+/// What of the large sub is never painted: as many solids as its corners
+/// need.
+const GRAMPUS: [&str; 6] = [
+    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6",
 ];
 
-/// A paint's color, for what is drawn as blocks: the inside's bands.
-pub const fn color(paint: Paint) -> Color {
-    match paint {
-        Paint::Yellow => Color::hex(0xe3_ad_27),
-        Paint::White => Color::hex(0xf2_f0_e6),
-        Paint::Coral => Color::hex(0xe8_70_8a),
-        Paint::Green => Color::hex(0x3f_90_58),
-        Paint::Violet => Color::hex(0x85_44_a0),
-        Paint::Teal => Color::hex(0x1f_a7_a0),
-        Paint::Slate => Color::hex(0x5f_67_7a),
-    }
-}
+/// The painted solids of a kind, by [`super::look::Paint::ALL`].
+const GRAMPUS_PAINT: [&str; 8] = [
+    "grampus_paint_0",
+    "grampus_paint_1",
+    "grampus_paint_2",
+    "grampus_paint_3",
+    "grampus_paint_4",
+    "grampus_paint_5",
+    "grampus_paint_6",
+    "grampus_paint_7",
+];
+const GRAMPUS_TRIM: [&str; 8] = [
+    "grampus_trim_0",
+    "grampus_trim_1",
+    "grampus_trim_2",
+    "grampus_trim_3",
+    "grampus_trim_4",
+    "grampus_trim_5",
+    "grampus_trim_6",
+    "grampus_trim_7",
+];
+const PIKE_PAINT: [&str; 8] = [
+    "sub_paint_0",
+    "sub_paint_1",
+    "sub_paint_2",
+    "sub_paint_3",
+    "sub_paint_4",
+    "sub_paint_5",
+    "sub_paint_6",
+    "sub_paint_7",
+];
 
 /// A sub's hull at `pos`, turned by `turn`, its screws turned by `prop`
 /// 256ths of a turn. The boat draws itself.
-pub fn draw(d: &mut DrawList, class: Class, look: &Look, pos: Vec3, turn: Turn3, prop: u32, tag: u32) {
-    let (name, plain, paint, trim): (_, &[&str], _, _) = match class {
-        Class::Tender => return,
-        Class::Pike => ("pike", &PIKE_PLAIN, PIKE_PAINT, PIKE_TRIM),
-        Class::Grampus => ("grampus", &GRAMPUS_PLAIN, GRAMPUS_PAINT, GRAMPUS_TRIM),
-    };
-    let coats = [paint[look.paint as usize], trim[look.trim as usize]];
-    for solid in plain.iter().copied().chain(coats) {
-        d.solid(solid, pos).orient(turn).tag(name, tag);
-    }
-    let spin = |way: f32| Turn3::about(vec3(1.0, 0.0, 0.0), way * prop as f32 / 256.0 * TAU);
-    if class == Class::Grampus {
-        for side in [-1.0, 1.0] {
-            d.solid("grampus_screw", pos + turn.apply(vec3(-168.0, side * 45.0, -4.0)))
-                .orient(turn * spin(side))
-                .no_shadow()
-                .tag(name, tag);
-        }
-    } else {
-        d.solid("pike_screw", pos + turn.apply(vec3(-17.4, 0.0, 0.0)))
-            .orient(turn * spin(1.0))
-            .no_shadow()
+pub fn draw(
+    d: &mut DrawList,
+    fits: &Fits,
+    look: &Look,
+    (pos, turn): (Vec3, Turn3),
+    prop: u32,
+    tag: u32,
+) {
+    let mut part = |solid: &'static str, at: Vec3, spin: f32, name: &'static str| {
+        let spun = Turn3::about(vec3(1.0, 0.0, 0.0), spin * prop as f32 / 256.0 * TAU);
+        d.solid(solid, pos + turn.apply(at))
+            .orient(turn * spun)
             .tag(name, tag);
+    };
+    let middle = vec3(0.0, 0.0, 0.0);
+    match fits.class {
+        Class::Tender => {}
+        Class::Pike => {
+            for solid in ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"] {
+                part(solid, middle, 0.0, "pike");
+            }
+            if fits.has(Fitting::PikePlating) || fits.has(Fitting::PikeRibs) {
+                part("sub_plate", middle, 0.0, "pike");
+            }
+            if fits.has(Fitting::PikeHold) {
+                part("sub_hold", middle, 0.0, "pike");
+            }
+            part("sub_prop", vec3(-17.2, 0.0, 0.4), 1.0, "pike");
+        }
+        Class::Grampus => {
+            let coats = [
+                GRAMPUS_PAINT[look.paint as usize],
+                GRAMPUS_TRIM[look.trim as usize],
+            ];
+            for solid in GRAMPUS.into_iter().chain(coats) {
+                part(solid, middle, 0.0, "grampus");
+            }
+            for side in [-1.0, 1.0] {
+                part("grampus_screw", vec3(-168.0, side * 45.0, -4.0), side, "grampus");
+            }
+        }
     }
 }

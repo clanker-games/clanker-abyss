@@ -1,50 +1,60 @@
 //! How a craft looks: its paint, its trim and its name.
 //!
-//! A hull's painted parts are solids of `vessels.mesh`, one for each
+//! A hull's painted parts are solids of the asset files, one for each
 //! [`Paint`], since a solid's colors are the file's. A name is two words from
 //! two lists, chosen with the arrows: the game has no letters to type.
 
+use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-/// A coat of paint.
+/// A coat of paint, in the order of [`crate::figure::PAINTS`]: the number of
+/// the solid it is, `boat_paint_0` the first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Paint {
-    Yellow,
-    White,
+    Amber,
     Coral,
-    Green,
+    Rose,
     Violet,
+    Blue,
     Teal,
-    Slate,
+    Green,
+    White,
 }
 
 impl Paint {
-    pub const ALL: [Paint; 7] = [
-        Paint::Yellow,
-        Paint::White,
+    pub const ALL: [Paint; 8] = [
+        Paint::Amber,
         Paint::Coral,
-        Paint::Green,
+        Paint::Rose,
         Paint::Violet,
+        Paint::Blue,
         Paint::Teal,
-        Paint::Slate,
+        Paint::Green,
+        Paint::White,
     ];
 
     pub const fn title(self) -> &'static str {
-        match self {
-            Paint::Yellow => "YELLOW",
-            Paint::White => "WHITE",
-            Paint::Coral => "CORAL",
-            Paint::Green => "GREEN",
-            Paint::Violet => "VIOLET",
-            Paint::Teal => "TEAL",
-            Paint::Slate => "SLATE",
-        }
+        crate::figure::PAINTS[self as usize]
     }
 
     /// The paint `by` places along the list, round its ends.
     pub fn along(self, by: i32) -> Paint {
         Paint::ALL[round(self as usize, by, Paint::ALL.len())]
+    }
+
+    /// Its color, for what is drawn as blocks: the bands along inside walls.
+    pub const fn color(self) -> Color {
+        match self {
+            Paint::Amber => Color::hex(0xe3_ad_27),
+            Paint::Coral => Color::hex(0xe5_63_39),
+            Paint::Rose => Color::hex(0xcc_67_83),
+            Paint::Violet => Color::hex(0x85_44_a0),
+            Paint::Blue => Color::hex(0x1f_58_a7),
+            Paint::Teal => Color::hex(0x1f_a7_a0),
+            Paint::Green => Color::hex(0x3f_90_58),
+            Paint::White => Color::hex(0xe0_de_d6),
+        }
     }
 }
 
