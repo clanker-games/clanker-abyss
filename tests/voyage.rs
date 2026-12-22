@@ -361,7 +361,7 @@ impl Voyage {
                 }
                 if let Some((look, near)) = self.aim(member, 400.0) {
                     if held > 200 { self.hands[index].held = 100; }
-                    let input = if near && held % 2 == 0 { Input::NONE.holding(FIRE) } else { Input::NONE };
+                    let input = if near && held.is_multiple_of(2) { Input::NONE.holding(FIRE) } else { Input::NONE };
                     return Input { look, ..input };
                 }
                 match held {
@@ -383,7 +383,7 @@ impl Voyage {
                         self.count("woke on the boat");
                         self.hands[index].goal = Goal::Swim(0);
                     }
-                    return Input { up: true, a: age % 30 == 0, ..Input::NONE };
+                    return Input { up: true, a: age.is_multiple_of(30), ..Input::NONE };
                 }
                 self.hands[index].order = Input::NONE;
                 self.choose(index);
