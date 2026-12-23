@@ -116,16 +116,20 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
                         continue;
                     }
                     let (wag, _) = trig::sin_cos(((tick + own % 64) % 24) as f32 / 24.0 * TAU);
-                    pieces::solid(d, shoal.fish, at, water::shine(at, eye, reach))
+                    let solid = pieces::solid(d, shoal.fish, at, water::shine(at, eye, reach))
                         .scale(shoal.size)
-                        .turn(trig::atan2(cos * 0.7, -sin) + wag * 0.16)
-                        .no_shadow()
-                        .tag("fish", shoal.salt);
+                        .turn(trig::atan2(cos * 0.7, -sin) + wag * 0.16);
+                    // One far off is a speck, and so is its shadow.
+                    let solid = if (at - eye).length() > CASTS { solid.no_shadow() } else { solid };
+                    solid.tag("fish", shoal.salt);
                 }
             }
         }
     }
 }
+
+/// How far off a fish still casts its shadow.
+const CASTS: f32 = 160.0;
 
 const SPARK: Color = Color::hex(0xff_9a_3c);
 

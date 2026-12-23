@@ -1599,15 +1599,6 @@ impl Stands {
         }
     }
 
-    /// Whether it casts a shadow when near: a thing of many small faces costs
-    /// more to shade by than its shadow shows.
-    const fn casts(self) -> bool {
-        !matches!(
-            self,
-            Stands::Tube | Stands::Anemone | Stands::Bush | Stands::Stag | Stands::Star | Stands::Shell | Stands::Pebbles
-        )
-    }
-
     /// Whether it folds out of the way of an eye that would go through it:
     /// coral and soft plants. Not rock, which stops the eye, nor wreckage and
     /// crystal, which do not bend, nor what is gathered, which a diver looks
@@ -2279,7 +2270,7 @@ fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
 }
 
 /// How far off a thing on the floor still casts its shadow.
-pub(crate) const CASTS: f32 = 60.0;
+pub(crate) const CASTS: f32 = 280.0;
 
 /// How far off a thing of many faces has its plainer twin in its place.
 const PLAINER: f32 = 200.0;
@@ -2315,7 +2306,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
                 .orient(sway(tick, spot.x + stalk * 5) * turn)
                 .no_shadow()
                 .tag(name, id);
-        } else if off > CASTS || !spot.stands.casts() {
+        } else if off > CASTS {
             pieces::solid(d, name, at, shine).scale(scale).orient(turn).no_shadow().tag(name, id);
         } else {
             pieces::draw(d, name, at, turn, scale, shine, (name, id));

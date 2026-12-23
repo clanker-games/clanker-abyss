@@ -46,7 +46,7 @@ view_angle = 1.0          # radians from the top of the canvas to the bottom
 murk_from = 30.0          # units from the eye where the murk starts
 murk_full_shallow = 560.0 # units where it hides everything, at the surface
 murk_full_deep = 300.0    # the same at the trench's floor
-shadow_reach = 80.0       # units each way of a place a little ahead that shadows are cast in
+shadow_reach = 280.0      # units each way of a place a little ahead that shadows are cast in
 shadow_steps = 1          # steps down its ramp a pixel in shadow moves; 0 for no shadows, which saves about a quarter of a frame
 
 [laser]
