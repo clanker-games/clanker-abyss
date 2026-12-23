@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.1 · 2026-12-23
+
+## Gameplay
+
 - You start on a boat, the TENDER: walk its deck, take its helm, and dive off its side.
 - Up to four divers play together, and a friend may join while you play. A shared world keeps the crew's boat, credits and gear between sessions.
 - Divers swim, breathe from a tank that lasts under a minute, cut ore by hand and carry it back aboard. One who goes out cold can be revived by a friend, or wakes aboard, and what they carried waits where they were lost.
@@ -20,12 +28,11 @@ v0.3, dated today, and commits nothing. -->
 - Loose ore, scrap and kelp to pick up by hand, without a sound. What is taken grows again in time, where nobody is near.
 - An earlier crew left a box wherever they stopped, two in every zone, eighteen in all. Look for a lamp that blinks twice: there is something of use in each, and a line or two of what became of them.
 - The seabed's patches of sand, weed and rock have clean winding edges, as far as you can see, and dark layers run round the cliffs.
-- Fine motes drift in the water, where there were small gray boxes.
-- Under the water you hear soft water and your own breath, with no clicking, and the swell on deck is quieter.
-- Ore breaks loose with a crunch of stone, the cutter and the boat's engine hum without a rattle, and rooms under the sea are quieter.
+- Fine motes drift in the water.
+- Under the water you hear soft water and your own breath.
+- Ore breaks loose with a crunch of stone, the cutter and the boat's engine hum, and rooms under the sea are quiet.
 - Coral stays where it is as you swim by. Only what the view would go through folds down out of its way.
 - By day the light through the waves drifts over the shallow floor in a net of bright strokes.
-- Ore no longer glints through the walls of a room or a hull, and the marks for hatches and friends can be read on any ground.
 - Palms, driftwood and an orange pennant on the sand island: a landmark to steer by.
 - The vents' smoke rises in soft plumes, and the sea ends at a winding shore of coves and headlands.
 - Shoals of fish, and scrap, silica, copper and sulfur to find beside cobalt and lumen.
@@ -66,10 +73,10 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - What gives light glows: crystals, lumen, jellies, lures, vents, emberwings, lamps, screens, torpedo blasts and rocket fire, and the more the darker it is.
-- The sea's colors are richer, and greener in the light the deeper you go. Effects in the menu turns this and the glow off.
-- Every creature, coral, rock and vessel is drawn anew: jaws that open, fins that beat, and corals of many shapes.
+- The sea's light turns greener the deeper you go. Effects in the menu turns this and the glow off.
+- Creatures, corals, rocks and vessels to look at: jaws that open, fins that beat, and corals of many shapes.
 - Rooms aboard and in bases are lived in: each kind has its own things on its walls, and no two are the same.
-- Cliffs show their layers of rock and the deep floor its drifts, where both were one flat color.
+- Cliffs show their layers of rock and the deep floor its drifts.
 - The sea has its sounds: engines, breath, sonar, a drop out of the sky, and the deep itself.
 - From the boat you see down through the water to the reef.
 - Pages for contracts, orders, the workshop and your pack, by mouse, keys or pad. Tab opens your pack anywhere.
@@ -77,7 +84,4 @@ v0.3, dated today, and commits nothing. -->
 - From inside a sub or a base you look out by its windows, with your own eyes; at the GRAMPUS's helm, Outside view shows her from behind.
 - Hatches and docks near you are marked.
 - Gauges show depth, air, health and what you carry, marks show who hunts and from where, where the boat is, and where your friends are.
-- The picture is sharp at any window size, with smooth edges, and takes less of the computer to draw. F4 goes between the graphics card and the old way of drawing.
-- The game has its own icon, in its window and on the taskbar.
-
-## Fixes
+- The picture is sharp at any window size, with smooth edges. F4 goes between drawing on the graphics card and on the processor.
