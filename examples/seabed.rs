@@ -8,10 +8,14 @@ use std::path::Path;
 
 fn main() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    abyss::seabed::write_anew();
+    let floor = abyss::seabed::floor_files();
     for (name, text) in [
-        ("sea.land", abyss::seabed::sea_land()),
-        ("caves.mesh", abyss::seabed::caves_mesh()),
-        ("trim.mesh", abyss::seabed::trim_mesh()),
+        ("sea.land", floor.land),
+        ("baked.txt", floor.baked),
+        ("caves.mesh", floor.caves),
+        ("trim.mesh", floor.trim),
+        ("floor.mesh", abyss::ground::floor_mesh()),
         ("surface.mesh", abyss::surface::surface_mesh()),
         ("ship.mesh", abyss::wreck::wreck_mesh()),
     ] {

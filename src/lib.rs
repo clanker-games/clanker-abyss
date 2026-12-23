@@ -25,6 +25,7 @@ pub mod dens;
 pub mod figure;
 pub mod finds;
 pub mod gait;
+pub mod ground;
 pub mod haul;
 pub mod heights;
 pub mod hud;
@@ -35,6 +36,7 @@ pub mod marks;
 pub mod mining;
 pub mod motion;
 pub mod passage;
+pub mod patches;
 pub mod pieces;
 pub mod save;
 pub mod seabed;
@@ -829,6 +831,14 @@ impl Game for World {
         AssetFile {
             name: "palette.txt",
             bytes: include_bytes!("../assets/palette.txt"),
+        },
+        AssetFile {
+            name: "baked.txt",
+            bytes: include_bytes!("../assets/baked.txt"),
+        },
+        AssetFile {
+            name: "floor.mesh",
+            bytes: include_bytes!("../assets/floor.mesh"),
         },
         AssetFile {
             name: "sea.land",

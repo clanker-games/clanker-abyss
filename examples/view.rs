@@ -88,10 +88,10 @@ fn main() {
             }
         });
         finish(&mut list, eye, tick as u32, Round::Open);
-        // The least of three, so a busy machine says less.
+        // The least of eight, so a busy machine says less.
         let mut time = f64::MAX;
         let mut frame = None;
-        for _ in 0..3 {
+        for _ in 0..8 {
             let began = Instant::now();
             abyss::hud::name_buttons(&mut list, Device::Keyboard);
             frame = Some(rasterize_at(&list, &assets, CANVAS_SIZE, Overlay::Off));
@@ -104,6 +104,14 @@ fn main() {
             .write_png(format!("out/view/{name}.png"), 1)
             .expect("the picture is written");
         println!("{name:<12} {time:6.1} ms  {} commands", list.commands().len());
+        // PICK=X,Y: the faces under a pixel, the nearest first.
+        if let Some((x, y)) = std::env::var("PICK").ok().and_then(|at| at.split_once(',').map(|(x, y)| (x.parse(), y.parse()))) {
+            let mut faces = engine::pixel_faces_at(&list, &assets, CANVAS_SIZE, x.expect("a number"), y.expect("a number"));
+            faces.sort_by_key(|face| face.depth);
+            for face in faces.iter().take(8) {
+                println!("    {face:?} {:?}", list.commands()[face.command].op);
+            }
+        }
         if std::env::var_os("PARTS").is_some() {
             parts(&list, &assets);
         }

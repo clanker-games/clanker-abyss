@@ -20,6 +20,8 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::World;
+use crate::ground::{self, Ground};
+use crate::patches::{self, Class, Part, SHADES, Tenths};
 use crate::finds;
 use crate::landmarks;
 use crate::shoals;
@@ -27,7 +29,7 @@ use crate::surface;
 use crate::pieces;
 use crate::water::{self, Hidden, Hides};
 use crate::wreck;
-use crate::heights::{Over, corner, from_shore, noise};
+use crate::heights::{Over, from_shore, noise};
 
 pub use crate::heights::{
     BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CELL, CELLS, LAND, LANE, LANE_HALF, START_BOAT, WRECK,
@@ -44,12 +46,33 @@ pub const DEEPEST: f32 = 1080.0;
 /// The floor, as the assets hold it.
 pub fn sea() -> &'static Land {
     static SEA: OnceLock<&'static Land> = OnceLock::new();
-    SEA.get_or_init(|| match Assets::of::<World>() {
-        Ok(assets) => match assets.land("sea") {
-            Some(land) => land,
-            None => panic!("the assets have no land `sea`"),
-        },
-        Err(errors) => panic!("the assets do not load:\n{errors}"),
+    SEA.get_or_init(|| match assets().land("sea") {
+        Some(land) => land,
+        None => panic!("the assets have no land `sea`"),
+    })
+}
+
+/// The files that are worked from the floor's shape and what stands on it, and
+/// that nothing so worked reads.
+const WRITTEN: [&str; 4] = ["baked.txt", "trim.mesh", "floor.mesh", "caves.mesh"];
+
+/// The assets without [`WRITTEN`], for a program that writes those.
+static UNWRITTEN: OnceLock<Assets> = OnceLock::new();
+
+/// Has the sea read none of the files of it that are written from code, which
+/// may be of an older shape and not load. Only what writes them calls this, and
+/// first of all; everything else has all of the assets or stops with why not.
+pub fn write_anew() {
+    UNWRITTEN.get_or_init(|| {
+        let bare: Vec<_> = World::ASSETS.iter().filter(|file| !WRITTEN.contains(&file.name)).copied().collect();
+        Assets::load(&bare).unwrap_or_else(|errors| panic!("the assets do not load:\n{errors}"))
+    });
+}
+
+/// The game's assets.
+pub(crate) fn assets() -> &'static Assets {
+    UNWRITTEN.get().unwrap_or_else(|| {
+        Assets::of::<World>().unwrap_or_else(|errors| panic!("the assets do not load:\n{errors}"))
     })
 }
 
@@ -200,7 +223,7 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     }
     let zone = Zone::at(vec2(x as f32, y as f32));
     let rock = match zone {
-        Zone::Reef => 'N',
+        Zone::Reef => 'M',
         Zone::Vents => 'L',
         Zone::Trench => 'L',
         Zone::Hollows => 'M',
@@ -215,43 +238,43 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
     }
     match zone {
         Zone::Reef if fine > 0.74 && steep < 7 => 'v',
-        Zone::Reef if fine < -0.56 => 'c',
-        Zone::Reef if patch > 0.35 => 'N',
-        Zone::Reef if patch < -0.45 => 'c',
-        Zone::Reef if fine > 0.45 => 'e',
-        Zone::Reef => 'd',
-        Zone::BlueHole if patch > 0.3 => 'c',
-        Zone::BlueHole => 'd',
-        Zone::Flats if patch + fine * 0.3 > 0.28 => 'h',
-        Zone::Flats if fine > 0.45 => 'e',
-        Zone::Flats => 'd',
-        Zone::Kelp if patch > 0.2 && fine > 0.3 => 'h',
+        Zone::Reef if fine < -0.56 => 'b',
+        Zone::Reef if patch > 0.35 => 'M',
+        Zone::Reef if patch < -0.45 => 'b',
+        Zone::Reef if fine > 0.45 => 'd',
+        Zone::Reef => 'c',
+        Zone::BlueHole if patch > 0.3 => 'b',
+        Zone::BlueHole => 'c',
+        Zone::Flats if patch + fine * 0.3 > 0.28 => 'g',
+        Zone::Flats if fine > 0.45 => 'd',
+        Zone::Flats => 'c',
+        Zone::Kelp if patch > 0.2 && fine > 0.3 => 'g',
         Zone::Kelp if patch > 0.2 => 'g',
-        Zone::Kelp if fine > 0.4 => 'd',
-        Zone::Kelp => 'c',
+        Zone::Kelp if fine > 0.4 => 'c',
+        Zone::Kelp => 'b',
         Zone::Graveyard if patch > 0.35 => 'b',
-        Zone::Graveyard if fine > 0.4 => 'd',
-        Zone::Graveyard => 'c',
+        Zone::Graveyard if fine > 0.4 => 'c',
+        Zone::Graveyard => 'b',
         Zone::Wall if patch > 0.2 => 'M',
-        Zone::Wall if fine > 0.4 => 'c',
+        Zone::Wall if fine > 0.4 => 'b',
         Zone::Wall => 'b',
         Zone::Hollows if patch > 0.35 => '2',
-        Zone::Hollows if fine > 0.4 => 'N',
+        Zone::Hollows if fine > 0.4 => 'M',
         Zone::Hollows if fine < -0.4 => 'L',
         Zone::Hollows => 'M',
         Zone::Vents if fine > 0.6 => 'p',
-        Zone::Vents if patch > 0.1 && fine < -0.3 => 'N',
+        Zone::Vents if patch > 0.1 && fine < -0.3 => 'M',
         Zone::Vents if patch > 0.1 => 'M',
         Zone::Vents if fine < -0.4 => 'b',
         Zone::Vents => 'a',
         Zone::Trench if patch > 0.55 => 'a',
-        Zone::Trench if fine > 0.35 => 'N',
+        Zone::Trench if fine > 0.35 => 'M',
         Zone::Trench if fine < -0.45 => 'L',
         Zone::Trench => 'M',
     }
 }
 
-fn middle(i: i32, j: i32) -> (f32, f32) {
+pub(crate) fn middle(i: i32, j: i32) -> (f32, f32) {
     let side = CELL as f32;
     ((i as f32 + 0.5) * side, (j as f32 + 0.5) * side)
 }
@@ -272,12 +295,22 @@ fn cell_key(at: &dyn Fn(i32, i32) -> (i32, Over), i: i32, j: i32) -> char {
 
 /// A key a cell, row by row. A cell alone among others, or at the end of a
 /// spike, takes the color most of those beside it have, twice over.
-fn floor_keys(at: &dyn Fn(i32, i32) -> (i32, Over)) -> Vec<char> {
-    let mut keys: Vec<char> = (0..CELLS * CELLS).map(|n| cell_key(at, n % CELLS, n / CELLS)).collect();
+pub(crate) fn floor_keys(ground: &Ground) -> Vec<char> {
+    let at = |i: i32, j: i32| ground.corner(i, j);
+    let mut keys: Vec<char> = (0..CELLS * CELLS)
+        .map(|n| {
+            let (i, j) = (n % CELLS, n / CELLS);
+            if ground.apart(i, j) { cell_key(&at, i, j) } else { ground.key((i, j)) }
+        })
+        .collect();
     for _ in 0..3 {
         let was = keys.clone();
         for (n, key) in keys.iter_mut().enumerate() {
             let (i, j) = (n as i32 % CELLS, n as i32 / CELLS);
+            // The others' edges are cut where their fields have them.
+            if !ground.apart(i, j) {
+                continue;
+            }
             let beside: Vec<char> = [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
                 .into_iter()
                 .filter(|(i, j)| (0..CELLS).contains(i) && (0..CELLS).contains(j))
@@ -296,16 +329,14 @@ fn floor_keys(at: &dyn Fn(i32, i32) -> (i32, Over)) -> Vec<char> {
 }
 
 /// `sea.land`: the floor's heights and a key a cell.
-pub fn sea_land() -> String {
+fn sea_land(ground: &Ground) -> String {
     let across = CELLS + 1;
-    let corners: Vec<(i32, Over)> = (0..across * across)
-        .map(|n| corner(n % across, n / across))
-        .collect();
-    let at = |i: i32, j: i32| corners[(j * across + i) as usize];
+    let at = |i: i32, j: i32| ground.corner(i, j);
     let mut text = format!(
         "# Abyss Miner's floor, written by `cargo run -q --release --example seabed`\n\
          # from `abyss::seabed::sea_land`. A test fails when this file is not that.\n\
-         land sea\ncell {CELL}\npiece 15\nheights {across} {across}\n"
+         land sea\ncell {CELL}\npiece {}\nheights {across} {across}\n",
+        ground::PIECE,
     );
     for j in 0..across {
         for i in 0..across {
@@ -314,7 +345,7 @@ pub fn sea_land() -> String {
         text.push('\n');
     }
     text.push_str("keys\n");
-    for row in floor_keys(&at).chunks(CELLS as usize) {
+    for row in ground.keys.chunks(CELLS as usize) {
         text.extend(row);
         text.push('\n');
     }
@@ -323,31 +354,35 @@ pub fn sea_land() -> String {
 
 /// The cells a side of one solid of `trim.mesh`: of the cut corners, and of
 /// the layers. A solid has 256 corners at the most.
-const TRIM_PIECE: i32 = 6;
+pub const TRIM_PIECE: i32 = 6;
 const LAYER_PIECE: i32 = 6;
 
+/// The most corners and triangles of a solid of a mesh file.
+const MAX_CORNERS: usize = 256;
+const MAX_TRIANGLES: usize = 512;
+
 /// How far the trim lies off the ground, so the ground never shows through.
-const TRIM_LIFT: f32 = 0.1;
+const TRIM_LIFT: f32 = 0.14;
+/// And its layers, which lie on what is steep.
+const LAYER_LIFT: f32 = 0.22;
 
 /// How far a cut corner reaches over the edges of its cell onto what has its
 /// color already, of a cell, so no line shows between the two.
 const TRIM_OVER: f32 = 0.04;
 
-/// `trim.mesh`: what is laid on the floor, thin as paint: the corners of the
-/// ground's patches cut off, and the layers of its cliffs. A land has one
-/// color a cell, so a patch's edge is a stair of squares; where a cell has the
-/// same other color on both sides of a corner, that corner takes it too, half
-/// a cell deep, and the stairs of a slanting edge are one straight line. An
-/// edge that runs on along the grid winds a little to each side of it. The
-/// solids are `trim_COLUMN_ROW` and, the layers, `layer_COLUMN_ROW` of
-/// [`TRIM_PIECE`] and [`LAYER_PIECE`] cells a side, each with its origin on the ground at its first corner.
-pub fn trim_mesh() -> String {
-    let across = CELLS + 1;
-    let corners: Vec<(i32, Over)> = (0..across * across)
-        .map(|n| corner(n % across, n / across))
-        .collect();
-    let at = |i: i32, j: i32| corners[(j * across + i) as usize];
-    let keys = floor_keys(&at);
+/// `trim.mesh`: what is laid on the floor, thin as paint: where its kinds of
+/// ground meet, and the layers of its cliffs. A land has one color a cell, so
+/// each of the open floor's triangles is cut by [`Patches::parts`](crate::patches::Patches::parts),
+/// and what is not as the land draws it is laid over it. By the tunnels and out
+/// of the water only the corners of the cells are cut off, half a cell deep,
+/// and an edge that runs on along the grid winds a little to each side of it.
+/// The solids are `trim_COLUMN_ROW` and, the layers, `layer_COLUMN_ROW` of
+/// [`TRIM_PIECE`] and [`LAYER_PIECE`] cells a side, each with its origin on the
+/// ground at its first corner, and `trim2_COLUMN_ROW` and so on where one does
+/// not hold it all.
+fn trim_mesh(ground: &Ground, baked: &mut String) -> String {
+    let at = |i: i32, j: i32| ground.corner(i, j);
+    let keys = &ground.keys;
     let key = |i: i32, j: i32| {
         let on = (0..CELLS).contains(&i) && (0..CELLS).contains(&j);
         on.then(|| keys[(j * CELLS + i) as usize])
@@ -361,18 +396,84 @@ pub fn trim_mesh() -> String {
         let pieces = (CELLS + size - 1) / size;
         (0..pieces).flat_map(move |row| (0..pieces).map(move |column| (column, row)))
     };
+    // The open floor cut where its kinds meet, two triangles a cell, and what
+    // the land draws each as.
+    let index = |(i, j, half): (i32, i32, usize)| (j * CELLS + i) as usize * 2 + half;
+    let tris: Vec<(i32, i32, usize)> = (0..CELLS * CELLS * 2).map(|n| (n / 2 % CELLS, n / 2 / CELLS, (n % 2) as usize)).collect();
+    let bands: Vec<u8> = tris.iter().map(|&tri| ground.band(tri)).collect();
+    let parts: Vec<Vec<Part>> = (tris.iter())
+        .map(|&(i, j, half)| {
+            let (x, y) = middle(i, j);
+            if ground.apart(i, j) || from_shore(f64::from(x), f64::from(y)) < -40.0 {
+                return Vec::new();
+            }
+            let place = |(a, b): (i32, i32)| vec2(((i + a) * CELL) as f32, ((j + b) * CELL) as f32);
+            ground.patches.parts(ground::HALVES[half].map(place))
+        })
+        .collect();
+    // Whether the land draws a part itself, in a triangle.
+    let bare = |tri: (i32, i32, usize), part: &Part| {
+        key(tri.0, tri.1) == Some(ground.key_of(part.class, (tri.0, tri.1)))
+            && part.shade == bands[index(tri)]
+            && ground::hue(part.class) == 0
+    };
+    let on = |(i, j, _): &(i32, i32, usize)| (0..CELLS).contains(i) && (0..CELLS).contains(j);
+    // What the land draws as it is is laid too beside what is laid on ground of
+    // another kind: that is a hair off the ground, which would show under its
+    // edge as a line of dots.
+    // So it is where the two only share a corner: a dot, there.
+    let spots_of = |(i, j, half): (i32, i32, usize)| ground::HALVES[half].map(|(a, b)| ((j + b) * (CELLS + 1) + i + a) as usize);
+    let mut under: Vec<Vec<char>> = vec![Vec::new(); ((CELLS + 1) * (CELLS + 1)) as usize];
+    for &tri in &tris {
+        if parts[index(tri)].iter().any(|part| !bare(tri, part)) {
+            let own = keys[index(tri) / 2];
+            for spot in spots_of(tri) {
+                if !under[spot].contains(&own) {
+                    under[spot].push(own);
+                }
+            }
+        }
+    }
+    let meets = |tri: (i32, i32, usize), part: &Part| {
+        let own = Some(ground.key_of(part.class, (tri.0, tri.1)));
+        if spots_of(tri).into_iter().any(|spot| under[spot].iter().any(|&key| Some(key) != own)) {
+            return true;
+        }
+        patches::beside(tri).into_iter().filter(on).any(|other| {
+            parts[index(other)].iter().any(|beyond| {
+                let same = (beyond.class, beyond.shade) == (part.class, part.shade);
+                !bare(other, beyond) && (same || key(other.0, other.1) != own)
+            })
+        })
+    };
+    // What is laid on each triangle, to a tenth of a unit, and all its corners.
+    let laid: Vec<Vec<(&Part, Vec<Tenths>)>> = (tris.iter())
+        .map(|&tri| {
+            let of = parts[index(tri)].iter().filter(|part| !bare(tri, part) || meets(tri, part));
+            of.map(|part| (part, part.shape.iter().map(|&at| patches::kept(patches::tenths(at), tri)).collect())).collect()
+        })
+        .collect();
+    let corners: Vec<Vec<Tenths>> = laid.iter().map(|of| of.iter().flat_map(|(_, shape)| shape.iter().copied()).collect()).collect();
+    // A sheet with nothing laid beyond its triangle's edge ends on the land and
+    // not over it: where the ground turns down there, the sheet's dark underside
+    // was seen over the near side, a line along every ridge. The land under such
+    // an edge has the sheet's own color, by `meets`, so none shows for it.
+    let ends = Ends::new(&tris, &laid);
     let kinds = [("trim", TRIM_PIECE), ("layer", LAYER_PIECE)];
     for (name, size, (column, row)) in kinds.iter().flat_map(|&(name, size)| squares(size).map(move |at| (name, size, at))) {
         let (ci, cj) = (column * size, row * size);
         let mut solid = Trim {
             origin: vec3((ci * CELL) as f32, (cj * CELL) as f32, at(ci, cj).0 as f32),
-            places: Vec::new(),
-            faces: String::new(),
+            faces: Vec::new(),
+            ground,
+            cell: (0, 0),
+            lowered: 0.0,
         };
         for (i, j) in (cj..cj + size).flat_map(|j| (ci..ci + size).map(move |i| (i, j))) {
             let Some(own) = key(i, j) else {
                 continue;
             };
+            solid.cell = (i, j);
             // Nobody comes behind the crater's crest.
             let (x, y) = middle(i, j);
             let shore = from_shore(f64::from(x), f64::from(y));
@@ -388,11 +489,38 @@ pub fn trim_mesh() -> String {
             let halves = [[(0, 0), (1, 0), (1, 1)], [(0, 0), (1, 1), (0, 1)]].map(|half| half.map(place));
             let (low, high) = span([at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)].map(|c| c.0));
             if name == "layer" {
-                if let (true, Some(dark)) = (high - low > LAYERED && low < 0, darker(own)) {
+                if high - low > LAYERED && low < 0 && ground::kind(own) == ground::Kind::Rock {
+                    // Fainter the less steep, so a layer fades out of the cliff
+                    // and does not end.
+                    let share = ((high - low - LAYERED) as f32 / 20.0).clamp(0.15, 1.0);
                     for half in halves {
-                        layers(half, by_rim, |band| solid.lay(half, band, 0.12, dark));
+                        layers(half, by_rim, |band, dark| {
+                            solid.lowered = dark * share;
+                            solid.lay_layer(half, band, own);
+                        });
                     }
                 }
+                continue;
+            }
+            // The open floor: what of each triangle is not as the land draws it.
+            if !ground.apart(i, j) {
+                for (half, which) in halves.into_iter().zip(0..) {
+                    let tri = (i, j, which);
+                    if laid[index(tri)].is_empty() {
+                        continue;
+                    }
+                    let round: Vec<Tenths> =
+                        patches::beside(tri).into_iter().filter(on).flat_map(|other| corners[index(other)].iter().copied()).collect();
+                    let edges = half.map(|at| patches::tenths(at.ground()));
+                    for (part, shape) in &laid[index(tri)] {
+                        let shape = patches::welded(shape, &corners[index(tri)], &round, edges);
+                        solid.lowered = SHADES[part.shade as usize];
+                        let shape = ends.raised(tri, &shape);
+                        let low = |at: Tenths| ends.at(tri, at);
+                        solid.lay_class(half, which, &shape, &low, part.class, ground.key_of(part.class, (i, j)));
+                    }
+                }
+                solid.lowered = 0.0;
                 continue;
             }
             for (right, down) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
@@ -456,16 +584,144 @@ pub fn trim_mesh() -> String {
                 solid.lay_cut(halves, &shape, taken);
             }
         }
-        if solid.places.is_empty() {
-            continue;
-        }
-        let _ = writeln!(text, "\nsolid {name}_{column}_{row}");
-        for (index, place) in solid.places.iter().enumerate() {
-            let _ = writeln!(text, "corner c{index} {place}");
-        }
-        text.push_str(&solid.faces);
+        solid.write(name, (column, row), &mut text, baked);
     }
     text
+}
+
+/// Where what is laid on the open floor ends on the edge of a triangle, with
+/// nothing laid beside it.
+struct Ends {
+    /// For each triangle and each of its edges, from where to where it is
+    /// covered, in tenths of a unit from the edge's first corner.
+    covered: Vec<[Vec<[i32; 2]>; 3]>,
+    /// The corners of the grid where one of the edges that meet there is an end.
+    corners: Vec<bool>,
+}
+
+impl Ends {
+    const SIDE: i32 = CELL * 10;
+
+    fn new(tris: &[(i32, i32, usize)], laid: &[Vec<(&Part, Vec<Tenths>)>]) -> Ends {
+        let covered = (tris.iter().zip(laid))
+            .map(|(&tri, of)| {
+                let mut edges: [Vec<[i32; 2]>; 3] = Default::default();
+                for (_, shape) in of {
+                    for (n, &one) in shape.iter().enumerate() {
+                        let two = shape[(n + 1) % shape.len()];
+                        for (edge, spans) in edges.iter_mut().enumerate() {
+                            if let (Some(a), Some(b)) = (Self::along(tri, edge, one), Self::along(tri, edge, two)) {
+                                spans.push([a.min(b), a.max(b)]);
+                            }
+                        }
+                    }
+                }
+                edges
+            })
+            .collect();
+        let mut ends = Ends { covered, corners: vec![false; ((CELLS + 1) * (CELLS + 1)) as usize] };
+        for &tri in tris {
+            for edge in 0..3 {
+                for (n, to) in [(0, 1), (1, Self::SIDE - 1)] {
+                    if ends.one_sided(tri, edge, to) {
+                        let (i, j) = Self::edges(tri)[edge][n];
+                        ends.corners[(j * (CELLS + 1) + i) as usize] = true;
+                    }
+                }
+            }
+        }
+        ends
+    }
+
+    /// The edges of a triangle in the order of [`patches::beside`], each from
+    /// its first corner to its last, so the same from both its sides.
+    fn edges((i, j, half): (i32, i32, usize)) -> [[(i32, i32); 2]; 3] {
+        let (first, last) = ((i, j), (i + 1, j + 1));
+        match half {
+            0 => [[first, (i + 1, j)], [(i + 1, j), last], [first, last]],
+            _ => [[first, (i, j + 1)], [(i, j + 1), last], [first, last]],
+        }
+    }
+
+    /// How far along an edge a place is, if it is on it.
+    fn along(tri: (i32, i32, usize), edge: usize, at: Tenths) -> Option<i32> {
+        let [(ai, aj), (bi, bj)] = Self::edges(tri)[edge];
+        let (x, y) = (at[0] - ai * Self::SIDE, at[1] - aj * Self::SIDE);
+        let on = match (bi - ai, bj - aj) {
+            (1, 0) => y == 0,
+            (0, 1) => x == 0,
+            _ => x == y,
+        };
+        on.then_some(x.max(y))
+    }
+
+    /// Whether only one of the two triangles at an edge has something laid on it
+    /// at a place along it.
+    fn one_sided(&self, tri: (i32, i32, usize), edge: usize, to: i32) -> bool {
+        let on = |(i, j, half): (i32, i32, usize), edge: usize| {
+            let there = (0..CELLS).contains(&i) && (0..CELLS).contains(&j);
+            there && self.covered[(j * CELLS + i) as usize * 2 + half][edge].iter().any(|&[from, end]| from <= to && to <= end)
+        };
+        // Across an edge the other's first two are the other way round.
+        on(tri, edge) != on(patches::beside(tri)[edge], [1, 0, 2][edge])
+    }
+
+    /// How far over the land a corner is where a sheet ends: a corner of the
+    /// land's own is on it, and one along an edge a hair under it, or the
+    /// rounding of its place had it over a ridge as a dot.
+    fn lift(at: Tenths) -> f32 {
+        if at.iter().all(|v| v % Self::SIDE == 0) { 0.0 } else { -0.02 }
+    }
+
+    /// A shape with one more corner on each side that goes from one end to
+    /// another and is none itself: it would lie on the land all the way between,
+    /// which would show there in its own color.
+    fn raised(&self, tri: (i32, i32, usize), shape: &[Tenths]) -> Vec<Tenths> {
+        let mut whole = Vec::new();
+        for (n, &one) in shape.iter().enumerate() {
+            whole.push(one);
+            let two = shape[(n + 1) % shape.len()];
+            // The same from both its sides.
+            let middle = [0, 1].map(|n| (one[n] + two[n]).div_euclid(2));
+            let is_end = (0..3).any(|edge| {
+                let on = [one, two, middle].map(|at| Self::along(tri, edge, at));
+                matches!(on, [Some(_), Some(_), Some(to)] if self.one_sided(tri, edge, to))
+            });
+            if !is_end && middle != one && middle != two && self.at(tri, one) && self.at(tri, two) && !self.at(tri, middle) {
+                whole.push(middle);
+            }
+        }
+        whole
+    }
+
+    /// Whether what is laid on a triangle ends at a corner of it.
+    fn at(&self, tri: (i32, i32, usize), at: Tenths) -> bool {
+        if at[0] % Self::SIDE == 0 && at[1] % Self::SIDE == 0 {
+            return self.corners[(at[1] / Self::SIDE * (CELLS + 1) + at[0] / Self::SIDE) as usize];
+        }
+        (0..3).any(|edge| Self::along(tri, edge, at).is_some_and(|to| self.one_sided(tri, edge, to - 1) || self.one_sided(tri, edge, to + 1)))
+    }
+}
+
+/// The files of the floor, all worked from its shape at once.
+pub struct FloorFiles {
+    pub land: String,
+    pub trim: String,
+    pub caves: String,
+    pub baked: String,
+}
+
+pub fn floor_files() -> FloorFiles {
+    let ground = Ground::new();
+    let mut baked = String::from(
+        "# How much of the light reaches each triangle of Abyss Miner's floor, written by\n\
+         # `cargo run -q --release --example seabed` from `abyss::ground`.\n\
+         # A test fails when this file is not that.\n",
+    );
+    baked.push_str(&ground.baked_land());
+    let trim = trim_mesh(&ground, &mut baked);
+    let caves = caves_mesh(&ground, &mut baked);
+    FloorFiles { land: sea_land(&ground), trim, caves, baked }
 }
 
 /// How far an edge that runs along the grid may wind off it, of a cell: under
@@ -543,14 +799,42 @@ fn cut(shape: &[Vec2], side: impl Fn(Vec2) -> f32) -> Vec<Vec2> {
     kept
 }
 
-/// One solid of `trim.mesh` as it is made.
-struct Trim {
-    origin: Vec3,
-    places: Vec<String>,
-    faces: String,
+/// A corner's name by its number: a letter, and then one more letter or digit.
+/// There are half a million of them in the file.
+fn short_name(index: usize) -> String {
+    let mut name = String::from((b'a' + (index % 26) as u8) as char);
+    name.extend((index / 26).checked_sub(1).and_then(|more| char::from_digit(more as u32, 36)));
+    name
 }
 
-impl Trim {
+/// A face as it is laid: its corners off the piece's first, in 50ths of a unit,
+/// its key, the turn of its hue and its sun.
+type Laid = ([[i32; 3]; 3], char, i32, u16);
+
+/// The most solids a piece of the trim is written as.
+const TRIMS: usize = 5;
+
+/// The prefix of the names of a piece's solids: its first's, and those of what
+/// did not go into it.
+const fn trim_names(name: &str) -> [&'static str; TRIMS] {
+    match name.as_bytes()[0] {
+        b't' => ["trim_", "trim2_", "trim3_", "trim4_", "trim5_"],
+        _ => ["layer_", "layer2_", "layer3_", "layer4_", "layer5_"],
+    }
+}
+
+/// One piece of `trim.mesh` as it is made.
+struct Trim<'a> {
+    origin: Vec3,
+    faces: Vec<Laid>,
+    ground: &'a Ground,
+    /// The cell what is laid is in.
+    cell: (i32, i32),
+    /// The steps what is laid is darker than the ground there would be.
+    lowered: f32,
+}
+
+impl Trim<'_> {
     /// Lays a flat shape with no dents on a cell's two triangles, each its
     /// part: the places are in the cell, 0 to 1 each way.
     fn lay_cut(&mut self, halves: [[Vec3; 3]; 2], shape: &[(f32, f32)], key: char) {
@@ -565,77 +849,159 @@ impl Trim {
         }
     }
 
-    /// Lays a flat shape with no dents, its corners' places along the ground,
-    /// on the plane of a triangle of the floor, `lift` off it.
+    /// Lays a flat shape with no dents of the ground's own colors on a triangle
+    /// of the floor, its corners' places along the ground, `lift` off it.
     fn lay(&mut self, on: [Vec3; 3], shape: &[Vec2], lift: f32, key: char) {
-        let (one, two) = (on[1] - on[0], on[2] - on[0]);
-        let across = one.x * two.y - two.x * one.y;
-        // What the plane rises by a unit along x and along y.
-        let along = (one.z * two.y - two.z * one.y) / across;
-        let down = (two.z * one.x - one.z * two.x) / across;
-        let up = vec3(-along, -down, 1.0);
-        let up = up * (lift / up.length());
-        let corners: Vec<Vec3> = (shape.iter())
-            .map(|&at| {
-                let off = at - on[0].ground();
-                let lifted = at.at_height(on[0].z + along * off.x + down * off.y) + up - self.origin;
-                vec3(short(lifted.x), short(lifted.y), short(lifted.z))
-            })
+        let class = match ground::kind(key) {
+            ground::Kind::Weed if key == ground::BED => Class::Weed,
+            _ => Class::Sand,
+        };
+        let ground = self.ground;
+        self.put(on, shape, (lift, key, ground::hue(class)), |cell, half, at, rises| {
+            ground.level(key, (cell.0, cell.1, half), at, rises)
+        });
+    }
+
+    /// Lays a layer of a cliff.
+    fn lay_layer(&mut self, on: [Vec3; 3], shape: &[Vec2], key: char) {
+        let ground = self.ground;
+        self.put(on, shape, (LAYER_LIFT, key, 0), |cell, half, at, rises| ground.level(key, (cell.0, cell.1, half), at, rises));
+    }
+
+    /// Lays a part of a triangle of the open floor, the cell's first or second
+    /// half, all of it as light as the middle of that half. It lies on the land
+    /// itself at the corners that are `low`.
+    fn lay_class(&mut self, on: [Vec3; 3], half: usize, shape: &[Tenths], low: &dyn Fn(Tenths) -> bool, class: Class, key: char) {
+        let ground = self.ground;
+        let middle = (on[0] + on[1] + on[2]).ground() * (1.0 / 3.0);
+        let rises = ground::rises(on);
+        let level = ground.level_of(class, (self.cell.0, self.cell.1, half), middle, rises) - self.lowered;
+        let sun = ground::sun_for(key, rises, level);
+        let there = |at: Tenths| vec2(at[0] as f32, at[1] as f32) * 0.1;
+        let laid = |at: Tenths| self.place(on, rises, there(at), if low(at) { Ends::lift(at) } else { TRIM_LIFT });
+        let mut faces: Vec<[[i32; 3]; 3]> = Vec::new();
+        let cut = patches::triangles(shape);
+        // A cut from one low corner to another would have it on the land all
+        // along the cut: then it is cut from its middle, which is over it.
+        let side = |a: Tenths, b: Tenths| (0..shape.len()).any(|n| [[a, b], [b, a]].contains(&[shape[n], shape[(n + 1) % shape.len()]]));
+        let dips = cut.iter().any(|three| {
+            three.iter().all(|&at| low(at)) || (0..3).any(|n| low(three[n]) && low(three[(n + 1) % 3]) && !side(three[n], three[(n + 1) % 3]))
+        });
+        let area: f32 = cut.iter().map(|three| self.wide(three.map(laid))).sum();
+        if !dips {
+            faces.extend(cut.iter().map(|three| three.map(laid)));
+        } else if area < 2.0 {
+            // Too thin to have a middle: over the land by a hair.
+            faces.extend(cut.iter().map(|three| three.map(|at| self.place(on, rises, there(at), 0.03))));
+        } else {
+            let middle = shape.iter().fold(Vec2::ZERO, |sum, &at| sum + there(at)) * (1.0 / shape.len() as f32);
+            let middle = self.place(on, rises, middle, TRIM_LIFT);
+            faces.extend((0..shape.len()).map(|n| [laid(shape[n]), laid(shape[(n + 1) % shape.len()]), middle]));
+        }
+        // Nothing of no width: what is thinner than a pixel ever is.
+        faces.retain(|&face| self.wide(face) > 0.02);
+        self.faces.extend(faces.into_iter().map(|face| (face, key, ground::hue(class), sun)));
+    }
+
+    /// Twice the area of a face, seen from above.
+    fn wide(&self, corners: [[i32; 3]; 3]) -> f32 {
+        let [a, b, c] = corners.map(|[x, y, _]| vec2(x as f32, y as f32) * 0.02);
+        let (one, two) = (b - a, c - a);
+        (one.x * two.y - one.y * two.x).abs()
+    }
+
+    /// A place on a triangle's plane, `lift` over it, as it is written.
+    ///
+    /// Straight up, so that what lies on two triangles shares the corners on
+    /// the edge between them. Each off along its own way, they came apart
+    /// where the ground folds, and it showed through as a line of dots.
+    fn place(&self, on: [Vec3; 3], rises: Vec2, at: Vec2, lift: f32) -> [i32; 3] {
+        let lifted = at.at_height(on[0].z + rises.dot(at - on[0].ground()) + lift) - self.origin;
+        // A height half way between two is the same one from both sides.
+        [lifted.x, lifted.y, lifted.z + 0.0003].map(|v| (v * 50.0).round() as i32)
+    }
+
+    fn put(
+        &mut self,
+        on: [Vec3; 3],
+        shape: &[Vec2],
+        (lift, key, hue): (f32, char, i32),
+        level: impl Fn((i32, i32), usize, Vec2, Vec2) -> f32,
+    ) {
+        let rises = ground::rises(on);
+        // To a tenth along the ground, and there on the plane.
+        let corners: Vec<[i32; 3]> = (shape.iter())
+            .map(|&at| self.place(on, rises, vec2((at.x * 10.0).round(), (at.y * 10.0).round()) * 0.1, lift))
             .collect();
+        let place = |[x, y, z]: [i32; 3]| vec3(x as f32, y as f32, z as f32) * 0.02;
         for pair in corners[1..].windows(2) {
-            let (a, b, c) = (corners[0], pair[0], pair[1]);
+            let (a, b, c) = (place(corners[0]), place(pair[0]), place(pair[1]));
             // A sliver is left out: none is ever a pixel wide.
-            let (one, two) = ((b - a).ground(), (c - a).ground());
-            if (one.x * two.y - one.y * two.x).abs() < 0.4 {
+            if self.wide([corners[0], pair[0], pair[1]]) < 0.4 {
                 continue;
             }
-            // So is one whose middle lies past the edge of the cell: it is as
-            // thin, and the ground beyond may rise over it.
+            // So is one whose middle lies past the edge of the triangle: it is
+            // as thin, and the ground beyond may rise over it.
             let middle = ((a + b + c) * (1.0 / 3.0) + self.origin - on[0]).ground();
-            if middle.x.min(middle.y) < 0.0 || middle.x.max(middle.y) > CELL as f32 {
+            let lower = middle.y > middle.x;
+            if middle.x.min(middle.y) < 0.0 || middle.x.max(middle.y) > CELL as f32 || lower != (on[1].y > on[0].y) {
                 continue;
             }
-            let _ = write!(self.faces, "triangle");
-            for corner in [a, b, c] {
-                let place = format!("{} {} {}", corner.x, corner.y, corner.z);
-                let index = self.places.iter().position(|known| *known == place).unwrap_or_else(|| {
-                    self.places.push(place);
-                    self.places.len() - 1
-                });
-                let _ = write!(self.faces, " c{index}");
-            }
-            let _ = writeln!(self.faces, " {key}");
+            let level = level(self.cell, usize::from(lower), middle + on[0].ground(), rises) - self.lowered;
+            self.faces.push(([corners[0], pair[0], pair[1]], key, hue, ground::sun_for(key, rises, level)));
         }
     }
-}
 
-/// A number to a fiftieth, with no more digits than it needs.
-fn short(value: f32) -> f32 {
-    (value * 50.0).round() / 50.0
+    /// Writes the piece, as many solids as its corners need.
+    fn write(&self, name: &str, (column, row): (i32, i32), text: &mut String, baked: &mut String) {
+        let mut rest = &self.faces[..];
+        for prefix in trim_names(name) {
+            if rest.is_empty() {
+                return;
+            }
+            let mut places: BTreeMap<[i32; 3], usize> = BTreeMap::new();
+            let (mut corners, mut faces, mut suns) = (String::new(), String::new(), Vec::new());
+            for (three, key, hue, sun) in rest {
+                let fresh = three.iter().filter(|place| !places.contains_key(*place)).count();
+                if places.len() + fresh > MAX_CORNERS || suns.len() == MAX_TRIANGLES {
+                    break;
+                }
+                faces.push_str("triangle");
+                for place in three {
+                    let next = places.len();
+                    let index = *places.entry(*place).or_insert_with(|| {
+                        let [x, y, z] = place.map(|v| f64::from(v) / 50.0);
+                        let _ = writeln!(corners, "corner {} {x} {y} {z}", short_name(next));
+                        next
+                    });
+                    let _ = write!(faces, " {}", short_name(index));
+                }
+                let _ = match hue {
+                    0 => writeln!(faces, " {key}"),
+                    hue => writeln!(faces, " {key} nudge {hue} 0"),
+                };
+                suns.push(*sun);
+            }
+            rest = &rest[suns.len()..];
+            let _ = write!(text, "\nsolid {prefix}{column}_{row}\n{corners}{faces}");
+            ground::baked_line(baked, &format!("{prefix}{column}_{row}"), &suns);
+        }
+        assert!(rest.is_empty(), "{name} {column} {row} needs more than {TRIMS} solids");
+    }
 }
 
 /// How far a cell's corners differ, at least, for its rock to show layers.
 const LAYERED: i32 = 32;
 
 /// The layers of the rock: where each dark one starts and ends going up, of
-/// every [`LAYERS_OVER`] units.
-const LAYERS: [(f32, f32); 2] = [(10.0, 24.0), (104.0, 111.0)];
+/// every [`LAYERS_OVER`] units, and how many steps darker it is.
+const LAYERS: [(f32, f32, f32); 2] = [(10.0, 24.0, 0.75), (104.0, 111.0, 0.6)];
 const LAYERS_OVER: f32 = 190.0;
-
-/// The next color down of a rock's.
-const fn darker(key: char) -> Option<char> {
-    match key {
-        'N' => Some('M'),
-        'M' => Some('L'),
-        'L' => Some('K'),
-        _ => None,
-    }
-}
 
 /// Gives `lay` what of a triangle of the floor lies in each dark layer: the
 /// layers are level but for a slow wave, so they run on from cell to cell. With
 /// `few`, for the long wall of the crater's rim, only the thick ones.
-fn layers(half: [Vec3; 3], few: bool, mut lay: impl FnMut(&[Vec2])) {
+fn layers(half: [Vec3; 3], few: bool, mut lay: impl FnMut(&[Vec2], f32)) {
     let height = half.map(|at| {
         at.z + 16.0 * noise(f64::from(at.x), f64::from(at.y), 150.0, 91) as f32
             + 5.0 * noise(f64::from(at.x), f64::from(at.y), 40.0, 92) as f32
@@ -645,7 +1011,10 @@ fn layers(half: [Vec3; 3], few: bool, mut lay: impl FnMut(&[Vec2])) {
     let first = (low / LAYERS_OVER).floor() as i32;
     let last = (high / LAYERS_OVER).floor() as i32;
     let kinds = if few { &LAYERS[..1] } else { &LAYERS[..] };
-    for (from, to) in (first..=last).flat_map(|n| kinds.iter().map(move |(a, b)| (a + n as f32 * LAYERS_OVER, b + n as f32 * LAYERS_OVER))) {
+    for (from, to, dark) in (first..=last).flat_map(|n| {
+        let foot = n as f32 * LAYERS_OVER;
+        kinds.iter().map(move |(a, b, dark)| (a + foot, b + foot, *dark))
+    }) {
         // The triangle cut by the layer's floor, then by its top.
         let mut shape: Vec<(Vec2, f32)> = half.iter().zip(height).map(|(at, z)| (at.ground(), z)).collect();
         for (edge, way) in [(from, 1.0), (to, -1.0)] {
@@ -664,7 +1033,7 @@ fn layers(half: [Vec3; 3], few: bool, mut lay: impl FnMut(&[Vec2])) {
         }
         if shape.len() >= 3 {
             let shape: Vec<Vec2> = shape.into_iter().map(|(at, _)| at).collect();
-            lay(&shape);
+            lay(&shape, dark);
         }
     }
 }
@@ -678,12 +1047,8 @@ type Face = ([(i32, i32, i32); 3], char);
 /// `caves.mesh`: the rock over the tunnels, its top and its underside, as
 /// solids `cave_COLUMN_ROW` of [`CAVE_PIECE`] cells a side, each with its
 /// origin at its first corner and the surface.
-pub fn caves_mesh() -> String {
-    let across = CELLS + 1;
-    let corners: Vec<(i32, Over)> = (0..across * across)
-        .map(|n| corner(n % across, n / across))
-        .collect();
-    let at = |i: i32, j: i32| corners[(j * across + i) as usize];
+fn caves_mesh(ground: &Ground, baked: &mut String) -> String {
+    let at = |i: i32, j: i32| ground.corner(i, j);
     let sheet = |i: i32, j: i32| {
         if (0..CELLS).contains(&i) && (0..CELLS).contains(&j) {
             cell_sheet(&at, i, j)
@@ -701,6 +1066,8 @@ pub fn caves_mesh() -> String {
         for column in 0..pieces {
             let (ci, cj) = (column * CAVE_PIECE, row * CAVE_PIECE);
             let mut faces: Vec<Face> = Vec::new();
+            let mut under_faces: Vec<Face> = Vec::new();
+            let mut suns: Vec<u16> = Vec::new();
             for j in cj..cj + CAVE_PIECE {
                 for i in ci..ci + CAVE_PIECE {
                     let Some(cell) = sheet(i, j) else {
@@ -709,9 +1076,14 @@ pub fn caves_mesh() -> String {
                     let places = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)];
                     let under = |n: usize| (places[n].0, places[n].1, cell[n].0);
                     let top = |n: usize| (places[n].0, places[n].1, cell[n].1);
-                    let (low, high) = span(cell.map(|c| c.1));
-                    let (x, y) = middle(i, j);
-                    let key = ground_key(x, y, low, high, false);
+                    // Its top is ground as the floor is.
+                    let key = ground.key((i, j));
+                    for half in 0..2 {
+                        suns.push(ground.sun_of(key, (i, j, half), 0.0, |i, j| {
+                            let n = places.iter().position(|place| *place == (i, j)).unwrap_or(0);
+                            cell[n].1 as f32
+                        }));
+                    }
                     let (from, to) = span(cell.map(|c| c.0));
                     let dark = match mixed(i, j, 12) % 100 {
                         0..=13 => 'M',
@@ -720,8 +1092,8 @@ pub fn caves_mesh() -> String {
                     };
                     faces.push(([top(0), top(1), top(3)], key));
                     faces.push(([top(0), top(3), top(2)], key));
-                    faces.push(([under(0), under(1), under(3)], dark));
-                    faces.push(([under(0), under(3), under(2)], dark));
+                    under_faces.push(([under(0), under(1), under(3)], dark));
+                    under_faces.push(([under(0), under(3), under(2)], dark));
                     // The rock's edge at a way in.
                     for (a, b, ni, nj) in [
                         (0, 1, i, j - 1),
@@ -731,15 +1103,18 @@ pub fn caves_mesh() -> String {
                     ] {
                         let outside = |n: usize| at(places[n].0, places[n].1).1 == Over::None;
                         if sheet(ni, nj).is_none() && !(outside(a) && outside(b)) {
-                            faces.push(([top(a), top(b), under(b)], 'M'));
-                            faces.push(([top(a), under(b), under(a)], 'M'));
+                            under_faces.push(([top(a), top(b), under(b)], 'M'));
+                            under_faces.push(([top(a), under(b), under(a)], 'M'));
                         }
                     }
                 }
             }
+            faces.append(&mut under_faces);
             if faces.is_empty() {
                 continue;
             }
+            suns.resize(faces.len(), ground::WHOLE);
+            ground::baked_line(baked, &format!("cave_{column}_{row}"), &suns);
             let _ = writeln!(text, "\nsolid cave_{column}_{row}");
             let mut named: Vec<(i32, i32, i32)> = Vec::new();
             for corner in faces.iter().flat_map(|(corners, _)| corners) {
@@ -768,11 +1143,8 @@ pub fn caves_mesh() -> String {
 /// The solids named `PREFIX` and then their column and row of squares `cells`
 /// cells a side, each with its place.
 pub(crate) fn named_pieces(prefix: &str, cells: i32) -> Vec<(&'static str, Vec3)> {
-    let Ok(assets) = Assets::of::<World>() else {
-        return Vec::new();
-    };
     let side = (cells * CELL) as f32;
-    (assets.meshes())
+    (assets().meshes())
         .filter_map(|mesh| {
             let (column, row) = mesh.name().strip_prefix(prefix)?.split_once('_')?;
             let (column, row): (i32, i32) = (column.parse().ok()?, row.parse().ok()?);
@@ -781,12 +1153,49 @@ pub(crate) fn named_pieces(prefix: &str, cells: i32) -> Vec<(&'static str, Vec3)
         .collect()
 }
 
+/// What is laid on each cell of the open floor: which of [`trim_solids`], and
+/// which of its triangles.
+pub(crate) fn laid_on(i: u32, j: u32) -> impl Iterator<Item = (&'static str, Vec3, usize)> {
+    type Cells = (Vec<u32>, Vec<(u16, u16)>);
+    static LAID: OnceLock<Cells> = OnceLock::new();
+    let (starts, faces) = LAID.get_or_init(|| {
+        let mut all: Vec<(u32, (u16, u16))> = Vec::new();
+        for (solid, &(name, at, _)) in trim_solids().iter().enumerate().filter(|(_, solid)| solid.0.starts_with("trim")) {
+            let Some(mesh) = assets().mesh(name) else {
+                continue;
+            };
+            for (face, facet) in mesh.triangles().iter().enumerate() {
+                let middle = facet.corners.iter().fold(at.ground(), |sum, &corner| {
+                    let corner = &mesh.corners()[corner];
+                    sum + vec2(corner.x, corner.y) * (1.0 / 3.0)
+                });
+                let cell = |v: f32| ((v / CELL as f32) as i32).clamp(0, CELLS - 1);
+                all.push(((cell(middle.y) * CELLS + cell(middle.x)) as u32, (solid as u16, face as u16)));
+            }
+        }
+        all.sort_unstable();
+        let mut starts = vec![0; (CELLS * CELLS) as usize + 1];
+        for (cell, _) in &all {
+            starts[*cell as usize + 1] += 1;
+        }
+        for cell in 1..starts.len() {
+            starts[cell] += starts[cell - 1];
+        }
+        (starts, all.into_iter().map(|(_, face)| face).collect())
+    });
+    let cell = (j * CELLS as u32 + i) as usize;
+    faces[starts[cell] as usize..starts[cell + 1] as usize].iter().map(|&(solid, face)| {
+        let (name, at, _) = trim_solids()[solid as usize];
+        (name, at, face as usize)
+    })
+}
+
 /// The solids of `trim.mesh`, each with its place and half its side.
 fn trim_solids() -> &'static [(&'static str, Vec3, f32)] {
     static SOLIDS: OnceLock<Vec<(&'static str, Vec3, f32)>> = OnceLock::new();
     SOLIDS.get_or_init(|| {
-        [("trim_", TRIM_PIECE), ("layer_", LAYER_PIECE)]
-            .into_iter()
+        (trim_names("trim").map(|name| (name, TRIM_PIECE)).into_iter())
+            .chain(trim_names("layer").map(|name| (name, LAYER_PIECE)))
             .flat_map(|(prefix, size)| named_pieces(prefix, size).into_iter().map(move |(name, at)| (name, at, size)))
             .map(|(name, at, size)| (name, at.ground().at_height(floor_height(at.x, at.y)), (size * CELL) as f32 * 0.5))
             .collect()
@@ -798,10 +1207,7 @@ fn trim_solids() -> &'static [(&'static str, Vec3, f32)] {
 fn ball_of(name: &str) -> (Vec3, f32) {
     static BALLS: OnceLock<BTreeMap<&'static str, (Vec3, f32)>> = OnceLock::new();
     let balls = BALLS.get_or_init(|| {
-        let Ok(assets) = Assets::of::<World>() else {
-            return BTreeMap::new();
-        };
-        (assets.meshes())
+        (assets().meshes())
             .map(|mesh| {
                 let (low, high) = mesh.bounds();
                 let (low, high) = (vec3(low[0], low[1], low[2]), vec3(high[0], high[1], high[2]));
@@ -812,15 +1218,18 @@ fn ball_of(name: &str) -> (Vec3, f32) {
     balls.get(name).copied().unwrap_or((Vec3::ZERO, 400.0))
 }
 
+/// The height of the lowest corner of a solid of the assets.
+fn ball_low(name: &str) -> f32 {
+    let (middle, _) = ball_of(name);
+    middle.z * 2.0 - size_of(name).1
+}
+
 /// How far a solid of the assets reaches from its upright line, along x or y,
 /// and how high its top is.
 fn size_of(name: &str) -> (f32, f32) {
     static SIZES: OnceLock<BTreeMap<&'static str, (f32, f32)>> = OnceLock::new();
     let sizes = SIZES.get_or_init(|| {
-        let Ok(assets) = Assets::of::<World>() else {
-            return BTreeMap::new();
-        };
-        (assets.meshes())
+        (assets().meshes())
             .map(|mesh| {
                 let (low, high) = mesh.bounds();
                 let wide = [-low[0], -low[1], high[0], high[1]].into_iter().fold(0.0, f32::max);
@@ -829,6 +1238,22 @@ fn size_of(name: &str) -> (f32, f32) {
             .collect()
     });
     sizes.get(name).copied().unwrap_or((0.0, 0.0))
+}
+
+/// How far from its upright line a solid of the assets stands on the ground:
+/// its corners within two units of its lowest.
+pub(crate) fn foot_of(name: &str) -> f32 {
+    static FEET: OnceLock<BTreeMap<&'static str, f32>> = OnceLock::new();
+    let feet = FEET.get_or_init(|| {
+        (assets().meshes())
+            .map(|mesh| {
+                let low = mesh.bounds().0[2] + 2.0;
+                let foot = mesh.corners().iter().filter(|corner| corner.height <= low);
+                (mesh.name(), foot.map(|corner| vec2(corner.x, corner.y).length()).fold(0.0, f32::max))
+            })
+            .collect()
+    });
+    feet.get(name).copied().unwrap_or(0.0)
 }
 
 /// The solids of the rock over the tunnels, each with its place.
@@ -993,6 +1418,44 @@ pub enum Stands {
 }
 
 impl Stands {
+    /// How dark, in steps, it makes the ground at its foot: nothing for what
+    /// is gathered, since the dark would stay when it is gone.
+    pub const fn darkens(self) -> f32 {
+        match self {
+            Stands::Node(_) | Stands::Loose(_) | Stands::Kelp | Stands::Pebbles | Stands::Star | Stands::Shell => 0.0,
+            Stands::Lit | Stands::Bulb | Stands::Lantern | Stands::GlowWeed | Stands::GlowCap | Stands::Ember => 0.0,
+            Stands::Grass | Stands::Weed | Stands::Whip | Stands::Urchin | Stands::Worms => 0.4,
+            Stands::RockA | Stands::RockB | Stands::RockC | Stands::Boulder | Stands::Stack | Stands::Spire => 1.0,
+            _ => 0.75,
+        }
+    }
+
+    /// Whether a player meets it where it is, not only sees it: what stops a
+    /// ball and what is cut, picked up or aimed at.
+    pub const fn is_met(self) -> bool {
+        self.drum().is_some() || self.gives().is_some()
+    }
+
+    /// How far it leans the way the ground does, of the whole way: loose things
+    /// lie as the ground lies, and what grows or was built up stands up. What a
+    /// player meets is drawn where they meet it, which is upright.
+    const fn leans(self) -> f32 {
+        match self {
+            _ if self.is_met() => 0.0,
+            Stands::Pebbles | Stands::Shell | Stands::Star => 1.0,
+            Stands::Plate | Stands::Crate | Stands::Barrel | Stands::Pipe | Stands::Clam => 1.0,
+            Stands::Brain | Stands::Bush | Stands::Urchin => 0.75,
+            _ if self.sways() => 0.0,
+            _ if self.folds() => 0.0,
+            _ => 0.35,
+        }
+    }
+
+    /// Whether it warms the ground round it.
+    pub const fn warms(self) -> bool {
+        matches!(self, Stands::Vent | Stands::SmallVent | Stands::Ember)
+    }
+
     /// The solids it is drawn as, one of them a spot.
     pub const fn names(self) -> &'static [&'static str] {
         match self {
@@ -1205,6 +1668,56 @@ impl Spot {
         self.size as f32 / 100.0
     }
 
+    /// Whether the ground is heaped a little against its foot: not on the
+    /// rock over a tunnel, which is no part of the floor.
+    fn banked(&self) -> bool {
+        let loose = matches!(self.stands, Stands::Loose(_) | Stands::Pebbles | Stands::Star | Stands::Shell);
+        !loose && self.z - floor_height(self.x as f32, self.y as f32) < 1.0
+    }
+
+    /// How it stands: leaned the way the ground lies, as far as such a thing
+    /// leans, and sunk until none of its foot is over the ground. What a player
+    /// meets is only bedded in.
+    pub fn seat(&self) -> (Turn3, f32) {
+        if self.stands.is_met() {
+            return (Turn3::NONE, BEDDED);
+        }
+        let at = vec2(self.x as f32, self.y as f32);
+        let wide = foot_of(self.name()) * self.scale();
+        let on_rock = self.z - floor_height(at.x, at.y) > 1.0;
+        let height = |off: Vec2| {
+            let at = at + off;
+            if on_rock { ground_height(at.x, at.y) } else { floor_height(at.x, at.y) }
+        };
+        let span = wide.max(3.0);
+        let along = |off: Vec2| (height(off) - height(off * -1.0)) / (span * 2.0);
+        let rises = vec2(along(vec2(span, 0.0)), along(vec2(0.0, span)));
+        let share = self.stands.leans();
+        let turn = ground::laid(rises, share);
+        let deep = (0..8).map(|n| {
+            let off = Vec2::from_angle(n as f32 * TAU / 8.0) * (wide * 0.85);
+            self.z + rises.dot(off) * share - height(off)
+        });
+        (turn, 0.6 + deep.fold(0.0, f32::max).min(6.0))
+    }
+
+    /// How high the foot of a stone hangs over the ground on its lower side: it
+    /// stands upright on a slope, with more rock under it there ([`draw`]).
+    fn hangs(&self) -> f32 {
+        let stone = self.stands.drum().is_some() && self.stands != Stands::Container || matches!(self.stands, Stands::Node(_));
+        if !stone {
+            return 0.0;
+        }
+        let at = vec2(self.x as f32, self.y as f32);
+        let wide = foot_of(self.name()) * self.scale();
+        let low = ball_low(self.name()) * self.scale() + self.z - BEDDED;
+        let on_rock = self.z - floor_height(at.x, at.y) > 1.0;
+        (0..12).fold(0.0, |most: f32, n| {
+            let at = at + Vec2::from_angle(n as f32 * TAU / 12.0) * wide;
+            most.max(low - if on_rock { ground_height(at.x, at.y) } else { floor_height(at.x, at.y) })
+        })
+    }
+
     /// How far any of it is from its place on the floor, at most.
     pub fn round(&self) -> f32 {
         let (middle, reach) = ball_of(self.name());
@@ -1217,6 +1730,9 @@ impl Spot {
         self.turn as f32 * TAU / 64.0
     }
 }
+
+/// How far what a player meets is sunk in the ground.
+const BEDDED: f32 = 1.0;
 
 /// The squares spots stand in, one to a square at most: over the whole sea,
 /// and finer grids more on the reef.
@@ -1473,6 +1989,10 @@ fn spots_of(side: i32, salt: u32, grid: Grid, out: &mut Vec<Spot>) {
 /// The spots, and which of them are in each square of [`NEST`] units.
 struct Spots {
     all: Vec<Spot>,
+    /// How each stands: its lean, and how far it is sunk.
+    seats: Vec<(Turn3, f32)>,
+    /// How high the foot of each hangs.
+    hangs: Vec<f32>,
     nests: Vec<Vec<u32>>,
 }
 
@@ -1501,7 +2021,9 @@ fn spots() -> &'static Spots {
         for (id, spot) in all.iter().enumerate() {
             nests[(spot.y / NEST * NESTS + spot.x / NEST) as usize].push(id as u32);
         }
-        Spots { all, nests }
+        let seats = all.iter().map(Spot::seat).collect();
+        let hangs = all.iter().map(Spot::hangs).collect();
+        Spots { all, seats, hangs, nests }
     })
 }
 
@@ -1623,11 +2145,6 @@ fn sway(tick: u32, salt: i32) -> Turn3 {
     Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
 }
 
-/// How far off the edges of the floor's patches are still cut, and the share
-/// of the reach in which they are and the floor is drawn whole: past it the
-/// murk hides the stairs, which a window's size shows where the canvas did not.
-const TRIM: f32 = 480.0;
-const WHOLE: f32 = 0.85;
 
 /// The seabed's part of the scene: the floor, the rock over its tunnels, and
 /// what stands on it but the ore, each no farther than `reach` from `eye`
@@ -1641,7 +2158,9 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
         let off = (middle.ground() - eye.ground()).length();
-        let name = if off < reach * WHOLE + side { piece.name } else { piece.coarse[0] };
+        // The edges of its patches are cut, and it is drawn whole, as far as there
+        // is anything to see: nearer in, the change showed through the murk.
+        let name = if off < reach + side { piece.name } else { piece.coarse[0] };
         if unseen(name, piece.at) {
             continue;
         }
@@ -1649,13 +2168,14 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
     }
     for (index, &(name, at, half)) in trim_solids().iter().enumerate() {
         let off = (vec2(at.x + half, at.y + half) - eye.ground()).length();
-        if off < TRIM.min(reach * WHOLE) && !unseen(name, at) {
+        if off < reach && !unseen(name, at) {
             d.solid(name, at).no_shadow().tag("trim", index as u32);
         }
     }
     if eye.z < 0.0 {
         draw_light(d, eye, tick, hidden.stands);
     }
+    ground::draw_litter(d, eye, hidden.stands);
     let half = (CAVE_PIECE * CELL) as f32 / 2.0;
     for (index, &(name, at)) in cave_solids().iter().enumerate() {
         let (dx, dy) = ((eye.x - at.x - half).abs(), (eye.y - at.y - half).abs());
@@ -1667,6 +2187,18 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
     landmarks::draw(d, eye, reach);
     shoals::draw_smoke(d, eye, reach, tick, hidden.unseen);
     for (id, spot) in spots_near(eye.ground(), reach) {
+        if spot.banked() && !(hidden.stands)(spot.pos(), spot.round()) {
+            let foot = foot_of(spot.name()) * spot.scale();
+            ground::draw_bank(d, spot.pos(), foot, (spot.pos() - eye).length(), (spot.x, spot.y));
+        }
+        let off = (spot.pos() - eye).length();
+        if spots().hangs[id as usize] > 0.1 && off < spot.stands.seen_from() && !(hidden.stands)(spot.pos(), spot.round()) {
+            // Well under it and up into it: its foot is not round.
+            let wide = foot_of(spot.name()) * spot.scale() * 0.74;
+            let foot = ball_low(spot.name()) * spot.scale() - BEDDED + 0.6 + wide * 0.14;
+            let solid = d.solid("plinth", spot.pos() + vec3(0.0, 0.0, foot));
+            solid.scale(wide).turn(spot.angle()).no_shadow().tag("plinth", id);
+        }
         // What is gathered is drawn with what is left of it, by the mining.
         if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || (hidden.stands)(spot.pos(), spot.round()) {
             continue;
@@ -1675,74 +2207,74 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
     }
 }
 
-/// The net of light the waves throw on a shallow floor: how far apart its
-/// knots are, how far from the eye it is drawn, and how deep it reaches.
-const NET: f32 = 19.0;
-const NET_REACH: f32 = 125.0;
-const NET_DEEP: f32 = 105.0;
+/// The light the waves throw on a shallow floor: how far apart its patches
+/// are, how far from the eye they are drawn, and how deep it reaches.
+const DAPPLE: f32 = 11.0;
+const DAPPLE_REACH: f32 = 110.0;
+const DAPPLE_DEEP: f32 = 105.0;
 
-/// The light through the waves on the floor round an eye under the water: a
-/// net of thin bright bars between knots that wander, laid on the ground.
-/// Bars and not a pattern on the floor, since a pattern costs by the pixel.
+/// The light through the waves on the floor round an eye under the water: knots
+/// of thin lines, a little lighter than the ground they are on, that swell
+/// and go out, each at its own pace. Those near one another lie one of
+/// two ways, so they read as what shows of one net.
 fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
     let (day, _) = surface::daylight(tick);
-    if day < 0.1 || eye.z < -NET_DEEP * 1.5 {
+    if day < 0.1 || eye.z < -DAPPLE_DEEP * 1.5 {
         return;
     }
-    // A knot's place now: it goes round its own at its own pace.
-    let knot = |i: i32, j: i32| {
+    let span = (DAPPLE_REACH / DAPPLE) as i32 + 1;
+    let (ci, cj) = ((eye.x / DAPPLE).floor() as i32, (eye.y / DAPPLE).floor() as i32);
+    for (i, j) in (cj - span..=cj + span).flat_map(|j| (ci - span..=ci + span).map(move |i| (i, j))) {
+        let draw = |salt: u32| (mixed(i, j, salt) % 1000) as f32 / 1000.0;
+        // Where it is in its coming and going, of its own length in steps.
         let turn = |salt: u32| {
-            let (every, from) = (300 + mixed(i, j, salt) % 5 * 60, mixed(i, j, salt + 1) % 720);
-            trig::sin((tick % (every * 4) + from) as f32 / every as f32 * TAU)
+            let every = 240 + mixed(i, j, salt) % 5 * 48;
+            trig::sin(((tick + mixed(i, j, salt + 1) % 720) % every) as f32 / every as f32 * TAU)
         };
-        let off = vec2(turn(800), turn(810)) * 0.36;
-        let row = if j.rem_euclid(2) == 0 { 0.0 } else { 0.5 };
-        floor_under(vec2(i as f32 + row + off.x, j as f32 + off.y) * NET)
-    };
-    let span = (NET_REACH / NET) as i32 + 1;
-    let (ci, cj) = ((eye.x / NET).floor() as i32, (eye.y / NET).floor() as i32);
-    for j in cj - span..=cj + span {
-        for i in ci - span..=ci + span {
-            let from = knot(i, j);
-            // Six-sided cells: each knot has one bar on in its row, and every
-            // second one has another down to the next row.
-            let down = (i + j / 2).rem_euclid(2) == 0;
-            for to in [Some((i + 1, j)), down.then_some((i, j + 1))].into_iter().flatten() {
-                let to = knot(to.0, to.1);
-                let middle = floor_under((from + to).ground() * 0.5);
-                let way = to - from;
-                let (long, far) = (way.length(), (middle - eye).length());
-                // It fades with the way the light has come and to the eye.
-                let share = (1.0 - far / NET_REACH).min(0.5) * 2.0 * (1.0 + middle.z / NET_DEEP).min(0.6) * day;
-                let steep = way.z.abs() > way.ground().length() * 0.8;
-                let bent = steep || (middle.z - (from.z + to.z) * 0.5).abs() > 2.5;
-                if share < 0.04 || long < 2.0 || bent || middle.z > -4.0 || hides(middle, long) || in_cave(middle) {
-                    continue;
-                }
-                let Some(key) = sea().key((middle.x / CELL as f32) as u32, (middle.y / CELL as f32) as u32) else {
-                    continue;
-                };
-                // Thinner far off, in the deep and in the evening.
-                let width = ((share + 0.3 * trig::sin((tick % 7200) as f32 / 360.0 * TAU + (i * 2 + j * 3) as f32)) * 3.0).clamp(0.0, 2.0) as usize;
-                let name = match key {
-                    'K'..='O' => ["light_rock_0", "light_rock_1", "light_rock_2"],
-                    'f'..='i' => ["light_weed_0", "light_weed_1", "light_weed_2"],
-                    _ => ["light_sand_0", "light_sand_1", "light_sand_2"],
-                }[width];
-                // Laid along the ground, and across it as it lies there.
-                let heading = trig::atan2(way.y, way.x);
-                let across = vec2(-way.y, way.x) * (1.0 / long);
-                let side = floor_under(middle.ground() + across) - floor_under(middle.ground() - across);
-                let turn = Turn3::about_z(heading)
-                    * Turn3::about(vec3(0.0, 1.0, 0.0), -trig::atan2(way.z, way.ground().length()))
-                    * Turn3::about(vec3(1.0, 0.0, 0.0), trig::atan2(side.z, 2.0));
-                d.solid(name, middle + vec3(0.0, 0.0, 0.25))
-                    .scale(long / 10.0)
-                    .orient(turn)
-                    .no_shadow()
-                    .tag("light", 0);
-            }
+        let swells = (turn(800) + 0.45).max(0.0) / 1.45;
+        if swells < 0.08 {
+            continue;
         }
+        // Always in one place: one that wandered onto another face of the ground
+        // would go out all at once.
+        let at = vec2(i as f32 + draw(806) * 0.9, j as f32 + draw(807) * 0.9) * DAPPLE;
+        let place = floor_under(at);
+        // It fades with the way the light has come and to the eye, and for an
+        // eye that looks down on it, which would see a figure on the sand.
+        let off = (place - eye).length();
+        let near = (1.0 - off / DAPPLE_REACH).clamp(0.0, 0.4) * 2.5;
+        let aslant = 1.0 - (((eye.z - place.z) / off - 0.3) / 0.25).clamp(0.0, 1.0);
+        // Nor from close by, for the same reason.
+        let near = near * ((off - 40.0) / 25.0).clamp(0.0, 1.0);
+        let share = near * aslant * (1.0 + place.z / DAPPLE_DEEP).clamp(0.0, 0.6) * 1.5 * day * swells;
+        if share < 0.06 || place.z > -4.0 {
+            continue;
+        }
+        // On sand alone: on rock it looks like a crack.
+        let Some(tone) = ground::tone_at(at).filter(|tone| ground::kind(tone.key) == ground::Kind::Sand) else {
+            continue;
+        };
+        let size = (0.5 + 0.5 * swells) * (0.7 + 0.5 * draw(808));
+        let heading = 0.7 + 1.5 * noise(f64::from(at.x), f64::from(at.y), 70.0, 809) as f32 + if draw(810) < 0.5 { 0.0 } else { 1.25 };
+        // Only where the ground is even and of one kind under all of it.
+        let even = ground::GLIM_ARMS.into_iter().all(|(arm, long)| {
+            // Along the ground, which is a little less far than along the slope.
+            let off = Vec2::from_angle(heading + arm) * (ground::GLIM_LONG * long * size);
+            (floor_height(at.x + off.x, at.y + off.y) - place.z - tone.rises.dot(off)).abs() < 0.4
+                && ground::tone_at(at + off).is_some_and(|there| (there.key, there.hue) == (tone.key, tone.hue))
+        });
+        if !even || tone.rises.length() > 0.8 || hides(place, 6.0) || in_cave(place) {
+            continue;
+        }
+        let Some((name, sun)) = ground::glim(tone, (draw(811) * 3.0) as usize, share) else {
+            continue;
+        };
+        d.solid(name, place + vec3(0.0, 0.0, 0.24))
+            .scale(size)
+            .orient(ground::laid(tone.rises, 1.0) * Turn3::about_z(heading))
+            .sun(sun)
+            .no_shadow()
+            .tag("light", 0);
     }
 }
 
@@ -1755,7 +2287,8 @@ const PLAINER: f32 = 200.0;
 /// One thing that stands on the floor, for an eye that sees so far, whole
 /// unless it `folds` and is right by the eye.
 pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), folds: bool, tick: u32) {
-    let pos = spot.pos() + vec3(0.0, 0.0, -1.0);
+    let (lean, sunk) = spots().seats[id as usize];
+    let pos = spot.pos() + vec3(0.0, 0.0, -sunk);
     let off = (pos - eye).length();
     if off > spot.stands.seen_from() {
         return;
@@ -1766,7 +2299,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
     }
     let shine = water::shine(pos, eye, reach.min(spot.stands.seen_from()));
     let name = if off > PLAINER { pieces::far(spot.name()) } else { spot.name() };
-    let turn = Turn3::about_z(spot.angle());
+    let turn = lean * Turn3::about_z(spot.angle());
     // A stand of kelp is three stalks, each leaning its own way.
     let stalks = if spot.stands == Stands::Kelp { 3 } else { 1 };
     for stalk in 0..stalks {

@@ -246,6 +246,13 @@ fn a_rock_stops_a_ball_and_kelp_does_not() {
     assert!(!blocked(kelp.pos() + vec3(0.0, 0.0, 12.0), 8.0));
 }
 
+/// The column and the row of the piece of the trim a solid is of: what does not
+/// go into one, of 256 corners, is in `trim2_COLUMN_ROW` and so on.
+fn trim_piece(name: &str) -> Option<(&str, &str)> {
+    let (kind, rest) = name.split_once('_')?;
+    kind.starts_with("trim").then(|| rest.split_once('_'))?
+}
+
 #[test]
 fn the_layers_and_the_cut_corners_lie_on_the_floor() {
     let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
@@ -253,8 +260,7 @@ fn the_layers_and_the_cut_corners_lie_on_the_floor() {
     for mesh in assets.meshes() {
         // Its cells a side.
         let (name, size) = match mesh.name().split_once('_') {
-            Some(("trim", rest)) => (rest, 6),
-            Some(("layer", rest)) => (rest, 6),
+            Some((kind, rest)) if kind.starts_with("trim") || kind.starts_with("layer") => (rest, 6),
             _ => continue,
         };
         let (column, row) = name.split_once('_').expect("a column and a row");
@@ -281,6 +287,144 @@ fn the_layers_and_the_cut_corners_lie_on_the_floor() {
     assert!(seen > 20_000);
 }
 
+/// What is laid on the open floor must end at its triangle's edges and share all
+/// its corners with what is laid beside it. A corner a little way over the edge
+/// is off the ground there, and is seen from close by as a second line along
+/// it; one that is not shared leaves a crack with other ground in it.
+#[test]
+fn what_is_laid_on_the_floor_keeps_to_its_triangle_and_shares_its_corners() {
+    let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
+    let ground = abyss::ground::Ground::new();
+    // In tenths of a unit, as they are written, so all of it is exact.
+    let side = CELL * 10;
+    type Place = [i32; 2];
+    let mut faces: Vec<[Place; 3]> = Vec::new();
+    for mesh in assets.meshes() {
+        let Some((column, row)) = trim_piece(mesh.name()) else {
+            continue;
+        };
+        let [x, y] = [column, row].map(|n| n.parse::<i32>().expect("a number") * 6 * side);
+        faces.extend(mesh.triangles().iter().map(|facet| {
+            facet.corners.map(|index| {
+                let corner = &mesh.corners()[index];
+                [x + (corner.x * 10.0).round() as i32, y + (corner.y * 10.0).round() as i32]
+            })
+        }));
+    }
+    let cell_of = |face: &[Place; 3]| {
+        [0, 1].map(|n| (face.iter().map(|at| at[n]).sum::<i32>()).div_euclid(3 * side))
+    };
+    // Where a tunnel or the shore cuts the land, corners are cut the old way.
+    faces.retain(|face| {
+        let [i, j] = cell_of(face);
+        !ground.apart(i, j)
+    });
+    let mut on_edge: std::collections::BTreeMap<(Place, Place), std::collections::BTreeSet<Place>> = Default::default();
+    let mut sides: Vec<((Place, Place), Place, Place)> = Vec::new();
+    for face in &faces {
+        let [i, j] = cell_of(face);
+        let local = face.map(|[x, y]| [x - i * side, y - j * side]);
+        let within = local.iter().all(|&[x, y]| (0..=side).contains(&x) && (0..=side).contains(&y));
+        let one_half = local.iter().all(|[x, y]| x >= y) || local.iter().all(|[x, y]| x <= y);
+        assert!(within && one_half, "a face in cell {i},{j} reaches out of its triangle: {local:?} tenths");
+        let [low, high] = [[i * side, j * side], [(i + 1) * side, (j + 1) * side]];
+        let edges = [
+            (low, [high[0], low[1]]),
+            ([low[0], high[1]], high),
+            (low, [low[0], high[1]]),
+            ([high[0], low[1]], high),
+            (low, high),
+        ];
+        for edge in edges {
+            let on = |at: Place| {
+                let to = |p: Place| [p[0] - edge.0[0], p[1] - edge.0[1]];
+                let ([ax, ay], [bx, by]) = (to(edge.1), to(at));
+                ax * by == ay * bx
+            };
+            for n in 0..3 {
+                let (a, b) = (face[n], face[(n + 1) % 3]);
+                if on(a) && on(b) {
+                    on_edge.entry(edge).or_default().extend([a, b]);
+                    sides.push((edge, a.min(b), a.max(b)));
+                }
+            }
+        }
+    }
+    // Not on a side under a unit long, where a face of no width is left out.
+    let long = |a: Place, b: Place| (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) >= 10;
+    let torn: Vec<_> = (sides.iter())
+        .filter(|(_, a, b)| long(*a, *b))
+        .filter_map(|(edge, a, b)| on_edge[edge].iter().find(|&at| a < at && at < b).map(|at| (at, a, b)))
+        .collect();
+    assert!(torn.is_empty(), "{} corners are on one side only, in tenths: {:?}", torn.len(), &torn[..torn.len().min(5)]);
+    println!("{} faces, {} sides on the land's edges", faces.len(), sides.len());
+    assert!(faces.len() > 100_000 && sides.len() > 50_000);
+}
+
+/// Where a sheet ends on a triangle's edge with nothing laid beyond it, it lies on
+/// the land: a hair over it, its dark underside was a line along every ridge.
+/// And a line two sheets share is over the land, or the land shows along it.
+#[test]
+fn a_sheet_lies_on_the_land_where_it_ends_and_nowhere_else() {
+    let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
+    let ground = abyss::ground::Ground::new();
+    let side = CELL * 10;
+    // Each side of a face, how far over the land its two ends are, and how many
+    // faces have it.
+    let mut sides: std::collections::BTreeMap<[[i32; 2]; 2], ([f32; 2], u32)> = Default::default();
+    for mesh in assets.meshes() {
+        let Some((column, row)) = trim_piece(mesh.name()) else {
+            continue;
+        };
+        let [i, j] = [column, row].map(|n| n.parse::<i32>().expect("a number") * 6);
+        let base = ground.corner(i, j).0 as f32;
+        for facet in mesh.triangles() {
+            let at = facet.corners.map(|index| {
+                let corner = &mesh.corners()[index];
+                let place = [i * side + (corner.x * 10.0).round() as i32, j * side + (corner.y * 10.0).round() as i32];
+                (place, base + corner.height - floor_height(place[0] as f32 * 0.1, place[1] as f32 * 0.1))
+            });
+            let [ci, cj] = [0, 1].map(|n| at.iter().map(|(place, _)| place[n]).sum::<i32>().div_euclid(3 * side));
+            if ground.apart(ci, cj) {
+                continue;
+            }
+            for n in 0..3 {
+                let (a, b) = (at[n], at[(n + 1) % 3]);
+                let (one, two) = if a.0 < b.0 { (a, b) } else { (b, a) };
+                sides.entry([one.0, two.0]).or_insert(([one.1, two.1], 0)).1 += 1;
+            }
+        }
+    }
+    // Not of a side under two units long: what is thinner is left out or lies a
+    // hair over the land whole.
+    let long = |[a, b]: &[[i32; 2]; 2]| (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) >= 20;
+    // By a tunnel the land is cut the old way, with corners over its edges.
+    let old = |[a, b]: &[[i32; 2]; 2]| {
+        let [i, j] = [0, 1].map(|n| (a[n] + b[n]).div_euclid(2 * side));
+        (-1..=1).any(|y| (-1..=1).any(|x| ground.apart((i + x).clamp(0, 383), (j + y).clamp(0, 383))))
+    };
+    let (mut ends, mut over, mut lines, mut low) = (0, 0, 0, 0);
+    for (at, (lifts, count)) in sides.iter().filter(|(at, _)| long(at) && !old(at)) {
+        // Within a triangle a sheet may end over the land: that is flat, so
+        // nobody sees under it.
+        let edge = |[a, b]: &[[i32; 2]; 2]| {
+            let [[ax, ay], [bx, by]] = [a, b].map(|at| at.map(|v| v.rem_euclid(side)));
+            (a[0] == b[0] && ax == 0) || (a[1] == b[1] && ay == 0) || (ax == ay && bx == by && a[0] - b[0] == a[1] - b[1])
+        };
+        if *count == 1 && edge(at) {
+            ends += 1;
+            over += u32::from(lifts.iter().any(|&lift| lift > 0.06));
+        } else if *count > 1 {
+            lines += 1;
+            low += u32::from(lifts.iter().all(|&lift| lift < 0.02));
+        }
+    }
+    println!("{over} of {ends} ends are over the land, {low} of {lines} lines are on it");
+    assert!(ends > 10_000 && lines > 100_000);
+    assert!(over * 200 < ends, "{over} of {ends} ends are over the land");
+    assert!(low * 1000 < lines, "{low} of {lines} lines are on the land");
+}
+
 /// Whether the edge between two cells side by side, `level` or upright, runs
 /// straight on past both its ends, on ground no cliff and away from the rim.
 fn ruled(land: &engine::assets::Land, i: i32, j: i32, level: bool) -> bool {
@@ -305,7 +449,7 @@ fn a_long_edge_of_a_patch_winds_and_is_not_ruled_along_the_grid() {
     // The cells with a color laid on a part of them.
     let mut laid = std::collections::BTreeSet::new();
     for mesh in assets.meshes() {
-        let Some((column, row)) = mesh.name().strip_prefix("trim_").and_then(|rest| rest.split_once('_')) else {
+        let Some((column, row)) = trim_piece(mesh.name()) else {
             continue;
         };
         let [x, y] = [column, row].map(|n| (n.parse::<i32>().expect("a number") * 6 * CELL) as f32);
@@ -354,7 +498,7 @@ fn the_edges_of_patches_are_cut_as_far_as_they_can_be_told_from_the_murk() {
         let assets = engine::assets::Assets::of::<abyss::World>().expect("the assets load");
         let side = (6 * CELL) as f32;
         for mesh in assets.meshes() {
-            let Some((column, row)) = mesh.name().strip_prefix("trim_").and_then(|rest| rest.split_once('_')) else {
+            let Some((column, row)) = trim_piece(mesh.name()) else {
                 continue;
             };
             let [x, y] = [column, row].map(|n| (n.parse::<i32>().expect("a number") as f32 + 0.5) * side);

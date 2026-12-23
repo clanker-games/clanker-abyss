@@ -16,6 +16,7 @@ v0.3, dated today, and commits nothing. -->
 - Hands do what they are at: a torch on the breach, with a flame and sparks, both hands on the wheel, fingers at the consoles, a tablet for your pack and orders, and both hands on the cutter. In rooms you see your own.
 - The wheels of the TENDER and the GRAMPUS turn as they are steered.
 - A breach closes bit by bit as it is welded, and lets in less spray.
+- The sea floor has shape: slopes catch the light, weed grows in soft clumps, sand and stones gather by the corals, and crust rings the vents.
 
 ## Interface
 

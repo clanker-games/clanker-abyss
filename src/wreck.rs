@@ -407,6 +407,19 @@ pub fn in_wreck(at: Vec3, radius: f32) -> bool {
         && (lying().iter()).any(|(part, pos, turn)| part.stops(turn.inverse().apply(at - *pos), radius))
 }
 
+/// How far a place on the floor is from the hull along the ground, 0 under it:
+/// from its outline, whichever of its plates are gone.
+pub fn from_hull(at: Vec3) -> f32 {
+    (lying().iter())
+        .map(|(part, pos, turn)| {
+            let at = turn.inverse().apply(at - *pos);
+            let long = (at.x.abs() - HALF).max(0.0);
+            let across = (at.y.abs() - part.wide_at(at.x, at.z.clamp(0.0, DECK))).max(0.0);
+            vec2(long, across).length()
+        })
+        .fold(f32::MAX, f32::min)
+}
+
 /// Whether a place is inside one of the ship's holds.
 pub fn in_hold(at: Vec3) -> bool {
     (at.ground() - WRECK).length() < REACH

@@ -9,6 +9,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::ground::STEPS;
 use crate::seabed::{self, CEILING, DEEPEST, Zone, floor_height, in_cave, mixed};
 use crate::shoals;
 use crate::surface::{self, SEEN_BELOW, daylight, mix, sky_at};
@@ -294,6 +295,7 @@ pub fn draw_scene(
         d.scene(camera)
             .light(light)
             .soft()
+            .baked(STEPS)
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW);
         seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
@@ -327,6 +329,7 @@ pub fn draw_scene(
         .scene(camera)
         .light(LIGHT)
         .soft()
+        .baked(STEPS)
         .tint(lit, shade)
         .haze(look.far, look.from, look.full)
         .sky(look.up, look.far);

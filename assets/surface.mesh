@@ -5693,8 +5693,8 @@ triangle c23 c38 c34 e
 triangle c25 c26 c39 e
 triangle c25 c39 c40 e
 triangle c25 c40 c37 e
-triangle c26 c29 c41 d
-triangle c26 c41 c39 d
+triangle c26 c29 c41 c
+triangle c26 c41 c39 c
 
 solid isle_13_1
 corner c0 0 0 89
@@ -6411,7 +6411,7 @@ triangle c13 c18 c19 N
 triangle c13 c19 c17 N
 triangle c15 c16 c20 N
 triangle c15 c20 c18 N
-triangle c19 c18 c21 d
+triangle c19 c18 c21 c
 triangle c18 c20 c22 N
 triangle c18 c22 c23 N
 triangle c18 c23 c21 N
@@ -8541,8 +8541,8 @@ triangle c1 c5 c6 h
 triangle c1 c6 c2 h
 triangle c5 c7 c8 g
 triangle c5 c8 c6 g
-triangle c9 c10 c11 d
-triangle c11 c10 c12 d
+triangle c9 c10 c11 c
+triangle c11 c10 c12 c
 triangle c4 c2 c13 N
 triangle c4 c13 c14 N
 triangle c14 c13 c10 N
@@ -11200,7 +11200,7 @@ triangle c20 c21 c29 h
 triangle c20 c29 c28 h
 triangle c21 c22 c30 h
 triangle c21 c30 c29 h
-triangle c25 c23 c31 d
+triangle c25 c23 c31 c
 triangle c23 c26 c32 N
 triangle c23 c32 c33 N
 triangle c23 c33 c31 N
@@ -12135,7 +12135,7 @@ triangle c19 c20 c27 h
 triangle c19 c27 c26 h
 triangle c20 c21 c28 h
 triangle c20 c28 c27 h
-triangle c24 c22 c29 d
+triangle c24 c22 c29 c
 triangle c22 c25 c30 N
 triangle c22 c30 c31 N
 triangle c22 c31 c29 N
@@ -12542,8 +12542,8 @@ triangle c1 c5 c6 h
 triangle c1 c6 c2 h
 triangle c5 c7 c8 g
 triangle c5 c8 c6 g
-triangle c9 c10 c11 h
-triangle c11 c10 c12 h
+triangle c9 c10 c11 g
+triangle c11 c10 c12 g
 triangle c4 c2 c13 N
 triangle c4 c13 c14 N
 triangle c14 c13 c10 N
@@ -14174,7 +14174,7 @@ solid isle_2_24
 corner c0 1.18 192 0
 corner c1 0 192 1
 corner c2 0 189.1 0
-triangle c0 c1 c2 d
+triangle c0 c1 c2 c
 
 solid isle_29_24
 corner c0 154.93 0 0
@@ -15641,7 +15641,7 @@ corner c43 192 192 52
 triangle c0 c1 c2 N
 triangle c0 c2 c3 N
 triangle c0 c3 c4 N
-triangle c5 c3 c2 h
+triangle c5 c3 c2 g
 triangle c4 c3 c6 N
 triangle c4 c6 c7 N
 triangle c3 c5 c8 e
@@ -19806,7 +19806,7 @@ corner c8 0 192 59
 corner c9 64 186.67 0
 corner c10 64 192 4
 corner c11 69.56 192 0
-triangle c0 c1 c2 h
+triangle c0 c1 c2 g
 triangle c1 c0 c3 e
 triangle c1 c3 c4 e
 triangle c1 c4 c5 e
@@ -19896,8 +19896,8 @@ corner c26 96 192 41
 corner c27 128 192 60
 corner c28 160 192 66
 corner c29 192 192 61
-triangle c0 c1 c2 h
-triangle c2 c1 c3 h
+triangle c0 c1 c2 g
+triangle c2 c1 c3 g
 triangle c4 c5 c6 e
 triangle c6 c5 c1 e
 triangle c6 c1 c0 e
@@ -20034,8 +20034,8 @@ corner c40 96 192 56
 corner c41 128 192 54
 corner c42 160 192 57
 corner c43 192 192 60
-triangle c0 c1 c2 d
-triangle c2 c1 c3 d
+triangle c0 c1 c2 c
+triangle c2 c1 c3 c
 triangle c3 c1 c4 e
 triangle c3 c4 c5 e
 triangle c5 c4 c6 e
@@ -20687,7 +20687,7 @@ triangle c2 c3 c4 e
 triangle c5 c6 c7 e
 triangle c7 c6 c1 e
 triangle c7 c1 c0 e
-triangle c8 c6 c5 d
+triangle c8 c6 c5 c
 triangle c9 c10 c11 e
 triangle c11 c10 c8 e
 triangle c12 c13 c14 e
