@@ -15,7 +15,7 @@ use std::f32::consts::PI;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::gait::{Going, HEEL, Joints, TOE, posed};
+use crate::gait::{self, Going, HEEL, Joints, TOE, posed};
 use crate::pieces;
 use crate::ways::{heading_tilt, mix, smooth};
 
@@ -62,11 +62,24 @@ pub enum Pose {
     Climb,
     /// Out cold in the water: on their back, with the limbs adrift.
     Limp,
+    /// Off the ground, in a jump or a fall.
+    Leap,
+    /// Over the side of a boat, out of the water.
+    Haul,
 }
 
 impl Pose {
-    pub const ALL: [Pose; 7] =
-        [Pose::Swim, Pose::Tread, Pose::Stand, Pose::Walk, Pose::Helm, Pose::Climb, Pose::Limp];
+    pub const ALL: [Pose; 9] = [
+        Pose::Swim,
+        Pose::Tread,
+        Pose::Stand,
+        Pose::Walk,
+        Pose::Helm,
+        Pose::Climb,
+        Pose::Limp,
+        Pose::Leap,
+        Pose::Haul,
+    ];
 
     /// Whether a figure in it is in the water, its place its hips.
     pub const fn wet(self) -> bool {
@@ -275,11 +288,13 @@ pub struct Stance {
     /// figure's own frame.
     pub reach: f32,
     pub reach_to: Vec3,
+    /// How far the head is turned to the right of the way the body faces.
+    pub look: f32,
 }
 
 impl Stance {
     /// In a pose, `phase` 256ths through its round.
-    pub const fn new(pose: Pose, phase: u32) -> Stance {
+    pub fn new(pose: Pose, phase: u32) -> Stance {
         Stance {
             shares: wholly(pose),
             wet: pose.wet(),
@@ -292,6 +307,7 @@ impl Stance {
             drift: Vec3::ZERO,
             reach: 0.0,
             reach_to: Vec3::ZERO,
+            look: 0.0,
         }
     }
 
@@ -395,12 +411,12 @@ const BROAD: [f32; 5] = [1.0, 1.03, 1.12, 1.2, 1.3];
 /// The hips over the ground of a figure that stands.
 pub(crate) const STOOD: f32 = THIGH + SHIN - SOLE;
 /// The joints on the trunk, from the hips.
-const SHOULDER: Vec3 = vec3(0.0, 2.1, 4.5);
+pub(crate) const SHOULDER: Vec3 = vec3(0.0, 2.1, 4.5);
 const NECK: Vec3 = vec3(0.0, 0.0, 5.1);
 const HIP: Vec3 = vec3(0.0, 0.9, 0.0);
 /// How long an upper arm, a forearm to its grip, a thigh and a shin are.
-const ARM: f32 = 2.7;
-const FORE: f32 = 2.9;
+pub(crate) const ARM: f32 = 2.7;
+pub(crate) const FORE: f32 = 2.9;
 pub(crate) const THIGH: f32 = 3.2;
 pub(crate) const SHIN: f32 = 3.0;
 /// The sole's height from the ankle, and the share of the way its legs are
@@ -460,6 +476,9 @@ fn joints(stance: &Stance) -> Joints {
         j.elbow[side] = (j.elbow[side] + limbs * 0.6 * free).max(0.0);
         j.hip[side] += limbs * if side == 0 { 0.7 } else { 0.4 };
         j.knee[side] = (j.knee[side] + limbs * 0.9).max(0.0);
+    }
+    if !stance.wet && stance.going.sink > 0.0 {
+        j.sink(stance.going.sink);
     }
     j
 }
@@ -530,19 +549,14 @@ impl Rig {
     fn new(at: Vec3, turn: Turn3, stance: &Stance) -> Rig {
         let j = joints(stance);
         // On the ground the lower foot is on it, or over it in a run.
-        let climbs = stance.share(Pose::Climb) > 0.0;
-        let lift = match stance.wet {
-            true => j.bob,
-            false if climbs => STOOD + j.bob,
-            false => (STOOD + j.bob).max(j.stands()),
-        };
+        let lift = if stance.wet { j.bob } else { (STOOD + j.bob).max(j.stands()) };
         // A swimmer's place is the middle of them, not their hips.
-        let slide = -2.0 * stance.share(Pose::Swim) - stance.blow.back;
+        let slide = -2.0 * stance.share(Pose::Swim) - stance.blow.back - gait::HANGS * stance.share(Pose::Climb);
         let Knock { lean, roll, twist, .. } = stance.knock;
         // What throws a body turns it and carries it a little.
         let hips = at + turn.apply(vec3(slide + lean * 3.0, -roll * 3.0, lift));
         let level = turn * Turn3::about(vec3(1.0, 0.0, 0.0), roll);
-        let way = stance.going.way * stance.share(Pose::Walk);
+        let way = stance.going.way * (stance.share(Pose::Walk) + stance.share(Pose::Leap));
         let hung = level * Turn3::about_z(way * TURNS);
         let body = hung * swing(-j.lean);
         let afloat: f32 = Pose::ALL.into_iter().filter(|pose| pose.wet()).map(|pose| stance.share(pose)).sum();
@@ -553,7 +567,7 @@ impl Rig {
             level,
             chest: body * Turn3::about_z(turns + twist),
             legs: turned(level * Turn3::about_z(way), body, afloat),
-            looks: turns + way * TURNS,
+            looks: turns + way * TURNS - stance.look,
             steady: stance.blow.twist + j.twist * stance.hold,
             blow: stance.blow,
             reach: stance.reach,
@@ -619,6 +633,12 @@ pub fn soles(at: Vec3, turn: Turn3, stance: &Stance) -> [[Vec3; 2]; 2] {
         let Leg { shin, ankle, .. } = rig.leg(side);
         [HEEL, TOE].map(|end| ankle + shin.apply(vec3(end, 0.0, SOLE)))
     })
+}
+
+/// Where the hands of a figure are, the right one's grip and the left's.
+pub fn hands(at: Vec3, turn: Turn3, stance: &Stance) -> [Vec3; 2] {
+    let rig = Rig::new(at, turn, stance);
+    [0, 1].map(|side| rig.arm(side).hand().0)
 }
 
 /// Where the ends of a swimmer's fins are, the right one's and the left's,

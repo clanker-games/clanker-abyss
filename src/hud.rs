@@ -214,7 +214,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
 
     // The rest of the crew, each a tag in their color, and the way home.
     for mate in world.crew.divers.iter().filter(|mate| mate.here() && mate.member != member) {
-        let over = world.body(mate.member) + vec3(0.0, 0.0, 14.0);
+        let over = world.body(mate.member) + world.figure_behind(mate.member) + vec3(0.0, 0.0, 14.0);
         if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at)) {
             let color = COLORS[usize::from(mate.member) - 1];
             let far = (over - eye).length() / 8.0;

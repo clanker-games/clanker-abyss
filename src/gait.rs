@@ -1,6 +1,6 @@
 //! How a diver's limbs go round: the kick of a swimmer, the slow paddling of
-//! one who holds still, the step of one who walks or runs, and breath. Each is
-//! a few angles worked out from a [`Going`]; `figure.rs` draws them, and
+//! one who holds still, the step of one who walks or runs, a leap, a climb from
+//! rung to rung, and breath. Each is a few angles worked out from a [`Going`]; `figure.rs` draws them, and
 //! `motion.rs` counts the rounds.
 //!
 //! A step is worked from the ground up. While a foot is down, the shin rolls
@@ -13,7 +13,8 @@ use std::f32::consts::TAU;
 
 use engine::prelude::*;
 
-use crate::figure::{Pose, SHIN, SOLE, STOOD, THIGH};
+use crate::figure::{ARM, FORE, Pose, SHIN, SHOULDER, SOLE, STOOD, THIGH};
+use crate::haul::{self, Haul, Way};
 use crate::ways::{mix, smooth};
 
 /// Where a figure is in its rounds, and how hard it goes.
@@ -31,13 +32,45 @@ pub struct Going {
     pub pace: f32,
     /// How far its legs are turned to the right of where it faces, in radians.
     pub way: f32,
+    /// How fast one off the ground rises, beside the start of a jump: 1 as it
+    /// starts, and -1 as it ends.
+    pub rise: f32,
+    /// How far the knees give under one who has landed, in units.
+    pub sink: f32,
+    pub climb: Climb,
+    /// Which leg of one off the ground is ahead: 1 is the right, -1 the left.
+    /// It stays as they left the ground, and until they have landed.
+    pub lead: f32,
+    /// How far one is on their way aboard a boat.
+    pub haul: Haul,
+}
+
+/// Where one on a ladder is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Climb {
+    /// How high the feet's place is over the floor at its foot.
+    pub at: f32,
+    /// How high over that floor each hand and each foot is, the right one
+    /// first, and how far off the rungs.
+    pub limbs: [[f32; 2]; 4],
 }
 
 impl Going {
     /// At a part of its rounds, in 256ths, swimming or running at full speed.
-    pub const fn at(phase: u32) -> Going {
+    pub fn at(phase: u32) -> Going {
         let phase = (phase % 256) as f32 / 256.0;
-        Going { phase, breath: phase, kick: 1.0, pace: RUN, way: 0.0 }
+        Going {
+            phase,
+            breath: phase,
+            kick: 1.0,
+            pace: RUN,
+            way: 0.0,
+            rise: 1.0 - phase * 2.0,
+            sink: 0.0,
+            climb: Climb::on(12.0 + phase * CLIMBS, 60.0, false),
+            lead: 1.0,
+            haul: Haul { way: Way::Rail { out: 11.1, high: 5.5 }, part: phase },
+        }
     }
 }
 
@@ -90,6 +123,23 @@ impl Joints {
         }
     }
 
+    /// The knees bent until the hips are `by` lower over the feet.
+    pub fn sink(&mut self, by: f32) {
+        for side in 0..2 {
+            let (sin, cos) = trig::sin_cos(self.hip[side]);
+            let (sin_shin, cos_shin) = trig::sin_cos(self.hip[side] - self.knee[side]);
+            let ahead = THIGH * sin + SHIN * sin_shin;
+            let up = by - THIGH * cos - SHIN * cos_shin;
+            (self.hip[side], self.knee[side]) = bent(ahead, up);
+        }
+        self.bob -= by;
+        self.lean += by * 0.12;
+        for side in 0..2 {
+            self.out[side] += by * 0.12;
+            self.elbow[side] += by * 0.1;
+        }
+    }
+
     /// How high the hips are over the lower foot, for legs that hang straight
     /// down from them.
     pub fn stands(&self) -> f32 {
@@ -126,16 +176,9 @@ pub(crate) fn posed(pose: Pose, going: &Going) -> Joints {
             elbow: [0.45, 0.45],
             ..Joints::default()
         },
-        Pose::Climb => Joints {
-            lean: 0.05,
-            nod: -0.35,
-            shoulder: [2.0 + sin * 0.45, 2.0 - sin * 0.45],
-            out: [0.05, 0.05],
-            elbow: [0.5 - sin * 0.35, 0.5 + sin * 0.35],
-            hip: [0.6 - sin * 0.45, 0.6 + sin * 0.45],
-            knee: [0.9 - sin * 0.6, 0.9 + sin * 0.6],
-            ..Joints::default()
-        },
+        Pose::Climb => climb(&going.climb),
+        Pose::Leap => leap(going),
+        Pose::Haul => haul::posed(&going.haul),
         // Face up; what hangs from the trunk floats up from it.
         Pose::Limp => Joints {
             lean: -1.2 + sin * 0.04,
@@ -346,3 +389,171 @@ fn walk(going: &Going) -> Joints {
         ..Joints::default()
     }
 }
+
+/// Off the ground: one leg flung ahead by a runner, both drawn up by one who
+/// jumps from a stand, and both reaching for the ground on the way down.
+fn leap(going: &Going) -> Joints {
+    let lead = going.lead;
+    let falls = 1.0 - smooth((going.rise + 1.0) / 2.0);
+    let mut j = Joints {
+        lean: mix(0.06 + 0.12 * running(going.pace), 0.1, falls),
+        nod: mix(0.0, 0.12, falls),
+        twist: -lead * 0.12,
+        ..Joints::default()
+    };
+    for side in 0..2 {
+        let ahead = if side == 0 { lead } else { -lead };
+        // With no leg ahead both are drawn up, and high: a foot points down as
+        // its knee bends.
+        let both = 1.0 - ahead.abs();
+        j.hip[side] = mix(0.35 + ahead * 0.65 + both * 0.45, 0.32 + ahead * 0.25, falls);
+        j.knee[side] = mix(1.1 + ahead * 0.1 + both * 0.4, 0.45 + ahead * 0.1, falls);
+        j.shoulder[side] = mix(0.9 - ahead * 0.5, 0.5, falls);
+        j.out[side] = mix(0.4, 0.95, falls);
+        j.elbow[side] = mix(0.9, 0.5, falls);
+    }
+    j
+}
+
+/// Which leg of one who leaves the ground at a phase of their steps is ahead,
+/// the one that was on its way there: 1 is the right, -1 the left, and between
+/// them, and for one who stands, neither is much.
+pub(crate) fn leading(phase: f32, pace: f32) -> f32 {
+    (trig::cos((phase - 0.93) * TAU) * 2.0).clamp(-1.0, 1.0) * running(pace)
+}
+
+/// The way up a ladder in a round, in which each hand and each foot goes from
+/// one rung to the fourth over it, and the share of the round it holds one.
+const CLIMBS: f32 = 12.0;
+const HOLDS: f32 = 0.36;
+/// How far apart the rungs are, the first over a floor, and the last over the
+/// floor at the ladder's head: as `craft::interior` draws them.
+pub const RUNG: f32 = 3.0;
+pub const FIRST: f32 = 2.2;
+const LAST: f32 = 8.2;
+/// How far ahead of the ladder's place its rungs are, and how far back of it a
+/// climber hangs.
+pub const RUNGS_AHEAD: f32 = 3.3;
+pub(crate) const HANGS: f32 = 0.4;
+/// How high over a climber's place a hand takes a rung, and a foot; it lets go
+/// of it when it has come as far down as a climber goes up in the meantime.
+/// One who hangs still holds on about the second height, and a rung lower.
+const HAND: (f32, f32) = (13.9, 13.6);
+const FOOT: (f32, f32) = (4.7, 5.3);
+/// The most a hand or a foot goes in a step: a little more than one does who
+/// climbs as fast as they can.
+const GRASPS: f32 = 1.4;
+
+/// The rung nearest a height over the floor at the ladder's foot. Between the
+/// ceiling of the one room and the floor of the next, where none is seen, they
+/// go on as they were.
+fn rung(at: f32, high: f32) -> f32 {
+    let nearest = |from: f32, to: f32| {
+        let up = ((at - from) / RUNG).round().max(0.0);
+        from + up.min(((to - from) / RUNG).floor()) * RUNG
+    };
+    let (under, over) = (nearest(FIRST, high - 1.0), nearest(high + FIRST, high + LAST + 0.01));
+    if (at - under).abs() <= (at - over).abs() { under } else { over }
+}
+
+/// Where a hand or a foot of one who goes up or down is, that takes hold
+/// `takes` over the climber's place, `late` behind the first of them: how high
+/// over the ladder's foot, and how far off its rungs.
+fn climbs(at: f32, high: f32, takes: f32, late: f32) -> [f32; 2] {
+    let rounds = (at + late) / CLIMBS;
+    let round = rounds.floor();
+    let part = rounds - round;
+    let taken = |round: f32| rung(round * CLIMBS - late + takes, high);
+    if part < HOLDS {
+        return [taken(round), 0.0];
+    }
+    let part = (part - HOLDS) / (1.0 - HOLDS);
+    [mix(taken(round), taken(round + 1.0), smooth(part)), trig::sin(part * TAU / 2.0) * 1.1]
+}
+
+/// Where it is when they hang still: all four hold on, and of two hands or two
+/// feet the second is a rung under the first, or on the floor.
+fn hangs(at: f32, high: f32, holds: f32, second: bool) -> [f32; 2] {
+    let first = rung(at + holds, high);
+    let next = rung(at + holds - RUNG, high);
+    let next = match () {
+        () if next < first => next,
+        () if first > FIRST + 0.1 => rung(first - RUNG, high),
+        () => 0.0,
+    };
+    [if second { next } else { first }, 0.0]
+}
+
+impl Climb {
+    /// One so high up a ladder, who goes on or hangs still.
+    pub(crate) fn on(at: f32, high: f32, still: bool) -> Climb {
+        let limb = |(takes, holds): (f32, f32), second: bool| match still {
+            true => hangs(at, high, holds, second),
+            false => climbs(at, high, takes, if second { CLIMBS / 2.0 } else { 0.0 }),
+        };
+        // A hand goes up with the other side's foot.
+        let hands = [limb(HAND, false), limb(HAND, true)];
+        Climb { at, limbs: [hands[0], hands[1], limb(FOOT, true), limb(FOOT, false)] }
+    }
+
+    /// A step on from here to `to`: a hand or a foot that has far to go, as when
+    /// one stops or sets off, is not thrown there.
+    pub(crate) fn toward(&self, to: Climb) -> Climb {
+        let mut limbs = to.limbs;
+        for (limb, was) in limbs.iter_mut().zip(self.limbs) {
+            let [up, off] = [limb[0] - was[0], limb[1] - was[1]];
+            let share = (GRASPS / (up * up + off * off).sqrt().max(GRASPS)).min(1.0);
+            *limb = [was[0] + up * share, was[1] + off * share];
+        }
+        Climb { at: to.at, limbs }
+    }
+}
+
+/// On a ladder that is ahead, each hand and foot where [`Climb`] has it.
+fn climb(climb: &Climb) -> Joints {
+    let lean = 0.08;
+    let mut j = Joints { lean, nod: -0.25, ..Joints::default() };
+    let shoulder = swung(SHOULDER.z, lean);
+    for side in 0..2 {
+        let [up, off] = climb.limbs[side];
+        let (reach, elbow) = reached(RUNGS_AHEAD + HANGS - off - shoulder.0, up - climb.at - STOOD - shoulder.1);
+        (j.shoulder[side], j.elbow[side]) = (reach + lean, elbow);
+
+        // On top of the rung.
+        let [up, off] = climb.limbs[2 + side];
+        let up = if up > 0.0 { up + 0.2 } else { up };
+        (j.hip[side], j.knee[side]) = stepped(RUNGS_AHEAD + HANGS - off, up - climb.at - STOOD);
+    }
+    j
+}
+
+/// The end of a thing `long` that stands up and leans ahead: how far ahead it
+/// is, and how high.
+fn swung(long: f32, lean: f32) -> (f32, f32) {
+    let (sin, cos) = trig::sin_cos(lean);
+    (long * sin, long * cos)
+}
+
+/// The shoulder's swing and the elbow's bend that put a hand there, from the
+/// shoulder.
+pub(crate) fn reached(ahead: f32, up: f32) -> (f32, f32) {
+    let far = (ahead * ahead + up * up).sqrt().clamp(1.0, (ARM + FORE) * 0.998);
+    let cos = ((far * far - ARM * ARM - FORE * FORE) / (2.0 * ARM * FORE)).clamp(-1.0, 1.0);
+    let sin = (1.0 - cos * cos).sqrt();
+    let shoulder = trig::atan2(ahead, -up) - trig::atan2(FORE * sin, ARM + FORE * cos);
+    (shoulder, trig::atan2(sin, cos))
+}
+
+/// The hip's swing and the knee's bend that put the ball of a foot there, from
+/// the hip: a foot turns with its shin, so it is come to by steps.
+pub(crate) fn stepped(ahead: f32, up: f32) -> (f32, f32) {
+    let mut leg = (0.0, 0.3);
+    for _ in 0..4 {
+        let (sin, cos) = trig::sin_cos(leg.0 - leg.1);
+        leg = bent(ahead - (BALL * cos - SOLE * sin), up - (SOLE * cos + BALL * sin));
+    }
+    leg
+}
+
+/// The part of a sole that stands on a rung, from the ankle.
+pub(crate) const BALL: f32 = 0.9;

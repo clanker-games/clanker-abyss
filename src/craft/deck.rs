@@ -278,6 +278,13 @@ impl Deck<'_> {
         })
     }
 
+    /// How high a walker who is part of the way up a ladder is over the floor
+    /// at its foot, and how high the floor at its head is.
+    pub fn climbed(&self, at: Vec3) -> Option<(f32, f32)> {
+        let (low, high) = self.ends(self.on_ladder(at)?);
+        Some((at.z - low, high - low))
+    }
+
     fn ends(&self, ladder: &Ladder) -> (f32, f32) {
         (
             self.rooms[ladder.rooms.0].floor,

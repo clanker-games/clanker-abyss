@@ -13,6 +13,7 @@ use engine::prelude::*;
 use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
 use super::dress::{self, Nook, Theme};
 use super::sight::{Cone, Sight, Through as Ways};
+use crate::gait;
 use crate::surface::mix;
 
 /// What stands in the rooms, as it is drawn.
@@ -651,15 +652,17 @@ impl Inside<'_> {
                 steel,
             );
         }
-        let mut z = floor + 2.0;
-        while z < top - 0.5 {
+        // Where a climber's hands and feet take them.
+        let ahead = at.y - gait::RUNGS_AHEAD;
+        let mut z = floor + gait::FIRST;
+        while z < top - 0.3 {
             self.cuboid(
                 d,
-                vec3(at.x - 2.2, at.y - 3.5, z),
-                vec3(at.x + 2.2, at.y - 3.1, z + 0.4),
+                vec3(at.x - 2.2, ahead - 0.2, z - 0.2),
+                vec3(at.x + 2.2, ahead + 0.2, z + 0.2),
                 steel,
             );
-            z += 3.0;
+            z += gait::RUNG;
         }
     }
 

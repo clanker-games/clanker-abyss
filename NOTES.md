@@ -41,6 +41,7 @@ v0.3, dated today, and commits nothing. -->
 - A workshop on deck: make parts, medgels, flares, flasks and gear out of what you find.
 - Divers move like divers: they roll into a stroke, kick from the hip down to the tip of the fin, bank into a turn and rock to a stop.
 - On deck they run: feet hold where they land, legs go the way you go, sideways and back too, and one who has run hard stands there breathing hard.
+- Divers jump with their legs drawn up and land on bent knees, climb ladders hand over hand, and haul themselves over the rail out of the water.
 - Every weapon has a strike to see: the knife slashes, the lance is thrust, and the bolt gun and the rail spear kick back.
 - A bite throws a diver away from what bit them. One who goes out cold rolls limp onto their back, and a friend reaches out a hand to revive them.
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.

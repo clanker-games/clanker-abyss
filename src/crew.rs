@@ -1043,9 +1043,12 @@ impl World {
         let tuning = &self.tuning.diver;
         // Behind the boat and over it at its wheel, else at the diver's
         // shoulder.
+        let behind = self.figure_behind(diver.member);
         let (from, back, up, reach) = match craft {
             Some(craft) => (craft.pos + vec3(0.0, 0.0, 40.0), 190.0, 34.0, 400.0),
-            None => (self.head(diver.member), tuning.back, tuning.up, sub::AIM_AHEAD),
+            // One who comes aboard is on the deck at once, and is seen to come:
+            // the eye goes with what is seen.
+            None => (self.head(diver.member) + behind, tuning.back, tuning.up, sub::AIM_AHEAD),
         };
         let side = if craft.is_some() { 0.0 } else { tuning.side };
         let wanted = from - ahead * back + aside(heading) * side + vec3(0.0, 0.0, up);
@@ -1062,6 +1065,9 @@ impl World {
         }
         // Never in the skin of the water, where neither side can be drawn.
         let sea = swell(eye.ground(), self.tick);
+        if behind != Vec3::ZERO && matches!(diver.at, At::Deck { .. }) {
+            eye.z = eye.z.max(sea + 2.0);
+        }
         if (eye.z - sea).abs() < 2.0 {
             let over = self.head(diver.member).z > sea - 1.0;
             eye.z = if over { sea + 2.0 } else { sea - 2.0 };

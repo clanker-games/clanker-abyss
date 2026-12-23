@@ -239,9 +239,11 @@ fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         (Pose::Helm, None),
         (Pose::Climb, None),
         (Pose::Limp, None),
+        (Pose::Leap, None),
+        (Pose::Haul, None),
     ];
     let mut d = DrawList::new();
-    let middle = vec3(5.0 * 22.0, 0.0, -2.0 * 25.0);
+    let middle = vec3(6.0 * 22.0, 0.0, -2.0 * 25.0);
     d.clear(Color::hex(0x2a_6f_88));
     let tipped = Turn3::about(vec3(1.0, 0.0, 0.0), -tilt.to_radians());
     d.scene(Camera3::look(middle + vec3(0.0, 900.0, 0.0), middle).height(160.0))

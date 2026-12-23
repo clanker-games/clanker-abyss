@@ -25,6 +25,7 @@ pub mod dens;
 pub mod figure;
 pub mod finds;
 pub mod gait;
+pub mod haul;
 pub mod heights;
 pub mod hud;
 pub mod landmarks;

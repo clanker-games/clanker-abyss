@@ -527,7 +527,8 @@ fn the_reef_neither_fills_a_swimmers_picture_nor_loses_them() {
     through_the_reef(|world, eye| {
         assert!(!seabed::solid(eye, 1.0), "the eye is in rock at {eye:?}");
         step += 1;
-        if step % 12 != 0 {
+        // Often enough that one stroke of an arm behind a coral decides nothing.
+        if step % 4 != 0 {
             return;
         }
         let mut list = DrawList::new();
@@ -544,7 +545,7 @@ fn the_reef_neither_fills_a_swimmers_picture_nor_loses_them() {
         pictures += 1;
         lost += i32::from(diver.seen == 0 || diver.seen * 5 < diver.seen + diver.hidden);
     });
-    assert!(pictures > 30 && lost * 20 <= pictures, "lost in {lost} of {pictures} pictures");
+    assert!(pictures > 90 && lost * 20 <= pictures, "lost in {lost} of {pictures} pictures");
 }
 
 #[test]
