@@ -56,7 +56,7 @@ const fn set(name: &'static str, script: &'static str, from: u64, every: u64, se
     Move { name, weapon: None, script, from, every, set }
 }
 
-const MOVES: [Move; 18] = [
+const MOVES: [Move; 25] = [
     sea("knife", None, "wait:30 fire:1 wait:60", 30, 2),
     sea("knife-swim", None, "up:40 up+fire:1 up:60", 40, 2),
     sea("bolt", Some(Good::BoltGun), "wait:30 fire:1 wait:60", 30, 1),
@@ -75,6 +75,13 @@ const MOVES: [Move; 18] = [
     set("revived", "wait:140", 18, 5, Set::Mate),
     set("reviver", "wait:140", 18, 5, Set::Friend),
     set("walk", "wait:10 up:40 wait:40", 8, 4, Set::Deck),
+    set("run", "up:200", 12, 4, Set::Deck),
+    set("run-back", "down:200", 12, 4, Set::Deck),
+    set("run-right", "right:200", 12, 4, Set::Deck),
+    set("run-slant", "up+left:200", 12, 4, Set::Deck),
+    set("stand", "wait:300", 10, 18, Set::Deck),
+    sea("swim", None, "up:200", 80, 4),
+    sea("still", None, "wait:200", 40, 11),
 ];
 
 fn main() {

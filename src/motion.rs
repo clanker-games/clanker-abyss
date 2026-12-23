@@ -1,5 +1,6 @@
 //! How the divers' figures move from one step to the next: what eases from a
-//! pose into another, leans, rocks to a stop, is thrown by a bite, goes limp
+//! pose into another, goes round in its strokes, its steps and its breath
+//! (`gait.rs`), leans, rocks to a stop, is thrown by a bite, goes limp
 //! and reaches out to a friend. `figure.rs` draws what comes of it.
 //!
 //! It is only drawn. [`Motions`] is a `Decor` of the `World`, in no save and
@@ -12,11 +13,14 @@
 //! diver who was out cold and is awake in the water was revived. What was seen
 //! last may have been a guess, and never have been.
 
+use std::f32::consts::PI;
+
 use engine::prelude::*;
 
 use crate::World;
 use crate::crew::{At, Diver, MEMBERS};
 use crate::figure::{Knock, Pose, Shares, Stance, Tool, wholly};
+use crate::gait::{self, Going};
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::ways::{between, facing, mix, pointing, smooth, unit, wrapped};
@@ -47,6 +51,22 @@ const REACHED: f32 = 34.0;
 /// The steps one has been out cold who can be revived: a rollback match makes
 /// up to twelve steps again, and one seen out for fewer may never have been.
 const SURELY_OUT: u32 = 13;
+/// The rounds a step of one who holds still in the water, of one who swims as
+/// fast as they can, and of the breath of one at rest and one who is winded.
+const PADDLE: f32 = 1.0 / 120.0;
+const KICK: f32 = 1.0 / 44.0;
+const REST: f32 = 1.0 / 210.0;
+const WINDED: f32 = 1.0 / 85.0;
+/// The share of the way to being winded, or to rest again, a step goes.
+const TIRES: f32 = 1.0 / 260.0;
+/// How fast on their feet, in units a second, one is all the way walking, and
+/// how far off ahead, in radians, one goes before their legs go backwards; one
+/// who does goes on to a little less.
+const STEPS: f32 = 10.0;
+const BACKWARDS: f32 = 1.92;
+const FORWARDS: f32 = 1.45;
+/// The most, in radians, the legs of one who runs turn in a step.
+const TURN: f32 = 0.25;
 /// Units moved in one step that no one swims: the figure is put, not eased.
 const JUMP: f32 = 24.0;
 
@@ -58,6 +78,13 @@ pub(crate) struct Cue {
     vel: Vec3,
     heading: f32,
     tilt: f32,
+    /// The way they face aboard, in the craft's own frame, which is that of
+    /// `pos` and `vel` there.
+    faces: f32,
+    /// How fast they swim at the most, and the game's own count of their
+    /// strokes, where a figure's begins.
+    swims: f32,
+    stride: u32,
     /// The pose, or the share of each, they are going to.
     shares: Shares,
     tool: Option<Tool>,
@@ -83,6 +110,41 @@ impl Cue {
 
     fn wet(&self) -> bool {
         self.at == At::Water
+    }
+
+    /// How fast a diver on their feet goes ahead and to their right, by the
+    /// way they have made since `last`: a wall may stop one who walks.
+    fn walks(&self, last: Option<&Cue>) -> Vec2 {
+        if !matches!(self.at, At::Deck { .. }) {
+            return Vec2::ZERO;
+        }
+        let most = self.vel.ground().length();
+        let went = match last.filter(|last| last.at == self.at) {
+            Some(last) => (self.pos - last.pos) * (1.0 / DT),
+            None => self.vel,
+        };
+        let went = Turn3::about_z(-self.faces).apply(went).ground();
+        // Steps made again may have put them elsewhere.
+        went * (most / went.length().max(most).max(1e-3))
+    }
+}
+
+/// How a diver on their feet stands: walking as they gain speed.
+fn afoot(speed: f32) -> Shares {
+    let mut shares = wholly(Pose::Walk);
+    shares[Pose::Walk as usize] = smooth(speed / STEPS);
+    shares[Pose::Stand as usize] = 1.0 - smooth(speed / STEPS);
+    shares
+}
+
+/// The way legs are turned and the pace they keep to go `to`, ahead and to the
+/// right: backwards for what is behind.
+fn legs(to: Vec2, backwards: bool) -> (f32, f32) {
+    let way = trig::atan2(to.y, to.x);
+    if way.abs() > if backwards { FORWARDS } else { BACKWARDS } {
+        (wrapped(way + PI), -to.length())
+    } else {
+        (way, to.length())
     }
 }
 
@@ -112,6 +174,9 @@ pub(crate) struct Motion {
     last: Cue,
     shares: Shares,
     hold: f32,
+    /// Their rounds, and how winded they are, 0 to 1.
+    going: Going,
+    winded: f32,
     /// How they go through the water, in their own frame, as shares of
     /// [`SPEED`], and how fast they turn, both a little late.
     drift: Vec3,
@@ -133,10 +198,15 @@ pub(crate) struct Motion {
 impl Motion {
     /// A figure already doing what it does.
     fn settled(cue: &Cue) -> Motion {
+        let walks = cue.walks(None);
+        let (way, pace) = legs(walks, false);
+        let rounds = cue.stride as f32 / 256.0;
         Motion {
             last: *cue,
             shares: cue.shares,
             hold: held(cue),
+            going: Going { phase: rounds, breath: rounds, kick: effort(cue), pace, way },
+            winded: 0.0,
             drift: if cue.wet() { cue.local(cue.vel) * (1.0 / SPEED) } else { Vec3::ZERO },
             turning: 0.0,
             knock: [0.0; 4],
@@ -158,6 +228,38 @@ impl Motion {
         }
     }
 
+    /// One step on in their strokes or their steps, and their breath.
+    fn go_round(&mut self, last: &Cue, cue: &Cue, walks: Vec2) {
+        let walking = self.shares[Pose::Walk as usize];
+        let going = &mut self.going;
+        // They kick hardest as they set off.
+        let gains = (effort(cue) - effort(last)).max(0.0);
+        let kick = if last.wet() { effort(cue) + gains * 14.0 } else { effort(cue) };
+        going.kick = mix(going.kick, kick.min(1.5), 0.12);
+
+        // Their legs turn at once while they stand, where it does not show,
+        // and little by little as they go. They turn through ahead and never
+        // round behind: the trunk goes a part of the way with them, and a way
+        // a whole turn off is another to it.
+        let (way, pace) = legs(walks, going.pace < -2.0);
+        if pace != 0.0 && walking < 0.2 {
+            going.way = way;
+        } else if pace != 0.0 {
+            going.way += ((way - going.way) * 0.2).clamp(-TURN, TURN);
+        }
+        going.pace = mix(going.pace, pace, 0.2);
+
+        let round = if cue.wet() {
+            mix(PADDLE, KICK, going.kick)
+        } else {
+            going.pace * DT / gait::stride(going.pace)
+        };
+        going.phase = (going.phase + round).rem_euclid(1.0);
+        let works = if cue.wet() { going.kick.min(1.0) } else { going.pace.abs() / 42.0 };
+        self.winded = mix(self.winded, works.min(1.0), TIRES);
+        going.breath = (going.breath + mix(REST, WINDED, self.winded)).rem_euclid(1.0);
+    }
+
     fn step(&mut self, cue: &Cue) {
         let last = std::mem::replace(&mut self.last, *cue);
         let woke = last.out.is_some() && cue.out.is_none();
@@ -168,9 +270,12 @@ impl Motion {
         }
 
         let ease = if cue.out.is_some() || self.shares[Pose::Limp as usize] > 0.3 { EASE_LIMP } else { EASE };
-        for (share, to) in self.shares.iter_mut().zip(cue.shares) {
+        let walks = cue.walks(Some(&last));
+        let shares = if matches!(cue.at, At::Deck { .. }) { afoot(walks.length()) } else { cue.shares };
+        for (share, to) in self.shares.iter_mut().zip(shares) {
             *share = mix(*share, to, ease);
         }
+        self.go_round(&last, cue, walks);
         // It runs on by its own count, as the wait stands still at times. One
         // that stood still in steps made again seems to have gone up, but no
         // strike comes before the last one's wait is over.
@@ -230,6 +335,11 @@ impl Motion {
 /// wakes aboard.
 fn revived(last: &Cue, cue: &Cue) -> bool {
     last.out.is_some_and(|steps| steps >= SURELY_OUT) && cue.out.is_none() && cue.wet()
+}
+
+/// How fast one in the water goes, beside the fastest they swim.
+fn effort(cue: &Cue) -> f32 {
+    if cue.wet() && cue.out.is_none() { cue.vel.length() / cue.swims.max(1.0) } else { 0.0 }
 }
 
 /// How far the right arm is raised for what a diver holds.
@@ -295,8 +405,7 @@ impl World {
         let out = (diver.out > 0).then(|| self.tuning.diver.out.saturating_sub(diver.out));
         let shares = match diver.at {
             At::Helm { .. } | At::Guns { .. } => wholly(Pose::Helm),
-            At::Deck { .. } if diver.vel.ground().length() > 1.0 => wholly(Pose::Walk),
-            At::Deck { .. } => wholly(Pose::Stand),
+            At::Deck { .. } => afoot(diver.vel.ground().length()),
             At::Water if out.is_some() => wholly(Pose::Limp),
             At::Water => {
                 // Only one who goes the way they look lies down to swim.
@@ -320,6 +429,9 @@ impl World {
             vel: diver.vel,
             heading,
             tilt,
+            faces: diver.heading,
+            swims: diver.gear(&self.tuning).swim,
+            stride: diver.stride,
             shares,
             tool: self.in_hand(diver),
             weapon: World::weapon(diver),
@@ -372,8 +484,9 @@ impl World {
         // A state just made, or one put back, has no motion yet.
         let motion = motion.unwrap_or_else(|| Motion::settled(&cue));
 
-        let mut stance = Stance::new(Pose::Stand, diver.stride);
+        let mut stance = Stance::new(Pose::Stand, 0);
         stance.shares = motion.shares;
+        stance.going = motion.going;
         stance.wet = cue.wet();
         (stance.tool, stance.hold) = (cue.tool, motion.hold);
         stance.aim = cue.tilt.clamp(-0.6, 0.6);

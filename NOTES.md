@@ -21,6 +21,7 @@ v0.3, dated today, and commits nothing. -->
 - An earlier crew left a box wherever they stopped, two in every zone, eighteen in all. Look for a lamp that blinks twice: there is something of use in each, and a line or two of what became of them.
 - The seabed's patches of sand, weed and rock have clean winding edges, as far as you can see, and dark layers run round the cliffs.
 - Fine motes drift in the water, where there were small gray boxes.
+- Under the water you hear soft water and your own breath, with no clicking, and the swell on deck is quieter.
 - Coral stays where it is as you swim by. Only what the view would go through folds down out of its way.
 - By day the light through the waves drifts over the shallow floor in a net of bright strokes.
 - Ore no longer glints through the walls of a room or a hull, and the marks for hatches and friends can be read on any ground.
@@ -37,7 +38,8 @@ v0.3, dated today, and commits nothing. -->
 - Order supplies at the boat's console and they fall from orbit: a streak of fire, a chute, a splash and a buoy. Swim out to the pod and open it; what is too big to carry you put on a line, and the boat hauls it in. Subs come down in a cradle on rockets.
 - Fifteen contracts in five tiers, from the reef to the trench. Send up what one wants and it pays, and opens new goods to buy and make.
 - A workshop on deck: make parts, medgels, flares, flasks and gear out of what you find.
-- Divers move like divers: they roll into a stroke, bank into a turn and rock to a stop.
+- Divers move like divers: they roll into a stroke, kick from the hip down to the tip of the fin, bank into a turn and rock to a stop.
+- On deck they run: feet hold where they land, legs go the way you go, sideways and back too, and one who has run hard stands there breathing hard.
 - Every weapon has a strike to see: the knife slashes, the lance is thrust, and the bolt gun and the rail spear kick back.
 - A bite throws a diver away from what bit them. One who goes out cold rolls limp onto their back, and a friend reaches out a hand to revive them.
 - Suits, tanks, fins, lamps, packs, cutters and weapons, each better than the last, and all of it shows on your diver. Cold water uses up air, and too deep a dive crushes a suit that is not made for it.

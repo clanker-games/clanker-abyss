@@ -1,20 +1,21 @@
 //! A diver's figure: the parts of `diver.mesh` put together in a pose.
 //!
 //! It holds no state. A game gives [`draw`] where the diver is, how they are
-//! turned, what they wear and what they are doing, with a phase of its own
-//! count of steps, and gets the figure moving. Each part hangs from the joint
+//! turned, what they wear and how they stand, a [`Stance`] whose [`Going`]
+//! says where they are in their rounds, and gets the figure moving. Each part hangs from the joint
 //! it turns on, so a pose is a few angles: `docs/art.md` lists the parts.
 //!
-//! A [`Stance`] may be between poses, a share of each, and on top of them go a
-//! strike, a [`Blow`] read from the keys of `[moves]` in `tuning.toml`, a
+//! A [`Stance`] may be between poses, a share of each, whose limbs go round as
+//! `gait.rs` has them, and on top of them go a strike, a [`Blow`] read from the keys of `[moves]` in `tuning.toml`, a
 //! [`Knock`] that throws the body about, and a left hand that reaches out.
 //! `motion.rs` is what moves them from step to step.
 
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::PI;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::gait::{Going, HEEL, Joints, TOE, posed};
 use crate::pieces;
 use crate::ways::{heading_tilt, mix, smooth};
 
@@ -53,7 +54,7 @@ pub enum Pose {
     Tread,
     /// On their feet, still.
     Stand,
-    /// Walking, or running with a faster phase.
+    /// Walking or running, by the pace of its [`Going`].
     Walk,
     /// On their feet at a wheel, both hands out.
     Helm,
@@ -256,9 +257,8 @@ pub struct Stance {
     pub shares: Shares,
     /// Whether it is in the water: its place is its hips, and its fins show.
     pub wet: bool,
-    /// Where it is in its stroke, step or breath, in 256ths of a round, of the
-    /// game's own count: a diver faster in the water counts faster.
-    pub phase: u32,
+    /// Where it is in its strokes, its steps and its breath.
+    pub going: Going,
     /// What the right hand holds, and how far the arm is raised to hold it
     /// out ahead, 0 to 1.
     pub tool: Option<Tool>,
@@ -278,11 +278,12 @@ pub struct Stance {
 }
 
 impl Stance {
+    /// In a pose, `phase` 256ths through its round.
     pub const fn new(pose: Pose, phase: u32) -> Stance {
         Stance {
             shares: wholly(pose),
             wet: pose.wet(),
-            phase,
+            going: Going::at(phase),
             tool: None,
             hold: 0.0,
             aim: 0.0,
@@ -391,147 +392,41 @@ const BANDS: [&str; 8] = [
 /// the lamp over them.
 const BROAD: [f32; 5] = [1.0, 1.03, 1.12, 1.2, 1.3];
 
-/// The hips over the ground of a figure that stands, and the joints on the
-/// trunk, from the hips.
-pub const HIPS: f32 = 6.8;
+/// The hips over the ground of a figure that stands.
+pub(crate) const STOOD: f32 = THIGH + SHIN - SOLE;
+/// The joints on the trunk, from the hips.
 const SHOULDER: Vec3 = vec3(0.0, 2.1, 4.5);
 const NECK: Vec3 = vec3(0.0, 0.0, 5.1);
 const HIP: Vec3 = vec3(0.0, 0.9, 0.0);
 /// How long an upper arm, a forearm to its grip, a thigh and a shin are.
 const ARM: f32 = 2.7;
 const FORE: f32 = 2.9;
-const THIGH: f32 = 3.2;
-const SHIN: f32 = 3.0;
-
-/// The angles of a figure's joints, in radians. A limb hangs down at 0; more
-/// than 0 swings it ahead, and `out` lifts an arm to its side.
-#[derive(Clone, Copy, Default)]
-struct Joints {
-    /// The trunk's lean, its head going ahead.
-    lean: f32,
-    /// The head, nodding down against the trunk.
-    nod: f32,
-    shoulder: [f32; 2],
-    out: [f32; 2],
-    elbow: [f32; 2],
-    hip: [f32; 2],
-    knee: [f32; 2],
-    /// How far each toe points: 0 is a foot flat, a quarter turn a foot in
-    /// line with its leg.
-    toe: [f32; 2],
-    /// The trunk's rise and fall.
-    bob: f32,
-}
-
-/// The angles of one pose, `sin` and `cos` of where it is in its round.
-fn posed(pose: Pose, (sin, cos): (f32, f32)) -> Joints {
-    match pose {
-        Pose::Swim => Joints {
-            lean: 1.42 + sin * 0.03,
-            nod: -1.0,
-            shoulder: [0.35, 0.35],
-            out: [0.25, 0.25],
-            elbow: [0.35, 0.35],
-            hip: [sin * 0.3 - 0.02, -sin * 0.3 - 0.02],
-            knee: [0.28 - cos * 0.26, 0.28 + cos * 0.26],
-            toe: [1.25 - cos * 0.3, 1.25 + cos * 0.3],
-            bob: 0.0,
-        },
-        Pose::Tread => Joints {
-            lean: 0.12,
-            nod: 0.0,
-            shoulder: [0.3 + sin * 0.2, 0.3 + sin * 0.2],
-            out: [0.75 + cos * 0.22, 0.75 + cos * 0.22],
-            elbow: [0.6, 0.6],
-            hip: [0.25 + sin * 0.3, 0.25 - sin * 0.3],
-            knee: [0.6 - cos * 0.25, 0.6 + cos * 0.25],
-            toe: [0.8, 0.8],
-            bob: sin * 0.3,
-        },
-        Pose::Stand => Joints {
-            shoulder: [0.08 + sin * 0.02, 0.08 + sin * 0.02],
-            out: [0.12, 0.12],
-            elbow: [0.18, 0.18],
-            ..Joints::default()
-        },
-        Pose::Walk => Joints {
-            lean: 0.08,
-            shoulder: [-sin * 0.5, sin * 0.5],
-            out: [0.12, 0.12],
-            elbow: [0.45, 0.45],
-            hip: [sin * 0.55, -sin * 0.55],
-            knee: [(cos * 0.5 + 0.15).max(0.05), (-cos * 0.5 + 0.15).max(0.05)],
-            bob: -(sin * sin) * 0.35,
-            ..Joints::default()
-        },
-        Pose::Helm => Joints {
-            lean: 0.08,
-            shoulder: [1.0 + sin * 0.02, 1.0 + sin * 0.02],
-            out: [0.05, 0.05],
-            elbow: [0.45, 0.45],
-            ..Joints::default()
-        },
-        Pose::Climb => Joints {
-            lean: 0.05,
-            nod: -0.35,
-            shoulder: [2.0 + sin * 0.45, 2.0 - sin * 0.45],
-            out: [0.05, 0.05],
-            elbow: [0.5 - sin * 0.35, 0.5 + sin * 0.35],
-            hip: [0.6 - sin * 0.45, 0.6 + sin * 0.45],
-            knee: [0.9 - sin * 0.6, 0.9 + sin * 0.6],
-            bob: 0.0,
-            ..Joints::default()
-        },
-        // Face up; what hangs from the trunk floats up from it.
-        Pose::Limp => Joints {
-            lean: -1.2 + sin * 0.04,
-            nod: -0.3,
-            shoulder: [0.55 + sin * 0.08, 0.45 - cos * 0.08],
-            out: [1.05 + cos * 0.06, 0.95 + sin * 0.06],
-            elbow: [0.5, 0.6],
-            hip: [0.35 + cos * 0.05, 0.2 - sin * 0.05],
-            knee: [0.7, 0.45],
-            toe: [1.0, 1.0],
-            bob: sin * 0.4,
-        },
-    }
-}
-
-impl Joints {
-    fn add(&mut self, other: &Joints, share: f32) {
-        self.lean += other.lean * share;
-        self.nod += other.nod * share;
-        self.bob += other.bob * share;
-        for side in 0..2 {
-            self.shoulder[side] += other.shoulder[side] * share;
-            self.out[side] += other.out[side] * share;
-            self.elbow[side] += other.elbow[side] * share;
-            self.hip[side] += other.hip[side] * share;
-            self.knee[side] += other.knee[side] * share;
-            self.toe[side] += other.toe[side] * share;
-        }
-    }
-}
+pub(crate) const THIGH: f32 = 3.2;
+pub(crate) const SHIN: f32 = 3.0;
+/// The sole's height from the ankle, and the share of the way its legs are
+/// turned that a figure's trunk turns with them.
+pub(crate) const SOLE: f32 = -0.75;
+const TURNS: f32 = 0.45;
 
 fn joints(stance: &Stance) -> Joints {
-    let round = trig::sin_cos((stance.phase % 256) as f32 / 256.0 * TAU);
     let mut j = Joints::default();
     for pose in Pose::ALL {
         let share = stance.share(pose);
         if share > 0.0 {
-            j.add(&posed(pose, round), share);
+            j.add(&posed(pose, &stance.going), share);
         }
     }
 
     // One who treads leans the way they go, with their legs behind; going up
     // they are long and thin, and going down their arms float.
     let tread = stance.share(Pose::Tread);
-    let (ahead, up) = (stance.drift.x * tread, stance.drift.z * tread);
+    let (ahead, right, up) = (stance.drift.x * tread, stance.drift.y * tread, stance.drift.z * tread);
     j.lean += ahead * 0.35;
     for side in 0..2 {
         j.hip[side] -= ahead * 0.25 + up.max(0.0) * 0.2;
         j.knee[side] *= 1.0 - up.clamp(0.0, 1.0) * 0.5;
         j.out[side] -= up * 0.45;
+        j.splay[side] -= right * if side == 0 { 0.4 } else { -0.4 };
     }
 
     // The right arm holds a tool out; it is hand 0, on the +y side. A swimmer
@@ -590,11 +485,16 @@ fn turned(a: Turn3, b: Turn3, t: f32) -> Turn3 {
 struct Rig {
     j: Joints,
     hips: Vec3,
-    /// The way the figure faces, upright; the trunk from there, which the
-    /// legs hang from; and the shoulders, turned on it.
+    /// The way the figure faces, upright; the shoulders, leaned and turned
+    /// from there; and what the legs hang from: the trunk in the water, and on
+    /// the ground straight down, along the way they step.
     level: Turn3,
-    body: Turn3,
     chest: Turn3,
+    legs: Turn3,
+    /// How far the head is turned back on the shoulders to look ahead.
+    looks: f32,
+    /// How far the arm that holds a thing is turned back, to stay on its mark.
+    steady: f32,
     blow: Blow,
     reach: f32,
     reach_to: Vec3,
@@ -608,6 +508,16 @@ struct Arm {
     fore: Turn3,
 }
 
+/// A leg in the scene: its joints and their turns, the last a fin's.
+struct Leg {
+    hip: Vec3,
+    thigh: Turn3,
+    knee: Vec3,
+    shin: Turn3,
+    ankle: Vec3,
+    foot: Turn3,
+}
+
 impl Arm {
     /// The hand's grip and the way what it holds points.
     fn hand(&self) -> (Vec3, Turn3) {
@@ -619,20 +529,32 @@ impl Arm {
 impl Rig {
     fn new(at: Vec3, turn: Turn3, stance: &Stance) -> Rig {
         let j = joints(stance);
-        let lift = if stance.wet { 0.0 } else { HIPS };
+        // On the ground the lower foot is on it, or over it in a run.
+        let climbs = stance.share(Pose::Climb) > 0.0;
+        let lift = match stance.wet {
+            true => j.bob,
+            false if climbs => STOOD + j.bob,
+            false => (STOOD + j.bob).max(j.stands()),
+        };
         // A swimmer's place is the middle of them, not their hips.
         let slide = -2.0 * stance.share(Pose::Swim) - stance.blow.back;
         let Knock { lean, roll, twist, .. } = stance.knock;
         // What throws a body turns it and carries it a little.
-        let hips = at + turn.apply(vec3(slide + lean * 3.0, -roll * 3.0, lift + j.bob));
+        let hips = at + turn.apply(vec3(slide + lean * 3.0, -roll * 3.0, lift));
         let level = turn * Turn3::about(vec3(1.0, 0.0, 0.0), roll);
-        let body = level * swing(-j.lean);
+        let way = stance.going.way * stance.share(Pose::Walk);
+        let hung = level * Turn3::about_z(way * TURNS);
+        let body = hung * swing(-j.lean);
+        let afloat: f32 = Pose::ALL.into_iter().filter(|pose| pose.wet()).map(|pose| stance.share(pose)).sum();
+        let turns = stance.blow.twist + j.twist;
         Rig {
             j,
             hips,
             level,
-            body,
-            chest: body * Turn3::about_z(stance.blow.twist + twist),
+            chest: body * Turn3::about_z(turns + twist),
+            legs: turned(level * Turn3::about_z(way), body, afloat),
+            looks: turns + way * TURNS,
+            steady: stance.blow.twist + j.twist * stance.hold,
             blow: stance.blow,
             reach: stance.reach,
             reach_to: stance.reach_to,
@@ -643,15 +565,15 @@ impl Rig {
         let j = &self.j;
         let sign = if side == 0 { 1.0 } else { -1.0 };
         let shoulder = self.hips + self.chest.apply(vec3(SHOULDER.x, SHOULDER.y * sign, SHOULDER.z));
-        let mut upper = self.chest * outward(j.out[side] * sign) * swing(j.shoulder[side]);
+        // The shoulders turn behind the arm that holds a thing or strikes,
+        // which keeps to its mark.
+        let chest = if side == 0 { self.chest * Turn3::about_z(-self.steady) } else { self.chest };
+        let mut upper = chest * outward(j.out[side] * sign) * swing(j.shoulder[side]);
         let mut elbow = j.elbow[side];
         if side == 0 && self.blow != Blow::default() {
-            // The shoulders turn behind the arm that strikes, which keeps to
-            // its mark, and goes to a side about the figure's own up, however
-            // its trunk lies.
-            let chest = self.chest * Turn3::about_z(-self.blow.twist);
-            let across = self.level * Turn3::about_z(self.blow.across) * self.level.inverse();
-            upper = across * chest * outward(j.out[side] * sign) * swing(j.shoulder[side]);
+            // It goes to a side about the figure's own up, however its trunk
+            // lies.
+            upper = self.level * Turn3::about_z(self.blow.across) * self.level.inverse() * upper;
         }
         if side == 1 && self.reach > 0.0 {
             let (heading, tilt) = heading_tilt(self.reach_to);
@@ -662,6 +584,17 @@ impl Rig {
         let fore = upper * swing(elbow);
         let elbow = shoulder + upper.apply(vec3(0.0, 0.0, -ARM));
         Arm { shoulder, upper, elbow, fore }
+    }
+
+    fn leg(&self, side: usize) -> Leg {
+        let j = &self.j;
+        let sign = if side == 0 { 1.0 } else { -1.0 };
+        let hip = self.hips + self.legs.apply(vec3(HIP.x, HIP.y * sign, HIP.z));
+        let thigh = self.legs * outward(j.splay[side] * sign) * swing(j.hip[side]);
+        let knee = hip + thigh.apply(vec3(0.0, 0.0, -THIGH));
+        let shin = thigh * swing(-j.knee[side]);
+        let ankle = knee + shin.apply(vec3(0.0, 0.0, -SHIN));
+        Leg { hip, thigh, knee, shin, ankle, foot: shin * swing(-j.toe[side]) }
     }
 }
 
@@ -678,6 +611,26 @@ pub fn neck(at: Vec3, turn: Turn3, stance: &Stance) -> Vec3 {
     rig.hips + rig.chest.apply(NECK)
 }
 
+/// Where the soles of a figure's feet are, the right one's and the left's: the
+/// heel and the toe of each.
+pub fn soles(at: Vec3, turn: Turn3, stance: &Stance) -> [[Vec3; 2]; 2] {
+    let rig = Rig::new(at, turn, stance);
+    [0, 1].map(|side| {
+        let Leg { shin, ankle, .. } = rig.leg(side);
+        [HEEL, TOE].map(|end| ankle + shin.apply(vec3(end, 0.0, SOLE)))
+    })
+}
+
+/// Where the ends of a swimmer's fins are, the right one's and the left's,
+/// about: fins are of several lengths.
+pub fn fins(at: Vec3, turn: Turn3, stance: &Stance) -> [Vec3; 2] {
+    let rig = Rig::new(at, turn, stance);
+    [0, 1].map(|side| {
+        let Leg { foot, ankle, .. } = rig.leg(side);
+        ankle + foot.apply(vec3(5.0, 0.0, -0.4))
+    })
+}
+
 /// Draw a diver, tagged `kind` and `id`. `turn` is the way they face and are
 /// tipped: `Turn3::about_z(heading)` for one on their feet, the way they swim
 /// for one in the water. `shine` is how strongly their lamp shines, and what
@@ -692,8 +645,7 @@ pub fn draw(
     (kind, id): (&'static str, u32),
 ) {
     let rig = Rig::new(at, turn, stance);
-    let Rig { j, hips, body, chest, .. } = &rig;
-    let (hips, body, chest) = (*hips, *body, *chest);
+    let (hips, chest) = (rig.hips, rig.chest);
     let suit = gear.suit.min(4);
     let skin = gear.skin.min(3);
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
@@ -717,13 +669,10 @@ pub fn draw(
         HELMETS[suit]
     };
     // The eyes stay on what is ahead as the shoulders turn.
-    let looks = chest * Turn3::about_z(-stance.blow.twist) * swing(-j.nod);
+    let looks = chest * Turn3::about_z(-rig.looks) * swing(-rig.j.nod);
     part(head, hips + chest.apply(NECK), looks, 1.0);
 
     for side in 0..2 {
-        let sign = if side == 0 { 1.0 } else { -1.0 };
-        let mirrored = |place: Vec3| vec3(place.x, place.y * sign, place.z);
-
         let Arm { shoulder, upper, elbow, fore } = rig.arm(side);
         part(ARMS[suit], shoulder, upper, 1.0);
         part(
@@ -737,11 +686,8 @@ pub fn draw(
             1.0,
         );
 
-        let hip = hips + body.apply(mirrored(HIP));
-        let thigh = body * swing(j.hip[side]);
+        let Leg { hip, thigh, knee, shin, ankle, foot } = rig.leg(side);
         part(THIGHS[suit], hip, thigh, 1.0);
-        let knee = hip + thigh.apply(vec3(0.0, 0.0, -THIGH));
-        let shin = thigh * swing(-j.knee[side]);
         part(
             if suit == 0 {
                 SHINS_BARE[skin]
@@ -753,13 +699,7 @@ pub fn draw(
             1.0,
         );
         if stance.wet {
-            let ankle = knee + shin.apply(vec3(0.0, 0.0, -SHIN));
-            part(
-                FINS[gear.fins.min(2)],
-                ankle,
-                shin * swing(-j.toe[side]),
-                1.0,
-            );
+            part(FINS[gear.fins.min(2)], ankle, foot, 1.0);
         }
     }
 
