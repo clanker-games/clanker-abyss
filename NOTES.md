@@ -11,6 +11,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Corals, rocks and fish cast their shadows all over the reef, not only right beside you.
+
 ## Interface
 
 ## Fixes
