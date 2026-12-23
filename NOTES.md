@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.2 · 2026-12-23
+
+## Gameplay
+
 - Divers are seen to go through the hatches of the GRAMPUS and of a base: they swim to the mouth, the doors open, and they walk in, or the other way about.
 - The doors between rooms slide open before whoever comes near and shut behind them. By a flooded room, or with no power, they stand open.
 - Hands do what they are at: a torch on the breach, with a flame and sparks, both hands on the wheel, fingers at the consoles, a tablet for your pack and orders, and both hands on the cutter. In rooms you see your own.
