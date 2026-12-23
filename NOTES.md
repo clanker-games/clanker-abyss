@@ -22,6 +22,7 @@ v0.3, dated today, and commits nothing. -->
 - The seabed's patches of sand, weed and rock have clean winding edges, as far as you can see, and dark layers run round the cliffs.
 - Fine motes drift in the water, where there were small gray boxes.
 - Under the water you hear soft water and your own breath, with no clicking, and the swell on deck is quieter.
+- Ore breaks loose with a crunch of stone, the cutter and the boat's engine hum without a rattle, and rooms under the sea are quieter.
 - Coral stays where it is as you swim by. Only what the view would go through folds down out of its way.
 - By day the light through the waves drifts over the shallow floor in a net of bright strokes.
 - Ore no longer glints through the walls of a room or a hull, and the marks for hatches and friends can be read on any ground.

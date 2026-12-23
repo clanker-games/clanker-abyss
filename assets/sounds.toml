@@ -4,20 +4,46 @@
 # underwater everything is lower, duller and longer than in air. The energies
 # were found so that each is as loud as its kind: about -27 dB for what must be
 # noticed, -31 for what a hand does, -38 and under for what goes on and on.
-# No person has heard them yet. docs/sounds.md says where each belongs. A
+# docs/sounds.md says where each belongs and what the owner said of them. A
 # creature has no call of its own here: a call is a recording, never layers.
 
 # --- The vessels' weapons and work, and what comes of them.
 fire = { preset = "whoosh", pitch = 0.7, energy = -27, vary = 1.0 }         # a torpedo leaves its tube
 blast = { preset = "thunder_close", pitch = 0.8, energy = -19, vary = 1.0 } # it bursts
 dry = { preset = "knock", pitch = 0.8, energy = -30 }                       # the tube is empty
-mined = { preset = "glass_ring", pitch = 0.8, energy = -25, vary = 1.0 }    # a shard comes loose
 alerted = { preset = "pipe", pitch = 0.6, stretch = 1.6, energy = -27 }     # something heard that
 bitten = { preset = "body_hit", energy = -25.5, vary = 1.0 }                # the hull is bitten
 killed = { preset = "splat", pitch = 0.7, energy = -27, vary = 1.0 }        # a creature is done for
 lost = { preset = "thunder", pitch = 0.6, energy = -17 }                    # the hull gives way
 banked = { preset = "bar", energy = -24 }                                   # goods go into the stores
 wake = { preset = "pluck", pitch = 0.8, energy = -27 }                      # awake again: three strings, up
+
+[mined]              # a shard comes loose: a crunch of stone, low and short
+energy = -27.5
+vary = 1.0
+
+[[mined.layer]]
+kind = "noise"
+filter = "band"
+hz = [1100, 380]
+sweep = 0.12
+decay = 0.07
+level = 1.0
+
+[[mined.layer]]
+kind = "grains"
+over = 0.22
+hz = [350, 1300]
+count = 26
+decay = 0.008
+each = [0.3, 1.0]
+level = 1.6
+
+[[mined.layer]]
+kind = "thump"
+hz = [170, 90]
+decay = 0.05
+level = 0.1
 
 [ping]               # the sonar: one clean note, and the sea giving it back
 energy = -25.7
@@ -162,25 +188,43 @@ rise = 0.1
 decay = 0.12
 level = 0.5
 
-[creak]              # deep water leans on the hull
-energy = -19.3
+[creak]              # deep water leans on the hull: two groans of steel, up and then down
+energy = -14
 vary = 1.0
 
 [[creak.layer]]
-kind = "modes"
-hz = 84
-modes = [[1.0, 0.6, 0.5], [2.03, 0.8, 0.45], [3.1, 0.9, 0.35], [4.6, 0.6, 0.25], [6.3, 0.35, 0.2]]
-attack = 0.12
-level = 0.5
+kind = "noise"
+filter = "band"
+hz = [170, 260]
+sweep = 0.6
+glide = "line"
+rise = 0.3
+hold = 0.15
+decay = 0.15
+q = 12
+level = 2.4
 
 [[creak.layer]]
-kind = "grains"
-over = 0.7
-hz = [260, 520]
-pace = [38, 14]
-decay = 0.012
-q = 5
-level = 4.8
+kind = "noise"
+filter = "band"
+at = 0.75
+hz = [250, 130]
+sweep = 1.0
+glide = "line"
+rise = 0.25
+hold = 0.4
+decay = 0.3
+q = 12
+level = 3.0
+
+[[creak.layer]]
+kind = "noise"
+filter = "low"
+hz = 200
+rise = 0.6
+hold = 0.7
+decay = 0.4
+level = 0.5
 
 [horn]               # the boat's horn: come home
 energy = -15.2
@@ -314,13 +358,13 @@ decay = 0.35
 level = 0.8
 
 [contract]           # a contract is met: glad and short
-energy = -23.4
+energy = -24.2
 
 [[contract.layer]]
 kind = "modes"
 hz = 587.33
-modes = [[1.0, 1.0, 0.28], [2.0, 0.35, 0.16], [3.01, 0.15, 0.08]]
-notes = [[0.0, 587.33], [0.1, 739.99], [0.2, 880.0, 1.2]]
+modes = [[1.0, 1.0, 0.28], [2.0, 0.35, 0.16], [3.0, 0.15, 0.08]]
+notes = [[0.0, 587.33], [0.1, 880.0], [0.2, 1174.66, 1.2]]
 level = 0.5
 
 [[contract.layer]]
@@ -335,8 +379,8 @@ echo = [[0.21, 0.22, 2200]]
 [[tier.layer]]
 kind = "modes"
 hz = 440
-modes = [[1.0, 1.0, 0.5], [2.0, 0.4, 0.3], [3.01, 0.18, 0.14], [0.5, 0.35, 0.5]]
-notes = [[0.0, 440.0], [0.14, 554.37], [0.28, 659.25], [0.5, 880.0, 1.3], [0.5, 554.37, 0.7], [0.5, 659.25, 0.7]]
+modes = [[1.0, 1.0, 0.5], [2.0, 0.4, 0.3], [3.0, 0.18, 0.14], [0.5, 0.35, 0.5]]
+notes = [[0.0, 440.0], [0.14, 659.25], [0.28, 880.0], [0.5, 1318.51, 0.8], [0.5, 880.0, 1.0], [0.5, 440.0, 0.6]]
 level = 0.45
 
 [[tier.layer]]
@@ -395,8 +439,9 @@ notes = [[0.0, 392], [0.06, 587.33]]
 level = 0.5
 
 # --- A diver: what is worn, held and struck with.
-[wear]               # a suit's buckle and its cloth
-energy = -29.0
+[wear]               # a suit goes on: cloth, and a strap pulled tight
+energy = -29
+vary = 0.6
 
 [[wear.layer]]
 kind = "noise"
@@ -408,12 +453,14 @@ decay = 0.07
 level = 1.0
 
 [[wear.layer]]
-kind = "modes"
-at = 0.24
-hz = 520
-modes = [[1.0, 0.7, 0.025], [1.58, 0.8, 0.02], [2.9, 0.5, 0.012]]
-notes = [[0.0, 520], [0.06, 640]]
-level = 0.5
+kind = "noise"
+filter = "band"
+at = 0.26
+hz = [500, 900]
+sweep = 0.1
+rise = 0.06
+decay = 0.05
+level = 0.8
 
 [use]                # a flask or a gel is used up: a hiss, and a breath eased
 energy = -25.1
@@ -513,22 +560,18 @@ preset = "body_hit"
 pitch = 1.2
 stretch = 0.8
 
-[hurt]               # the diver is bitten: a blow, and the air knocked out
-energy = -26.8
+[hurt]               # the diver is bitten: teeth through the suit, two blows close together
+energy = -26.6
 vary = 0.8
 
 [[hurt.layer]]
 preset = "body_hit"
 
 [[hurt.layer]]
-kind = "grains"
-at = 0.08
-over = 0.5
-hz = [350, 1000]
-count = 22
-decay = 0.016
-q = 8
-level = 1.1
+preset = "splat"
+at = 0.07
+pitch = 0.7
+level = 0.5
 
 [gather]             # a loose thing is picked up
 energy = -29.5
@@ -774,26 +817,25 @@ level = 0.08
 
 # --- Voices: what goes on while the state says so. Pitch and level are the
 # game's to move, an engine's with its speed.
-[boat_engine]        # the TENDER's diesel: a low beat, twelve knocks a second
+[boat_engine]        # the TENDER's diesel: a steady low drone and the wash of the screw
 loop = 2.0
 blend = 0.25
-energy = -19.7
+energy = -17.5
 
 [[boat_engine.layer]]
 kind = "modes"
 hz = 48
-modes = [[1, 0.2, 10], [2, 0.5, 10], [3, 0.7, 10], [4, 0.7, 10], [6, 0.5, 10], [8, 0.3, 10], [11, 0.15, 10]]
+modes = [[1, 0.2, 10], [2, 0.6, 10], [3, 0.7, 10], [4, 0.6, 10], [4.03, 0.4, 10], [6, 0.4, 10], [8, 0.2, 10]]
 hold = 2.4
 level = 0.3
 
 [[boat_engine.layer]]
-kind = "grains"
-over = 2.4
-hz = [160, 420]
-pace = [12, 12]
-decay = 0.02
-q = 2
-level = 12.6
+kind = "noise"
+filter = "low"
+hz = 320
+decay = 0.3
+hold = 2.4
+level = 1.4
 
 [sub_motor]          # the PIKE's screw: a smooth electric whine over a hum
 loop = 2.0
@@ -835,7 +877,7 @@ decay = 0.4
 hold = 4.8
 level = 3.15
 
-[cutter]             # the laser at work: a tight hum with an edge
+[cutter]             # the laser at work: a tight steady hum
 loop = 1.0
 blend = 0.2
 energy = -24.7
@@ -846,15 +888,6 @@ hz = 180
 modes = [[1, 0.5, 10], [2, 0.6, 10], [3, 0.6, 10], [4, 0.5, 10], [5, 0.4, 10], [7, 0.3, 10], [4.05, 0.4, 10]]
 hold = 1.3
 level = 0.35
-
-[[cutter.layer]]
-kind = "grains"
-over = 1.3
-hz = [900, 2200]
-pace = [45, 45]
-decay = 0.004
-each = [0.2, 1.0]
-level = 4.8
 
 [glider]             # a diver's sea glider
 loop = 1.0
@@ -905,24 +938,33 @@ q = 10
 each = [0.3, 1.0]
 level = 4
 
-[bubbles]            # bubbles going by: a pod sinking, a vent, a wreck
-loop = 3.0
-energy = -32.9
+[bubbles]            # bubbles rising past: a stream, with the water it moves
+loop = 4.0
+blend = 0.5
+energy = -38
 
 [[bubbles.layer]]
 kind = "grains"
-over = 2.95
-hz = [280, 900]
-pace = [22, 22]
-decay = 0.022
-q = 10
+over = 4.6
+hz = [240, 620]
+pace = [16, 16]
+decay = 0.03
+q = 12
 each = [0.1, 1.0]
-level = 1.0
+level = 3.0
+
+[[bubbles.layer]]
+kind = "noise"
+filter = "band"
+hz = 340
+decay = 0.4
+hold = 4.7
+level = 0.3
 
 [waves]              # on deck: swell against the hull, and wind
 loop = 8.0
 blend = 1.0
-energy = -27.7
+energy = -32.7
 
 [[waves.layer]]
 kind = "noise"
@@ -952,10 +994,10 @@ rise = 1.6
 decay = 0.8
 level = 0.8
 
-[shallows]           # under the surface over the reef: soft water, and small life ticking
+[shallows]           # under the surface over the reef: soft water, and nothing that ticks
 loop = 6.0
 blend = 1.0
-energy = -28.1
+energy = -25.5
 
 [[shallows.layer]]
 kind = "noise"
@@ -964,16 +1006,6 @@ hz = 300
 decay = 0.6
 hold = 7.2
 level = 0.8
-
-[[shallows.layer]]
-kind = "grains"
-over = 7.2
-hz = [1400, 3200]
-pace = [9, 9]
-decay = 0.003
-q = 5
-each = [0.05, 0.6]
-level = 9
 
 [deep]               # far down: a low drone that never settles
 loop = 8.0
@@ -1019,10 +1051,10 @@ q = 6
 each = [0.2, 1.0]
 level = 2.7
 
-[base_hum]           # inside a base or the GRAMPUS: air moving, and power
+[base_hum]           # inside a base or the GRAMPUS: the power, low and far under everything
 loop = 2.0
 blend = 0.3
-energy = -25.9
+energy = -29
 
 [[base_hum.layer]]
 kind = "modes"
@@ -1030,14 +1062,6 @@ hz = 60
 modes = [[1, 0.5, 10], [2, 0.8, 10], [4, 0.3, 10], [6, 0.12, 10]]
 hold = 2.5
 level = 0.3
-
-[[base_hum.layer]]
-kind = "noise"
-filter = "band"
-hz = 520
-decay = 0.3
-hold = 2.5
-level = 0.88
 
 [flooding]           # water is coming in
 loop = 3.0
@@ -1076,24 +1100,55 @@ release = 0.08
 notes = [[0.05, 466.16], [0.6, 369.99]]
 level = 0.4
 
-[flare]              # a flare burns
-loop = 1.5
-blend = 0.3
-energy = -30.3
+[flare]              # a flare burns: a rush that flutters as a flame does
+loop = 3.0
+blend = 0.5
+energy = -31
+
+[[flare.layer]]
+kind = "noise"
+filter = "low"
+hz = 420
+decay = 0.3
+hold = 3.7
+level = 0.5
 
 [[flare.layer]]
 kind = "noise"
 filter = "band"
-hz = 1300
-decay = 0.3
-hold = 1.9
+hz = [560, 760]
+sweep = 0.2
+rise = 0.18
+decay = 0.12
+level = 0.5
+
+[[flare.layer]]
+kind = "noise"
+filter = "band"
+at = 0.7
+hz = [500, 820]
+sweep = 0.25
+rise = 0.22
+decay = 0.14
 level = 0.6
 
 [[flare.layer]]
-kind = "grains"
-over = 1.85
-hz = [600, 2000]
-pace = [32, 32]
-decay = 0.006
-each = [0.1, 1.0]
-level = 4
+kind = "noise"
+filter = "band"
+at = 1.5
+hz = [540, 700]
+sweep = 0.2
+rise = 0.16
+decay = 0.12
+level = 0.45
+
+[[flare.layer]]
+kind = "noise"
+filter = "band"
+at = 2.2
+hz = [480, 780]
+sweep = 0.25
+rise = 0.24
+decay = 0.16
+level = 0.6
+

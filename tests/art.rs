@@ -174,6 +174,55 @@ fn the_sounds_are_listed() {
     assert_eq!(there, listed);
 }
 
+/// How many times a second a sound ticks: 3 ms of its part over 1.2 kHz that
+/// stand 10 dB over what is round them.
+fn ticks(name: &str) -> f32 {
+    let sound = assets().sound(name).unwrap_or_else(|| panic!("no sound {name}")).sound();
+    // Two low-passes at 1.2 kHz for 44,100 samples a second, each taken away.
+    let keep = 1.0 - 7540.0 / (sound.rate as f32 + 7540.0);
+    let (mut low, mut lower) = (0.0, 0.0);
+    let high: Vec<f32> = (sound.samples.iter())
+        .map(|&x| {
+            low = keep * low + (1.0 - keep) * x;
+            lower = keep * lower + (1.0 - keep) * (x - low);
+            x - low - lower
+        })
+        .collect();
+    let power: Vec<f32> = high
+        .chunks_exact(sound.rate as usize * 3 / 1000)
+        .map(|part| part.iter().map(|x| x * x).sum::<f32>() / part.len() as f32)
+        .collect();
+    let ticks = (1..power.len())
+        .filter(|&i| {
+            let mut near = power[i.saturating_sub(10)..(i + 10).min(power.len())].to_vec();
+            near.sort_by(f32::total_cmp);
+            power[i] > 1e-6 && power[i] > 9.0 * near[near.len() / 2] && power[i] > 4.0 * power[i - 1]
+        })
+        .count();
+    ticks as f32 / sound.seconds()
+}
+
+/// What is heard all the time in the water or on deck does not tick: the owner
+/// called nine ticks a second over the reef annoying.
+#[test]
+fn the_water_does_not_tick() {
+    for name in ["shallows", "deep", "waves", "breath", "base_hum"] {
+        let ticks = ticks(name);
+        assert!(ticks < 1.0, "{name} ticks {ticks} times a second");
+    }
+}
+
+/// What goes on and on has no grains to tell apart: the owner heard them as a
+/// tapping, a rattle and a crackle.
+#[test]
+fn what_hums_does_not_rattle() {
+    for name in ["shallows", "boat_engine", "cutter", "base_hum", "flare"] {
+        let sound = assets().sound(name).unwrap_or_else(|| panic!("no sound {name}"));
+        let grains = sound.layer_shares().iter().any(|(kind, _)| *kind == "grains");
+        assert!(!grains, "{name} has grains");
+    }
+}
+
 /// The solids of a mesh file's text, each as its faces: three places and a color.
 fn faces_of(text: &str) -> std::collections::BTreeMap<String, Vec<String>> {
     let mut solids = std::collections::BTreeMap::new();
