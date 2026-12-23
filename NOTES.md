@@ -20,7 +20,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - You start on a boat, the TENDER: walk its deck, take its helm, and dive off its side.
-- Up to four divers play together, and a friend may join while you play. A shared world keeps the crew's boat, credits and gear between sessions.
+- Up to four divers play together, and a friend may join while you play. A shared world keeps the crew's boat, credits and gear between sessions. A match from Host a match keeps nothing once it ends.
 - Divers swim, breathe from a tank that lasts under a minute, cut ore by hand and carry it back aboard. One who goes out cold can be revived by a friend, or wakes aboard, and what they carried waits where they were lost.
 - Copper, silica, cobalt, sulfur and lumen to cut, the richer the deeper. Cutting is loud, and what hears it comes hunting.
 - A drowned crater to explore: a sunlit reef, a blue hole, a kelp forest, a ship graveyard, cliffs, caves, hot vents and a dark trench.
