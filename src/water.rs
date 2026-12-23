@@ -27,6 +27,30 @@ pub struct WaterTuning {
     /// and the steps down its ramp a pixel in shadow moves.
     pub shadow_reach: f32,
     pub shadow_steps: i32,
+    /// The light the waves throw by day: how strong its net on the floor is and
+    /// its shafts in the water, each of 1 and none at 0, how wide a mesh of the
+    /// one and a shaft of the other are, how deep either is seen, and how far
+    /// from the eye.
+    pub net: f32,
+    pub net_size: f32,
+    pub shafts: f32,
+    pub shafts_size: f32,
+    pub light_deep: f32,
+    pub light_far: f32,
+}
+
+/// What the waves' light adds to the floor, and the color of a shaft of it.
+const NET: Color = Color::rgb(160, 208, 160);
+const SHAFTS: Color = Color::rgb(190, 245, 238);
+
+/// The light of the waves over an eye under them at `tick`, with `day` of the
+/// sun.
+fn waves(tick: u32, day: f32, tuning: &WaterTuning) -> Waves {
+    let of = |color: Color, most: f32| color.with_alpha((most * day * 255.0).round() as u8);
+    Waves::new(0.0, tick)
+        .reach(tuning.light_deep, tuning.light_far)
+        .net(of(NET, tuning.net), tuning.net_size)
+        .rays(of(SHAFTS, tuning.shafts), tuning.shafts_size)
 }
 
 /// The way the light lies: from above, a little from the north-west. Its
@@ -325,7 +349,7 @@ pub fn draw_scene(
     look.from += lamp * 0.14 * gloom;
     let (lit, shade) = tints(LIT, SHADE, gloom * (0.85 - 0.7 * lit_up));
     d.clear(look.far);
-    let scene = d
+    let mut scene = d
         .scene(camera)
         .light(LIGHT)
         .soft()
@@ -333,10 +357,13 @@ pub fn draw_scene(
         .tint(lit, shade)
         .haze(look.far, look.from, look.full)
         .sky(look.up, look.far);
-    // No sun comes down to cast a shadow in a tunnel or in the deep, and none
-    // comes into a room.
-    if tuning.shadow_steps > 0 && eye.z > -SUNLESS && !in_cave(eye) && !(hidden.stands)(eye, 0.0) {
-        scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+    // No sun comes down to cast a shadow in a tunnel or in the deep, nor light
+    // from the waves, and none comes into a room.
+    if eye.z > -SUNLESS && !in_cave(eye) && !(hidden.stands)(eye, 0.0) {
+        scene = scene.waves(waves(tick, day, tuning));
+        if tuning.shadow_steps > 0 {
+            scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+        }
     }
     seabed::draw(d, eye, look.full, tick, hidden);
     surface::draw_under(d, eye, look.full, tick, hidden.unseen);

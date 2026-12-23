@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Corals, rocks and fish cast their shadows all over the reef, not only right beside you.
+- By day the waves throw a moving net of light over the sea floor, and shafts of sun come down through the water. Both fade as you dive and as night falls. `Effects` in the menu turns them off.
 
 ## Interface
 

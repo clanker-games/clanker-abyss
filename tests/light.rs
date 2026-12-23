@@ -105,6 +105,39 @@ fn swimming(mut world: World, at: Vec3) -> World {
     world
 }
 
+/// The light of the waves on the reef's floor and in its water (the engine's
+/// A199) is there by day for an eye in the open sea near the surface, moves with
+/// the game's steps, and is nowhere else.
+#[test]
+fn the_waves_throw_their_light_by_day_and_near_the_surface() {
+    let waves = |world: &World| {
+        let d = seen(world);
+        d.check_scenes().unwrap_or_else(|why| panic!("{why}"));
+        let mut all = d.commands().iter().filter_map(|command| match &command.op {
+            Op::Scene { mood, .. } => mood.waves,
+            _ => None,
+        });
+        all.next_back()
+    };
+    let strong = |waves: Option<Waves>| waves.map_or([0, 0], |waves| [waves.net, waves.rays].map(|part| part.unwrap().color.a));
+    let at = |place: Vec3, tick: u32| {
+        let mut world = swimming(staged("deep"), place);
+        world.tick = tick;
+        waves(&world)
+    };
+    let reef = vec3(3050.0, 4330.0, -30.0);
+    let (noon, dusk, night) = (DAY / 4, DAY * 66 / 100, DAY * 8 / 10);
+    let day = at(reef, noon);
+    assert_eq!(strong(day), [128, 115]);
+    assert_eq!(day.unwrap().tick, noon);
+    let less = strong(at(reef, dusk));
+    assert!(less[0] > 20 && less[0] < 100 && less[1] > 20 && less[1] < 90, "{less:?}");
+    assert_eq!(strong(at(reef, night)), [0, 0]);
+    assert_eq!(at(vec3(3072.0, 1000.0, -900.0), noon), None, "none in the trench");
+    assert_eq!(waves(&staged("boat")), None, "none seen from the deck");
+    assert_eq!(waves(&staged("base")), None, "none in a room");
+}
+
 /// Every start, and what no start shows: a blast, pods and a cradle on their
 /// way down and on the water, a cutter's beam, and the vents.
 fn scenes() -> Vec<(&'static str, World)> {

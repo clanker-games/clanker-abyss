@@ -48,6 +48,12 @@ murk_full_shallow = 560.0 # units where it hides everything, at the surface
 murk_full_deep = 300.0    # the same at the trench's floor
 shadow_reach = 280.0      # units each way of a place a little ahead that shadows are cast in
 shadow_steps = 1          # steps down its ramp a pixel in shadow moves; 0 for no shadows, which saves about a quarter of a frame
+net = 0.5                 # how bright the net of light the waves throw on the floor is, of 1; 0 for none
+net_size = 13.0           # units across a mesh of it
+shafts = 0.45             # how bright a shaft of sun in the water is, of 1; 0 for none
+shafts_size = 18.0        # units across one
+light_deep = 240.0        # units under the surface where both are gone
+light_far = 300.0         # units from the eye where the net is gone and the shafts end
 
 [laser]
 range = 78.0              # how far the laser reaches
