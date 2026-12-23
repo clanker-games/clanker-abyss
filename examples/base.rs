@@ -74,9 +74,9 @@ fn main() {
             .haze(far, 60.0, 520.0)
             .sky(Color::rgb(130, 210, 220), far);
         seabed::draw(&mut d, eye, 520.0, 60, abyss::water::Hidden::NOTHING);
-        draw(&mut d, &bases, eye, 520.0, inside.then_some(base.id), 60);
+        draw(&mut d, &bases, eye, 520.0, inside.then_some(base.id), 60, &[]);
         if inside {
-            draw_inside(&mut d, base, eye, 60);
+            draw_inside(&mut d, base, eye, 60, &[], &[]);
         } else {
             let mut ghost = Ghost { base: Some(base.id), frame, part: Part::Room, cell: [2, -1, 0], side: 0, ok: Ok(()) };
             draw_ghost(&mut d, &ghost, 0);

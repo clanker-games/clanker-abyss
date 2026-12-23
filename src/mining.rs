@@ -342,19 +342,21 @@ impl Mining {
     }
 
     /// The beams, each a thin block from its nose to the node it cuts, which
-    /// flickers by the step.
-    pub fn draw_beams(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+    /// flickers by the step. `tip` is where a member's cutter is seen to be, if
+    /// it is one in the hand.
+    pub fn draw_beams(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, tip: &dyn Fn(u8) -> Option<Vec3>) {
         for beam in &self.beams {
-            let along = Node::whole(beam.node).heart() - beam.from;
+            let from = tip(beam.by).unwrap_or(beam.from);
+            let along = Node::whole(beam.node).heart() - from;
             let (heading, tilt) = heading_tilt(along);
             let wide = if tick % 4 < 2 { 1.6 } else { 1.0 };
             d.block(
-                beam.from + along * 0.5,
+                from + along * 0.5,
                 vec3(along.length().max(1.0), wide, wide),
                 BEAM,
             )
             .orient(pointing(heading, tilt))
-            .shine(water::shine(beam.from, eye, reach))
+            .shine(water::shine(from, eye, reach))
             .no_shadow()
             .tag("beam", u32::from(beam.by));
         }

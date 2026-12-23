@@ -42,6 +42,9 @@ pub struct BoatTuning {
 
 /// The height of its aft deck and of its stern platform over the water.
 pub const DECK: f32 = 9.0;
+
+/// The middle of her wheel.
+pub const WHEEL: Vec3 = vec3(35.0, 0.0, 19.0);
 pub const PLATFORM: f32 = 2.2;
 /// The foredeck's height.
 const FORE: f32 = 15.0;
@@ -145,7 +148,8 @@ pub const STATIONS: &[Station] = &[
         does: Does::Ladder,
         at: vec3(-20.0, 29.0, -4.0),
         reach: 46.0,
-        to: vec3(-24.0, 14.0, DECK),
+        // Between the bench and the locker, and clear of both.
+        to: vec3(-25.0, 12.0, DECK),
     },
 ];
 
@@ -273,8 +277,9 @@ const SCREENS: [&str; 3] = ["boat_house", "terminal", "bench"];
 
 /// The boat's part of a scene. `inside` is whether the eye is in the
 /// wheelhouse, whose panes would hide the view, and `shine` how strongly its
-/// lamps shine, and its screens, which the lamp key leaves on.
-pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool, shine: (f32, f32)) {
+/// lamps shine, and its screens, which the lamp key leaves on. `wheel` is how
+/// her wheel is turned.
+pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool, wheel: Turn3, shine: (f32, f32)) {
     let pose = pose(craft, tick);
     let mut solid = |name: &'static str, at: Vec3, own: Turn3| {
         let shine = if SCREENS.contains(&name) { shine.1 } else { shine.0 };
@@ -302,8 +307,7 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         for side in [-16.8, 16.8] {
             solid("life_ring", vec3(7.5, side, 22.5), whole);
         }
-        let wheel = turned(vec3(1.0, 0.0, 0.0), craft.lean.x * 6.0);
-        solid("boat_wheel", vec3(35.0, 0.0, 19.0), wheel);
+        solid("boat_wheel", WHEEL, wheel);
         let radar = Turn3::about_z((tick % 180) as f32 / 180.0 * TAU);
         solid("boat_radar", vec3(13.4, 0.0, 53.5), radar);
         solid("boat_crane", vec3(-52.0, -20.0, DECK), Turn3::about_z(-1.1));

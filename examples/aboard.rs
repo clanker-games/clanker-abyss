@@ -39,6 +39,8 @@ fn main() {
         whats: grampus::whats(&fits),
         water: &water,
         shut: 1 << 3,
+        doors: &[],
+        wheel: Vec2::ZERO,
         lit: true,
         skin,
         tag: 1,

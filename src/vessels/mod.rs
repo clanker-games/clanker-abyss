@@ -7,6 +7,7 @@
 //! [`show`] what is drawn, and [`kept`] what a save keeps.
 
 pub mod build;
+pub mod doors;
 pub mod hands;
 pub mod kept;
 pub mod show;

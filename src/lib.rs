@@ -34,6 +34,7 @@ pub mod life;
 pub mod marks;
 pub mod mining;
 pub mod motion;
+pub mod passage;
 pub mod pieces;
 pub mod save;
 pub mod seabed;
@@ -45,6 +46,7 @@ pub mod vessels;
 pub mod voices;
 pub mod water;
 pub mod ways;
+pub mod work;
 pub mod wreck;
 
 use std::f32::consts::PI;
@@ -60,6 +62,8 @@ use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
 use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
+use passage::Eyes;
+use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
 use supply::goods::Good;
@@ -204,6 +208,12 @@ pub struct World {
     /// How the divers' figures move from step to step: only drawn.
     #[serde(skip)]
     pub(crate) motions: Decor<Motions>,
+    /// How the doors between rooms slide: only drawn.
+    #[serde(skip)]
+    pub(crate) slides: Decor<Slides>,
+    /// How far back the eyes of those by a hatch are: only drawn.
+    #[serde(skip)]
+    pub(crate) eyes: Decor<Eyes>,
 }
 
 /// The game's own actions, by name. New ones go at the end of
@@ -663,15 +673,16 @@ impl World {
 
     /// What is under the water but the sea itself, for a camera at `eye` that
     /// sees `reach`.
-    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32, hides: water::Hides) {
+    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32, own: Option<u8>, hides: water::Hides) {
         self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at));
         self.draw_finds(d, eye, reach, hides);
         self.life.draw(d, eye, reach, self.tick, hides);
         self.arms.draw(d, eye, reach, self.tick);
         self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
-        self.mining.draw_beams(d, eye, reach, self.tick);
+        self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
         self.draw_vessels(d, eye, reach);
+        self.draw_welds(d, eye, reach, own);
     }
 
     fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3, reach: f32, hides: water::Hides) {
@@ -680,7 +691,7 @@ impl World {
             // A sub is under the water, or lies in it.
             let round = if craft.kind == CraftKind::Pike { 60.0 } else { 240.0 };
             if (part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0) && !hides(craft.pos, round) {
-                craft.draw(d, part, self.tick, eye, reach);
+                craft.draw(d, part, self.tick, eye, reach, self.wheel_of(craft.id));
             }
         }
     }
@@ -710,14 +721,15 @@ impl World {
         own.max(flare)
     }
 
-    /// The scene, from over the water or under it.
-    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, lamp: f32) {
+    /// The scene, from over the water or under it, for the eye of member `own`.
+    fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, lamp: f32, own: Option<u8>) {
         // In a room with no way to see out, only the room.
         if self.blind(eye) {
             water::draw_dry(d, camera, &|d| {
                 self.draw_vessels(d, eye, 0.0);
+                self.draw_welds(d, eye, INDOORS, own);
                 self.draw_crafts(d, Part::Under, eye, INDOORS, &|_, _| false);
-                self.draw_crew(d, eye, INDOORS, &|_, _| true);
+                self.draw_crew(d, eye, INDOORS, own, &|_, _| true);
             });
             return;
         }
@@ -732,17 +744,17 @@ impl World {
         water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, hidden, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
-                    self.draw_deep(d, eye, reach, &unseen);
+                    self.draw_deep(d, eye, reach, own, &unseen);
                     self.draw_crafts(d, Part::Under, eye, reach, &unseen);
                     if !over {
                         self.draw_drops(d, eye, reach);
                     }
-                    self.draw_crew(d, eye, reach, &unseen);
+                    self.draw_crew(d, eye, reach, own, &unseen);
                 }
                 (Side::Over, true) => {
                     self.draw_crafts(d, Part::Over, eye, reach, &unseen);
                     self.draw_drops(d, eye, reach);
-                    self.draw_crew(d, eye, reach, &unseen);
+                    self.draw_crew(d, eye, reach, own, &unseen);
                 }
                 (Side::Over, false) => {}
             }
@@ -921,6 +933,8 @@ impl Game for World {
             deepest: 0.0,
             finds: 0,
             motions: Decor::new(),
+            slides: Decor::new(),
+            eyes: Decor::new(),
         };
         if start != START {
             world.stage(&start);
@@ -1028,6 +1042,8 @@ impl Game for World {
         self.step_marks();
         Lessons::step_in(self, lessons::LESSONS, |world| &mut world.lessons);
         self.motions.step(self.tick, Motions::default, |motions| motions.follow(&self.cues()));
+        self.slides.step(self.tick, Slides::default, |slides| slides.follow(&self.all_door_wants()));
+        self.eyes.step(self.tick, Eyes::default, |eyes| eyes.follow(|member, was| self.free_eye(member, was)));
     }
 
     /// Seat 0's view.
@@ -1038,7 +1054,8 @@ impl Game for World {
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {
         let (eye, camera) = self.view(seat);
         let lamp = self.crew.seated(seat).map_or(0.0, |diver| self.lamp(diver.member));
-        self.draw_sea(d, eye, camera, lamp);
+        let own = self.crew.seated(seat).map(|diver| diver.member);
+        self.draw_sea(d, eye, camera, lamp, own);
         let round = match self.crafts.within(eye) {
             None => water::Round::Open,
             Some(_) if self.blind(eye) => water::Round::Walls,
@@ -1046,6 +1063,7 @@ impl Game for World {
         };
         water::finish(d, eye, self.tick, round);
         if let Some(diver) = self.crew.seated(seat) {
+            passage::draw_dark(d, self.dark(diver.member));
             marks::draw(self, diver.member, &camera, d);
             hud::draw(self, diver.member, &camera, eye, d);
             lessons::draw(self, diver.member, &camera, d);

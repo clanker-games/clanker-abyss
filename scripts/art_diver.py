@@ -296,6 +296,14 @@ def builder():
     return s
 
 
+def tablet():
+    s = Solid("tool_tablet", "A tablet, held by its edge at +y: its lit side is to +x.")
+    s.box((-0.1, -0.9, 0.9), (0.4, 3.6, 2.5), IRON)
+    s.box((-0.1, 0.7, 0.9), (0.6, 0.5, 2.7), HAZARD)
+    s.box((0.14, -1.0, 0.9), (0.1, 2.7, 1.9), SCREEN)
+    return s
+
+
 def speargun():
     s = Solid("tool_speargun", "A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8).")
     s.box((0, 0, -0.4), (0.8, 0.7, 1.8), BLACK, lean=(0.3, 0))
@@ -390,5 +398,5 @@ SOLIDS = (
     + [tank(t) for t in range(5)]
     + [fin(t) for t in range(3)]
     + [lamp(t) for t in range(3)]
-    + [cutter(), knife(), scanner(), welder(), torch(), builder(), speargun(), bolt_gun(), shock_lance(), rail_spear(), flare(), dart(), scooter()]
+    + [cutter(), knife(), scanner(), welder(), torch(), builder(), tablet(), speargun(), bolt_gun(), shock_lance(), rail_spear(), flare(), dart(), scooter()]
 )

@@ -175,6 +175,7 @@ Abyss Miner's divers and what they hold.
 | `tool_welder` | 6 x 1 x 3 | -1 | The mender: a torch that puts a hull right. Its tip is at (5.2, 0, 0.9). |
 | `tool_torch` | 5 x 2 x 2 | -1 | A hand lamp. |
 | `tool_builder` | 5 x 2 x 3 | -1 | The builder, which sets base parts: a frame round a lit coil. |
+| `tool_tablet` | 1 x 4 x 3 | -0 | A tablet, held by its edge at +y: its lit side is to +x. |
 | `tool_speargun` | 11 x 4 x 3 | -1 | A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8). |
 | `tool_bolt_gun` | 8 x 2 x 3 | -1 | The bolt gun: short, a drum of bolts under it. Its muzzle is at (6.6, 0, 0.9). |
 | `tool_shock_lance` | 16 x 3 x 2 | -1 | The shock lance: a long pole, two prongs and the arc's coil between. Its tip is at (12.4, 0, 0). |
@@ -257,7 +258,8 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
 | `in_console` | 6 x 12 x 16 | 0 | A console, 12 long and 6 deep: a sloped desk under three screens. |
-| `in_helm` | 9 x 20 x 12 | 0 | The large sub's helm, 20 long and 6 deep, low under the window, its wheel to +x. |
+| `in_helm` | 7 x 20 x 10 | 0 | The large sub's helm, 20 long and 6 deep, low under the window; its wheel is `in_yoke`. |
+| `in_yoke` | 5 x 6 x 6 | -3 | The large sub's wheel, a yoke that the game turns about x, its column behind it. |
 | `in_chart` | 16 x 16 x 9 | 0 | The chart table, 16 a side: a lit sea under glass, its floor in steps. |
 | `in_workbench` | 6 x 24 x 15 | 0 | A workbench, 24 long and 6 deep: a press, a vise, drawers and a board of tools. |
 | `in_suits` | 5 x 14 x 17 | 0 | A rack of suits, 14 long and 6 deep: three hung under their helmets, a box of masks beside. |

@@ -224,6 +224,9 @@ pub fn within(at: Vec3) -> bool {
     at.x > -141.0 && at.x < 157.0 && at.y.abs() < 26.5 && at.z > LOWER - 1.0 && at.z < UPPER + HIGH + 1.0
 }
 
+/// The middle of the helm's desk, on the floor.
+pub const HELM_DESK: Vec3 = vec3(153.0, 0.0, UPPER);
+
 /// The eye of whoever is at the guns: over the sail.
 pub const PERISCOPE: Vec3 = vec3(48.0, 0.0, 66.0);
 
@@ -232,7 +235,7 @@ pub const BAY_HANG: Vec3 = vec3(14.0, 0.0, -26.0);
 pub const BAY_DROP: Vec3 = vec3(14.0, 0.0, -56.0);
 
 const fn window(room: usize, side: Side, along: (f32, f32), z: (f32, f32)) -> Window {
-    Window { room, side, along, z }
+    Window { room, side, along, z, hatch: false }
 }
 
 pub const WINDOWS: [Window; 11] = [

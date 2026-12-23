@@ -20,6 +20,8 @@ pub enum Way {
     Rail { out: f32, high: f32 },
     /// The ladder at the TENDER's stern, as `boat_rails` of `boat.mesh` has it.
     Rungs,
+    /// No climb: a door so far out, by which one walks in.
+    Door { out: f32 },
 }
 
 /// How far one is on the way, 0 to 1.
@@ -55,6 +57,17 @@ struct Path {
 impl Way {
     fn path(self) -> Path {
         match self {
+            Way::Door { out } => {
+                let stands = |part: f32| (part, out - 1.0, 0.0);
+                Path {
+                    body: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, out * (1.0 - part), 0.0)),
+                    leans: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, 0.0)),
+                    hands: [[0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, out, 9.0)); 2],
+                    feet: [[0.0, 0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0].map(stands); 2],
+                    aside: 0.0,
+                    frees: (0.0, 0.1),
+                }
+            }
             Way::Rail { out, high } => {
                 let holds = (out + 0.3, high + 0.2);
                 let hand = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, holds.0, holds.1));

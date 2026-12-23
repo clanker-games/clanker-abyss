@@ -20,12 +20,14 @@ use engine::prelude::*;
 use crate::World;
 use crate::craft::{Aboard, Craft, Does};
 use crate::crew::{At, Diver, MEMBERS};
-use crate::figure::{Knock, Pose, Shares, Stance, Tool, wholly};
+use crate::figure::{self, Grip, Knock, Pose, Shares, Stance, Tool, wholly};
 use crate::gait::{self, Climb, Going};
 use crate::haul::{Haul, Way};
+use crate::passage::{Doors, GATES, Gate, Pass};
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
-use crate::ways::{between, facing, mix, pointing, smooth, unit, wrapped};
+use crate::ways::{between, facing, heading_tilt, mix, pointing, smooth, unit, wrapped};
+use crate::work::{self, Work};
 
 /// The share of the way to a new pose a figure goes in a step, and to and
 /// from being out cold, which is slower.
@@ -108,6 +110,14 @@ const SWEPT: (f32, f32) = (0.12, 1.2);
 /// How far to a side a head turns, and the share of the way it goes in a step.
 const LOOKS: f32 = 1.2;
 const EASE_LOOK: f32 = 0.18;
+/// The share of the way the hands go in a step to what they are at, and the
+/// steps a hand is out to take a thing.
+const EASE_HANDS: f32 = 0.14;
+/// How far, in radians, from the way to their work one may face and take hold.
+const FACING: f32 = 0.9;
+/// The most, in radians, one turns to their work in a step.
+const TO_WORK: f32 = 0.14;
+const TAKES: u32 = 14;
 /// Units moved in one step that no one swims: the figure is put, not eased.
 const JUMP: f32 = 24.0;
 
@@ -148,15 +158,32 @@ pub(crate) struct Cue {
     rungs: Option<(f32, f32)>,
     /// For one who stands where a boat's ladder leads, the way they came.
     side: Option<Side>,
+    /// The hatches by them, for one in the water or in rooms, one of each hull,
+    /// with the way in the rooms that leads to it.
+    gates: [Option<(Gate, Side)>; GATES],
+    /// What their hands are at, and how they hold what they steer by.
+    work: Option<Work>,
+    steers: Vec2,
+    /// How much they carry.
+    carries: u32,
+}
+
+/// A place a diver has been at that their figure is still to come to: the
+/// speed there, and for one on a ladder where on it they were.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Went {
+    pos: Vec3,
+    vel: Vec3,
+    rungs: Option<(f32, f32)>,
 }
 
 /// The way aboard a boat: where one comes to stand, which way out from there
 /// they came, and what they went up.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Side {
-    to: Vec3,
-    out: Vec3,
-    way: Way,
+pub(crate) struct Side {
+    pub to: Vec3,
+    pub out: Vec3,
+    pub way: Way,
 }
 
 impl Side {
@@ -186,7 +213,7 @@ impl Side {
     }
 
     /// Where one is, in the craft's frame, who is part of the way.
-    fn place(&self, part: f32) -> Vec3 {
+    pub fn place(&self, part: f32) -> Vec3 {
         let (out, up) = self.way.place(part);
         self.to + self.out * out + vec3(0.0, 0.0, up)
     }
@@ -198,8 +225,35 @@ impl Cue {
         Turn3::about_z(-self.heading).apply(way)
     }
 
+    /// How high their head is over their place: their feet, or their middle in
+    /// the water.
+    fn head(&self) -> f32 {
+        if self.wet() { 5.0 } else { 12.0 }
+    }
+
     fn wet(&self) -> bool {
         self.at == At::Water
+    }
+
+    /// The craft they steer.
+    fn helm(&self) -> Option<u32> {
+        match self.at {
+            At::Helm { craft } => Some(craft),
+            _ => None,
+        }
+    }
+
+    /// The hatch by them of a hull.
+    fn gate_of(&self, hull: u32) -> Option<(Gate, Side)> {
+        self.gates.into_iter().flatten().find(|(gate, _)| gate.hull == hull)
+    }
+
+    /// The hull whose rooms they are in, if a hatch leads there.
+    fn rooms(&self) -> Option<u32> {
+        match self.at {
+            At::Deck { craft } => self.gate_of(craft).map(|_| craft),
+            _ => None,
+        }
     }
 
     /// Whether they are on a deck with nothing under their feet: one who
@@ -213,14 +267,29 @@ impl Cue {
         Climb::on(at, high, still)
     }
 
-    /// The way their body faces aboard.
-    fn turned(&self) -> f32 {
-        if self.rungs.is_some() { TO_LADDER } else { self.faces }
+    /// The way their body is held aboard by what they do there.
+    fn held_to(&self) -> Option<f32> {
+        if self.rungs.is_some() { Some(TO_LADDER) } else { self.work.and_then(|work| work.faces(self.pos)) }
     }
 
-    /// How fast a diver on their feet goes ahead and to their right, by the
-    /// way they have made since `last`: a wall may stop one who walks.
-    fn walks(&self, last: Option<&Cue>) -> Vec2 {
+    /// The way their body faces aboard.
+    fn turned(&self) -> f32 {
+        self.held_to().unwrap_or(self.faces)
+    }
+
+    /// How far to the right of that they look. One at the guns looks through
+    /// the periscope.
+    fn looks(&self, body: f32) -> f32 {
+        match (self.at, self.held_to()) {
+            (At::Guns { .. }, _) | (_, None) => 0.0,
+            _ => wrapped(self.faces - body).clamp(-LOOKS, LOOKS),
+        }
+    }
+
+    /// How fast a diver on their feet goes ahead and to the right of the way
+    /// their body faces, by the way they have made since `last`: a wall may
+    /// stop one who walks.
+    fn walks(&self, last: Option<&Cue>, body: f32) -> Vec2 {
         if !matches!(self.at, At::Deck { .. }) {
             return Vec2::ZERO;
         }
@@ -229,7 +298,7 @@ impl Cue {
             Some(last) => (self.pos - last.pos) * (1.0 / DT),
             None => self.vel,
         };
-        let went = Turn3::about_z(-self.faces).apply(went).ground();
+        let went = Turn3::about_z(-body).apply(went).ground();
         // Steps made again may have put them elsewhere.
         went * (most / went.length().max(most).max(1e-3))
     }
@@ -295,9 +364,13 @@ pub(crate) struct Motion {
     behind: Vec3,
     /// The way the diver has gone since, each place with the speed there, and
     /// how far along it the figure is; and what they were seen to do last.
-    trail: Vec<(Vec3, Vec3)>,
+    trail: Vec<Went>,
     along: f32,
     seen: Cue,
+    /// The way through a hatch they are on.
+    pass: Option<Pass>,
+    /// The doors that opened for them.
+    doors: Option<Doors>,
     /// How they go through the water, in their own frame, as shares of
     /// [`SPEED`], and how fast they turn, both a little late.
     drift: Vec3,
@@ -314,12 +387,25 @@ pub(crate) struct Motion {
     reaches_to: Vec3,
     reach: f32,
     reach_to: Vec3,
+    /// What the hands are at, or were last, and how much of each is there, the
+    /// right one's share first, and of the left hand on what the right one
+    /// holds.
+    work: Option<Work>,
+    grips: [f32; 2],
+    both: f32,
+    /// How far down the head is bent, and the trunk, to what they are at.
+    bends: (f32, f32),
+    /// What the right hand held last.
+    tool: Option<Tool>,
+    /// The craft they steer, or steered last, and how its wheel is held.
+    helm: Option<u32>,
+    steer: Vec2,
 }
 
 impl Motion {
     /// A figure already doing what it does.
     fn settled(cue: &Cue) -> Motion {
-        let walks = cue.walks(None);
+        let walks = cue.walks(None, cue.turned());
         let (way, pace) = legs(walks, false);
         let rounds = cue.stride as f32 / 256.0;
         Motion {
@@ -347,6 +433,8 @@ impl Motion {
             trail: Vec::new(),
             along: 0.0,
             seen: *cue,
+            pass: None,
+            doors: None,
             drift: if cue.wet() { cue.local(cue.vel) * (1.0 / SPEED) } else { Vec3::ZERO },
             turning: 0.0,
             knock: [0.0; 4],
@@ -357,7 +445,47 @@ impl Motion {
             reaches_to: Vec3::ZERO,
             reach: 0.0,
             reach_to: Vec3::ZERO,
+            work: cue.work,
+            grips: cue.work.map_or([0.0; 2], |work| work.hands().0.map(share)),
+            both: cue.work.map_or(0.0, |work| share(work.hands().1)),
+            bends: cue.work.map_or((0.0, 0.0), |work| work.bends(cue.pos, cue.head())),
+            tool: cue.tool,
+            helm: cue.helm(),
+            steer: cue.steers,
         }
+    }
+
+    /// One step on to what the hands are at, and off it.
+    fn go_to_work(&mut self, last: &Cue, cue: &Cue) {
+        // What was in another frame is nowhere in this one. One who is still on
+        // their way aboard has their hands full.
+        if last.at.aboard() != cue.at.aboard() {
+            (self.work, self.grips, self.both) = (None, [0.0; 2], 0.0);
+        }
+        let now = cue.work.filter(|_| self.haul.is_none() && self.pass.is_none_or(|pass| pass.off));
+        // From one thing to another, the hands leave the first.
+        let same = |work: &Work| self.work.is_none_or(|was| was.goes_on_as(work));
+        let left = self.grips[0].max(self.grips[1]).max(self.both) < 0.15;
+        let on = now.filter(|work| left || same(work));
+        if let Some(work) = on {
+            self.work = Some(work);
+        }
+        // One who has their back to it turns round first.
+        // In the water they do not turn to it, and reach for it only ahead.
+        let body = if cue.at.aboard().is_some() { self.faces } else { cue.heading };
+        let on = on.filter(|work| {
+            let faces = work.faces(cue.pos).filter(|_| !work.is_upright_of(cue.pos));
+            faces.is_none_or(|way| wrapped(way - body).abs() < FACING)
+        });
+        let (hands, both) = on.map_or(([false; 2], false), |work| work.hands());
+        for (grip, on) in self.grips.iter_mut().zip(hands) {
+            *grip = mix(*grip, share(on), EASE_HANDS);
+        }
+        self.both = mix(self.both, share(both), EASE_HANDS);
+        let bends = on.map_or((0.0, 0.0), |work| work.bends(cue.pos, cue.head()));
+        self.bends = (mix(self.bends.0, bends.0, EASE_HANDS), mix(self.bends.1, bends.1, EASE_HANDS));
+        self.helm = cue.helm().or(self.helm);
+        self.steer = work::steered(self.steer, cue.steers);
     }
 
     /// Throw the body about: lean ahead, roll to the left, twist to the right
@@ -386,13 +514,9 @@ impl Motion {
         }
         // One who comes out of the water where a boat's ladder leads climbed it.
         if let Some(side) = cue.side.filter(|_| last.wet() && last.out.is_none()) {
-            self.haul = Some(side);
-            self.going.haul = Haul { way: side.way, part: 0.0 };
+            self.boards(side);
             // Both hands go to it, whatever was in them.
             self.hold = 0.0;
-            let (end, along) = (side.place(1.0), side.out * -OFF);
-            (self.trail, self.along) = (vec![(end, along)], 0.0);
-            self.goes_by(side.to, along);
         } else if last.at != cue.at {
             self.haul = None;
             self.trail.clear();
@@ -404,11 +528,11 @@ impl Motion {
             self.behind = Vec3::ZERO;
             return *cue;
         }
-        self.goes_by(cue.pos, cue.vel);
+        self.goes_by(cue);
         if let Some(side) = self.haul {
             self.behind = side.place(self.going.haul.part) - cue.pos;
             self.haul = self.haul.filter(|_| self.going.haul.part < 1.0);
-            return Cue { pos: side.place(1.0), vel: Vec3::ZERO, ..*cue };
+            return Cue { pos: side.place(1.0), vel: Vec3::ZERO, rungs: None, ..*cue };
         }
         let left = (self.trail.len() - 1) as f32 - self.along;
         let faster = 1.0 + (left * CATCH_UP).min(HURRIES);
@@ -421,15 +545,179 @@ impl Motion {
         let gone = self.along as usize;
         self.trail.drain(..gone);
         self.along -= gone as f32;
-        let ((from, _), (to, vel)) = (self.trail[0], self.trail[1]);
+        let (from, Went { pos: to, vel, rungs }) = (self.trail[0].pos, self.trail[1]);
         let pos = from + (to - from) * self.along;
         self.behind = pos - cue.pos;
-        Cue { pos, vel: (vel.ground() * faster).at_height(vel.z), ..*cue }
+        // They are on a ladder where they come to it, and not before.
+        let shares = if rungs.is_some() { wholly(Pose::Climb) } else { cue.shares };
+        Cue { pos, vel: (vel.ground() * faster).at_height(vel.z), rungs, shares, ..*cue }
     }
 
-    /// The diver has gone on to a place.
-    fn goes_by(&mut self, pos: Vec3, vel: Vec3) {
-        let Some((from, _)) = self.trail.last().copied() else { return };
+    /// They come aboard by a ladder, a rail or a hatch.
+    fn boards(&mut self, side: Side) {
+        // One who comes in by a door walks from there.
+        let door = matches!(side.way, Way::Door { .. });
+        self.haul = (!door).then_some(side);
+        self.going.haul = Haul { way: side.way, part: 0.0 };
+        let (end, along) = (side.place(if door { 0.0 } else { 1.0 }), side.out * -OFF);
+        self.sets_off(end, along);
+        self.goes_to(side.to, along, None);
+    }
+
+    /// One step on in the way through a hatch: what they are seen to do in it,
+    /// or None for one who is in none or has it behind them.
+    fn go_through(&mut self, last: &Cue, cue: &Cue) -> Option<Cue> {
+        if let Some(pass) = &mut self.pass {
+            pass.step += 1;
+            if pass.over() {
+                self.pass = None;
+            }
+        }
+        let awake = last.out.is_none() && cue.out.is_none();
+        // The hull whose rooms they come into or go out of.
+        let by = cue.rooms().filter(|_| last.wet()).or_else(|| last.rooms().filter(|_| cue.wet())).filter(|_| awake);
+        if let Some(((was, side), (gate, _))) = by.and_then(|hull| last.gate_of(hull).zip(cue.gate_of(hull))) {
+            let near = |side: &Side| (cue.pos - side.to).length() < ABOARD;
+            // One who turns back before they are through the wall is on the side
+            // the game has them on again.
+            let turns = self.pass.filter(|pass| pass.before() && pass.leaves == last.wet());
+            // Out again by another way than they were coming in by, through the
+            // hull: they are seen to come out there.
+            let round = turns.is_some_and(|pass| cue.wet() && pass.elsewhere(&gate));
+            if let (Some(mut pass), false) = (turns, round) {
+                pass.leave_off();
+                self.pass = Some(pass);
+                self.haul = None;
+                self.behind = self.seen.pos - cue.pos;
+                self.sets_off(self.seen.pos, cue.vel);
+                self.goes_by(cue);
+                // They turn from the way they faced, which the game does at once.
+                if cue.wet() {
+                    self.spin = wrapped(self.seen.heading - cue.heading);
+                } else {
+                    self.faces = wrapped(self.seen.faces + self.faces - cue.faces);
+                }
+                return Some(Cue { pos: self.seen.pos, vel: Vec3::ZERO, rungs: None, side: None, ..*cue });
+            } else if last.wet() && near(&side) {
+                let from = was.pose.to_local(last.pos + self.behind);
+                let turned = (wrapped(last.heading - cue.heading), last.tilt - cue.tilt);
+                self.pass = Some(Pass::new(was, false, from, side, turned));
+                self.boards(side);
+            } else if cue.wet() {
+                let from = last.pos + self.behind;
+                let mut pass = Pass::new(gate, true, from, side, (0.0, 0.0));
+                if round {
+                    pass.step = pass.wall;
+                }
+                self.pass = Some(pass);
+                self.haul = None;
+                self.trail.clear();
+            }
+        }
+        let mut pass = self.pass.filter(|pass| !pass.off)?;
+        // They have gone back already, or are out cold, or it is there no more.
+        let hull = pass.gate.hull;
+        let on = if pass.leaves { cue.wet() } else { cue.rooms() == Some(hull) };
+        let Some((gate, _)) = cue.gate_of(hull).filter(|_| on && awake) else {
+            // The pool's hull may be left far behind by one who is out of it.
+            if pass.before() {
+                self.behind = Vec3::ZERO;
+                self.trail.clear();
+                self.haul = None;
+            }
+            pass.leave_off();
+            self.pass = Some(pass);
+            return None;
+        };
+        pass.gate.pose = gate.pose;
+        self.pass = Some(pass);
+        let seen = self.seen;
+        let turn = |from: f32, to: f32| from + wrapped(to - from).clamp(-TURN, TURN);
+        if !pass.leaves {
+            if pass.before() {
+                self.goes_by(cue);
+                let pos = pass.gate.pose.to_world(pass.swims_to());
+                let way = pos - last_place(&seen, &pass);
+                // They turn the way they go, and lie along it.
+                let (heading, tilt) = heading_tilt(way);
+                let level = way.ground().length() > 0.2;
+                self.behind = Vec3::ZERO;
+                return Some(Cue {
+                    at: At::Water,
+                    pos,
+                    vel: way * (1.0 / DT),
+                    heading: if level { turn(seen.heading, heading) } else { seen.heading },
+                    tilt: seen.tilt + (tilt.clamp(-1.2, 1.2) - seen.tilt) * 0.2,
+                    shares: wholly(Pose::Swim),
+                    rungs: None,
+                    side: None,
+                    ..*cue
+                });
+            }
+            if pass.step == pass.wall {
+                // In the dark they are on their feet, or their hands on the edge.
+                self.faces = trig::atan2(-pass.side.out.y, -pass.side.out.x);
+                self.shares = if self.haul.is_some() { wholly(Pose::Haul) } else { afoot(OFF) };
+                self.stills();
+                self.seen = Cue { pos: pass.side.place(0.0), vel: Vec3::ZERO, faces: self.faces, ..*cue };
+            }
+            return None;
+        }
+        let door = matches!(pass.side.way, Way::Door { .. });
+        if pass.before() {
+            let pos = pass.walks_to();
+            let was = if seen.wet() { pos } else { seen.pos };
+            let way = pos - was;
+            let to = trig::atan2(pass.side.out.y, pass.side.out.x);
+            self.behind = pass.gate.pose.to_world(pos) - cue.pos;
+            return Some(Cue {
+                at: At::Deck { craft: gate.hull },
+                pos,
+                vel: way * (1.0 / DT),
+                heading: seen.heading,
+                faces: turn(seen.faces, to),
+                turn: pass.gate.pose.turn,
+                rungs: None,
+                side: None,
+                tool: None,
+                ..*cue
+            });
+        }
+        if pass.step == pass.wall {
+            self.shares = wholly(if door { Pose::Swim } else { Pose::Tread });
+            self.stills();
+        }
+        let Some(left) = pass.swims_out() else {
+            self.behind = Vec3::ZERO;
+            return None;
+        };
+        let behind = (pass.mouth() - cue.pos) * left;
+        let went = if pass.step == pass.wall { Vec3::ZERO } else { behind - self.behind };
+        self.behind = behind;
+        let shares = if door && left > 0.3 { wholly(Pose::Swim) } else { cue.shares };
+        Some(Cue { pos: cue.pos + behind, vel: cue.vel + went * (1.0 / DT), shares, ..*cue })
+    }
+
+    /// What threw them about on the one side of a wall is over on the other.
+    fn stills(&mut self) {
+        (self.knock, self.speed, self.sinks, self.look) = ([0.0; 4], [0.0; 4], 0.0, 0.0);
+        self.hold = 0.0;
+        self.going.sink = 0.0;
+        self.drift = Vec3::ZERO;
+    }
+
+    /// The figure is to go after its diver from a place.
+    fn sets_off(&mut self, pos: Vec3, vel: Vec3) {
+        (self.trail, self.along) = (vec![Went { pos, vel, rungs: None }], 0.0);
+    }
+
+    /// The diver has gone on to where they are now.
+    fn goes_by(&mut self, cue: &Cue) {
+        self.goes_to(cue.pos, cue.vel, cue.rungs);
+    }
+
+    fn goes_to(&mut self, pos: Vec3, vel: Vec3, rungs: Option<(f32, f32)>) {
+        let Some(from) = self.trail.last().map(|went| went.pos) else { return };
         let way = pos - from;
         // One who stands leaves nothing to catch up with.
         if way.length() < 0.01 {
@@ -438,26 +726,36 @@ impl Motion {
         // One place for a step, however fast, and more for steps not seen.
         let apart = (vel.length() * DT * 1.1).max(APART);
         let steps = (way.length() / apart).ceil().clamp(1.0, 40.0);
-        self.trail.extend((1..=steps as u32).map(|step| (from + way * (step as f32 / steps), vel)));
+        self.trail.extend((1..=steps as u32).map(|step| {
+            let at = from + way * (step as f32 / steps);
+            // On the rungs only where the ladder is.
+            let rungs = rungs.filter(|_| (at - pos).ground().length() < 1.0).map(|(up, high)| (up + at.z - pos.z, high));
+            Went { pos: at, vel, rungs }
+        }));
     }
 
     /// One step on aboard: up a ladder, off the ground and back on it.
     fn go_aboard(&mut self, last: &Cue, cue: &Cue) {
         // Their body turns to what they climb, and back to the way they look,
         // with which it goes at once when it is there.
-        let climbs = match self.haul {
+        let held = match self.haul {
             Some(side) if self.going.haul.part < 0.7 => Some(trig::atan2(-side.out.y, -side.out.x)),
-            _ => cue.rungs.map(|_| TO_LADDER),
+            _ => cue.held_to(),
         };
-        self.faces = match climbs {
+        self.faces = match held {
             Some(way) if self.going.haul.part == 0.0 => way,
-            Some(way) => self.faces + (wrapped(way - self.faces) * EASE_CLIMB).clamp(-TURN, TURN),
-            None => cue.faces + wrapped(self.faces - last.faces) * (1.0 - EASE_CLIMB),
+            Some(way) => {
+                let most = if cue.rungs.is_some() || self.haul.is_some() { TURN } else { TO_WORK };
+                self.faces + (wrapped(way - self.faces) * EASE_CLIMB).clamp(-most, most)
+            }
+            None => {
+                let off = wrapped(self.faces - last.faces);
+                cue.faces + off - (off * EASE_CLIMB).clamp(-TO_WORK, TO_WORK)
+            }
         };
         // The head turns to what they look at, by little and little: what is
         // behind them is as near by the one shoulder as by the other.
-        let look = if cue.rungs.is_some() { wrapped(cue.faces - self.faces).clamp(-LOOKS, LOOKS) } else { 0.0 };
-        self.look = mix(self.look, look, EASE_LOOK);
+        self.look = mix(self.look, if self.haul.is_some() { 0.0 } else { cue.looks(self.faces) }, EASE_LOOK);
         if let Some((at, _)) = cue.rungs {
             self.going.climb = match last.rungs {
                 Some((was, _)) => self.going.climb.toward(cue.climb((at - was).abs() < 0.05)),
@@ -538,11 +836,18 @@ impl Motion {
         let ease = if cue.out.is_some() || self.shares[Pose::Limp as usize] > 0.3 { EASE_LIMP } else { EASE };
         // From here on it is what they are seen to do that counts, which is late
         // on a deck they have just come up to and the same anywhere else.
-        self.seen = self.come_aboard(&last, cue);
+        let through = self.go_through(&last, cue);
+        // One who is through the wall was seen there in the dark.
+        let seen = if self.seen == seen { seen } else { self.seen };
+        self.seen = match through {
+            Some(through) => through,
+            None => self.come_aboard(&last, cue),
+        };
+        self.doors = Doors::step(self.doors, self.pass.as_ref());
         let (last, cue) = (seen, &self.seen.clone());
         self.go_aboard(&last, cue);
         let hauls = self.haul.filter(|_| self.going.haul.part < 0.9);
-        let walks = cue.walks(Some(&last));
+        let walks = cue.walks(Some(&last), self.faces);
         let (shares, ease) = match cue.at {
             At::Deck { .. } if cue.rungs.is_some() => (cue.shares, EASE_CLIMB),
             At::Deck { .. } if hauls.is_some() => (wholly(Pose::Haul), if self.going.haul.part == 0.0 { 1.0 } else { EASE }),
@@ -566,11 +871,14 @@ impl Motion {
                 ..strike
             })
         });
-        // Another thing in the hand comes up from below.
+        // Another thing in the hand comes up from below, but not in both hands
+        // or from the arm of one who swims, which is over their head.
         if cue.tool.is_some() && last.tool.is_some() && cue.tool != last.tool {
-            self.hold *= 0.45;
+            self.hold *= mix(0.45, 1.0, self.shares[Pose::Swim as usize].max(self.both));
         }
-        self.hold = mix(self.hold, held(cue), 0.2);
+        self.hold = mix(self.hold, held(cue), if cue.wet() { 0.2 } else { 0.12 });
+        self.tool = cue.tool.or(self.tool.filter(|_| !cue.wet() && self.hold > 0.2));
+        self.go_to_work(&last, cue);
         self.spin = mix(self.spin, spun(cue), if cue.out.is_some() { 1.0 } else { 0.08 });
 
         let (was, turn) = (self.drift, wrapped(cue.heading - last.heading));
@@ -599,6 +907,13 @@ impl Motion {
             // The first breath.
             self.push([-0.1, 0.0, 0.0, 0.2]);
         }
+        if cue.uses && cue.wet() && last.wet() && cue.carries > last.carries && cue.work.is_none() {
+            // They have taken what they look at.
+            (self.reaches, self.reaches_to) = (TAKES, facing(cue.heading, cue.tilt + 0.25));
+            if self.reach == 0.0 {
+                self.reach_to = self.reaches_to;
+            }
+        }
         for (knock, speed) in self.knock.iter_mut().zip(&mut self.speed) {
             *speed -= *knock * SPRING + *speed * DAMP;
             *knock = (*knock + *speed).clamp(-0.9, 0.9);
@@ -607,6 +922,37 @@ impl Motion {
         self.reach = if self.reaches > 0 { self.reach + REACH_OUT } else { self.reach - REACH_IN }.clamp(0.0, 1.0);
         self.reach_to = unit(between(self.reach_to, self.reaches_to, 0.2));
     }
+}
+
+impl Motion {
+    /// Put a figure's hands where they are at a step: `at` is its place in the
+    /// frame its work is told in, how it is turned there, and how high over it
+    /// its hips are.
+    fn puts_hands(&self, stance: &mut Stance, at: (Vec3, Turn3, f32), tick: u32) {
+        let Some(work) = self.work else { return };
+        let places = work.grips(at, self.steer, tick);
+        for (hand, place) in places.into_iter().enumerate() {
+            stance.grips[hand] = Grip {
+                at: at.1.inverse().apply(place - at.0),
+                share: smooth(self.grips[hand]),
+                tip: hand == 0 && matches!(work, Work::Weld { .. }),
+            };
+        }
+        stance.tablet = matches!(work, Work::Page) && self.grips[1] > 0.3;
+        if matches!(work, Work::Cut) {
+            // The cutter shakes in the hands.
+            stance.blow.kick += trig::sin(tick as f32 * 2.1) * 0.02 * self.both;
+        }
+    }
+}
+
+const fn share(on: bool) -> f32 {
+    if on { 1.0 } else { 0.0 }
+}
+
+/// Where the middle of one was seen in the water, or is as they set out.
+fn last_place(seen: &Cue, pass: &Pass) -> Vec3 {
+    if seen.wet() { seen.pos } else { pass.gate.pose.to_world(pass.swims_to()) }
 }
 
 /// Whether a friend has brought a diver round: one who wakes by themself
@@ -630,11 +976,28 @@ fn spun(cue: &Cue) -> f32 {
     cue.out.map_or(0.0, |steps| steps as f32 * 0.002)
 }
 
+/// One who is seen on the other side of a wall from where the game has them:
+/// their middle in the world if they are still in the water, their feet in the
+/// hull's frame if still in its rooms; the way they lie in the one and the way
+/// they face in the other.
+pub(crate) struct Passing {
+    pub pass: Pass,
+    pub pos: Vec3,
+    look: (f32, f32),
+    faces: f32,
+}
+
 /// Every member's figure; None for one who is not here.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Motions([Option<Motion>; MEMBERS]);
 
 impl Motions {
+    /// How the wheel of a craft is held, by whoever is at it or was last.
+    pub(crate) fn wheel(&self, craft: u32) -> Vec2 {
+        let held = self.0.iter().flatten().filter(|motion| motion.helm == Some(craft));
+        held.map(|motion| motion.steer).fold(Vec2::ZERO, |a, b| if b.length() > a.length() { b } else { a })
+    }
+
     /// One step on, to where the crew is now.
     pub(crate) fn follow(&mut self, cues: &[Option<Cue>; MEMBERS]) {
         let was = self.0.each_ref().map(|motion| motion.as_ref().map(|motion| motion.last));
@@ -690,6 +1053,11 @@ impl World {
             Aboard::Craft(craft) if !aboard.roomy() => Side::of(craft, diver.pos),
             _ => None,
         });
+        let gates = match (diver.at, &aboard) {
+            (At::Water, _) => self.gates_near(diver.pos),
+            (_, Some(aboard)) if aboard.roomy() => [self.gate(aboard, diver.pos, false), None, None],
+            _ => [None; GATES],
+        };
         let shares = match diver.at {
             At::Helm { .. } | At::Guns { .. } => wholly(Pose::Helm),
             At::Deck { .. } if rungs.is_some() => wholly(Pose::Climb),
@@ -712,6 +1080,7 @@ impl World {
             .filter(|(way, radius)| way.length() < BITER + radius)
             .min_by(|(a, _), (b, _)| a.length().total_cmp(&b.length()))
             .map(|(way, _)| unit(way));
+        let work = self.work(diver);
         Cue {
             at: diver.at,
             pos: diver.pos,
@@ -723,7 +1092,7 @@ impl World {
             swims: diver.gear(&self.tuning).swim,
             stride: diver.stride,
             shares,
-            tool: self.in_hand(diver),
+            tool: self.in_hand(diver, work),
             weapon: World::weapon(diver),
             wait: self.tuning.supply.hands.of(diver.kit.worn.at(Slot::Weapon)).wait,
             wait_left: diver.kit.strike_wait,
@@ -733,6 +1102,10 @@ impl World {
             biter,
             rungs,
             side,
+            gates,
+            work,
+            steers: work::steers(diver),
+            carries: diver.kit.pack.lines().map(|(_, count)| count).sum(),
         }
     }
 
@@ -753,20 +1126,144 @@ impl World {
         }
     }
 
-    /// What a diver has in their right hand: in the water, the cutter while
-    /// they cut, and their weapon else and while they strike.
-    fn in_hand(&self, diver: &Diver) -> Option<Tool> {
-        if diver.at != At::Water || diver.out > 0 {
+    /// What a diver has in their right hand: a welder at a breach, the builder
+    /// while they build; in the water the cutter while they cut, and their
+    /// weapon else and while they strike.
+    fn in_hand(&self, diver: &Diver, work: Option<Work>) -> Option<Tool> {
+        if diver.out > 0 {
             return None;
         }
-        let cuts = diver.holds(crate::MINE) && diver.kit.strike_wait == 0;
-        Some(if cuts { Tool::Cutter } else { World::weapon(diver) })
+        match work {
+            Some(Work::Weld { .. }) => Some(Tool::Welder),
+            Some(Work::Cut) => Some(Tool::Cutter),
+            Some(_) => None,
+            None if diver.build.is_some() => Some(Tool::Builder),
+            None => (diver.at == At::Water).then(|| World::weapon(diver)),
+        }
+    }
+
+    /// Where the tip of a member's cutter is seen to be, while they cut. For
+    /// the frame alone.
+    pub(crate) fn cutter_tip(&self, member: u8) -> Option<Vec3> {
+        if self.crew.get(member).at != At::Water {
+            return None;
+        }
+        let (at, turn, stance) = self.figure(member);
+        figure::tool_tip(at, turn, &stance).filter(|_| stance.tool == Some(Tool::Cutter) && stance.hold > 0.5)
+    }
+
+    /// The doors that are open for anyone. For the frame alone.
+    pub(crate) fn hatch_doors(&self) -> Vec<Doors> {
+        let mut doors = Vec::new();
+        self.motions.show(&mut doors, |motions, doors| {
+            doors.extend(motions.0.iter().flatten().filter_map(|motion| motion.doors));
+        });
+        doors
+    }
+
+    /// Where a member is seen who is on the other side of a hatch's wall from
+    /// where the game has them, and the way through it. For the frame alone.
+    pub(crate) fn passing(&self, member: u8) -> Option<Passing> {
+        let at = self.crew.get(member).at;
+        let mut passing = None;
+        self.motions.show(&mut passing, |motions, passing| {
+            let motion = motions.0[usize::from(member) - 1].as_ref().filter(|motion| motion.last.at == at);
+            *passing = motion.and_then(|motion| {
+                let pass = motion.pass.filter(Pass::before)?;
+                let seen = &motion.seen;
+                Some(Passing { pass, pos: seen.pos, look: (seen.heading, seen.tilt), faces: motion.faces })
+            });
+        });
+        passing
+    }
+
+    /// The way through a hatch that a member is on, for one who is seen in the
+    /// water before it, and how much of it is left there, 1 to 0. For the frame
+    /// alone.
+    pub(crate) fn by_hatch(&self, member: u8) -> Option<(Pass, f32)> {
+        let mut by = None;
+        self.motions.show(&mut by, |motions, by| {
+            let pass = motions.0[usize::from(member) - 1].as_ref().and_then(|motion| motion.pass);
+            *by = pass.and_then(|pass| match pass.leaves {
+                false => pass.before().then_some((pass, 1.0)),
+                true if pass.before() => None,
+                true => pass.swims_out().map(|left| (pass, left)),
+            });
+        });
+        by
+    }
+
+    /// How dark it is for a member who goes through a wall, 0 to 1.
+    pub(crate) fn dark(&self, member: u8) -> f32 {
+        let mut dark = 0.0;
+        self.motions.show(&mut dark, |motions, dark| {
+            *dark = motions.0[usize::from(member) - 1].as_ref().and_then(|motion| motion.pass).map_or(0.0, |pass| pass.dark());
+        });
+        dark
+    }
+
+    /// The hull whose rooms a member's figure is in, or the craft whose deck it
+    /// is on. For the frame alone.
+    pub(crate) fn figure_aboard(&self, member: u8) -> Option<u32> {
+        match self.passing(member) {
+            Some(passing) => passing.pass.leaves.then_some(passing.pass.gate.hull),
+            None => self.crew.get(member).aboard(),
+        }
+    }
+
+    /// Where the feet of a member's figure are in the rooms it is in, in their
+    /// frame. For the frame alone.
+    pub(crate) fn figure_feet(&self, member: u8) -> Vec3 {
+        let diver = self.crew.get(member);
+        match self.passing(member) {
+            Some(passing) => passing.pos,
+            None => match diver.aboard().and_then(|id| self.crafts.aboard(id)) {
+                Some(aboard) => diver.pos + aboard.pose(self.tick).turn.inverse().apply(self.figure_behind(member)),
+                None => diver.pos,
+            },
+        }
+    }
+
+    /// Where the head of a member's figure is in the world, about which their
+    /// own eye is. For the frame alone.
+    pub(crate) fn figure_head(&self, member: u8) -> Vec3 {
+        match self.passing(member) {
+            Some(Passing { pass, pos, .. }) if pass.leaves => {
+                pass.gate.pose.to_world(pos + vec3(0.0, 0.0, crate::crew::HEAD))
+            }
+            Some(Passing { pos, .. }) => {
+                let (heading, tilt) = self.view_of(member);
+                pos + facing(heading, tilt) * 4.0 + vec3(0.0, 0.0, 2.0)
+            }
+            None => self.head(member) + self.figure_behind(member),
+        }
+    }
+
+    /// The place about which a member's own eye is, for one seen in the water:
+    /// their head, but for one who swims in by a hatch, whose eye stays where
+    /// it was and looks after them. For the frame alone.
+    pub(crate) fn eye_root(&self, member: u8) -> Vec3 {
+        match self.passing(member) {
+            Some(Passing { pass, .. }) if !pass.leaves => {
+                let (heading, tilt) = self.view_of(member);
+                let (heading, tilt) = (heading + pass.turned.0, tilt + pass.turned.1);
+                pass.gate.pose.to_world(pass.from) + facing(heading, tilt) * 4.0 + vec3(0.0, 0.0, 2.0)
+            }
+            _ => self.figure_head(member),
+        }
     }
 
     /// How far a member's figure is from where they are, in the world: one who
     /// has just come aboard is still on their way up. For the frame alone.
     pub(crate) fn figure_behind(&self, member: u8) -> Vec3 {
         let diver = self.crew.get(member);
+        match self.passing(member) {
+            Some(Passing { pass, pos, .. }) if pass.leaves => {
+                return pass.gate.pose.to_world(pos + vec3(0.0, 0.0, crate::crew::MIDDLE)) - diver.pos;
+            }
+            Some(Passing { pos, .. }) => return pos - self.body(member),
+            None => {}
+        }
         let mut behind = Vec3::ZERO;
         self.motions.show(&mut behind, |motions, behind| {
             if let Some(motion) = motions.0[usize::from(member) - 1].as_ref().filter(|motion| motion.last.at == diver.at) {
@@ -796,8 +1293,10 @@ impl World {
         stance.shares = motion.shares;
         stance.going = motion.going;
         stance.wet = cue.wet();
-        (stance.tool, stance.hold) = (cue.tool, motion.hold);
+        (stance.tool, stance.hold) = (motion.tool, motion.hold);
         stance.aim = cue.tilt.clamp(-0.6, 0.6);
+        stance.both = smooth(motion.both);
+        (stance.nod, stance.bends) = motion.bends;
         stance.drift = motion.drift;
         let [lean, roll, twist, limbs] = motion.knock;
         let swims = stance.share(Pose::Swim);
@@ -808,18 +1307,29 @@ impl World {
             stance.blow = self.tuning.moves.blow(strike.tool, strike.since as f32).faded(strike.shows);
         }
 
+        if let Some(Passing { pass, pos, look: (heading, tilt), faces }) = self.passing(member) {
+            stance.wet = !pass.leaves;
+            stance.tool = None;
+            return match pass.leaves {
+                true => (pass.gate.pose.to_world(pos), pass.gate.pose.turn * Turn3::about_z(faces), stance),
+                false => (pos, pointing(heading, tilt * swims), stance),
+            };
+        }
         match diver.aboard().and_then(|id| self.crafts.aboard(id)) {
             Some(craft) => {
                 let pose = craft.pose(self.tick);
-                let own = if matches!(diver.at, At::Deck { .. }) { motion.faces } else { 0.0 };
-                stance.look = motion.look * stance.share(Pose::Climb);
-                (pose.to_world(diver.pos + motion.behind), pose.turn * Turn3::about_z(own), stance)
+                stance.look = motion.look;
+                let (feet, own) = (diver.pos + motion.behind, Turn3::about_z(motion.faces));
+                motion.puts_hands(&mut stance, (feet, own, figure::STOOD), self.tick);
+                (pose.to_world(feet), pose.turn * own, stance)
             }
             None => {
                 let turn = pointing(cue.heading + motion.spin, cue.tilt * swims);
                 stance.reach = smooth(motion.reach);
                 stance.reach_to = turn.inverse().apply(motion.reach_to);
-                (diver.pos + motion.behind, turn, stance)
+                let at = diver.pos + motion.behind;
+                motion.puts_hands(&mut stance, (at, turn, 0.0), self.tick);
+                (at, turn, stance)
             }
         }
     }

@@ -15,6 +15,7 @@ use super::dress::{self, Nook, Theme};
 use super::sight::{Cone, Sight, Through as Ways};
 use crate::gait;
 use crate::surface::mix;
+use crate::work::yoke;
 
 /// What stands in the rooms, as it is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +59,8 @@ pub struct Window {
     /// From where to where along the wall, on x or on y.
     pub along: (f32, f32),
     pub z: (f32, f32),
+    /// Whether it is the pane in a hatch's door, whose frame is about it.
+    pub hatch: bool,
 }
 
 /// The colors a craft's inside is drawn in, each in a ramp of the palette.
@@ -80,7 +83,7 @@ const THICK: f32 = 2.0;
 const GLASS: (f32, f32) = (7.0, 15.0);
 
 /// Whether a door is a passage, long enough to have sides of its own.
-fn is_passage(door: &Door) -> bool {
+pub fn is_passage(door: &Door) -> bool {
     door.thick > 3.0
 }
 
@@ -98,6 +101,11 @@ pub struct Inside<'a> {
     /// The share of water in each room, and the doors that are shut.
     pub water: &'a [f32],
     pub shut: Shut,
+    /// How far open each of the deck's doors is seen to be, 0 to 1; one not
+    /// told of is open unless it is shut.
+    pub doors: &'a [f32],
+    /// How the wheel of a helm is held, to the right and up.
+    pub wheel: Vec2,
     /// Whether there is power for the lamps.
     pub lit: bool,
     pub skin: Skin,
@@ -128,7 +136,39 @@ fn on(way: &Ways, eye: Vec3, middle: Vec3, half: (Vec3, Vec3)) -> Option<Ways> {
     })
 }
 
+/// A part of a leaf of a door that slides apart: from where to where it is from
+/// the door's middle, in height, and out of the leaf's own middle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Leaf {
+    pub aside: (f32, f32),
+    pub z: (f32, f32),
+    pub deep: (f32, f32),
+    pub color: Color,
+    /// Whether it gives light.
+    pub lit: bool,
+}
+
+/// What shows of a door of two leaves, each `half` wide, as they slide apart
+/// into the walls beside it: every part of both that is not in the wall yet,
+/// with where it is from the door's middle, the lesser side first.
+pub fn slid(half: f32, open: f32, parts: &[Leaf], mut each: impl FnMut((f32, f32), &Leaf)) {
+    for part in parts {
+        let gone = open.clamp(0.0, 1.0) * half;
+        let (near, far) = (part.aside.0 + gone, (part.aside.1 + gone).min(half));
+        if far - near > 0.01 {
+            each((-far, -near), part);
+            each((near, far), part);
+        }
+    }
+}
+
 impl Inside<'_> {
+    /// How far open a door is seen to be.
+    fn ajar(&self, index: usize) -> f32 {
+        let open = f32::from(u8::from(!is_shut(self.shut, index)));
+        self.doors.get(index).copied().unwrap_or(open)
+    }
+
     /// A box by its least and most corner in the craft's own frame.
     fn cuboid(&self, d: &mut DrawList, low: Vec3, high: Vec3, color: Color) {
         self.lit_box(d, low, high, color, 0.0);
@@ -170,7 +210,7 @@ impl Inside<'_> {
                     } else {
                         continue;
                     };
-                    if !is_shut(self.shut, index) && !rooms.contains(&other) {
+                    if self.ajar(index) > 0.0 && !rooms.contains(&other) {
                         rooms.push(other);
                     }
                 }
@@ -195,7 +235,7 @@ impl Inside<'_> {
                         here if here == b => a,
                         _ => continue,
                     };
-                    if is_shut(self.shut, index) || other == room {
+                    if self.ajar(index) <= 0.0 || other == room {
                         continue;
                     }
                     let (across, up) = (DOOR_WIDE / 2.0, DOOR_HIGH / 2.0);
@@ -313,7 +353,7 @@ impl Inside<'_> {
         for (index, door) in self.deck.doors.iter().enumerate() {
             if rooms.contains(&door.rooms.0) || rooms.contains(&door.rooms.1) {
                 let ways = ways(&|at| at == door.rooms.0 || at == door.rooms.1);
-                Inside { ways: &ways, ..*self }.draw_door(d, door, is_shut(self.shut, index));
+                Inside { ways: &ways, ..*self }.draw_door(d, door, self.ajar(index), is_shut(self.shut, index));
             }
         }
         for ladder in self.deck.ladders {
@@ -352,7 +392,16 @@ impl Inside<'_> {
     /// What hangs on a room's walls.
     fn draw_hung(&self, d: &mut DrawList, index: usize) {
         let room = &self.deck.rooms[index];
-        let taken = |side| self.holes(index, side).iter().map(|(along, _)| (along.0 - 1.0, along.1 + 1.0)).collect();
+        let taken = |side| {
+            let holes = self.holes(index, side);
+            let holes = holes.iter().map(|(along, _)| (along.0 - 1.0, along.1 + 1.0));
+            // A hatch's frame is wider than the pane in its door.
+            let hatches = (self.windows.iter())
+                .filter(|window| window.hatch && window.room == index && window.side == side)
+                .map(|window| (window.along.0 + window.along.1) / 2.0)
+                .map(|middle| (middle - 8.2, middle + 8.2));
+            holes.chain(hatches).collect()
+        };
         for thing in dress::hang(room, &self.whats_in(index), self.deck, index, taken) {
             let (line, out, _) = self.wall(index, thing.side);
             let line = line - out * 0.16;
@@ -533,11 +582,14 @@ impl Inside<'_> {
             // hole, so it and the wall's cut edge are never in one plane.
             const LAP: f32 = 0.15;
             let rim = if z.0 > floor + 0.1 { skin.dark } else { skin.trim };
-            part((along.0 - 1.0, along.0 + LAP), (z.0, z.1 + 1.0), -0.5, THICK, rim);
-            part((along.1 - LAP, along.1 + 1.0), (z.0, z.1 + 1.0), -0.5, THICK, rim);
-            part(*along, (z.1 - LAP, z.1 + 1.0), -0.5, THICK, rim);
+            // In a hatch it is behind the leaves that open.
+            let pane = |window: &Window| window.hatch && window.room == index && window.side == side && window.along == *along;
+            let out = if self.windows.iter().any(pane) { -0.1 } else { -0.5 };
+            part((along.0 - 1.0, along.0 + LAP), (z.0, z.1 + 1.0), out, THICK, rim);
+            part((along.1 - LAP, along.1 + 1.0), (z.0, z.1 + 1.0), out, THICK, rim);
+            part(*along, (z.1 - LAP, z.1 + 1.0), out, THICK, rim);
             if z.0 > floor + 0.1 {
-                part((along.0 - 1.0, along.1 + 1.0), (z.0 - 1.0, z.0 + LAP), -0.5, THICK, rim);
+                part((along.0 - 1.0, along.1 + 1.0), (z.0 - 1.0, z.0 + LAP), out, THICK, rim);
                 // Bars across a wide window.
                 let bars = ((along.1 - along.0) / 12.0) as i32;
                 for bar in 1..=bars {
@@ -576,8 +628,9 @@ impl Inside<'_> {
         }
     }
 
-    /// The lining of a door between two rooms, and its leaf when it is shut.
-    fn draw_door(&self, d: &mut DrawList, door: &Door, shut: bool) {
+    /// The lining of a door between two rooms, and what shows of its leaves:
+    /// with red lamps on them where the damage console has shut it.
+    fn draw_door(&self, d: &mut DrawList, door: &Door, open: f32, shut: bool) {
         let floor = self.deck.rooms[door.rooms.0].floor;
         let half = DOOR_WIDE / 2.0;
         let sized = |along: f32, aside: f32| match door.through {
@@ -618,11 +671,34 @@ impl Inside<'_> {
             let (low, high) = (door.at - sized(long * 0.7, 0.9), door.at + sized(long * 0.7, 0.9));
             self.lamp(d, low.at_height(top - 0.4), high.at_height(top), self.skin.lamp);
         }
-        if shut {
-            let (low, high) = (door.at - sized(0.8, half), door.at + sized(0.8, half));
-            self.cuboid(d, low.at_height(floor), high.at_height(floor + DOOR_HIGH), self.skin.steel);
-            let (low, high) = (door.at - sized(1.0, 1.6), door.at + sized(1.0, 1.6));
-            self.cuboid(d, low.at_height(floor + 7.0), high.at_height(floor + 10.0), self.skin.trim);
+        if open >= 1.0 {
+            return;
+        }
+        let skin = &self.skin;
+        let top = DOOR_HIGH;
+        let part = |aside, z, deep: f32, color, lit| Leaf { aside, z, deep: (-deep, deep), color, lit };
+        // The one lamp a door has shows from both sides.
+        let sign = if shut { Color::hex(0xff_4a_3a) } else { skin.trim };
+        let parts = [
+            part((0.15, half), (0.0, top), 0.7, skin.steel, false),
+            part((0.0, 0.15), (0.0, top), 0.4, skin.dark, false),
+            part((0.15, half), (0.0, 1.6), 0.85, skin.dark, false),
+            part((1.0, half - 0.8), (2.6, 7.4), 0.9, mix(skin.steel, skin.dark, 0.3), false),
+            part((1.0, half - 0.8), (8.6, 14.6), 0.9, mix(skin.steel, skin.wall, 0.5), false),
+            part((0.15, 0.8), (7.4, 11.4), 1.0, sign, shut && self.lit),
+        ];
+        slid(half, open, &parts, |(from, to), leaf| {
+            let low = (door.at + sized(leaf.deep.0, from)).at_height(floor + leaf.z.0);
+            let high = (door.at + sized(leaf.deep.1, to)).at_height(floor + leaf.z.1);
+            self.lit_box(d, low, high, leaf.color, f32::from(u8::from(leaf.lit)));
+        });
+        if is_passage(door) {
+            // In a passage they come out of a frame of their own.
+            for side in [-1.0, 1.0] {
+                let (a, b) = (side * (half - 0.7), side * half);
+                let (low, high) = (door.at + sized(-1.2, a.min(b)), door.at + sized(1.2, a.max(b)));
+                self.cuboid(d, low.at_height(floor), high.at_height(floor + top), skin.trim);
+            }
         }
     }
 
@@ -704,6 +780,13 @@ impl Inside<'_> {
         match what {
             What::Console if long > 16.0 => {
                 self.solid(d, ("in_helm", "in_helm_dark"), place(6.0, 0.0), quarter, 1.0);
+                let (at, turn) = yoke(place(6.0, 0.0), quarter * FRAC_PI_2, self.wheel);
+                if self.ways.iter().any(|way| way.iter().all(|cone| cone.sees(at, STANDS))) {
+                    d.solid(if self.lit { "in_yoke" } else { "in_yoke_dark" }, self.frame.to_world(at))
+                        .orient(Turn3::about_z(self.frame.heading) * turn)
+                        .no_shadow()
+                        .tag("inside", self.tag);
+                }
             }
             What::Console => {
                 self.solid(d, ("in_console", "in_console_dark"), place(6.0, 0.0), quarter, 1.0);

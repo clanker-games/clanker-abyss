@@ -657,3 +657,179 @@ fn a_friends_tag_goes_with_their_figure() {
     }
     assert!(checked > 20, "{checked} pictures with a tag");
 }
+
+/// Nobody stands in a thing who is put on the boat, and nobody goes through
+/// her rail from there, or from in her bench.
+#[test]
+fn the_rail_holds_from_wherever_one_is_put() {
+    use abyss::boat::{BERTHS, BLOCKS, STATIONS};
+    use abyss::crew::FIGURE;
+    let mut places: Vec<Vec3> = STATIONS.iter().map(|station| station.to).chain(BERTHS).collect();
+    for at in &places {
+        let held = BLOCKS.iter().find(|b| {
+            at.x > b.min.x - FIGURE.radius
+                && at.x < b.max.x + FIGURE.radius
+                && at.y > b.min.y - FIGURE.radius
+                && at.y < b.max.y + FIGURE.radius
+                && b.max.z > at.z + abyss::craft::STEP_UP
+                && b.min.z < at.z + FIGURE.high
+        });
+        assert!(held.is_none(), "{at:?} is in {held:?}");
+    }
+    places.push(vec3(-24.0, 14.0, DECK));
+    for at in places.into_iter().filter(|at| at.x > -70.0) {
+        for way in [-1.0, 1.0] {
+            for slant in [-0.6, -0.2, 0.0, 0.2, 0.6] {
+                let mut now = at;
+                for _ in 0..120 {
+                    now = abyss::craft::walk(BLOCKS, FIGURE, now, vec2(slant, way) * 0.7, 0.0).at;
+                    // Over the stern's rail, which is lower, one may step.
+                    assert!(now.y.abs() < 24.3 || now.x < -66.0, "from {at:?} by {slant}, {way}: over the side at {now:?}");
+                }
+            }
+        }
+    }
+}
+
+/// One who comes aboard with their back to the boat is seen from over what
+/// stands on deck, from no nearer than a few strides, as soon as they are over
+/// the rail.
+#[test]
+fn one_who_comes_aboard_backwards_is_seen_from_over_the_deck() {
+    let assets = engine::assets::Assets::of::<World>().expect("the assets load");
+    let mut told = Vec::new();
+    for (x, y) in [(-90.0, 0.0), (-20.0, -34.0), (-34.0, -34.0), (-20.0, 34.0), (-34.0, 34.0)] {
+        for turn in [-0.5, 0.0, 0.5] {
+            for (name, after) in &AFTER[..2] {
+                let mut world = alongside(x, y);
+                world.crew.get_mut(1).heading += PI + turn;
+                step(&mut world, Input::NONE.holding(USE));
+                let mut was: Option<Vec3> = None;
+                for part in 0..60 {
+                    let boat = world.crafts.home().pose(world.tick);
+                    let eye = boat.to_local(world.view(0).0);
+                    let neck = body(&world)[1];
+                    let far = (eye - neck).length();
+                    let leap = was.map_or(0.0, |was| (eye - was).length());
+                    let own = if part % 13 == 0 && part < 40 {
+                        let mut list = DrawList::new();
+                        world.draw_seat(0, &mut list);
+                        engine::eyes::seen_at(&list, assets, World::CANVAS_SIZE).tag("diver", 1).map_or(0, |d| d.seen)
+                    } else {
+                        9999
+                    };
+                    if world.crew.get(1).at != At::Water && part < 40 && (far < 20.0 || leap > 15.0 || (part > 12 && own < 300)) {
+                        told.push(format!("{x},{y} {turn} {name} {part}: {far:.0} off, leaps {leap:.0}, {own} pixels, eye {eye:.0?}"));
+                    }
+                    was = Some(eye);
+                    step(&mut world, after(part));
+                }
+            }
+        }
+    }
+    assert!(told.is_empty(), "{} of them:\n{}", told.len(), told.join("\n"));
+}
+
+/// One who comes down from a jump right by the rail may lie half in it: they
+/// walk away from it, and no further into it or through it.
+#[test]
+fn the_rail_holds_after_a_jump_beside_it() {
+    let mut beside = 0;
+    for (x, y, way) in [(-20.0, -12.0, -1.0), (-25.0, 12.0, 1.0), (20.0, -20.5, -1.0), (20.0, 20.5, 1.0)] {
+        for leans in 1..36 {
+            let mut world = alongside(0.0, 60.0);
+            let craft = world.crafts.home().id;
+            let diver = world.crew.get_mut(1);
+            (diver.at, diver.pos, diver.vel) = (At::Deck { craft }, vec3(x, y, DECK), Vec3::ZERO);
+            diver.heading = way * std::f32::consts::FRAC_PI_2;
+            let ahead = Input { up: true, ..Input::NONE };
+            for part in 0..100 {
+                let jumps = Input { a: part == 0, up: part < leans, ..Input::NONE };
+                step(&mut world, jumps);
+            }
+            let diver = world.crew.get(1);
+            // Over it, for one who means to.
+            if !matches!(diver.at, At::Deck { .. }) || diver.pos.z > DECK + 0.5 {
+                continue;
+            }
+            beside += u32::from(diver.pos.y.abs() > 21.2);
+            for _ in 0..90 {
+                step(&mut world, ahead);
+            }
+            let diver = world.crew.get(1);
+            assert!(matches!(diver.at, At::Deck { .. }), "from ({x}, {y}), {leans} steps ahead: through the rail");
+        }
+    }
+    assert!(beside > 5, "some come down in the rail's reach: {beside}");
+}
+
+/// Wherever one stands on the boat, in a box or by one, they can walk off.
+#[test]
+fn no_one_is_stuck_on_the_deck() {
+    use abyss::boat::BLOCKS;
+    use abyss::crew::FIGURE;
+    for x in -30..=14 {
+        for y in -11..=11 {
+            let at = vec3(x as f32 * 2.0, y as f32 * 2.0, DECK);
+            let far = (0..16).map(|way| {
+                let (sin, cos) = trig::sin_cos(way as f32 * PI / 8.0);
+                let mut now = at;
+                for _ in 0..60 {
+                    now = abyss::craft::walk(BLOCKS, FIGURE, now, vec2(cos, sin) * 0.7, 0.0).at;
+                }
+                (now - at).ground().length()
+            });
+            let far = far.fold(0.0, f32::max);
+            assert!(far > 8.0, "{at:?}: {far}");
+        }
+    }
+}
+
+/// Who jumps up on the helm's desk, with their head in the roof over it, walks
+/// off it again the way they came.
+#[test]
+fn no_one_is_stuck_on_the_helms_desk() {
+    for (from, jump) in [(31.0, 0), (31.0, 8), (26.0, 3), (28.0, 12), (20.0, 15)] {
+        let mut world = alongside(0.0, 60.0);
+        let craft = world.crafts.home().id;
+        let diver = world.crew.get_mut(1);
+        (diver.at, diver.pos, diver.vel) = (At::Deck { craft }, vec3(from, 0.0, DECK), Vec3::ZERO);
+        diver.heading = 0.0;
+        for part in 0..60 {
+            step(&mut world, Input { up: true, a: part == jump, ..Input::NONE });
+        }
+        let on = world.crew.get(1).pos;
+        assert!((on.z - 19.0).abs() < 0.5 && on.x > 36.0, "on the desk: {on:?}");
+        for _ in 0..90 {
+            step(&mut world, Input { down: true, ..Input::NONE });
+        }
+        let off = world.crew.get(1).pos;
+        assert!((off.z - DECK).abs() < 0.5 && off.x < 20.0, "from {from}, jumping at {jump}: {off:?}");
+    }
+}
+
+/// Who comes aboard and backs into the wheelhouse is not seen from in its roof.
+#[test]
+fn the_eye_is_never_in_the_wheelhouse_roof() {
+    let mut in_house = 0;
+    for (y, turns) in [(-31.0, [8, 9, 10]), (31.0, [6, 7, 8])] {
+        for x in [-20.0, -10.0, 0.0, 8.0] {
+            for turn in turns {
+                let mut world = alongside(x, y);
+                world.crew.get_mut(1).heading = world.crafts.home().heading + turn as f32 * PI / 8.0;
+                step(&mut world, Input::NONE.holding(USE));
+                for part in 0..90 {
+                    step(&mut world, Input { down: true, ..Input::NONE });
+                    if world.crew.get(1).at == At::Water {
+                        continue;
+                    }
+                    let eye = world.crafts.home().pose(world.tick).to_local(world.view(0).0);
+                    let over = eye.x > 0.5 && eye.x < 45.5 && eye.y.abs() < 19.0;
+                    assert!(!over || !(30.9..33.1).contains(&eye.z), "from {x},{y} turned {turn}, at {part}: {eye:?}");
+                    in_house += usize::from(over);
+                }
+            }
+        }
+    }
+    assert!(in_house > 40, "{in_house} looks in the wheelhouse");
+}

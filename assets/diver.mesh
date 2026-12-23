@@ -9324,6 +9324,69 @@ triangle c42 c43 c45 7 shine
 triangle c43 c44 c45 7 shine
 triangle c44 c41 c45 7 shine
 
+# A tablet, held by its edge at +y: its lit side is to +x.
+solid tool_tablet
+corner c0 -0.3 -2.7 -0.35
+corner c1 0.1 -2.7 -0.35
+corner c2 0.1 -2.7 2.15
+corner c3 -0.3 -2.7 2.15
+corner c4 0.1 0.9 -0.35
+corner c5 0.1 0.9 2.15
+corner c6 -0.3 0.9 -0.35
+corner c7 -0.3 0.9 2.15
+corner c8 -0.4 0.45 -0.45
+corner c9 0.2 0.45 -0.45
+corner c10 0.2 0.45 2.25
+corner c11 -0.4 0.45 2.25
+corner c12 0.2 0.95 -0.45
+corner c13 0.2 0.95 2.25
+corner c14 -0.4 0.95 -0.45
+corner c15 -0.4 0.95 2.25
+corner c16 0.09 -2.35 -0.05
+corner c17 0.19 -2.35 -0.05
+corner c18 0.19 -2.35 1.85
+corner c19 0.09 -2.35 1.85
+corner c20 0.19 0.35 -0.05
+corner c21 0.19 0.35 1.85
+corner c22 0.09 0.35 -0.05
+corner c23 0.09 0.35 1.85
+triangle c0 c1 c2 L
+triangle c0 c2 c3 L
+triangle c1 c4 c5 L
+triangle c1 c5 c2 L
+triangle c4 c6 c7 L
+triangle c4 c7 c5 L
+triangle c6 c0 c3 L
+triangle c6 c3 c7 L
+triangle c0 c1 c4 L
+triangle c0 c4 c6 L
+triangle c3 c2 c5 L
+triangle c3 c5 c7 L
+triangle c8 c9 c10 s
+triangle c8 c10 c11 s
+triangle c9 c12 c13 s
+triangle c9 c13 c10 s
+triangle c12 c14 c15 s
+triangle c12 c15 c13 s
+triangle c14 c8 c11 s
+triangle c14 c11 c15 s
+triangle c8 c9 c12 s
+triangle c8 c12 c14 s
+triangle c11 c10 c13 s
+triangle c11 c13 c15 s
+triangle c16 c17 c18 6 shine
+triangle c16 c18 c19 6 shine
+triangle c17 c20 c21 6 shine
+triangle c17 c21 c18 6 shine
+triangle c20 c22 c23 6 shine
+triangle c20 c23 c21 6 shine
+triangle c22 c16 c19 6 shine
+triangle c22 c19 c23 6 shine
+triangle c16 c17 c20 6 shine
+triangle c16 c20 c22 6 shine
+triangle c19 c18 c21 6 shine
+triangle c19 c21 c23 6 shine
+
 # A dart gun for what bites. Its muzzle is at (7.6, 0, 0.8).
 solid tool_speargun
 corner c0 -0.4 -0.35 -1.3

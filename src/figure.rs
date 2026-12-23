@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::gait::{self, Going, HEEL, Joints, TOE, posed};
 use crate::pieces;
-use crate::ways::{heading_tilt, mix, smooth};
+use crate::ways::{heading_tilt, mix, pointing, smooth, unit};
 
 /// What a diver wears, each a number from 0, the plainest. A number past the
 /// last is the last.
@@ -288,8 +288,32 @@ pub struct Stance {
     /// figure's own frame.
     pub reach: f32,
     pub reach_to: Vec3,
-    /// How far the head is turned to the right of the way the body faces.
+    /// How far the head is turned to the right of the way the body faces, and
+    /// how far down it is bent, both beside the pose.
     pub look: f32,
+    pub nod: f32,
+    /// How far the trunk is bent over what the hands are at, in radians.
+    pub bends: f32,
+    /// What each hand is at, the right one first.
+    pub grips: [Grip; 2],
+    /// How far the left hand holds what the right one does, 0 to 1.
+    pub both: f32,
+    /// Whether the left hand holds a tablet.
+    pub tablet: bool,
+}
+
+/// A place a hand is put on, in the figure's own frame, and how far it is
+/// there, 0 to 1. The elbow follows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grip {
+    pub at: Vec3,
+    pub share: f32,
+    /// Whether it is the tip of the held tool that is put there.
+    pub tip: bool,
+}
+
+impl Grip {
+    pub const NONE: Grip = Grip { at: Vec3::ZERO, share: 0.0, tip: false };
 }
 
 impl Stance {
@@ -308,6 +332,11 @@ impl Stance {
             reach: 0.0,
             reach_to: Vec3::ZERO,
             look: 0.0,
+            nod: 0.0,
+            bends: 0.0,
+            grips: [Grip::NONE; 2],
+            both: 0.0,
+            tablet: false,
         }
     }
 
@@ -424,6 +453,13 @@ pub(crate) const SHIN: f32 = 3.0;
 pub(crate) const SOLE: f32 = -0.75;
 const TURNS: f32 = 0.45;
 
+/// How a tool in both hands is held: how far it is drawn in, and the shoulders
+/// turned behind it, in radians; and where on it the left hand is, from the
+/// grip.
+const DRAWN_IN: f32 = 0.75;
+const TURNED_IN: f32 = 0.5;
+const FOREGRIP: Vec3 = vec3(1.6, -0.5, -0.1);
+
 fn joints(stance: &Stance) -> Joints {
     let mut j = Joints::default();
     for pose in Pose::ALL {
@@ -461,10 +497,13 @@ fn joints(stance: &Stance) -> Joints {
     }
     j.nod += stance.aim * 0.7 * stance.hold * (1.0 - swims);
 
+    // Held in both hands it is drawn in to the chest.
     let Blow { pull, kick, lean, .. } = stance.blow;
+    let pull = pull + stance.both * DRAWN_IN;
     j.shoulder[0] += kick - pull;
     j.elbow[0] = (j.elbow[0] + pull).max(0.0);
-    j.lean += lean;
+    j.lean += lean + stance.bends;
+    j.nod += stance.nod;
 
     let Knock { lean, limbs, .. } = stance.knock;
     j.lean += lean;
@@ -486,6 +525,10 @@ fn joints(stance: &Stance) -> Joints {
 /// About the figure's own y: more than 0 brings what hangs down ahead.
 fn swing(angle: f32) -> Turn3 {
     Turn3::about(vec3(0.0, 1.0, 0.0), -angle)
+}
+
+fn cross(a: Vec3, b: Vec3) -> Vec3 {
+    vec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
 }
 
 fn outward(angle: f32) -> Turn3 {
@@ -517,6 +560,12 @@ struct Rig {
     blow: Blow,
     reach: f32,
     reach_to: Vec3,
+    /// What the hands are at, in the scene.
+    grips: [Grip; 2],
+    both: f32,
+    /// From the right hand's grip to the tip of what it holds, in the
+    /// forearm's frame.
+    tip: Vec3,
 }
 
 /// An arm in the scene: its two joints and their turns.
@@ -560,7 +609,8 @@ impl Rig {
         let hung = level * Turn3::about_z(way * TURNS);
         let body = hung * swing(-j.lean);
         let afloat: f32 = Pose::ALL.into_iter().filter(|pose| pose.wet()).map(|pose| stance.share(pose)).sum();
-        let turns = stance.blow.twist + j.twist;
+        let held = stance.both * TURNED_IN;
+        let turns = stance.blow.twist + j.twist + held;
         Rig {
             j,
             hips,
@@ -568,10 +618,15 @@ impl Rig {
             chest: body * Turn3::about_z(turns + twist),
             legs: turned(level * Turn3::about_z(way), body, afloat),
             looks: turns + way * TURNS - stance.look,
-            steady: stance.blow.twist + j.twist * stance.hold,
+            steady: stance.blow.twist + held + j.twist * stance.hold,
             blow: stance.blow,
             reach: stance.reach,
             reach_to: stance.reach_to,
+            grips: stance.grips.map(|grip| Grip { at: at + turn.apply(grip.at), ..grip }),
+            both: stance.both,
+            // Only a torch is held by where its tip is, and it may be put
+            // away before the hand is.
+            tip: swing(-PI / 2.0).apply(Tool::Welder.tip()),
         }
     }
 
@@ -595,9 +650,48 @@ impl Rig {
             upper = turned(upper, to, self.reach);
             elbow += (0.15 - elbow) * self.reach;
         }
+        let mut to = |place: Vec3, end: Vec3, share: f32| {
+            let (arm, bend) = self.reaches(side, shoulder, place, end);
+            upper = turned(upper, arm, share);
+            elbow += (bend - elbow) * share;
+        };
+        let palm = vec3(0.0, 0.0, -FORE);
+        if side == 1 && self.both > 0.0 {
+            let (grip, points) = self.arm(0).hand();
+            to(grip + points.apply(FOREGRIP), palm, self.both);
+        }
+        let grip = &self.grips[side];
+        if grip.share > 0.0 {
+            to(grip.at, if grip.tip { palm + self.tip } else { palm }, grip.share);
+        }
         let fore = upper * swing(elbow);
         let elbow = shoulder + upper.apply(vec3(0.0, 0.0, -ARM));
         Arm { shoulder, upper, elbow, fore }
+    }
+
+    /// How an upper arm is turned and its elbow bent, for the `end` of the
+    /// forearm, told in its own frame, to be at a place, or as near to it as an
+    /// arm is long. The elbow is under it and out to its side.
+    fn reaches(&self, side: usize, shoulder: Vec3, to: Vec3, end: Vec3) -> (Turn3, f32) {
+        let lower = vec2(end.x, end.z).length();
+        let way = to - shoulder;
+        let far = way.length().clamp((ARM - lower).abs() + 0.2, ARM + lower - 0.02);
+        let way = if way.length() > 0.01 { unit(way) } else { self.chest.apply(vec3(1.0, 0.0, 0.0)) };
+        let cos = (far * far - ARM * ARM - lower * lower) / (2.0 * ARM * lower);
+        let sin = (1.0 - cos * cos).max(0.0).sqrt();
+        // The way to the end, and square to it that to the elbow, as the upper
+        // arm hangs; the same two as they are to be.
+        let ends = unit(vec3(lower * sin, 0.0, -ARM - lower * cos));
+        let bends = vec3(ends.z, 0.0, -ends.x);
+        let out = if side == 0 { 0.7 } else { -0.7 };
+        let low = self.level.apply(vec3(-0.3, out, -1.0));
+        let low = unit(low - way * low.dot(way));
+        let across = cross(ends, way);
+        let axis = if across.length() > 1e-4 { unit(across) } else { bends };
+        let there = Turn3::about(axis, trig::atan2(across.length(), ends.dot(way)));
+        let bent = there.apply(bends);
+        let rolled = Turn3::about(way, trig::atan2(way.dot(cross(bent, low)), bent.dot(low)));
+        (rolled * there, trig::atan2(sin, cos) - trig::atan2(end.x, -end.z))
     }
 
     fn leg(&self, side: usize) -> Leg {
@@ -692,20 +786,11 @@ pub fn draw(
     let looks = chest * Turn3::about_z(-rig.looks) * swing(-rig.j.nod);
     part(head, hips + chest.apply(NECK), looks, 1.0);
 
+    draw_limbs(d, &rig, gear, stance, shine.1, (kind, id));
+    let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
+        pieces::draw(d, name, pos, turn, scale, shine.1, (kind, id));
+    };
     for side in 0..2 {
-        let Arm { shoulder, upper, elbow, fore } = rig.arm(side);
-        part(ARMS[suit], shoulder, upper, 1.0);
-        part(
-            if suit == 0 {
-                FORES_BARE[skin]
-            } else {
-                FORES[suit]
-            },
-            elbow,
-            fore,
-            1.0,
-        );
-
         let Leg { hip, thigh, knee, shin, ankle, foot } = rig.leg(side);
         part(THIGHS[suit], hip, thigh, 1.0);
         part(
@@ -722,6 +807,30 @@ pub fn draw(
             part(FINS[gear.fins.min(2)], ankle, foot, 1.0);
         }
     }
+}
+
+/// Draw the arms of a diver and what is in their hands, and no more of them, as
+/// they see them themself.
+pub fn draw_arms(d: &mut DrawList, at: Vec3, turn: Turn3, gear: &Gear, stance: &Stance, shine: f32, tag: (&'static str, u32)) {
+    draw_limbs(d, &Rig::new(at, turn, stance), gear, stance, shine, tag);
+}
+
+fn draw_limbs(d: &mut DrawList, rig: &Rig, gear: &Gear, stance: &Stance, shine: f32, (kind, id): (&'static str, u32)) {
+    let suit = gear.suit.min(4);
+    for side in 0..2 {
+        let Arm { shoulder, upper, elbow, fore } = rig.arm(side);
+        let bare = if suit == 0 { FORES_BARE[gear.skin.min(3)] } else { FORES[suit] };
+        for (name, pos, turn) in [(ARMS[suit], shoulder, upper), (bare, elbow, fore)] {
+            pieces::draw(d, name, pos, turn, 1.0, shine, (kind, id));
+        }
+    }
+    if stance.tablet {
+        // Its lit side to their face.
+        let (grip, _) = rig.arm(1).hand();
+        let to = rig.hips + rig.chest.apply(NECK + vec3(0.8, 0.0, 1.2)) - grip;
+        let (heading, tilt) = heading_tilt(to);
+        pieces::solid(d, "tool_tablet", grip, shine).orient(pointing(heading, tilt)).tag(kind, id);
+    }
 
     if let Some(tool) = stance.tool {
         let (mut grip, points) = rig.arm(0).hand();
@@ -729,6 +838,6 @@ pub fn draw(
             let (left, _) = rig.arm(1).hand();
             grip = (grip + left) * 0.5;
         }
-        pieces::solid(d, tool.solid(), grip, shine.1).orient(points).tag(kind, id);
+        pieces::solid(d, tool.solid(), grip, shine).orient(points).tag(kind, id);
     }
 }

@@ -58,7 +58,7 @@ def console():
 
 
 def helm():
-    s = Solid("in_helm", "The large sub's helm, 20 long and 6 deep, low under the window, its wheel to +x.")
+    s = Solid("in_helm", "The large sub's helm, 20 long and 6 deep, low under the window; its wheel is `in_yoke`.")
     s.prism([(-3, 0), (1.0, 0), (2.0, 1.4), (2.6, 6.2), (-3, 7.8)], -10, 10, STEEL, ends=(CREAM, CREAM))
     s.prism([(-3, 7.6), (2.9, 5.9), (2.9, 6.7), (-3, 8.8)], -9.8, 9.8, IRON)
     for side in (-1, 1):
@@ -68,12 +68,15 @@ def helm():
     for y, wide, key in ((-6.0, 3.6, SCREEN), (0, 5.2, FACING_UP), (6.0, 3.6, SCREEN)):
         s.quad((1.8, y - wide / 2, 7.2), (1.8, y + wide / 2, 7.2), (-2.4, y + wide / 2, 8.8), (-2.4, y - wide / 2, 8.8), key)
         s.quad((0.9, y - wide * 0.3, 7.65), (0.9, y + wide * 0.3, 7.65), (0.2, y + wide * 0.3, 7.95), (0.2, y - wide * 0.3, 7.95), LAMP)
-    # The wheel: a yoke on a column.
-    s.tube([(1.8, 0, 5.4), (4.4, 0, 9.0)], 0.5, 5, STEEL_LIGHT)
-    with s.at(4.6, 0, 9.4, ry=-24):
-        s.hoop((0, 0, 0), 2.7, 0.35, 8, BLACK)
-        s.box((0, 0, 0), (0.6, 5, 0.6), HAZARD)
-        s.box((0.2, 0, 0), (0.8, 1.2, 1.2), IRON)
+    return s
+
+
+def yoke():
+    s = Solid("in_yoke", "The large sub's wheel, a yoke that the game turns about x, its column behind it.")
+    s.tube([(-4.4, 0, 0), (0, 0, 0)], 0.5, 5, STEEL_LIGHT)
+    s.hoop((0, 0, 0), 2.7, 0.35, 8, BLACK)
+    s.box((0, 0, 0), (0.6, 5, 0.6), HAZARD)
+    s.box((0.2, 0, 0), (0.8, 1.2, 1.2), IRON)
     return s
 
 
@@ -230,5 +233,5 @@ def medbay():
 # What stands aboard and on the boat too: only the dark ones are made here.
 SHARED = [art_gear.bench(), art_gear.locker()] + [solid for solid in art_gear.SOLIDS if solid.name.startswith("crate_")]
 
-MADE = [console(), helm(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay()]
+MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay()]
 SOLIDS = [one for solid in MADE for one in (solid, darkened(solid))] + [darkened(solid) for solid in SHARED]

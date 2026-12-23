@@ -11,9 +11,20 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Divers are seen to go through the hatches of the GRAMPUS and of a base: they swim to the mouth, the doors open, and they walk in, or the other way about.
+- The doors between rooms slide open before whoever comes near and shut behind them. By a flooded room, or with no power, they stand open.
+- Hands do what they are at: a torch on the breach, with a flame and sparks, both hands on the wheel, fingers at the consoles, a tablet for your pack and orders, and both hands on the cutter. In rooms you see your own.
+- The wheels of the TENDER and the GRAMPUS turn as they are steered.
+- A breach closes bit by bit as it is welded, and lets in less spray.
+
 ## Interface
 
+- The view no longer squeezes up against the deck gear when you climb aboard facing away from the boat.
+
 ## Fixes
+
+- Nobody slips through the TENDER's rail, or is held fast in it, after a jump beside it.
+- The cutter's beam starts at the cutter.
 
 # v0.1 · 2026-12-23
 

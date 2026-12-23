@@ -158,6 +158,7 @@ fn fit_out(base: &Base, index: usize, piece: &Piece, out: &mut Inside) {
             side: SIDES[side].0,
             along: (along - wide, along + wide),
             z: (at.z + z.0, at.z + z.1),
+            hatch: false,
         });
     };
     if piece.part == Part::Dome {
@@ -208,6 +209,9 @@ fn fit_out(base: &Base, index: usize, piece: &Piece, out: &mut Inside) {
                             facing: side as f32 * FRAC_PI_2 - if side == 3 { 2.0 * PI } else { 0.0 },
                         });
                         glass(out, side, 3.0, (9.0, 14.0));
+                        if let Some(pane) = out.windows.last_mut() {
+                            pane.hatch = true;
+                        }
                     }
                     _ => {}
                 }

@@ -37,6 +37,7 @@ use crate::base::sentry::Bolt;
 use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
 use crate::ways::{pointing, wrapped};
+use crate::work::boat_wheel;
 use crate::{Tuning, boat, seabed, sub, water};
 
 use deck::{Deck, Frame};
@@ -348,15 +349,16 @@ impl Craft {
             .min_by(|a, b| far(a).total_cmp(&far(b)))
     }
 
-    /// Its part of a scene, for a camera at `eye`.
-    pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, reach: f32) {
+    /// Its part of a scene, for a camera at `eye`. `steer` is how its wheel is
+    /// held, to the right and up.
+    pub fn draw(&self, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, reach: f32, steer: Vec2) {
         let lamps = |at: Vec3| if self.lit() { water::shine(at, eye, reach) } else { 0.0 };
         match self.kind {
             CraftKind::Tender => {
                 let screens = if self.powered() { water::shine(self.pos, eye, reach) } else { 0.0 };
                 let eye = self.pose(tick).to_local(eye);
                 let inside = eye.x.abs() < 45.0 && eye.x > 2.0 && eye.y.abs() < 17.0 && eye.z < 33.0;
-                boat::draw(self, d, part, tick, inside, (lamps(self.pos), screens));
+                boat::draw(self, d, part, tick, inside, boat_wheel(steer), (lamps(self.pos), screens));
             }
             CraftKind::Pike => sub::draw(self, d, &lamps),
             CraftKind::Grampus => {
@@ -403,19 +405,26 @@ pub fn walk(blocks: &[Block], figure: Figure, at: Vec3, go: Vec2, fall: f32) -> 
     let within = |b: &Block, at: Vec3, reach: f32| {
         at.x > b.min.x - reach && at.x < b.max.x + reach && at.y > b.min.y - reach && at.y < b.max.y + reach
     };
-    let stopped = |at: Vec3| {
-        blocks.iter().any(|b| {
-            within(b, at, figure.radius) && b.max.z > at.z + STEP_UP && b.min.z < at.z + figure.high
-        })
+    let holds = |b: &Block, at: Vec3| {
+        within(b, at, figure.radius) && b.max.z > at.z + STEP_UP && b.min.z < at.z + figure.high
+    };
+    // One that is in a box already, as one is who comes down from a jump by a
+    // rail, may leave it and go no deeper, and is stopped by every other. What
+    // only their head is in, a roof over a desk, holds nobody.
+    let deep = |b: &Block, at: Vec3| {
+        let sides = [at.x - b.min.x, b.max.x - at.x, at.y - b.min.y, b.max.y - at.y];
+        sides.into_iter().fold(f32::MAX, f32::min)
+    };
+    let stopped = |from: Vec3, at: Vec3| {
+        let leaves = |b: &Block| b.min.z > from.z + STEP_UP || deep(b, at) <= deep(b, from) + 1e-4;
+        blocks.iter().any(|b| holds(b, at) && !(holds(b, from) && leaves(b)))
     };
     let mut at = at;
-    // One that is in a box already, a craft having come over it, may leave.
-    let was = stopped(at);
     for part in [vec3(go.x, 0.0, 0.0), vec3(0.0, go.y, 0.0)] {
         // Less than a whole step where that is stopped: right up to it, so a
         // stair whose next step is in the way is stood on first.
         for share in [1.0, 0.5, 0.25] {
-            if was || !stopped(at + part * share) {
+            if !stopped(at, at + part * share) {
                 at = at + part * share;
                 break;
             }
@@ -497,6 +506,11 @@ impl Aboard<'_> {
     }
 
     /// Whether it has rooms, where a diver sees by their own eyes.
+    /// Whether it is the large sub.
+    pub fn is_large(&self) -> bool {
+        matches!(self, Aboard::Craft(craft) if craft.kind == CraftKind::Grampus)
+    }
+
     pub fn roomy(&self) -> bool {
         !matches!(self, Aboard::Craft(craft) if craft.kind != CraftKind::Grampus)
     }

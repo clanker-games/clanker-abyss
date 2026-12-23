@@ -9,7 +9,7 @@ use super::build::{Ghost, place_of};
 use super::parts::{Goes, Part};
 use super::plan::{self, HIGH, SIDES};
 use super::{Base, CELL, Piece, cell_at};
-use crate::craft::interior::{self, Inside, Skin};
+use crate::craft::interior::{self, Inside, Leaf, Skin, slid};
 use crate::pieces;
 use crate::seabed;
 use crate::water;
@@ -17,6 +17,7 @@ use crate::water;
 const LEG: Color = Color::hex(0x5f_67_7a);
 const SHELL: Color = Color::hex(0xaa_b1_bf);
 const STEEL: Color = Color::hex(0x83_8b_9c);
+const STEEL_DARK: Color = Color::hex(0x5f_67_7a);
 const DARK: Color = Color::hex(0x43_4a_5c);
 const GLASS: Color = Color::hex(0x49_e0_d0);
 const LAMP: Color = Color::hex(0xea_ff_fa);
@@ -144,7 +145,16 @@ impl Pen<'_, '_> {
 
 /// Every base within `reach` of the eye from outside. `within` is the base
 /// the eye is inside, drawn by [`draw_inside`].
-pub fn draw(d: &mut DrawList, bases: &[Base], eye: Vec3, reach: f32, within: Option<u32>, tick: u32) {
+/// `doors` are the hatches that are not shut, as `World::doors` has them.
+pub fn draw(
+    d: &mut DrawList,
+    bases: &[Base],
+    eye: Vec3,
+    reach: f32,
+    within: Option<u32>,
+    tick: u32,
+    doors: &[Door],
+) {
     for base in bases {
         for piece in &base.pieces {
             let at = base.frame.to_world(cell_at(piece.cell));
@@ -158,12 +168,12 @@ pub fn draw(d: &mut DrawList, bases: &[Base], eye: Vec3, reach: f32, within: Opt
             }
             let shine = if base.hull.dark() { 0.0 } else { water::shine(at, eye, reach) };
             let mut pen = Pen { base, d, tag: piece.id, shine };
-            draw_piece(&mut pen, piece, tick);
+            draw_piece(&mut pen, piece, tick, open(doors, piece).0);
         }
     }
 }
 
-fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32) {
+fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
     let at = plan::middle(piece.part, piece.cell);
     let lit = !pen.base.hull.dark();
     let glow = if lit { LAMP } else { DARK };
@@ -208,7 +218,21 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32) {
         Part::Hatch => {
             pen.shape(&HATCH, at, side);
             let out = plan::ROOM_HALF + 1.5;
-            pen.sided(at, side, vec3(out + 5.2, 0.0, 12.6), vec3(0.8, 5.0, 3.0), glow);
+            // Its door slides apart behind the frame, with a lit pane in it.
+            let plate = |aside, z, deep, color, lit| Leaf { aside, z, deep, color, lit };
+            let parts = [
+                plate((0.12, 6.0), (0.8, 17.0), (-0.4, 0.4), STEEL_DARK, false),
+                plate((0.0, 0.12), (0.8, 17.0), (-0.4, 0.2), DARK, false),
+                plate((0.12, 2.5), (11.1, 14.1), (0.0, 0.7), glow, true),
+                plate((1.0, 5.2), (2.2, 7.0), (0.0, 0.6), STEEL, false),
+                plate((0.4, 1.1), (7.6, 10.2), (0.0, 0.8), Color::hex(0xff_c0_3a), false),
+            ];
+            slid(6.0, door, &parts, |(from, to), leaf| {
+                let deep = vec3((leaf.deep.0 + leaf.deep.1) / 2.0, 0.0, 0.0);
+                let middle = vec3(plan::ROOM_HALF + 1.9, (from + to) / 2.0, (leaf.z.0 + leaf.z.1) / 2.0);
+                let size = vec3(leaf.deep.1 - leaf.deep.0, to - from, leaf.z.1 - leaf.z.0);
+                pen.sided(at, side, middle + deep, size, leaf.color);
+            });
             let blink = if tick % 90 < 45 { LAMP } else { DARK };
             pen.sided(at, side, vec3(out + 3.0, 0.0, 20.4), vec3(2.4, 4.0, 1.8), blink);
         }
@@ -277,7 +301,9 @@ fn legs(pen: &mut Pen, piece: &Piece, at: Vec3, half: f32) {
 }
 
 /// Do something with a base's rooms, as they are drawn.
-pub fn with_rooms<T>(base: &Base, tick: u32, work: impl FnOnce(&Inside) -> T) -> T {
+/// `doors` is how far open each door between them is, as `World::room_doors`
+/// has them.
+pub fn with_rooms<T>(base: &Base, tick: u32, doors: &[f32], work: impl FnOnce(&Inside) -> T) -> T {
     let inside = plan::inside(base);
     let deck = inside.deck();
     let lit = !base.hull.dark();
@@ -288,6 +314,8 @@ pub fn with_rooms<T>(base: &Base, tick: u32, work: impl FnOnce(&Inside) -> T) ->
         whats: &inside.whats,
         water: &base.hull.water,
         shut: base.hull.shut,
+        doors,
+        wheel: Vec2::ZERO,
         lit,
         skin: skin(base.trim.color(), lit),
         tag: base.id,
@@ -296,9 +324,65 @@ pub fn with_rooms<T>(base: &Base, tick: u32, work: impl FnOnce(&Inside) -> T) ->
     })
 }
 
-/// A base's rooms as an eye inside sees them. `eye` is in the sea.
-pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32) {
-    with_rooms(base, tick, |inside| inside.draw(d, base.frame.to_local(eye)));
+/// A base's rooms as an eye inside sees them. `eye` is in the sea; `doors` are
+/// the hatches' as [`draw`] takes them, and `between` those between rooms.
+pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32, doors: &[Door], between: &[f32]) {
+    with_rooms(base, tick, between, |inside| {
+        let eye = base.frame.to_local(eye);
+        inside.draw(d, eye);
+        for piece in base.pieces.iter().filter(|piece| piece.part == Part::Hatch) {
+            let middle = plan::middle(Part::Room, piece.cell);
+            let (_, way) = SIDES[piece.side as usize % 4];
+            let feet = middle + vec3(f32::from(way[0]), f32::from(way[1]), 0.0) * 15.0;
+            if inside.shows(eye, feet) {
+                draw_inner_door(d, inside, piece, open(doors, piece).1);
+            }
+        }
+    });
+}
+
+/// How far open the doors of a hatch are, the outer one and the inner one: its
+/// piece's number, and 0 to 1 for each.
+pub type Door = (u32, f32, f32);
+
+fn open(doors: &[Door], piece: &Piece) -> (f32, f32) {
+    doors.iter().find(|(id, ..)| *id == piece.id).map_or((0.0, 0.0), |(_, outer, inner)| (*outer, *inner))
+}
+
+/// The inner side of a hatch: its frame on the wall, and its door, two leaves
+/// with a hole for the window, that slides apart before the dark of the lock.
+fn draw_inner_door(d: &mut DrawList, inside: &Inside, piece: &Piece, door: f32) {
+    let (skin, frame) = (&inside.skin, inside.frame);
+    let turned = Turn3::about_z(piece.side as f32 * FRAC_PI_2);
+    let turn = Turn3::about_z(frame.heading + piece.side as f32 * FRAC_PI_2);
+    let wall = plan::middle(Part::Room, piece.cell) + turned.apply(vec3(plan::ROOM_HALF, 0.0, 0.0));
+    let mut set = |low: Vec3, high: Vec3, color: Color| {
+        let at = frame.to_world(wall) + turn.apply((low + high) * 0.5);
+        d.block(at, high - low, color).orient(turn).no_shadow().tag("inside", inside.tag);
+    };
+    for side in [-1.0, 1.0] {
+        let (near, far): (f32, f32) = (6.0 * side, 7.6 * side);
+        set(vec3(-1.5, near.min(far), 0.0), vec3(0.0, near.max(far), 18.6), skin.trim);
+    }
+    set(vec3(-1.5, -6.0, 17.0), vec3(0.0, 6.0, 18.6), skin.trim);
+    set(vec3(-2.2, -6.0, 0.0), vec3(0.0, 6.0, 0.7), skin.steel);
+    if door > 0.0 {
+        set(vec3(-0.35, -6.0, 0.0), vec3(-0.15, 6.0, 17.0), Color::hex(0x10_14_1c));
+    }
+    let plate = |aside, z, deep, color| Leaf { aside, z, deep, color, lit: false };
+    let parts = [
+        plate((0.12, 6.0), (0.7, 9.0), (-1.1, -0.4), skin.steel),
+        plate((0.12, 6.0), (14.0, 17.0), (-1.1, -0.4), skin.steel),
+        plate((3.0, 6.0), (9.0, 14.0), (-1.1, -0.4), skin.steel),
+        plate((0.0, 0.12), (0.7, 9.0), (-0.9, -0.4), skin.dark),
+        plate((0.0, 0.12), (14.0, 17.0), (-0.9, -0.4), skin.dark),
+        // Handles at its middle, and a panel in each leaf.
+        plate((0.4, 1.2), (5.4, 8.4), (-1.35, -1.1), skin.trim),
+        plate((1.8, 5.2), (2.0, 5.0), (-1.25, -1.1), skin.dark),
+    ];
+    slid(6.0, door, &parts, |(from, to), leaf| {
+        set(vec3(leaf.deep.0, from, leaf.z.0), vec3(leaf.deep.1, to, leaf.z.1), leaf.color);
+    });
 }
 
 /// The part about to be placed: an open frame of thin bars, green where it

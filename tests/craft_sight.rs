@@ -126,6 +126,8 @@ fn all_that_the_large_subs_windows_show_is_drawn() {
             whats: grampus::whats(&craft.fits),
             water: &water,
             shut,
+            doors: &[],
+            wheel: Vec2::ZERO,
             lit: true,
             skin,
             tag: 1,
@@ -142,7 +144,7 @@ fn all_that_the_large_subs_windows_show_is_drawn() {
 #[test]
 fn all_that_a_bases_windows_and_passages_show_is_drawn() {
     let world = started("base");
-    let (out, drawn) = with_rooms(&world.crafts.bases[0], 0, |inside| look_about(inside, 8));
+    let (out, drawn) = with_rooms(&world.crafts.bases[0], 0, &[], |inside| look_about(inside, 8));
     println!("{out} looks to the sea, {drawn} of 100 drawn");
     assert!(out > 500, "{out}");
     assert!(drawn < 60, "{drawn} of 100");

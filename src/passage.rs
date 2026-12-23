@@ -1,0 +1,345 @@
+//! How one is seen to go through a hatch, which the game does in a step: a
+//! base's door in a wall, or the pool in the GRAMPUS's dive room, under her
+//! hull. It is only drawn, as `motion.rs` is, and told from the state alone.
+//!
+//! A way through has two parts with the wall between them: the way in the
+//! water, to or from the hatch's mouth, and the way in the rooms. An eye is
+//! always on one side of the wall and sees one of them. Whoever goes through
+//! sees both, with a moment in the dark as they pass the wall.
+
+use engine::prelude::*;
+
+use crate::World;
+use crate::base::parts::Part;
+use crate::base::plan::{self, ROOM_HALF};
+use crate::craft::station::Post;
+use crate::craft::{Aboard, CraftKind, Pose, grampus};
+use crate::haul::Way;
+use crate::crew::MEMBERS;
+use crate::motion::Side;
+use crate::ways::{between, mix, smooth, unit};
+
+/// How far one swims in a step to a hatch's mouth, and the fewest and the most
+/// steps it takes; the steps from where one stood in the rooms to a door, and
+/// to the pool and down into it; those from the mouth out to where the diver
+/// is; and those after which the doors are shut again.
+const SWIMS: f32 = 1.5;
+const SWIMS_IN: (u32, u32) = (14, 26);
+const WALKS_OUT: u32 = 12;
+const DROPS_OUT: u32 = 18;
+const SWIMS_OUT: u32 = 16;
+const SHUTS: u32 = 20;
+/// The steps a door takes to open, and before and after the wall that it is
+/// dark.
+const OPENS: f32 = 6.0;
+const DARK: f32 = 5.0;
+/// How far from a hatch's mouth one in the water may be who goes in by it.
+const NEAR: f32 = 48.0;
+/// How far before the mouth one comes straight at it.
+const STRAIGHT: f32 = 12.0;
+/// The most of its way a door goes in a step.
+const DOOR: f32 = 0.24;
+/// How many hatches near one are kept.
+pub(crate) const GATES: usize = 3;
+
+/// The hatch by one who is in the water or in rooms.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Gate {
+    /// The craft or the base it is a hatch of, where that is, and the number of
+    /// the hatch's piece: 0 for the GRAMPUS, whose pool has no door.
+    pub hull: u32,
+    pub pose: Pose,
+    pub piece: u32,
+    /// Where the middle of one in its mouth is, seen from the water, and the
+    /// way out from there, in the hull's frame.
+    mouth: Vec3,
+    out: Vec3,
+}
+
+/// A way through a hatch: into the rooms or out of them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Pass {
+    pub gate: Gate,
+    pub leaves: bool,
+    /// The steps since, and where in the hull's frame they were then: their
+    /// middle in the water, their feet in the rooms.
+    pub step: u32,
+    pub from: Vec3,
+    /// The step at which they are in the wall.
+    pub wall: u32,
+    /// The way in the rooms from where one comes to stand to the hatch.
+    pub side: Side,
+    /// How far the way they look was turned as they came in, which the game
+    /// does at once.
+    pub turned: (f32, f32),
+    /// Whether they have turned back: what is left is the doors.
+    pub off: bool,
+}
+
+impl Pass {
+    pub fn new(gate: Gate, leaves: bool, from: Vec3, side: Side, turned: (f32, f32)) -> Pass {
+        let wall = match (leaves, side.way) {
+            (true, Way::Rail { .. }) => DROPS_OUT,
+            (true, _) => WALKS_OUT,
+            (false, _) => (((from - gate.mouth).length() / SWIMS) as u32).clamp(SWIMS_IN.0, SWIMS_IN.1),
+        };
+        Pass { gate, leaves, step: 0, from, wall, side, turned, off: false }
+    }
+
+    /// How far the eye of one who swims in has turned to look after them, 0 to 1.
+    pub fn looks_after(&self) -> f32 {
+        smooth(self.step as f32 / self.wall as f32)
+    }
+
+    /// Whether they are on their first side of it still.
+    pub fn before(&self) -> bool {
+        !self.off && self.step < self.wall
+    }
+
+    pub fn over(&self) -> bool {
+        self.step > self.wall + SHUTS
+    }
+
+    /// Let go of the figure; the doors shut by themselves.
+    pub fn leave_off(&mut self) {
+        self.off = true;
+        self.step = self.step.max(self.wall);
+    }
+
+    /// Where the middle of one is who swims to the mouth, in the hull's frame.
+    pub fn swims_to(&self) -> Vec3 {
+        let part = self.step as f32 / self.wall as f32;
+        // Slowly off, and still going as they are in it.
+        let part = mix(smooth(part), part, part);
+        let (mouth, ahead) = (self.gate.mouth, self.gate.mouth + self.gate.out * STRAIGHT);
+        between(between(self.from, ahead, part), between(ahead, mouth, part), part)
+    }
+
+    /// The share of the way from the mouth to the diver that is left for one
+    /// who has come out of it, or None when they are there.
+    pub fn swims_out(&self) -> Option<f32> {
+        let part = (self.step - self.wall) as f32 / SWIMS_OUT as f32;
+        (!self.off && part < 1.0).then(|| 1.0 - smooth(part))
+    }
+
+    /// Where the feet of one are who goes to the hatch in the rooms.
+    pub fn walks_to(&self) -> Vec3 {
+        let part = self.step as f32 / self.wall as f32;
+        match self.side.way {
+            // To the pool's edge, and down into it feet first.
+            Way::Rail { out, .. } => {
+                let edge = self.side.to + self.side.out * (out - 1.0);
+                let walks = 0.45;
+                if part < walks {
+                    return between(self.from, edge, part / walks);
+                }
+                let part = (part - walks) / (1.0 - walks);
+                let hop = 7.0 * part * (1.0 - part);
+                edge + self.side.out * (6.0 * smooth(part * 1.4)) + vec3(0.0, 0.0, hop - 15.0 * part * part)
+            }
+            _ => between(self.from, self.side.place(0.0), part),
+        }
+    }
+
+    /// How far a place in the world is out from the mouth, and the way out.
+    pub fn out_of(&self, at: Vec3) -> (f32, Vec3) {
+        let pose = self.gate.pose;
+        ((pose.to_local(at) - self.gate.mouth).dot(self.gate.out), pose.turn.apply(self.gate.out))
+    }
+
+    /// Where the mouth is in the world.
+    pub fn mouth(&self) -> Vec3 {
+        self.gate.pose.to_world(self.gate.mouth)
+    }
+
+    /// Whether another hatch is another way through this one's hull.
+    pub fn elsewhere(&self, gate: &Gate) -> bool {
+        (gate.mouth - self.gate.mouth).length() > 1.0
+    }
+
+    /// How far open the outer and the inner door are to be, 0 to 1.
+    fn doors(&self) -> (f32, f32) {
+        if self.off {
+            return (0.0, 0.0);
+        }
+        let (step, wall) = (self.step as f32, self.wall as f32);
+        // The one they go to opens before them and shuts behind them, and then
+        // the other does.
+        let first = if step <= wall { smooth(step / OPENS) } else { 1.0 - smooth((step - wall) / OPENS) };
+        let second = smooth((step - wall + 4.0) / 4.0).min(1.0 - smooth((step - wall - 11.0) / OPENS));
+        if self.leaves { (second, first) } else { (first, second) }
+    }
+
+    /// How dark it is for them, 0 to 1.
+    pub fn dark(&self) -> f32 {
+        if self.off {
+            return 0.0;
+        }
+        smooth(1.3 - (self.step as f32 - self.wall as f32).abs() / DARK)
+    }
+
+    /// How far the way they are seen to look is still from the way they do: it
+    /// turns in the dark, and never swings their eye through a hull.
+    pub fn askew(&self) -> (f32, f32) {
+        if self.before() { self.turned } else { (0.0, 0.0) }
+    }
+}
+
+/// The doors of a base's hatch as they are now: the number of its piece, and
+/// how far open the outer and the inner one are, 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Doors {
+    piece: u32,
+    open: (f32, f32),
+}
+
+impl Doors {
+    /// A step on for whoever is on a way through, or was: they slide, however
+    /// often one turns back. None once both are shut.
+    pub fn step(now: Option<Doors>, pass: Option<&Pass>) -> Option<Doors> {
+        let was = now.filter(|now| pass.is_none_or(|pass| pass.gate.piece == now.piece));
+        let (piece, open) = match (was, pass) {
+            (Some(was), _) => (was.piece, was.open),
+            (None, pass) => (pass?.gate.piece, (0.0, 0.0)),
+        };
+        let to = pass.map_or((0.0, 0.0), Pass::doors);
+        let slid = |from: f32, to: f32| from + (to - from).clamp(-DOOR, DOOR);
+        let open = (slid(open.0, to.0), slid(open.1, to.1));
+        (pass.is_some() || open != (0.0, 0.0)).then_some(Doors { piece, open })
+    }
+}
+
+/// How far back from each member's head the eye behind them is drawn, as a share
+/// of the way: at once nearer, where something is in the way, and by little
+/// and little out again. It is only kept by a hatch, where a hull often is.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Eyes([f32; MEMBERS]);
+
+/// The share of the way an eye goes back in a step.
+const DRAWS: f32 = 0.07;
+
+impl Default for Eyes {
+    fn default() -> Eyes {
+        Eyes([1.0; MEMBERS])
+    }
+}
+
+impl Eyes {
+    /// One step on: `free` is how far back each may be, or None where that is
+    /// nothing to keep.
+    pub(crate) fn follow(&mut self, free: impl Fn(u8, f32) -> Option<f32>) {
+        for (index, eye) in self.0.iter_mut().enumerate() {
+            *eye = free(index as u8 + 1, *eye).map_or(1.0, |free| free.min(*eye + DRAWS));
+        }
+    }
+}
+
+/// The dark of a wall that one goes through, over the scene.
+pub(crate) fn draw_dark(d: &mut DrawList, dark: f32) {
+    if dark > 0.0 {
+        let (wide, high) = crate::CANVAS_SIZE;
+        let color = Color::rgba(6, 14, 24, (dark.min(1.0) * 255.0) as u8);
+        d.rect(Rect::new(0.0, 0.0, wide as f32, high as f32), color).tag("dark", 0);
+    }
+}
+
+impl Side {
+    /// The way in the rooms by the GRAMPUS's pool: over its lip, as over a
+    /// rail.
+    fn by_pool() -> Option<Side> {
+        let hatch = grampus::STATIONS.iter().find(|station| station.post == Post::Hatch)?;
+        let pool = grampus::STANDS.iter().zip(grampus::WHATS);
+        let (pool, _) = pool.into_iter().find(|(stand, what)| {
+            *what == crate::craft::interior::What::Pool && (stand.x.0..stand.x.1).contains(&hatch.feet.x) && stand.y.0 > hatch.feet.y
+        })?;
+        let way = Way::Rail { out: pool.y.0 - hatch.feet.y, high: 1.2 };
+        Some(Side { to: hatch.feet, out: vec3(0.0, 1.0, 0.0), way })
+    }
+}
+
+impl World {
+    /// How far back a member's eye may be, by a hatch: `was` is where it is.
+    pub(crate) fn free_eye(&self, member: u8, was: f32) -> Option<f32> {
+        let diver = self.crew.get(member);
+        if !diver.here() {
+            return None;
+        }
+        // One in rooms sees by their own eyes.
+        if let Some(id) = self.figure_aboard(member) {
+            return self.crafts.aboard(id).is_some_and(|aboard| aboard.roomy()).then_some(0.0);
+        }
+        let kept = was < 1.0 || self.passing(member).is_some() || self.gates_near(diver.pos)[0].is_some();
+        kept.then(|| self.free_by_hatch(member))
+    }
+
+    /// How far back a member's eye is drawn, as a share of the way.
+    pub(crate) fn drawn(&self, member: u8) -> f32 {
+        let mut drawn = 1.0;
+        self.eyes.show(&mut drawn, |eyes, drawn| *drawn = eyes.0[usize::from(member) - 1]);
+        drawn
+    }
+
+    /// The hatch nearest a place in a hull's own frame, of those within reach
+    /// of a swimmer, with the way in the rooms that leads to it. A place in the
+    /// rooms is as near as the hatch's inner side is.
+    pub(crate) fn gate(&self, aboard: &Aboard, at: Vec3, wet: bool) -> Option<(Gate, Side)> {
+        let pose = aboard.pose(self.tick);
+        match aboard {
+            Aboard::Craft(craft) if craft.kind == CraftKind::Grampus => {
+                let side = Side::by_pool()?;
+                let far = |way: &&Vec3| (**way - at).length();
+                let way = grampus::WAYS_OUT.iter().min_by(|a, b| far(a).total_cmp(&far(b)))?;
+                if wet && far(&way) > NEAR {
+                    return None;
+                }
+                // The ring in the keel, and the hatches in her flanks and back.
+                let (mouth, out) = match (way.z < -30.0, way.z > 30.0) {
+                    (true, _) => (vec3(way.x, 0.0, -36.0), vec3(0.0, 0.0, -1.0)),
+                    (_, true) => (vec3(96.0, 0.0, 36.0), vec3(0.0, 0.0, 1.0)),
+                    _ => (vec3(way.x, 33.0 * way.y.signum(), way.z), vec3(0.0, way.y.signum(), 0.0)),
+                };
+                Some((Gate { hull: craft.id, pose, piece: 0, mouth, out }, side))
+            }
+            Aboard::Craft(_) => None,
+            Aboard::Base(base) => {
+                let far = |piece: &&crate::base::Piece| (plan::hatch_out(piece) - at).length();
+                let piece = (base.pieces.iter())
+                    .filter(|piece| piece.part == Part::Hatch && far(piece) < NEAR)
+                    .min_by(|a, b| far(a).total_cmp(&far(b)))?;
+                let middle = plan::middle(Part::Room, piece.cell);
+                let out = unit((plan::hatch_out(piece) - middle).ground().at_height(0.0));
+                let mouth = middle + out * (ROOM_HALF + 2.0) + vec3(0.0, 0.0, 8.5);
+                let side = Side { to: middle + out * 15.0, out, way: Way::Door { out: ROOM_HALF - 15.0 - 1.5 } };
+                Some((Gate { hull: base.id, pose, piece: piece.id, mouth, out }, side))
+            }
+        }
+    }
+
+    /// The hatches by a swimmer, one of each hull that has one near.
+    pub(crate) fn gates_near(&self, at: Vec3) -> [Option<(Gate, Side)>; GATES] {
+        let large = self.crafts.list.iter().filter(|craft| craft.kind == CraftKind::Grampus).map(|craft| craft.id);
+        let bases = self.crafts.bases.iter().map(|base| base.id);
+        let mut near: Vec<(f32, (Gate, Side))> = (large.chain(bases))
+            .filter_map(|id| {
+                let aboard = self.crafts.aboard(id)?;
+                let by = self.gate(&aboard, aboard.pose(self.tick).to_local(at), true)?;
+                Some(((by.0.pose.to_world(by.0.mouth) - at).length(), by))
+            })
+            .collect();
+        near.sort_by(|(a, _), (b, _)| a.total_cmp(b));
+        std::array::from_fn(|index| near.get(index).map(|(_, by)| *by))
+    }
+
+    /// How far open the doors of the bases' hatches are: the number of each
+    /// piece that is not shut, with its outer and its inner door, 0 to 1.
+    pub fn doors(&self) -> Vec<(u32, f32, f32)> {
+        let mut doors: Vec<(u32, f32, f32)> = Vec::new();
+        for Doors { piece, open: (outer, inner) } in self.hatch_doors() {
+            match doors.iter_mut().find(|(at, ..)| *at == piece) {
+                Some(door) => (door.1, door.2) = (door.1.max(outer), door.2.max(inner)),
+                None => doors.push((piece, outer, inner)),
+            }
+        }
+        doors
+    }
+}

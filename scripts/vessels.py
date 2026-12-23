@@ -153,6 +153,10 @@ def grampus_more(s):
     for x in (-34, 96):
         s.lathe([(35.2, 8, 8, x, 0), (37.8, 7.2, 7.2, x, 0)], 8, STEEL_DARK, axis="z", phase=EIGHTH, ends=(None, "trim"))
         s.hoop((x, 0, 38.8), 3.0, 0.4, 6, HAZARD, axis="z")
+    # And in her flanks, over the dive room, for when she lies on the floor.
+    for side in (-1, 1):
+        s.lathe([(side * 34.6, 8, 8, 84, -6), (side * 37.4, 7.2, 7.2, 84, -6)], 8, STEEL_DARK, axis="y", phase=EIGHTH, ends=(None, "trim"))
+        s.hoop((84, side * 38.4, -6), 3.0, 0.4, 6, HAZARD, axis="y")
     # The sail: a fin that leans back, a lit slit for its bridge, planes.
     s.loft(
         [
@@ -374,13 +378,16 @@ def base_window():
 
 
 def base_hatch():
-    s = Solid("base_hatch", "A hatch on a room's wall at +x: a deep frame, a round-shouldered door, a step and a rail.")
+    s = Solid("base_hatch", "A hatch on a room's wall at +x: a deep frame round the dark of its lock, a step and a rail. The game draws its door, which slides apart behind the frame.")
     x = ROOM
     frame = [(8.4, -0.6), (8.4, 14.6), (5.2, 19.4), (-5.2, 19.4), (-8.4, 14.6), (-8.4, -0.6)]
-    s.loft([[(px, y, z) for y, z in frame] for px in (x - 0.4, x + 4.0)], "trim")
+    s.loft([[(px, y, z) for y, z in frame] for px in (x - 0.4, x + 4.0)], "trim", ends=(None, False))
     door = [(6.0, 0.8), (6.0, 13.4), (3.8, 17.0), (-3.8, 17.0), (-6.0, 13.4), (-6.0, 0.8)]
-    s.loft([[(px, y, z) for y, z in door] for px in (x + 3.8, x + 5.0)], STEEL_DARK, ends=(False, STEEL))
-    s.hoop((x + 5.6, 0, 6.4), 2.2, 0.4, 6, HAZARD)
+    s.loft([[(px, y, z) for y, z in door] for px in (x + 4.0, x + 0.6)], STEEL_DARK, ends=(False, False))
+    s.fan([(x + 0.6, y, z) for y, z in door], BLACK)
+    for k in range(6):
+        after = (k + 1) % 6
+        s.quad(*[(x + 4.0, y, z) for y, z in (frame[k], frame[after], door[after], door[k])], "trim")
     s.box((x + 7.5, 0, -1.0), (9, 15, 1.4), STEEL, top=STEEL_LIGHT)
     for side in (-1, 1):
         s.tube([(x + 3, side * 7.6, 11), (x + 9.5, side * 7.6, 9), (x + 11.4, side * 7.6, -1)], 0.6, 4, HAZARD)
