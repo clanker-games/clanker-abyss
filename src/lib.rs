@@ -756,6 +756,7 @@ const INDOORS: f32 = 1200.0;
 impl Game for World {
     const NAME: &'static str = "abyss";
     const TITLE: &'static str = "Abyss Miner";
+    const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
 
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;
 
