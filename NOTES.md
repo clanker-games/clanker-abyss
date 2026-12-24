@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.4 · 2026-12-24
+
+## Gameplay
+
 - Lamps, crystals, vents and flares light the sea floor and the rock near them, and the deep is darker where nothing shines.
 - The sea sounds like water and not like wind: swells that run into one another, and laps on the boat's side that fade as you swim away.
 - Vents boil and flares rush when you are near them.
