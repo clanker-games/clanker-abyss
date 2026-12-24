@@ -247,6 +247,8 @@ impl Prompt {
                 Ore::Kelp => "gather kelp",
                 Ore::Silica => "take the silica",
                 Ore::Copper => "take the copper",
+                Ore::Garnet => "take the garnet",
+                Ore::Jade => "take the jade",
                 Ore::Cobalt => "take the cobalt",
                 Ore::Sulfur => "take the sulfur",
                 Ore::Lumen => "take the lumen",

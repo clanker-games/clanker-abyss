@@ -44,7 +44,7 @@ All round, by reach and strength:
 
 A flare and a blast burn by day too, at `least`, 0.3 of what they are in the dark.
 
-What shines and lights nothing: bolts and their sparks, which at four a second would make the floor flicker; lamps and welds in rooms; the strips on a suit, shoals, vent smoke and beads, which are small or many. Sentries, the lifter's flame, the markers by an earlier crew's boxes and the lens of a diver who has bought no lamp were left out and not decided.
+What shines and lights nothing: the lit sea pens, one pen in five, which stand many together; bolts and their sparks, which at four a second would make the floor flicker; lamps and welds in rooms; the strips on a suit, shoals, vent smoke and beads, which are small or many. Sentries, the lifter's flame, the markers by an earlier crew's boxes and the lens of a diver who has bought no lamp were left out and not decided.
 
 ## Lamps that meet
 

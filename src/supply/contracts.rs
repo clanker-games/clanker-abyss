@@ -154,6 +154,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::HeavyCutter,
             Good::TwinScrews,
             Good::CellBank,
+            Good::Scrap,
         ],
     },
     Contract {
@@ -239,7 +240,7 @@ impl ContractId {
 }
 
 /// The contract that opens a good, or None for one open from the start or
-/// one that is only gathered.
+/// one that is only gathered. For what is gathered it opens the orders alone.
 pub fn opened_by(good: Good) -> Option<ContractId> {
     CONTRACTS
         .iter()

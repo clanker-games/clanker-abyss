@@ -343,6 +343,20 @@ What stands on Abyss Miner's seabed.
 | `glow_bulb` | 17 x 13 x 26 | -1 | A stalk of the deep with a hanging lit bulb, 26 tall. |
 | `lantern_stalk` | 9 x 8 x 44 | -1 | A stalk of the trench, 40 tall, with lit pods up it. |
 | `glow_cap` | 15 x 13 x 14 | -1 | Caps of the deep that light the ground under them, 12 tall. |
+| `sea_pen` | 13 x 15 x 29 | -2 | Sea pens, quills that stand in the sand, 27 tall, in amber. |
+| `sea_pen_v` | 13 x 15 x 29 | -2 | The sea pens in plum. |
+| `sea_pen_lit` | 13 x 15 x 29 | -2 | The sea pens with lit edges, pale. |
+| `feather_star` | 19 x 19 x 13 | -0 | A feather star, 20 wide and 11 high, on top of a rock, wine red. |
+| `feather_star_g` | 19 x 19 x 13 | -0 | The feather star in gold. |
+| `gorgon` | 54 x 6 x 39 | -2 | A great sea fan, 40 wide and 38 high, wine red. |
+| `gorgon_v` | 52 x 6 x 40 | -2 | The great sea fan in plum. |
+| `glass_sponge` | 21 x 14 x 22 | -2 | Glass sponges: tall pale cups with wide lips, 20 tall, in a stand of three. |
+| `black_coral` | 22 x 21 x 37 | -2 | A tree of black coral, 34 tall: a dark stem, and boughs like bottle brushes that hang. |
+| `tube_anemone` | 18 x 19 x 14 | -2 | A tube anemone, 20 wide and 13 high: long plum arms and a pale tuft. |
+| `tube_anemone_o` | 18 x 19 x 14 | -2 | The tube anemone in rust and white. |
+| `droop_coral` | 15 x 13 x 26 | -23 | Soft coral that hangs from a roof, its origin at its foot, 24 long, rose. |
+| `droop_coral_w` | 15 x 13 x 26 | -23 | The hanging soft coral in white and plum. |
+| `net` | 47 x 9 x 21 | -2 | A torn trawl net, 40 wide and 18 high, hung from two bent stakes with floats on its line. |
 | `clam` | 8 x 13 x 6 | 1 | A giant clam open, its pearl in it, 14 across, open to +x. |
 | `clam_shut` | 7 x 13 x 5 | 1 | The clam shut. |
 | `clam_low` | 12 x 21 x 6 | -1 | The giant clam's lower shell with its pearl, 21 across, open to +x. |
@@ -377,6 +391,10 @@ What stands on Abyss Miner's seabed.
 | `shard_iron` | 5 x 5 x 12 | -2 | A shard of iron ore. |
 | `shard_quartz` | 5 x 5 x 12 | -2 | A shard of silica, for glass. |
 | `shard_sulfur` | 5 x 5 x 12 | -2 | A shard of sulfur, from the vents. |
+| `shard_garnet` | 8 x 7 x 10 | -2 | A crystal of garnet, the shallows' red stone. |
+| `shard_jade` | 8 x 7 x 11 | -2 | Lumps of jade in bands, from round the cobalt. |
+| `hulk` | 46 x 20 x 26 | -2 | A torn piece of a hull on the deep's floor, 46 long and 24 high: ribs on a keel, to cut up. Its plates are `shard_hull`. |
+| `shard_hull` | 11 x 4 x 13 | -2 | A plate of a torn hull, 11 wide and 12 high, bent, its paint half gone. |
 | `shard_ember` | 5 x 5 x 12 | -2 | A shard of ember, the vents' ore. |
 | `ore_copper` | 3 x 3 x 3 | -0 | A loose piece of copper ore. |
 | `ore_cobalt` | 3 x 3 x 3 | -0 | A loose piece of cobalt ore. |
@@ -384,6 +402,8 @@ What stands on Abyss Miner's seabed.
 | `ore_iron` | 3 x 3 x 3 | -0 | A loose piece of iron ore. |
 | `ore_quartz` | 3 x 3 x 3 | -0 | A loose piece of silica. |
 | `ore_sulfur` | 3 x 3 x 3 | -0 | A loose piece of sulfur. |
+| `ore_garnet` | 3 x 3 x 3 | -0 | A loose piece of garnet. |
+| `ore_jade` | 3 x 3 x 3 | -0 | A loose piece of jade. |
 | `ore_ember` | 3 x 2 x 3 | -0 | A loose piece of ember. |
 | `light_sand_0` | 10 x 0 x 0 | 0 | A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them. |
 | `light_sand_1` | 10 x 1 x 0 | 0 | A stroke of the light the waves throw on sand, 10 long, flat: the game lays a net of them. |

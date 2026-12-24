@@ -42,6 +42,8 @@ fn ground(good: Good) -> Ground {
         Good::Copper => of(60.0, 0.0, 4.0, 5.0),
         Good::Kelp => of(110.0, 40.0, 1.5, 4.0),
         Good::Biogel => of(110.0, 40.0, 12.0, 14.0),
+        Good::Garnet => of(100.0, 25.0, 5.0, 6.0),
+        Good::Jade => of(195.0, 60.0, 6.0, 7.0),
         Good::Cobalt => of(290.0, 60.0, 6.0, 7.0),
         Good::Sulfur => of(560.0, 90.0, 6.0, 7.0),
         Good::Lumen => of(950.0, 120.0, 9.0, 9.0),

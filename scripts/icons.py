@@ -27,6 +27,8 @@ TEAL = ("#147a78", "#2fc6b8", "#b4fff0")
 VIOLET = ("#4c2a78", "#8a4fc0", "#cf9cf2")
 SAND = ("#8d7a55", "#c9b587", "#f3e8c4")
 COPPER = ("#8a431c", "#d0733a", "#ffb27d")
+GARNET = ("#6e1024", "#c3203c", "#ff7f8c")
+JADE = ("#17603a", "#35a35c", "#b6f2bd")
 LEMON = ("#8f9417", "#e4e23a", "#fdffb0")
 
 
@@ -73,6 +75,27 @@ def ore(tones):
         crystal(p, tones, (92, 98), 16, 50, 8)
         crystal(p, tones, (64, 106), 21, 94)
     return draw
+
+
+def garnet(p):
+    """Two cut stones on their rock: broad and all facets, where an ore is a shard."""
+    p.poly(DARK[1], (14, 108), (26, 88), (66, 82), (104, 88), (116, 108), (92, 118), (36, 118))
+    for x, y, r in ((94, 78, 27), (50, 58, 45)):
+        ring = [(x + r * math.cos(math.tau * k / 8 + 0.39), y + r * math.sin(math.tau * k / 8 + 0.39)) for k in range(8)]
+        table = [(x + r * 0.5 * math.cos(math.tau * k / 8 + 0.39), y - r * 0.08 + r * 0.5 * math.sin(math.tau * k / 8 + 0.39)) for k in range(8)]
+        for k in range(8):
+            n = (k + 1) % 8
+            p.poly(GARNET[0 if k in (0, 1, 2) else 1 if k in (3, 7, 6) else 2], ring[k], ring[n], table[n], table[k])
+        p.poly(GARNET[1], *table)
+        p.poly(GARNET[2], table[4], table[5], table[3])
+
+
+def jade(p):
+    """Round lumps in light and dark bands."""
+    p.poly(DARK[1], (14, 110), (26, 92), (66, 86), (104, 92), (116, 110), (92, 120), (36, 120))
+    for x, y, r in ((94, 78, 27), (48, 60, 42)):
+        for k, tone in enumerate((JADE[0], JADE[2], JADE[1], JADE[2], JADE[0])):
+            p.disc(tone, x - k * r * 0.07, y - k * r * 0.07, r * (1 - k * 0.2))
 
 
 def scrap(p):
@@ -607,7 +630,7 @@ def credit(p):
 
 
 ICONS = [
-    scrap, kelp, silica, ore(COPPER), ore(BLUE), ore(LEMON), ore(TEAL), biogel,
+    scrap, kelp, silica, ore(COPPER), garnet, jade, ore(BLUE), ore(LEMON), ore(TEAL), biogel,
     plate, wire, glass, weave, cell, alloy, core,
     medgel, flask, flare, patch, torpedo,
     suit(GREEN), suit(STEEL, 3), suit(RED, 1), suit(DARK, 0, TEAL[1]),

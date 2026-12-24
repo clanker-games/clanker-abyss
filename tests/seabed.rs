@@ -4,7 +4,7 @@
 use abyss::crew::At;
 use abyss::seabed::{
     BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, CELLS, LAND, LANE, MARGIN, Ore,
-    START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, in_cave,
+    LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, from_lane, in_cave,
     in_rock, roof, solid, spots_near,
 };
 use abyss::wreck::in_hold;
@@ -213,7 +213,13 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
         assert!(pos.z < -10.0, "a {:?} at ({}, {}) stands at {}", spot.stands, spot.x, spot.y, pos.z);
         let floor = floor_height(pos.x, pos.y);
         let top = roof(pos.x, pos.y).map(|(_, top)| top);
-        let held = in_hold(pos + vec3(0.0, 0.0, 2.0));
+        let held = match spot.stands {
+            // On the top of a rock, which is right under it.
+            Stands::FeatherStar => in_rock(pos - vec3(0.0, 0.0, 3.0), 2.0),
+            // From the roof of a cave, with room under it to the floor.
+            Stands::Droop => roof(pos.x, pos.y).is_some_and(|(under, _)| under == pos.z) && pos.z - 24.0 * spot.scale() > floor + 20.0,
+            _ => in_hold(pos + vec3(0.0, 0.0, 2.0)),
+        };
         assert!(pos.z == floor || Some(pos.z) == top || held, "a {:?} hangs", spot.stands);
         if let Some(ore) = spot.stands.gives() {
             nodes[ore.index()] += 1;
@@ -221,6 +227,62 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
     }
     println!("{} spots, nodes {nodes:?}", all_spots().len());
     assert!(nodes.iter().all(|&count| count >= 40), "nodes of each ore: {nodes:?}");
+}
+
+#[test]
+fn the_spots_of_older_worlds_keep_their_places_in_the_list() {
+    // A save names a node by its place in the list, so what was laid in v0.4
+    // lies first and as it lay: the count and the sum are of that version.
+    let mut sum = 0xcbf2_9ce4_8422_2325_u64;
+    for spot in &all_spots()[..6669] {
+        let text = format!("{} {} {:.2} {:?} {} {}", spot.x, spot.y, spot.z, spot.stands, spot.size, spot.turn);
+        for byte in text.bytes() {
+            sum = (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    assert_eq!(sum, 0xdd17_4ba6_2c21_d696, "a new grid goes at the end, src/gardens.rs");
+}
+
+#[test]
+fn the_new_ores_lie_in_their_own_depths_and_scrap_in_the_deep() {
+    let near = |ore: Ore, low: f32, high: f32| {
+        let depths: Vec<f32> = (all_spots().iter())
+            .filter(|spot| spot.stands == Stands::Node(ore))
+            .map(|spot| -spot.z)
+            .collect();
+        assert!(depths.iter().all(|depth| (low..high).contains(depth)), "{ore:?} at {depths:?}");
+        depths.len()
+    };
+    // In units, 8 to a metre: garnet for a crew with no suit or the first, jade
+    // where cobalt is.
+    assert!(near(Ore::Garnet, 10.0, 200.0) >= 100);
+    assert!(near(Ore::Jade, 160.0, 660.0) >= 100);
+    let hulks: Vec<_> = all_spots().iter().filter(|spot| spot.stands == Stands::Hulk).collect();
+    for zone in [Zone::Wall, Zone::Vents, Zone::Trench] {
+        let count = hulks.iter().filter(|spot| Zone::at(spot.pos().ground()) == zone).count();
+        assert!(count >= 8, "{count} hulks in {zone:?}");
+    }
+    assert!(hulks.iter().all(|spot| spot.z < -290.0));
+}
+
+#[test]
+fn the_gardens_keep_out_of_the_lane_and_stop_nobody() {
+    let grown = &all_spots()[6669..];
+    let mut kinds = std::collections::BTreeMap::new();
+    for spot in grown {
+        let at = spot.pos().ground();
+        // A star sits on a rock that was there before.
+        if spot.stands != Stands::FeatherStar {
+            assert!(from_lane(at) >= LANE_HALF, "a {:?} at ({}, {}) in the lane", spot.stands, spot.x, spot.y);
+        }
+        assert!(spot.stands.drum().is_none() || !spot.stands.folds());
+        *kinds.entry(format!("{:?}", spot.stands)).or_insert(0) += 1;
+    }
+    println!("{kinds:?}");
+    for kind in ["SeaPen", "Gorgon", "GlassSponge", "BlackCoral", "TubeAnemone", "FeatherStar"] {
+        assert!(kinds[kind] >= 200, "{} of {kind}", kinds[kind]);
+    }
+    assert!(kinds["Droop"] >= 50 && kinds["Net"] >= 10);
 }
 
 #[test]

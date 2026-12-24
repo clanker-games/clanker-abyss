@@ -8,7 +8,8 @@
 //! same land that is drawn, so the two cannot differ.
 //!
 //! What stands on the floor is [`all_spots`]: plants, coral, rocks and ore,
-//! worked once from the shape, the same on every machine.
+//! worked once from the shape, the same on every machine. What stands in even
+//! grids is laid here, and what stands in clumps after it by [`crate::gardens`].
 
 use std::collections::BTreeMap;
 use std::f32::consts::TAU;
@@ -23,6 +24,7 @@ use crate::World;
 use crate::ground::{self, Ground};
 use crate::patches::{self, Class, Part, SHADES, Tenths};
 use crate::finds;
+use crate::gardens;
 use crate::landmarks;
 use crate::shoals;
 use crate::surface;
@@ -1270,6 +1272,8 @@ pub enum Ore {
     Kelp,
     Silica,
     Copper,
+    Garnet,
+    Jade,
     Cobalt,
     Sulfur,
     Lumen,
@@ -1288,11 +1292,13 @@ impl Ore {
         }
     }
 
-    pub const ALL: [Ore; 7] = [
+    pub const ALL: [Ore; 9] = [
         Ore::Scrap,
         Ore::Kelp,
         Ore::Silica,
         Ore::Copper,
+        Ore::Garnet,
+        Ore::Jade,
         Ore::Cobalt,
         Ore::Sulfur,
         Ore::Lumen,
@@ -1308,7 +1314,8 @@ impl Ore {
     pub const fn worth(self) -> u32 {
         match self {
             Ore::Scrap | Ore::Kelp | Ore::Silica => 1,
-            Ore::Copper => 2,
+            Ore::Copper | Ore::Garnet => 2,
+            Ore::Jade => 3,
             Ore::Cobalt => 4,
             Ore::Sulfur => 6,
             Ore::Lumen => 10,
@@ -1321,6 +1328,8 @@ impl Ore {
             Ore::Kelp => "KELP",
             Ore::Silica => "SILICA",
             Ore::Copper => "COPPER",
+            Ore::Garnet => "GARNET",
+            Ore::Jade => "JADE",
             Ore::Cobalt => "COBALT",
             Ore::Sulfur => "SULFUR",
             Ore::Lumen => "LUMEN",
@@ -1333,6 +1342,8 @@ impl Ore {
             Ore::Scrap | Ore::Kelp => "shard_iron",
             Ore::Silica => "shard_quartz",
             Ore::Copper => "shard_copper",
+            Ore::Garnet => "shard_garnet",
+            Ore::Jade => "shard_jade",
             Ore::Cobalt => "shard_cobalt",
             Ore::Sulfur => "shard_sulfur",
             Ore::Lumen => "shard_lumen",
@@ -1346,6 +1357,8 @@ impl Ore {
             Ore::Kelp => &["weed_red"],
             Ore::Silica => &["ore_quartz"],
             Ore::Copper => &["ore_copper"],
+            Ore::Garnet => &["ore_garnet"],
+            Ore::Jade => &["ore_jade"],
             Ore::Cobalt => &["ore_cobalt"],
             Ore::Sulfur => &["ore_sulfur"],
             Ore::Lumen => &["ore_lumen"],
@@ -1359,6 +1372,8 @@ impl Ore {
             Ore::Kelp => Color::rgb(120, 220, 120),
             Ore::Silica => Color::rgb(236, 244, 255),
             Ore::Copper => Color::rgb(255, 170, 80),
+            Ore::Garnet => Color::rgb(255, 72, 88),
+            Ore::Jade => Color::rgb(110, 240, 140),
             Ore::Cobalt => Color::rgb(90, 150, 255),
             Ore::Sulfur => Color::rgb(250, 226, 70),
             Ore::Lumen => Color::rgb(170, 255, 240),
@@ -1411,6 +1426,18 @@ pub enum Stands {
     Worms,
     Ember,
     Lantern,
+    /// What grows in the gardens of the slope ([`crate::gardens`]).
+    SeaPen,
+    FeatherStar,
+    Gorgon,
+    GlassSponge,
+    BlackCoral,
+    TubeAnemone,
+    /// Soft coral that hangs from a cave's roof: its foot is up there.
+    Droop,
+    Net,
+    /// A torn piece of a hull, cut like a node, a plate at a time.
+    Hulk,
     /// A stone with four shards of ore, which a cutter or a laser cuts.
     Node(Ore),
     /// One piece lying loose, which a diver picks up by hand.
@@ -1423,6 +1450,10 @@ impl Stands {
     pub const fn darkens(self) -> f32 {
         match self {
             Stands::Node(_) | Stands::Loose(_) | Stands::Kelp | Stands::Pebbles | Stands::Star | Stands::Shell => 0.0,
+            Stands::Hulk | Stands::FeatherStar | Stands::Droop | Stands::Net => 0.0,
+            Stands::SeaPen | Stands::BlackCoral | Stands::TubeAnemone => 0.4,
+            // So wide that a lean on the blue hole's steep rock would bring it far out.
+            Stands::Gorgon => 0.12,
             Stands::Lit | Stands::Bulb | Stands::Lantern | Stands::GlowWeed | Stands::GlowCap | Stands::Ember => 0.0,
             Stands::Grass | Stands::Weed | Stands::Whip | Stands::Urchin | Stands::Worms => 0.4,
             Stands::RockA | Stands::RockB | Stands::RockC | Stands::Boulder | Stands::Stack | Stands::Spire => 1.0,
@@ -1501,6 +1532,16 @@ impl Stands {
             Stands::Worms => &["tube_worms"],
             Stands::Ember => &["ember_rock"],
             Stands::Lantern => &["lantern_stalk"],
+            // One in five gives light.
+            Stands::SeaPen => &["sea_pen", "sea_pen_v", "sea_pen", "sea_pen_v", "sea_pen_lit"],
+            Stands::FeatherStar => &["feather_star", "feather_star_g"],
+            Stands::Gorgon => &["gorgon", "gorgon_v"],
+            Stands::GlassSponge => &["glass_sponge"],
+            Stands::BlackCoral => &["black_coral"],
+            Stands::TubeAnemone => &["tube_anemone", "tube_anemone_o"],
+            Stands::Droop => &["droop_coral", "droop_coral_w"],
+            Stands::Net => &["net"],
+            Stands::Hulk => &["hulk"],
             Stands::Node(ore) => match ore {
                 Ore::Scrap => &["scrap_heap"],
                 _ => &["ore_base"],
@@ -1574,6 +1615,15 @@ impl Stands {
             Stands::Worms => 15.0,
             Stands::Ember => 11.0,
             Stands::Lantern => 42.0,
+            Stands::SeaPen => 28.0,
+            Stands::FeatherStar => 13.0,
+            Stands::Gorgon => 38.0,
+            Stands::GlassSponge => 20.0,
+            Stands::BlackCoral => 35.0,
+            Stands::TubeAnemone => 13.0,
+            Stands::Droop => 24.0,
+            Stands::Net => 19.0,
+            Stands::Hulk => 24.0,
             Stands::Node(_) => 14.0,
             Stands::Loose(_) => 4.0,
         }
@@ -1583,8 +1633,22 @@ impl Stands {
     pub const fn gives(self) -> Option<Ore> {
         match self {
             Stands::Node(ore) | Stands::Loose(ore) => Some(ore),
+            Stands::Hulk => Some(Ore::Scrap),
             Stands::Kelp => Some(Ore::Kelp),
             _ => None,
+        }
+    }
+
+    /// Whether it is cut with a cutter or a laser.
+    pub const fn is_cut(self) -> bool {
+        matches!(self, Stands::Node(_) | Stands::Hulk)
+    }
+
+    /// How many pieces one cut of it gives: a plate of a hull is more than a shard.
+    pub const fn pieces(self) -> u32 {
+        match self {
+            Stands::Hulk => 3,
+            _ => 1,
         }
     }
 
@@ -1604,6 +1668,8 @@ impl Stands {
                     | Stands::Pipe
                     | Stands::Crystal
                     | Stands::Lit
+                    | Stands::Net
+                    | Stands::Hulk
                     | Stands::Node(_)
                     | Stands::Loose(_)
             )
@@ -1614,6 +1680,7 @@ impl Stands {
         matches!(
             self,
             Stands::Kelp | Stands::GlowWeed | Stands::Grass | Stands::Whip | Stands::Weed | Stands::Bulb | Stands::Lantern
+                | Stands::SeaPen | Stands::Gorgon | Stands::Droop
         )
     }
 }
@@ -1624,8 +1691,8 @@ impl Stands {
 pub struct Spot {
     pub x: i32,
     pub y: i32,
-    /// The height it stands at: the floor's, or the top of the rock over a
-    /// tunnel.
+    /// The height it stands at: the floor's, the top of the rock over a tunnel,
+    /// or that of a rock a feather star sits on; for what hangs, the roof's.
     pub z: f32,
     pub stands: Stands,
     pub size: i32,
@@ -1662,7 +1729,19 @@ impl Spot {
         if self.stands.is_met() {
             return (Turn3::NONE, BEDDED);
         }
+        // Its place is on the rock's top already.
+        if self.stands == Stands::FeatherStar {
+            return (Turn3::NONE, 0.0);
+        }
         let at = vec2(self.x as f32, self.y as f32);
+        // What hangs is let into the roof as far as that rises round its foot.
+        if self.stands == Stands::Droop {
+            let rises = (0..8).filter_map(|n| {
+                let at = at + Vec2::from_angle(n as f32 * TAU / 8.0) * (4.0 * self.scale());
+                roof(at.x, at.y).map(|(under, _)| under - self.z)
+            });
+            return (Turn3::NONE, -rises.fold(0.0, f32::max).min(6.0));
+        }
         let wide = foot_of(self.name()) * self.scale();
         let on_rock = self.z - floor_height(at.x, at.y) > 1.0;
         let height = |off: Vec2| {
@@ -1997,6 +2076,8 @@ fn spots() -> &'static Spots {
             });
         }
         spots_of(CAVE_SQUARE, 300, Grid::Caves, &mut all);
+        // A save names a spot by its place: what is new goes after the rest.
+        gardens::lay(&mut all);
         let mut nests = vec![Vec::new(); (NESTS * NESTS) as usize];
         for (id, spot) in all.iter().enumerate() {
             nests[(spot.y / NEST * NESTS + spot.x / NEST) as usize].push(id as u32);
@@ -2094,7 +2175,11 @@ pub fn unfolded(spot: &Spot, eye: Vec3) -> f32 {
     }
     let (wide, high) = size_of(spot.name());
     let round = off - wide * spot.scale() - FOLDED;
-    let over = eye.z - (spot.z + high * spot.scale()) - FOLDED;
+    // One that hangs is gone through from below.
+    let over = match spot.stands {
+        Stands::Droop => spot.z + ball_low(spot.name()) * spot.scale() - eye.z - FOLDED,
+        _ => eye.z - (spot.z + high * spot.scale()) - FOLDED,
+    };
     let share = (round / FOLDS_ROUND).max(over / FOLDS_OVER).clamp(0.0, 1.0);
     share * share * (3.0 - 2.0 * share)
 }
@@ -2179,7 +2264,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
             solid.scale(wide).turn(spot.angle()).no_shadow().tag("plinth", id);
         }
         // What is gathered is drawn with what is left of it, by the mining.
-        if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || (hidden.stands)(spot.pos(), spot.round()) {
+        if spot.stands.gives().is_some() || (hidden.stands)(spot.pos(), spot.round()) {
             continue;
         }
         draw_spot(d, id, spot, (eye, reach), hidden.folds, tick);

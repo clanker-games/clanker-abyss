@@ -17,6 +17,8 @@ pub enum Good {
     Kelp,
     Silica,
     Copper,
+    Garnet,
+    Jade,
     Cobalt,
     Sulfur,
     Lumen,
@@ -169,10 +171,12 @@ use Class::{Base, Fitting, Gear, Part, Raw, Vessel};
 
 /// Every good, in the order of [`Good`], which a test holds.
 pub const GOODS: &[About] = &[
-    about(Good::Scrap, "Scrap", Raw, (1, 3, 0), "Torn hull metal. Makes plate."),
+    about(Good::Scrap, "Scrap", Raw, (1, 3, 7), "Torn hull metal. Makes plate."),
     about(Good::Kelp, "Kelp", Raw, (1, 3, 0), "Tough fiber. Makes weave."),
     about(Good::Silica, "Silica", Raw, (1, 3, 0), "Clean sand crystal. Makes glass."),
     about(Good::Copper, "Copper", Raw, (1, 6, 0), "Reef ore. Makes wire."),
+    about(Good::Garnet, "Garnet", Raw, (1, 9, 0), "Red stone. Grinds lenses and hard edges."),
+    about(Good::Jade, "Jade", Raw, (1, 22, 0), "Tough green stone. Turns teeth and shocks."),
     about(Good::Cobalt, "Cobalt", Raw, (1, 30, 0), "Ore of the slope. Makes alloy."),
     about(Good::Sulfur, "Sulfur", Raw, (1, 24, 0), "Yellow crust from the vents."),
     about(Good::Lumen, "Lumen", Raw, (1, 70, 0), "Glowing ore of the trench. Makes cores."),
@@ -334,6 +338,8 @@ impl Good {
             Ore::Kelp => Good::Kelp,
             Ore::Silica => Good::Silica,
             Ore::Copper => Good::Copper,
+            Ore::Garnet => Good::Garnet,
+            Ore::Jade => Good::Jade,
             Ore::Cobalt => Good::Cobalt,
             Ore::Sulfur => Good::Sulfur,
             Ore::Lumen => Good::Lumen,
