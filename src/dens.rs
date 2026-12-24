@@ -4,6 +4,7 @@
 //! A den is a kind, a home and a count. Each square of the sea may hold one,
 //! of a kind of its zone; the caves have theirs along their tunnels; and a few
 //! are put by hand: the crabs of the freighter and the old one of the trench.
+//! A save names a den by its place in the list, so new ones go at its end.
 
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
@@ -11,7 +12,8 @@ use std::sync::OnceLock;
 use engine::prelude::*;
 
 use crate::heights::tunnel_places;
-use crate::life::Kind;
+use crate::calm::round_at;
+use crate::life::{Kind, nearest};
 use crate::seabed::{BASE_SITE, BLUE_HOLE, LAND, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid};
 
 /// Creatures that live together.
@@ -23,6 +25,16 @@ pub struct Den {
 }
 
 impl Den {
+    /// How far the nearest of some is from it at a step: from its home, but the
+    /// giant's is wherever its round has it, and so long a thing is seen from
+    /// farther.
+    pub fn far(&self, tick: u32, eyes: &[Vec3]) -> f32 {
+        match self.kind {
+            Kind::WhaleShark => nearest(round_at(tick).0, eyes) - 240.0,
+            _ => nearest(self.home, eyes),
+        }
+    }
+
     /// Where the nth of them wakes, round the home, and the way it faces.
     pub fn place(&self, n: u32) -> (Vec3, f32) {
         let draw = mixed(self.home.x as i32, self.home.y as i32, 301 + n);
@@ -47,6 +59,9 @@ impl Den {
 /// The squares of the sea, and how near its edge none is.
 const SQUARE: i32 = 230;
 const EDGE: i32 = 200;
+
+/// The squares of the turtles, one or none to each.
+const TURTLES: i32 = 400;
 
 /// How far from the boat's first place, and from the base's level ground,
 /// anything that hunts lives.
@@ -81,6 +96,7 @@ const fn over(kind: Kind) -> (f32, f32) {
         Kind::Emberwing => (60.0, 110.0),
         Kind::Jelly => (22.0, 44.0),
         Kind::Glow => (40.0, 130.0),
+        Kind::Turtle => (18.0, 40.0),
         Kind::Maw => (50.0, 110.0),
         _ => (24.0, 70.0),
     }
@@ -179,6 +195,30 @@ pub fn dens() -> &'static [Den] {
         dens.push(Den {
             kind: Kind::Warden,
             home: old.at_height(floor_height(old.x, old.y) + 130.0),
+            count: 1,
+        });
+        // The turtles, over the reef and here and there on the flats.
+        let squares = LAND as i32 / TURTLES;
+        for gy in 0..squares {
+            for gx in 0..squares {
+                let draw = |n: u32| mixed(gx, gy, 330 + n);
+                let part = |n: u32| 0.15 + (draw(n) % 700) as f32 / 1000.0;
+                let at = vec2(gx as f32 + part(0), gy as f32 + part(1)) * TURTLES as f32;
+                let kept = match Zone::at(at) {
+                    Zone::Reef => 85,
+                    Zone::Flats => 34,
+                    _ => 0,
+                };
+                let edge = at.x.min(at.y) < EDGE as f32 || at.x.max(at.y) > LAND - EDGE as f32;
+                if !edge && roof(at.x, at.y).is_none() && draw(2) % 100 < kept {
+                    add(&mut dens, Kind::Turtle, at, 1 + u32::from(draw(3) % 4 == 0), draw(4));
+                }
+            }
+        }
+        // The giant, whose home is a place of its round.
+        dens.push(Den {
+            kind: Kind::WhaleShark,
+            home: round_at(0).0,
             count: 1,
         });
         dens

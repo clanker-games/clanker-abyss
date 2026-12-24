@@ -37,10 +37,15 @@ pub enum Beast {
     JellyGlow,
     /// A slow grazer of the reef under a shell, 28 long.
     Drifter,
+    /// A glider of the reef, 27 long and 44 across its flippers.
+    Turtle,
+    /// The giant that harms nothing, 176 long. Its place is its neck: 64 of it are
+    /// ahead of that.
+    WhaleShark,
 }
 
 impl Beast {
-    pub const ALL: [Beast; 12] = [
+    pub const ALL: [Beast; 14] = [
         Beast::Snapper,
         Beast::Lancer,
         Beast::Maw,
@@ -53,6 +58,8 @@ impl Beast {
         Beast::Jelly,
         Beast::JellyGlow,
         Beast::Drifter,
+        Beast::Turtle,
+        Beast::WhaleShark,
     ];
 }
 
@@ -62,7 +69,7 @@ pub struct Motion {
     /// Where it is in its stroke, in 256ths of a round, of the game's count: a
     /// creature in a hurry counts faster.
     pub beat: u32,
-    /// How far its mouth is open, from 0 to 1.
+    /// How far its mouth is open, from 0 to 1; a turtle's is how far it lifts its head.
     pub bite: f32,
     /// How hard it turns, from -1, to its left, to 1: a long one bends.
     pub bend: f32,
@@ -70,6 +77,16 @@ pub struct Motion {
     /// lights shine ([`crate::water::shine`]), or none for lights that are whole.
     pub seen: Option<(Vec3, f32)>,
 }
+
+/// A whale shark's links behind its neck: each its solid, and how far behind its
+/// front the next joins.
+const GIANT: [(&str, f32); 4] =
+    [("whale_link_0", 30.0), ("whale_link_1", 26.0), ("whale_link_2", 24.0), ("whale_tail", 38.0)];
+
+/// The way a stroke of a whale shark goes down it: how far each link turns on the
+/// one ahead, and how much later than that one.
+const GIANT_WAVE: [f32; 4] = [0.035, 0.075, 0.13, 0.22];
+const GIANT_LATE: f32 = 0.75;
 
 /// The harmless small fish, each one solid with its nose at +x.
 pub const FISH: [&str; 6] = [
@@ -280,6 +297,8 @@ pub fn draw(
                 rig.pair("drifter_hind", vec3(-6.0, 5.0, -0.8), hind, side == 1);
             }
         }
+        Beast::Turtle => rig.turtle(beat, motion.beat, bite, bend),
+        Beast::WhaleShark => rig.giant(beat, bend),
     }
 }
 
@@ -366,6 +385,59 @@ impl Rig<'_> {
         }
     }
 
+    /// A turtle flies: its front flippers go down hard and up at their ease, the ends
+    /// after the arms, each turned to push the water back; every few strokes it lets
+    /// itself glide. Its hind ones steer. `nods` is how far it lifts its head.
+    fn turtle(&mut self, beat: f32, count: u32, nods: f32, bend: f32) {
+        let slow = (count % 1536) as f32 / 1536.0 * TAU;
+        let much = 0.66 + 0.34 * trig::sin(slow);
+        // The way down takes less of a round than the way up.
+        let stroke = |late: f32| trig::sin_cos(beat - late + 0.42 * trig::sin(beat - late));
+        let ((flap, going), (late, _)) = (stroke(0.0), stroke(0.85));
+        let rise = vec3(0.0, 0.0, -going * 0.5 * much);
+        self.solid("turtle", rise, Turn3::NONE, 1.0, true);
+        let look = Turn3::about_z(bend * 0.5) * Turn3::about(Y, -nods * 0.6 + 0.05 * trig::sin(slow * 3.0));
+        self.solid("turtle_head", rise + vec3(9.0, 0.0, 0.2), look, 1.0, false);
+        for other in [false, true] {
+            let side = if other { -1.0 } else { 1.0 };
+            // On the way down its fore edge is low, on the way up high.
+            let arm = Turn3::about_z(-0.12 + 0.2 * going * much)
+                * Turn3::about(X, 0.02 + flap * 0.52 * much)
+                * Turn3::about(Y, -going * 0.34 * much);
+            let root = rise + vec3(6.0, 6.4, -0.4);
+            self.pair("turtle_fore", root, arm, other);
+            let tip = arm * Turn3::about(X, late * 0.42 * much) * Turn3::about(Y, -going * 0.22 * much);
+            self.pair("turtle_tip", root + arm.apply(vec3(-1.5, 9.0, 0.0)), tip, other);
+            let hind = Turn3::about_z(0.25 - bend * side * 0.5) * Turn3::about(X, -late * 0.2);
+            self.pair("turtle_hind", rise + vec3(-7.4, 4.0, -0.8), hind, other);
+        }
+    }
+
+    /// A whale shark: a slow wave from its shoulders to its tail, more of it the
+    /// farther back, its head swaying a little the other way.
+    fn giant(&mut self, beat: f32, bend: f32) {
+        let yaw = Turn3::about_z(-0.03 * trig::sin(beat + 0.6) + bend * 0.1);
+        for name in ["whale_head", "whale_shoulder"] {
+            self.solid(name, Vec3::ZERO, yaw, 1.0, true);
+        }
+        let (breath, _) = trig::sin_cos(beat * 0.5);
+        for other in [false, true] {
+            // They hang a little, and tip as it turns.
+            let side = if other { -1.0 } else { 1.0 };
+            let fin = Turn3::about(X, -0.3 - breath * 0.07 - bend * side * 0.16) * Turn3::about(Y, 0.08);
+            let turn = yaw * if other { mirror(fin) } else { fin };
+            let name = if other { "whale_fin_l" } else { "whale_fin" };
+            self.solid(name, yaw.apply(vec3(8.0, 14.6 * side, -5.4)), turn, 1.0, true);
+        }
+        let (mut place, mut heading) = (Vec3::ZERO, 0.0_f32);
+        for (k, (name, long)) in GIANT.into_iter().enumerate() {
+            heading += trig::sin(beat - k as f32 * GIANT_LATE) * GIANT_WAVE[k] - bend * 0.13;
+            let turn = Turn3::about_z(heading);
+            self.solid(name, place, turn, 1.0, true);
+            place = place + turn.apply(vec3(-long, 0.0, 0.0));
+        }
+    }
+
     /// Links one behind another from `start`, each `long` at a scale of 1 and
     /// smaller from `scales.0` to `scales.1`, a wave going down them.
     #[allow(clippy::too_many_arguments)]
@@ -423,6 +495,9 @@ fn mirrored_name(name: &'static str) -> &'static str {
         "cinder_jaw" => "cinder_jaw_l",
         "drifter_fore" => "drifter_fore_l",
         "drifter_hind" => "drifter_hind_l",
+        "turtle_fore" => "turtle_fore_l",
+        "turtle_tip" => "turtle_tip_l",
+        "turtle_hind" => "turtle_hind_l",
         _ => name,
     }
 }

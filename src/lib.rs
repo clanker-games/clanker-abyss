@@ -19,6 +19,8 @@ pub mod arms;
 pub mod base;
 pub mod beasts;
 pub mod boat;
+pub mod calm;
+pub mod crabs;
 pub mod craft;
 pub mod crew;
 pub mod dens;
@@ -66,6 +68,8 @@ use boat::BoatTuning;
 use craft::fit::Fitting;
 use craft::{Craft, CraftKind, Crafts, Part};
 use crew::{At, Crew, DiverTuning, Prompt, SEATS, SWIM_TOP};
+use calm::Bulk;
+use crabs::Which;
 use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
@@ -346,6 +350,31 @@ impl World {
         divers.chain(crafts).chain(self.large_prey()).filter(|prey| !self.safe(prey.pos)).collect()
     }
 
+    /// The crew in the water and all their hulls, as balls: what the calm creatures
+    /// give way to. None while no such creature is awake.
+    fn bulks(&self) -> Vec<Bulk> {
+        let mut bulks = Vec::new();
+        if !self.life.creatures.iter().any(|creature| creature.kind.calm()) {
+            return bulks;
+        }
+        for craft in self.crafts.list.iter().filter(|craft| craft.docked.is_none()) {
+            let pose = craft.pose(self.tick);
+            for &(a, b, radius) in craft.kind.bottoms() {
+                let (a, b) = (pose.to_world(a), pose.to_world(b));
+                let parts = ((b - a).length() / (radius * 1.4)).ceil().max(1.0) as u32;
+                bulks.extend((0..=parts).map(|n| Bulk {
+                    pos: ways::between(a, b, n as f32 / parts as f32),
+                    vel: craft.vel,
+                    radius,
+                    craft: true,
+                }));
+            }
+        }
+        let swimmers = self.crew.divers.iter().filter(|diver| diver.here() && diver.at == At::Water);
+        bulks.extend(swimmers.map(|diver| Bulk { pos: diver.pos, vel: diver.vel, radius: 6.0, craft: false }));
+        bulks
+    }
+
     /// Put a craft in the sea: the way every new one comes. Its id.
     pub fn add_craft(&mut self, kind: CraftKind, pos: Vec3, heading: f32) -> u32 {
         let id = self.ids.next_id();
@@ -594,7 +623,7 @@ impl World {
             let from = body + Vec2::from_angle(angle).at_height(0.2) * 330.0;
             // Nothing comes from where there is no water to speak of.
             let deep = seabed::floor_height(from.x, from.y) < seabed::CEILING - 30.0;
-            if called && !safe && deep && self.life.creatures.len() < self.tuning.life.most {
+            if called && !safe && deep && self.life.creatures.len() + 1 < self.tuning.life.most {
                 let kind = Kind::of(Zone::at(body.ground()));
                 let creature = self.life.loose(&mut self.ids, &self.tuning.life, kind, from);
                 events.push(Event::Called { creature, kind, at: from.into() });
@@ -712,12 +741,19 @@ impl World {
         self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at), &self.crafts.hulls(self.tick));
         self.draw_finds(d, eye, reach, hides);
         self.life.draw(d, eye, reach, self.tick, hides);
+        let which = if water::over_water(eye, self.tick) { Which::Wet } else { Which::All };
+        self.draw_crabs(d, eye, which, hides);
         self.arms.draw(d, eye, reach, self.tick);
         self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
         self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
         self.draw_vessels(d, eye, reach);
         self.draw_welds(d, eye, reach, own);
+    }
+
+    fn draw_crabs(&self, d: &mut DrawList, eye: Vec3, which: Which, hides: water::Hides) {
+        let who: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
+        crabs::draw(d, eye, self.tick, &who, which, hides);
     }
 
     fn draw_crafts(&self, d: &mut DrawList, part: Part, eye: Vec3, reach: f32, hides: water::Hides) {
@@ -794,6 +830,7 @@ impl World {
                 }
                 (Side::Over, true) => {
                     self.draw_crafts(d, Part::Over, eye, reach, &unseen);
+                    self.draw_crabs(d, eye, Which::Dry, &unseen);
                     self.draw_drops(d, eye, reach);
                     self.draw_crew(d, eye, reach, own, &unseen);
                     self.light(d, &camera, Some(side), reach, own);
@@ -1074,7 +1111,8 @@ impl Game for World {
         let (crafts, tick) = (&self.crafts, self.tick);
         let walls = |at: Vec3, radius: f32| crafts.walls(at, radius, tick);
         let life = &self.tuning.life;
-        let around = Around { prey: &prey, walls: &walls };
+        let bulks = self.bulks();
+        let around = Around { prey: &prey, walls: &walls, bulks: &bulks };
         let bites = self.life.step(around, life, tick, &mut self.rng, &mut self.ids, events);
         self.bitten(&bites, events);
 
@@ -1187,7 +1225,7 @@ impl Game for World {
                     creature.id, at.x, at.y, at.z, creature.hp
                 ));
             }
-            if at.z > seabed::CEILING || at.z < seabed::floor_height(at.x, at.y) {
+            if at.z > creature.kind.top() || at.z < seabed::floor_height(at.x, at.y) {
                 return Err(format!(
                     "creature {} at ({}, {}, {}) is above the surface or under the floor",
                     creature.id, at.x, at.y, at.z

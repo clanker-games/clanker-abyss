@@ -145,14 +145,14 @@ impl Fight<'_> {
     fn ahead(&self, stroke: &Stroke, tuning: &WeaponTuning) -> Option<u32> {
         let far = |at: Vec3, radius: f32| (at - stroke.from).length() - radius;
         (self.life.creatures.iter())
-            .map(|c| (c, far(c.pos, self.breeds.breed(c.kind).radius)))
-            .filter(|(c, far)| {
-                let close = *far <= 1.0;
-                let faced = unit(c.pos - stroke.from).dot(stroke.way) >= tuning.aim;
-                *far <= tuning.reach && (faced || close)
+            .flat_map(|c| c.balls(self.breeds.breed(c.kind).radius).map(move |(at, wide)| (c, far(at, wide), at)))
+            .filter(|&(_, far, at)| {
+                let close = far <= 1.0;
+                let faced = unit(at - stroke.from).dot(stroke.way) >= tuning.aim;
+                far <= tuning.reach && (faced || close)
             })
             .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.id.cmp(&b.0.id)))
-            .map(|(c, _)| c.id)
+            .map(|(c, ..)| c.id)
     }
 
     /// Hurt a creature: true when it is killed.
@@ -160,11 +160,8 @@ impl Fight<'_> {
         let Some(creature) = self.life.creatures.iter_mut().find(|c| c.id == id) else {
             return false;
         };
-        creature.hp -= tuning.damage;
-        creature.vel = creature.vel + unit(creature.pos - from) * 50.0;
-        creature.mood = Mood::Recoil {
-            steps: tuning.stun.max(1),
-        };
+        let thrown = creature.vel + unit(creature.pos - from) * 50.0;
+        creature.struck(tuning.damage, thrown, tuning.stun.max(1));
         if creature.hp > 0 {
             let hp = creature.hp;
             self.events.push(SupplyEvent::Struck { by, creature: id, hp });
@@ -208,7 +205,7 @@ impl Hands {
                 let struck: Vec<u32> = (fight.life.creatures.iter())
                     .filter(|c| {
                         let radius = fight.breeds.breed(c.kind).radius + 2.0;
-                        meets(stroke.from, stroke.way, c.pos, radius).is_some_and(|along| along <= far)
+                        c.balls(radius).any(|(at, wide)| meets(stroke.from, stroke.way, at, wide).is_some_and(|along| along <= far))
                     })
                     .map(|c| c.id)
                     .collect();
@@ -293,7 +290,8 @@ impl Hands {
                 .filter(|c| !dead.contains(&c.id))
                 .filter_map(|c| {
                     let radius = fight.breeds.breed(c.kind).radius + 1.0;
-                    meets(bolt.pos, bolt.way, c.pos, radius).map(|along| (along, c.id))
+                    let along = c.balls(radius).filter_map(|(at, wide)| meets(bolt.pos, bolt.way, at, wide)).min_by(f32::total_cmp);
+                    along.map(|along| (along, c.id))
                 })
                 .filter(|(along, _)| *along <= flies)
                 .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));

@@ -201,7 +201,7 @@ impl CraftKind {
 
     /// The lines along its bottom that growth gives way to, each from and to in
     /// its own frame and how far to a side it reaches there: `src/hulls.rs`.
-    const fn bottoms(self) -> &'static [(Vec3, Vec3, f32)] {
+    pub(crate) const fn bottoms(self) -> &'static [(Vec3, Vec3, f32)] {
         match self {
             CraftKind::Tender => boat::BOTTOMS,
             CraftKind::Jetski => jetski::BOTTOMS,

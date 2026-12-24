@@ -10,7 +10,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::deck::Frame;
-use crate::life::{Life, Mood};
+use crate::life::Life;
 use crate::seabed;
 use crate::sub::unit;
 use crate::{pieces, water};
@@ -166,10 +166,8 @@ impl Gear {
             if from_hull(frame, balls, creature.pos) > tuning.arc_reach {
                 continue;
             }
-            creature.hp -= tuning.arc_damage;
-            creature.mood = Mood::Recoil { steps: 90 };
             let axis = frame.to_world(vec3(frame.to_local(creature.pos).x, 0.0, 0.0));
-            creature.vel = unit(creature.pos - axis) * 140.0;
+            creature.struck(tuning.arc_damage, unit(creature.pos - axis) * 140.0, 90);
             if creature.hp <= 0 {
                 killed.push(creature.id);
             }
