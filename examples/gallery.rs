@@ -13,6 +13,8 @@
 //!   the game's light and water at that depth, from `--back UNITS` away.
 //! - `--figures PHASE` draws a diver in each suit and pose instead of cells.
 //! - `--beasts PHASE` draws every creature put together, at one phase.
+//! - `--stroke NAME LONG` draws one creature, so long, at the eight places of
+//!   its stroke, and in a last row at four of them bent to the right; NAME is as in `beasts::Beast`.
 //! - `--true` draws every cell at one scale, to compare sizes.
 
 use std::path::Path;
@@ -124,6 +126,11 @@ fn main() {
             "--beasts" => {
                 let phase = number() as u32;
                 return creatures(&assets, &out, phase, turn, tilt);
+            }
+            "--stroke" => {
+                let name = args.next().unwrap_or_default();
+                let long = args.next().and_then(|v| v.parse().ok()).unwrap_or(40.0);
+                return stroke(&assets, &out, &name, long, turn, tilt);
             }
             "--true" => one_scale = true,
             _ => words.push(word),
@@ -290,17 +297,19 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         (Beast::Drifter, 30.0, 0.0),
         (Beast::Skate, 44.0, 6.0),
         (Beast::Cinder, 38.0, 0.0),
+        (Beast::Turtle, 40.0, 0.0),
+        (Beast::WhaleShark, 176.0, 22.0),
     ];
     let mut d = DrawList::new();
-    let middle = vec3(150.0, 0.0, -100.0);
+    let middle = vec3(200.0, 0.0, -100.0);
     d.clear(Color::hex(0x2a_6f_88));
     let tipped = Turn3::about(vec3(1.0, 0.0, 0.0), -tilt.to_radians());
-    d.scene(Camera3::look(middle + vec3(0.0, 4000.0, 0.0), middle).height(300.0))
+    d.scene(Camera3::look(middle + vec3(0.0, 4000.0, 0.0), middle).height(310.0))
         .light(tipped.apply(LIGHT))
         .soft()
         .tint(LIT, SHADE);
     for (k, &(beast, long, back)) in list.iter().enumerate() {
-        let at = vec3((k % 4) as f32 * 100.0, 0.0, -((k / 4) as f32) * 100.0);
+        let at = vec3((k % 5) as f32 * 100.0, 0.0, -((k / 5) as f32) * 100.0);
         let size = 92.0 / long;
         let turn = tipped * Turn3::about_z(turn.to_radians());
         let motion = Motion {
@@ -311,6 +320,30 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         };
         let at = at + turn.apply(vec3(back * size, 0.0, 0.0));
         beasts::draw(&mut d, beast, at, turn, size, &motion, ("beast", k as u32));
+    }
+    d.end_scene();
+    finish(&d, assets, out);
+}
+
+/// One creature at places of its stroke, one beside another.
+fn stroke(assets: &Assets, out: &str, name: &str, long: f32, turn: f32, tilt: f32) {
+    use abyss::beasts::{self, Beast, Motion};
+    let known = Beast::ALL.into_iter().find(|beast| format!("{beast:?}").eq_ignore_ascii_case(name));
+    let beast = known.unwrap_or_else(|| fail(format!("no creature {name}")));
+    let mut d = DrawList::new();
+    let middle = vec3(150.0, 0.0, -100.0);
+    d.clear(Color::hex(0x2a_6f_88));
+    let tipped = Turn3::about(vec3(1.0, 0.0, 0.0), -tilt.to_radians());
+    d.scene(Camera3::look(middle + vec3(0.0, 4000.0, 0.0), middle).height(270.0))
+        .light(tipped.apply(LIGHT))
+        .soft()
+        .tint(LIT, SHADE);
+    for k in 0..12_u32 {
+        let at = vec3((k % 4) as f32 * 100.0, 0.0, -((k / 4) as f32) * 90.0);
+        let bend = if k < 8 { 0.0 } else { 1.0 };
+        let motion = Motion { beat: k * 32, bite: 0.0, bend, seen: None };
+        let turn = tipped * Turn3::about_z(turn.to_radians()) * Turn3::about(vec3(1.0, 0.0, 0.0), bend * -0.3);
+        beasts::draw(&mut d, beast, at, turn, 92.0 / long, &motion, ("beast", k));
     }
     d.end_scene();
     finish(&d, assets, out);

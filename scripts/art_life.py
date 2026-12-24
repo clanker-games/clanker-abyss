@@ -554,6 +554,278 @@ def flipper(name, note, long, wide):
     return s
 
 
+# The turtle: a glider of the reef and the flats, its shell 21 long.
+
+SHELL = [("a", (-14, -16)), ("p", (-10, -13)), ("p", (-6, -5)), ("q", (-8, -8))]
+HIDE = [("L", (-150, -8)), ("M", (-160, -8)), ("e", (0, 2))]
+
+
+def oval(size, z, dx=0.0):
+    """The outline of a turtle's shell, broad ahead and drawn out behind: ten
+    corners from the nose round by starboard."""
+    out = []
+    for k in range(10):
+        c, n = math.cos(TAU * k / 10), math.sin(TAU * k / 10)
+        back = max(0.0, -c)
+        out.append(((10.0 if c > 0 else 11.4) * c * size + dx, 8.4 * n * size * (1 - 0.3 * back), z))
+    return out
+
+
+def turtle():
+    s = Solid("turtle", "A turtle of the reef: its shell, low and drawn out behind, its origin in the middle; its head joins at (9, 0, 0.2).")
+    c = SHELL
+
+    def key(span, side):
+        if span == 0:
+            return HIDE[2] if side % 2 else ("d", (0, 4))
+        if span == 1:
+            return ("d", (-8, 2)) if side % 2 else ("d", (-10, -10))
+        # Plates in turn, a light one between two dark.
+        return (c[0], c[2])[side % 2] if span == 2 else (c[2], c[1])[side % 2]
+
+    s.loft([oval(0.6, -2.4), oval(0.98, -0.5), oval(1.0, 0.1), oval(0.72, 2.5, -0.2), oval(0.34, 3.9, -0.5)], key, ends=(HIDE[2], c[1]))
+    # A keel down the middle of the back, and seams beside it.
+    s.loft([[(6.4, 0.8, 2.7), (6.4, 0, 3.0), (6.4, -0.8, 2.7)], [(2.2, 1.3, 3.8), (2.2, 0, 4.6), (2.2, -1.3, 3.8)], [(-3.8, 1.2, 3.7), (-3.8, 0, 4.5), (-3.8, -1.2, 3.7)], [(-9.8, 0.4, 0.7), (-9.8, 0, 1.3), (-9.8, -0.4, 0.7)]], lambda span, side: c[3] if span == 1 else c[2], ends=(c[2], c[0]))
+    s.loft([[(-10.0, 0.9, 0.0), (-10.0, 0, 0.7), (-10.0, -0.9, 0.0), (-10.0, 0, -0.8)], [(-14.2, 0, -0.4)]], HIDE[1])
+    return s
+
+
+def turtle_head():
+    s = Solid("turtle_head", "A turtle's neck and head, from the shell at its origin; the game turns it.")
+    dark, hide, pale = HIDE
+
+    def key(span, side):
+        return (dark if span == 2 else hide) if side in (1, 2) else hide if side in (0, 3) and span < 2 else pale
+
+    s.loft([ring(-1.5, 2.4, 1.7, 0, 1.6), ring(2.2, 1.7, 1.4, 0.3, 1.2), ring(4.6, 2.1, 1.9, 0.6, 1.2), ring(7.2, 1.5, 1.4, 0.4, 0.9), [(8.9, 0, -0.1)]], key)
+    eyes(s, 5.8, 1.72, 1.05, 0.5, BLACK, pale)
+    s.flat((7.4, 0.9, 1.3), (7.4, -0.9, 1.3), (8.9, 0, 0.1), dark)
+    return s
+
+
+def blade(name, note, chords, lights=()):
+    """A flipper for +y with some thickness, dark over and pale under: `chords`
+    are how far out, where its fore and its hind edge are, and how thick."""
+    s = Solid(name, note)
+    dark, hide, pale = HIDE
+    rings = [[(fore, y, z), (fore - 0.1, y, -z), (hind, y, -z * 0.4), (hind, y, z * 0.4)] if fore != hind else [(fore, y, 0)] for y, fore, hind, z in chords]
+    s.loft(rings, lambda span, side: (dark if span % 2 else hide) if side == 3 else hide if side == 0 else pale, ends=(hide, hide))
+    # Scales along the fore edge.
+    for y, x, size in lights:
+        s.gem((x, y, 0.42), (size, size * 0.8, 0.22), pale)
+    return s
+
+
+# The whale shark: the giant that harms nothing, 187 long. Its head and four
+# links, one behind another, that the game bends in a slow wave. What is painted
+# on its hide is a solid of its own, `_marks`, that casts no shadow: on a steep
+# flank each spot's would lie far beside it. Each part draws in a little past its
+# joint, so that the next comes out of it there with no step.
+
+GIANT = [("L", (-4, 0)), ("M", (-8, -6)), ("N", (-8, -4)), ("8", (0, -4))]
+SPOT = ("O", (-20, 12))
+
+
+def girth(x, wide, high, low, dz=0.0):
+    """Twelve corners round a giant: flat under, a ridge along each shoulder
+    and each side."""
+    return [
+        (x, wide, dz),
+        (x, wide * 0.9, dz + high * 0.42),
+        (x, wide * 0.6, dz + high * 0.8),
+        (x, 0, dz + high),
+        (x, -wide * 0.6, dz + high * 0.8),
+        (x, -wide * 0.9, dz + high * 0.42),
+        (x, -wide, dz),
+        (x, -wide * 0.82, dz - low * 0.62),
+        (x, -wide * 0.42, dz - low),
+        (x, 0, dz - low * 1.05),
+        (x, wide * 0.42, dz - low),
+        (x, wide * 0.82, dz - low * 0.62),
+    ]
+
+
+def hide_of(span, side):
+    """Dark over, a lighter flank under the shoulder's ridge, pale below."""
+    if side in (2, 3):
+        return GIANT[0]
+    if side in (1, 4):
+        return GIANT[0] if span % 2 else GIANT[1]
+    if side in (0, 5):
+        return GIANT[1]
+    if side in (6, 11):
+        return GIANT[2]
+    return GIANT[3]
+
+
+def on_hide(a, b, along, side, share, off=0.12):
+    """A place on the hide between two girths: `along` of the way from one to
+    the other, `share` of the way over the face at `side`, a little off it."""
+    corner = lambda r: tuple(r[side][n] + (r[(side + 1) % 12][n] - r[side][n]) * share for n in range(3))
+    p, q = corner(a), corner(b)
+    at = tuple(p[n] + (q[n] - p[n]) * along for n in range(3))
+    out = math.hypot(at[1], at[2]) or 1.0
+    return (at[0], at[1] * (1 + off / out), at[2] * (1 + off / out))
+
+
+def spotted(s, rings, columns, sizes):
+    """Rows of pale spots across the back and down the flanks, and between two
+    rows a thin bar, as the giant has them."""
+    for span in range(len(rings) - 1):
+        a, b = rings[span], rings[span + 1]
+        long = a[0][0] - b[0][0]
+        count = columns[span]
+        for k in range(count):
+            along = (k + 0.5) / count
+            size = sizes[span]
+            for side, share in ((0, 0.45), (1, 0.5), (2, 0.35), (3, 0.65), (4, 0.5), (5, 0.55)):
+                shift = 0.12 if side in (1, 4) else -0.06
+                mid = [on_hide(a, b, min(1, max(0, along + shift + d * size / long)), side, min(1.0, max(0.0, share + e))) for d, e in ((0.5, 0), (0, 0.13), (-0.5, 0), (0, -0.13))]
+                s.quad(*mid, SPOT)
+            # The bar goes over the back from ridge to ridge.
+            if k + 1 < count or span + 2 < len(rings):
+                line = min(0.98, along + 0.5 / count)
+                wide = 0.32 / long
+                for side in (1, 2, 3, 4):
+                    p, q = (on_hide(a, b, line - wide, side, e) for e in (0.0, 1.0))
+                    r, t = (on_hide(a, b, line + wide, side, e) for e in (1.0, 0.0))
+                    s.quad(p, q, r, t, GIANT[2])
+
+
+def marks_of(s):
+    return Solid(s.name + "_marks", f"The spots, bars and gills painted on `{s.name}`, at its place.")
+
+
+def giant_head():
+    s = Solid("whale_head", "A whale shark's head, 64 to 26 ahead of its origin at its first link: broad and flat, its mouth across the front.")
+    rings = [girth(64, 10.5, 2.0, 1.6, 0.6), girth(60, 13.6, 4.4, 3.8, 0.4), girth(46, 15.4, 8.0, 7.2, 0.2), girth(26, 15.6, 11.4, 10.6)]
+    s.loft(rings, hide_of, ends=(BLACK, False))
+    # The lips round the mouth.
+    upper, lower = rings[0][:7], [rings[0][k] for k in (6, 7, 8, 9, 10, 11, 0)]
+    for edge, out, key in ((upper, 1.0, GIANT[1]), (lower, -0.6, GIANT[3])):
+        for p, q in zip(edge, edge[1:]):
+            s.quad(p, q, (q[0] + 1.6, q[1] * 0.96, q[2] + out * 0.3), (p[0] + 1.6, p[1] * 0.96, p[2] + out * 0.3), key)
+    marks = marks_of(s)
+    spotted(marks, rings[1:], (2, 3), (1.7, 2.3))
+    for side in (-1, 1):
+        s.gem((55.5, side * 14.7, 0.6), (1.5, 0.8, 1.4), BLACK)
+        s.flat((56.4, side * 15.4, 0.9), (55.7, side * 15.5, 0.9), (56.0, side * 15.35, 1.6), "8")
+    return [s, marks]
+
+
+def giant_shoulder():
+    s = Solid("whale_shoulder", "A whale shark behind its head, from 26 ahead of its origin to it, with its gills; it goes with `whale_head`.")
+    rings = [girth(26, 15.6, 11.4, 10.6), girth(4, 15.8, 13.6, 12.2), girth(1, 15.4, 13.3, 11.9), girth(-3, 13.8, 11.9, 10.5)]
+    s.loft(rings, hide_of, ends=(False, GIANT[1]))
+    marks = marks_of(s)
+    spotted(marks, rings[:2], (4,), (2.8,))
+    # Five slits ahead of the fin, over the side's ridge and under it.
+    for k in range(5):
+        p, q = (3.0 + k * 3.4) / 22, (3.9 + k * 3.4) / 22
+        for upper, lower, top, foot in ((0, 11, 1.0, 0.2), (5, 6, 0.0, 0.8)):
+            marks.quad(*(on_hide(rings[0], rings[1], along, upper, share, 0.2) for along, share in ((p, top), (q, top), (q, 1 - top), (p, 1 - top))), GIANT[0])
+            marks.quad(*(on_hide(rings[0], rings[1], along, lower, share, 0.2) for along, share in ((p, top), (q, top), (q, foot), (p, foot))), GIANT[0])
+    return [s, marks]
+
+
+def giant_link(name, note, girths, columns, sizes, more=None):
+    s = Solid(name, note)
+    rings = [girth(*at) for at in girths]
+    s.loft(rings, hide_of, ends=(GIANT[1], GIANT[1]))
+    marks = marks_of(s)
+    spotted(marks, rings[:3], columns, sizes)
+    if more:
+        more(s)
+    return [s, marks]
+
+
+def sail(s, corners, tip_key=None):
+    """An upright fin of two faces with some thickness at its root: fore root,
+    hind root, hind tip, fore tip, and the notch behind."""
+    a, b, c, d = corners
+    m = lambda p, q, t: tuple(p[n] + (q[n] - p[n]) * t for n in range(3))
+    for side in (-1, 1):
+        lift = lambda p, w: (p[0], p[1] + side * w, p[2])
+        am, bm = m(a, d, 0.5), m(b, c, 0.5)
+        front = lift(m(a, b, 0.4), 1.3)
+        middle = lift(m(am, bm, 0.4), 0.7)
+        s.flat(a, front, am, GIANT[1])
+        s.quad(front, b, bm, middle, GIANT[0])
+        s.flat(front, middle, am, GIANT[1])
+        s.quad(am, middle, m(d, c, 0.4), d, GIANT[1])
+        s.quad(middle, bm, c, m(d, c, 0.4), tip_key or GIANT[0])
+
+
+def first_sail(s):
+    sail(s, ((-1, 0, 12.6), (-24, 0, 10.4), (-26, 0, 25.6), (-19.5, 0, 27.4)))
+    s.flat((-19.5, 0, 27.4), (-26, 0, 25.6), (-29, 0, 28.0), GIANT[0])
+
+
+def second_sail(s):
+    sail(s, ((-4, 0, 6.8), (-16, 0, 5.2), (-18.6, 0, 11.8), (-14.6, 0, 12.8)))
+    sail(s, ((-9, 0, -5.8), (-17, 0, -4.2), (-20, 0, -9.6), (-16.0, 0, -10.4)), GIANT[2])
+
+
+def giant_tail():
+    s = Solid("whale_tail", "A whale shark's tail fin, tall over and short under, from its stalk at its origin.")
+    s.loft([girth(1, 3.2, 3.2, 2.8), girth(-7, 2.0, 2.4, 2.0), girth(-12, 0.8, 1.6, 1.4)], hide_of)
+    # Two horns of a crescent, each broad at the stalk and drawn out to a point.
+    for up, key in ((((-2, 2.4), (-15, 0.0), (-13.5, 15.0), (-22.0, 13.0), (-26.5, 27.0), (-32.0, 25.0), (-43, 39)), GIANT[0]), (((-3, -2.0), (-15, 0.0), (-11.5, -10.5), (-18.0, -8.6), (-18.0, -17.0), (-22.6, -15.0), (-29, -24)), GIANT[1])):
+        for side in (-1, 1):
+            w = lambda k, wide: (up[k][0], side * wide, up[k][1])
+            s.quad(w(0, 1.6), w(1, 0), w(3, 0), w(2, 0.7), key)
+            s.quad(w(2, 0.7), w(3, 0), w(5, 0), w(4, 0.4), GIANT[1] if key is GIANT[0] else GIANT[2])
+            s.flat(w(4, 0.4), w(5, 0), w(6, 0), key)
+            s.quad(w(0, 0), w(0, 1.6), w(2, 0.7), w(2, 0), GIANT[1])
+    marks = marks_of(s)
+    for x, z in ((-11.5, 7.0), (-17.5, 14.5), (-24.5, 21.5)):
+        for side in (-1, 1):
+            marks.quad((x + 1.0, side * 0.9, z), (x, side * 0.9, z + 1.2), (x - 1.0, side * 0.9, z), (x, side * 0.9, z - 1.2), SPOT)
+    return [s, marks]
+
+
+def giant_fin():
+    s = Solid("whale_fin", "A whale shark's side fin for +y, 34 long and swept back, from its root at its origin.")
+    top, under = GIANT[0], GIANT[3]
+    rings = [[(7, 0, 0.9), (7, 0, -0.9), (-9, 0, -0.5), (-9, 0, 0.5)], [(2.6, 13, 0.7), (2.6, 13, -0.7), (-10.4, 13, -0.3), (-10.4, 13, 0.3)], [(-7.4, 25, 0.4), (-7.4, 25, -0.4), (-15.4, 25, -0.2), (-15.4, 25, 0.2)], [(-20.5, 34, 0)]]
+    s.loft(rings, lambda span, side: (GIANT[1] if span == 0 else top) if side == 3 else GIANT[1] if side == 0 else under)
+    marks = marks_of(s)
+    for x, y in ((-1.5, 4), (-5.5, 7.5), (-1.6, 10.5), (-6.4, 14), (-9.6, 19), (-6.8, 21), (-13, 26)):
+        marks.quad((x + 1.1, y, 0.85), (x, y + 1.1, 0.85), (x - 1.1, y, 0.85), (x, y - 1.1, 0.85), SPOT)
+    return [s, marks]
+
+
+# The small crabs of the sand, 7 across, their origin on the ground.
+
+
+def crab(name, note, colors):
+    s = Solid(name, note)
+    dark, main, light = colors
+    s.lathe([(1.0, 1.1, 1.5), (1.8, 1.7, 2.3), (2.5, 1.5, 1.9), (3.0, 0.6, 0.9, -0.2, 0)], 7, lambda span, side: PALE if span == 0 else (light if side % 3 == 0 else main), axis="z", phase=TAU / 14)
+    for side in (-1, 1):
+        s.tube([(1.3, side * 0.6, 2.4), (1.5, side * 0.7, 3.4)], 0.13, 3, dark)
+        s.gem((1.55, side * 0.72, 3.6), 0.3, BLACK)
+        # Its claws, folded before it, one the larger.
+        big = 1.25 if side > 0 else 0.9
+        s.tube([(1.0, side * 1.9, 1.8), (2.3, side * 2.6, 1.6)], [0.35, 0.4], 4, main)
+        s.prism([(2.0, side * 2.9), (2.9, side * (2.5 + 0.5 * big)), (2.6 + 1.2 * big, side * 1.5), (2.7, side * 1.3), (2.6, side * 2.0)], 1.6 - 0.4 * big, 1.6 + 0.4 * big, light, axis="z")
+    return s
+
+
+def crab_legs(name, note, colors, first):
+    """Three legs that step together: two of one side and one of the other."""
+    s = Solid(name, note)
+    dark, main, _ = colors
+    for side, x, turn in (((1, 0.9, 0.5), (1, -1.1, -0.6), (-1, -0.1, 0.0)) if first else ((-1, 0.9, 0.5), (-1, -1.1, -0.6), (1, -0.1, 0.0))):
+        s.tube([(x, side * 1.8, 1.6), (x + turn * 0.6, side * 2.9, 2.3), (x + turn * 1.3, side * 3.9, 0.0)], [0.3, 0.26, 0.05], 3, lambda span, _side: main if span == 0 else dark)
+    return s
+
+
+RED = [("p", (-26, -8)), ("q", (-28, -2)), ("r", (-26, 2))]
+# On the dry sand, which is bright by day, a pale one could not be seen.
+SHORE = [("1", (0, 0)), ("u", (6, 0)), ("v", (10, 6))]
+
+
 def squidlet():
     s = Solid("squidlet", "A squid the length of a hand that jets backward: its mantle at +x, its arms behind.")
     a, b = ("w", (-20, 4)), ("x", (-10, 0))
@@ -598,7 +870,7 @@ def with_mirror(solid):
     return [solid, other]
 
 
-SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind")
+SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind", "turtle_fore", "turtle_tip", "turtle_hind", "whale_fin", "whale_fin_marks")
 
 SOLIDS = [
     snapper(),
@@ -645,6 +917,24 @@ SOLIDS = [
     drifter(),
     flipper("drifter_fore", "A drifter's front flipper for +y, at (5, 6, -0.6).", 9.5, 3.6),
     flipper("drifter_hind", "A drifter's hind flipper for +y, at (-6, 5, -0.8).", 5.0, 2.8),
+    turtle(),
+    turtle_head(),
+    blade("turtle_fore", "A turtle's front flipper for +y, at (6, 6.4, -0.4), to its joint at (-1.5, 9, 0).", [(0, 2.4, -2.4, 0.7), (4.5, 2.6, -3.0, 0.6), (9, 0.9, -4.2, 0.45)], ((3.0, 1.5, 0.6), (6.4, 0.9, 0.5))),
+    blade("turtle_tip", "The end of a turtle's front flipper for +y, from its joint.", [(0, 2.4, -2.7, 0.45), (4.6, 0.2, -4.3, 0.35), (9.0, -4.0, -6.0, 0.2), (11.4, -7.4, -7.4, 0)], ((2.6, 0.2, 0.45),)),
+    blade("turtle_hind", "A turtle's hind flipper for +y, at (-7.4, 4, -0.8).", [(0, 1.3, -1.5, 0.45), (3.4, 0.5, -3.0, 0.35), (6.2, -2.6, -4.6, 0.2)]),
+    *giant_head(),
+    *giant_shoulder(),
+    *giant_link("whale_link_0", "A whale shark's first link, 30 long, with its great back fin.", [(1, 15.4, 13.3, 11.9), (-14, 14.8, 13.0, 11.6), (-29, 12.6, 11.2, 10.4), (-33, 10.8, 9.6, 8.8)], (3, 3), (3.0, 2.8), first_sail),
+    *giant_link("whale_link_1", "A whale shark's second link, 26 long.", [(1, 12.6, 11.2, 10.4), (-12, 10.6, 9.6, 8.6), (-25, 8.0, 7.4, 6.6), (-29, 6.4, 5.9, 5.1)], (3, 3), (2.6, 2.3)),
+    *giant_link("whale_link_2", "A whale shark's third link, 24 long, with its small fins.", [(1, 8.0, 7.4, 6.6), (-11, 5.8, 5.6, 4.8), (-23, 3.2, 3.2, 2.8), (-26, 2.0, 2.0, 1.6)], (3, 2), (2.0, 1.7), second_sail),
+    *giant_tail(),
+    *giant_fin(),
+    crab("crab", "A small crab of the shallows' sand.", RED),
+    crab_legs("crab_legs", "Three legs of the small crab, that step together.", RED, True),
+    crab_legs("crab_legs_l", "The small crab's three other legs.", RED, False),
+    crab("crab_shore", "A dark red crab of the cay's sand.", SHORE),
+    crab_legs("crab_shore_legs", "Three legs of the cay's crab, that step together.", SHORE, True),
+    crab_legs("crab_shore_legs_l", "The three other legs of the cay's crab.", SHORE, False),
     squidlet(),
     star(),
     urchin(),

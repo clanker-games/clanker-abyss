@@ -8,12 +8,12 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 
 | Zone | Depth in units | What it looks like | What it gives | What lives there | The tier it feeds |
 | --- | --- | --- | --- | --- | --- |
-| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies; a few snappers at its edge | The first contracts, by hand from the boat |
-| Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica, garnet | Snapper packs, skates, a clamper | The first base and suit |
+| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies, turtles, crabs on the sand; a few snappers at its edge | The first contracts, by hand from the boat |
+| Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica, garnet | Snapper packs, skates, a clamper, a few turtles | The first base and suit |
 | Kelp forest | 105 to 180 | Stands of kelp 50 tall, green water | Kelp, copper, garnet | Snappers in packs, a coiler | Weave |
 | Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes; torn nets, beds of sea pens | Scrap in heaps, cobalt, jade | Clampers, lancers | Hulls and the first sub |
 | Blue hole | 35 to 330 | A round shaft in the reef, fans up its walls and a bed of sponges on its floor; its throat leads to the wall | Silica, cobalt, a little jade | Lights, a coiler | A short way down for a good suit |
-| The wall | 200 to 675 | Terraces, spires, whips; gardens of fans, black coral and pens on the ledges | Cobalt, jade, torn hulls low down | Lancers that charge | Alloy |
+| The wall | 200 to 675 | Terraces, spires, whips; gardens of fans, black coral and pens on the ledges | Cobalt, jade, torn hulls low down | Lancers that charge; the whale shark, passing | Alloy |
 | The hollows | 210 to 550 | Caves and a great hall of columns; a door the large sub fits | Cobalt and silica, as thick in the caves as on the rock over them; jade | Coilers, clampers, lights | Alloy, with nowhere to flee |
 | The vents | 480 to 670 | Smoke, tube worms, hot rock; the kiln under them | Sulfur, a little lumen | Cinders, emberwings | The thermal suit's tier |
 | The trench | 420 to 1090 | Black water, lit stalks, whale falls, an arch over the lane | Lumen | Maws, lancers in packs, and one warden | The last tier, in the large sub |
@@ -53,12 +53,15 @@ Each kind has one way of going about it, `Kind::way`:
 - Clamper: walks the floor, and springs at what is near over it.
 - Cinder: walks, and spits embers from afar. Emberwing: flies over and lets them fall.
 - Jelly and glow: drift, and sting what touches them. Skate and drifter: flee.
+- Turtle and whale shark: the calm ones, `Kind::calm`, in `src/calm.rs`. They harm nobody, nothing harms them, and no sentry aims at them. A turtle glides about its home by the reef and the flats, no deeper than 90 units, comes up for a breath every 72 seconds, and lets a diver swim beside it; it flees from a blow or from a hull that comes at it faster than 34 units a second. There is one whale shark, some 185 units long, on a round of seven minutes: along the wall and the graveyard's edge and back by the open water, 105 to 320 units down, by the step alone, `calm::round_at`, so it is never put in sight. It rises over a base and slides aside from a hull or a diver. A test fails when the round comes within 8 units of rock, so look at `ROUND` after a change to the heights. It is as a wall to a diver and a PIKE, and a diver can push it no more than about 50 units off its line.
+
+Small crabs live on the sand of the reef and the flats and on the cay, `src/crabs.rs`: only drawn, and in no state. They run sideways from who comes near, and dig themselves in.
 
 The small leave a hull wider than 24 alone. The warden goes for a hull before a diver, and every hunter for a decoy before either. A creature sees nobody through rock, goes round rock, wrecks, a base and the large sub, and gives up when something has held it for 4 seconds.
 
 A noise calls only what lives no more than 50 units under it, so nothing of the deep comes up to the reef for the first ore cut there. A diver just bitten is let be for 20 steps by all of them, `life.spare`, so a pack does not land its bites at once; a craft for 75, `spare_hull`, and one creature comes at a large hull once in 5 seconds, `hull_wait`. A GRAMPUS with the best plating that only lies there floods in about three minutes on the wall and in about one by the warden; a PIKE has most of a minute. An ember, a charge and a creature's sight are stopped by a rock.
 
-Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 1,060 units of somebody are awake, 760 for one at the trench's floor, which is always past what they see, and a den that was thinned fills again after 5 minutes, unseen.
+Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 1,060 units of somebody are awake, 760 for one at the trench's floor, which is always past what they see, and a den that was thinned fills again after 5 minutes, unseen. Turtles wake only while 24 places of `life.most` stay free, so they never keep a hunter out.
 
 ## The surface and the day
 

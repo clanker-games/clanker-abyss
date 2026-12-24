@@ -26,6 +26,7 @@ const MARKED: f32 = 420.0;
 const INK: Color = Color::hex(0xcf_f6_ee);
 const DIM: Color = Color::hex(0x7f_b8_c0);
 const WARN: Color = Color::hex(0xff_5a_4a);
+const HARMLESS: Color = Color::hex(0x7f_e0_8a);
 const AMBER: Color = Color::hex(0xff_c8_5a);
 const GOOD: Color = Color::hex(0x6a_e0_a0);
 const BACK: Color = Color::rgba(4, 14, 24, 150);
@@ -177,12 +178,13 @@ impl World {
         Some(hints)
     }
 
-    /// What a ping marks: creatures in red, ore in its own color.
+    /// What a ping marks: creatures in red, but in green those that harm nobody, and ore in
+    /// its own color.
     fn found(&self, eye: Vec3, reach: f32) -> Vec<Found> {
         let creatures = self.life.creatures.iter().map(|creature| Found {
             id: creature.id,
             at: creature.pos,
-            color: WARN,
+            color: if self.tuning.life.breed(creature.kind).damage > 0 { WARN } else { HARMLESS },
             size: 11.0,
         });
         let nodes = self.mining.near(eye.ground(), reach).filter(Node::is_cut).map(|node| Found {

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use abyss::Event;
+use abyss::calm::Bulk;
 use abyss::craft::CraftKind;
 use abyss::crew::At;
 use abyss::{Tuning, World};
@@ -25,6 +26,7 @@ struct Sea {
     tick: u32,
     events: Vec<Event>,
     bites: Vec<(u32, Bite)>,
+    bulks: Vec<Bulk>,
 }
 
 impl Sea {
@@ -37,13 +39,14 @@ impl Sea {
             tick: 0,
             events: Vec::new(),
             bites: Vec::new(),
+            bulks: Vec::new(),
         }
     }
 
     fn step(&mut self, prey: &[Prey]) {
         self.tick += 1;
         let (tuning, tick) = (&self.tuning, self.tick);
-        let bites = self.life.step(Around { prey, walls: &|_, _| false }, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
+        let bites = self.life.step(Around { prey, walls: &|_, _| false, bulks: &self.bulks }, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
         self.bites.extend(bites.into_iter().map(|bite| (tick, bite)));
     }
 
@@ -549,7 +552,7 @@ fn a_base_keeps_a_hunter_out_and_the_warden_reaches_the_large_sub() {
     for _ in 0..500 {
         sea.tick += 1;
         let (tuning, tick) = (&sea.tuning, sea.tick);
-        let bites = sea.life.step(Around { prey: &[diver(at)], walls: &room }, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
+        let bites = sea.life.step(Around { prey: &[diver(at)], walls: &room, bulks: &[] }, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
         assert!(bites.is_empty(), "{bites:?}");
         assert!((sea.pos(id) - at).length() > 40.0);
     }

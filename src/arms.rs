@@ -9,7 +9,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::Event;
-use crate::life::{Creature, Life, LifeTuning, Mood};
+use crate::life::{Creature, Life, LifeTuning};
 use crate::seabed;
 use crate::water;
 use crate::ways::{heading_tilt, pointing, unit};
@@ -130,7 +130,7 @@ impl Arms {
             torpedo.pos = torpedo.pos + torpedo.way * (speed * DT);
             torpedo.left = torpedo.left.saturating_sub(1);
             let struck = (life.creatures.iter())
-                .find(|c| (c.pos - torpedo.pos).length() <= breeds.breed(c.kind).radius + 2.5)
+                .find(|c| c.balls(breeds.breed(c.kind).radius).any(|(at, wide)| (at - torpedo.pos).length() <= wide + 2.5))
                 .map(|c| c.id);
             if struck.is_some() || torpedo.left == 0 || seabed::blocked(torpedo.pos, 1.0) {
                 burst.push((torpedo.pos, struck));
@@ -153,11 +153,9 @@ impl Arms {
                 } else {
                     continue;
                 };
-                creature.hp -= damage;
                 // Knocked back from the blast, and it comes for whoever fired.
                 let away = unit(creature.pos - at);
-                creature.vel = creature.vel + away * 60.0;
-                creature.mood = Mood::Recoil { steps: 20 };
+                creature.struck(damage, creature.vel + away * 60.0, 20);
                 killed += hurt(creature, events);
             }
             life.creatures.retain(|creature| creature.hp > 0);

@@ -69,8 +69,9 @@ impl World {
             Some((on_line(node.heart(), AIM)?, On::Ore(node.spot), node.heart()))
         });
         let life = self.life.creatures.iter().filter_map(|creature| {
-            let round = self.tuning.life.breed(creature.kind).radius.max(AIM);
-            Some((on_line(creature.pos, round)?, On::Creature(creature.id), creature.pos))
+            let balls = creature.balls(self.tuning.life.breed(creature.kind).radius);
+            let along = balls.filter_map(|(at, wide)| on_line(at, wide.max(AIM))).min_by(f32::total_cmp);
+            Some((along?, On::Creature(creature.id), creature.pos))
         });
         let crafts = (self.crafts.list.iter())
             .filter(|craft| own != Some(craft.id))
@@ -151,9 +152,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
         let what = match mark.on {
             On::Ore(spot) => world.mining.at(spot).ore().title(),
             On::Creature(id) => {
-                let kind = world.life.creatures.iter().find(|creature| creature.id == id);
-                let bites = kind.is_none_or(|it| world.tuning.life.breed(it.kind).damage > 0);
-                if bites { "DANGER" } else { "LIFE" }
+                let it = world.life.creatures.iter().find(|creature| creature.id == id);
+                it.map_or("DANGER", |it| it.kind.title())
             }
             On::Craft(id) => world.crafts.get(id).map_or("", |craft| craft.kind.title()),
             On::Ground => "HERE",

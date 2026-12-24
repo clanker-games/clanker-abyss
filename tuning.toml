@@ -283,6 +283,24 @@ sight = 40.0
 radius = 14.0
 biogel = 2
 
+[life.turtle]             # calm: nothing harms it, `src/calm.rs`; it goes about at 0.3 of its speed
+hp = 1
+speed = 58.0
+damage = 0
+hull = 0
+sight = 110.0             # how near a hull that rushes it comes before it flees
+radius = 10.0
+biogel = 0
+
+[life.whale_shark]        # calm: its speed is `calm::CRUISES`, as its round is the same in every world
+hp = 1
+speed = 25.0
+damage = 0
+hull = 0
+sight = 0.0
+radius = 17.0
+biogel = 0
+
 [supply]
 credits = 0               # what the crew begins with
 queue = 40                # the makings one diver may have waiting

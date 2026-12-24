@@ -78,9 +78,10 @@ fn main() {
         let camera = Camera3::look(eye, eye + way * 100.0).angle(tuning.camera.view_angle);
         // What lives there, two seconds after it woke.
         let (mut life, mut ids, mut rng) = (Life::default(), Ids::new(), Rng::new(1));
-        life.tend_now(&[eye], &tuning.life, 0, &mut ids);
-        for step in 1..=120 {
-            life.step(Around { prey: &[], walls: &|_, _| false }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
+        let from = tick as u32;
+        life.tend_now(&[eye], &tuning.life, from, &mut ids);
+        for step in from + 1..=from + 120 {
+            life.step(Around { prey: &[], walls: &|_, _| false, bulks: &[] }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
         }
         let mut list = DrawList::new();
         let mining = Mining::default();

@@ -267,6 +267,36 @@ Abyss Miner's creatures.
 | `drifter_fore_l` | 4 x 10 x 1 | -0 | A drifter's front flipper for +y, for the other side. |
 | `drifter_hind` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, at (-6, 5, -0.8). |
 | `drifter_hind_l` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, for the other side. |
+| `turtle` | 24 x 16 x 7 | -2 | A turtle of the reef: its shell, low and drawn out behind, its origin in the middle; its head joins at (9, 0, 0.2). |
+| `turtle_head` | 10 x 5 x 4 | -2 | A turtle's neck and head, from the shell at its origin; the game turns it. |
+| `turtle_fore` | 7 x 9 x 1 | -1 | A turtle's front flipper for +y, at (6, 6.4, -0.4), to its joint at (-1.5, 9, 0). |
+| `turtle_fore_l` | 7 x 9 x 1 | -1 | A turtle's front flipper for +y, for the other side. |
+| `turtle_tip` | 10 x 11 x 1 | -0 | The end of a turtle's front flipper for +y, from its joint. |
+| `turtle_tip_l` | 10 x 11 x 1 | -0 | The end of a turtle's front flipper for +y, for the other side. |
+| `turtle_hind` | 6 x 6 x 1 | -0 | A turtle's hind flipper for +y, at (-7.4, 4, -0.8). |
+| `turtle_hind_l` | 6 x 6 x 1 | -0 | A turtle's hind flipper for +y, for the other side. |
+| `whale_head` | 40 x 31 x 23 | -11 | A whale shark's head, 64 to 26 ahead of its origin at its first link: broad and flat, its mouth across the front. |
+| `whale_head_marks` | 32 x 30 x 9 | 1 | The spots, bars and gills painted on `whale_head`, at its place. |
+| `whale_shoulder` | 29 x 32 x 26 | -13 | A whale shark behind its head, from 26 ahead of its origin to it, with its gills; it goes with `whale_head`. |
+| `whale_shoulder_marks` | 22 x 32 x 19 | -6 | The spots, bars and gills painted on `whale_shoulder`, at its place. |
+| `whale_link_0` | 34 x 31 x 40 | -12 | A whale shark's first link, 30 long, with its great back fin. |
+| `whale_link_0_marks` | 30 x 30 x 12 | 2 | The spots, bars and gills painted on `whale_link_0`, at its place. |
+| `whale_link_1` | 30 x 25 x 22 | -11 | A whale shark's second link, 26 long. |
+| `whale_link_1_marks` | 26 x 24 x 10 | 1 | The spots, bars and gills painted on `whale_link_1`, at its place. |
+| `whale_link_2` | 27 x 16 x 23 | -10 | A whale shark's third link, 24 long, with its small fins. |
+| `whale_link_2_marks` | 23 x 15 x 6 | 1 | The spots, bars and gills painted on `whale_link_2`, at its place. |
+| `whale_tail` | 44 x 6 x 63 | -24 | A whale shark's tail fin, tall over and short under, from its stalk at its origin. |
+| `whale_tail_marks` | 15 x 2 x 17 | 6 | The spots, bars and gills painted on `whale_tail`, at its place. |
+| `whale_fin` | 28 x 34 x 2 | -1 | A whale shark's side fin for +y, 34 long and swept back, from its root at its origin. |
+| `whale_fin_l` | 28 x 34 x 2 | -1 | A whale shark's side fin for +y, for the other side. |
+| `whale_fin_marks` | 14 x 24 x 0 | 1 | The spots, bars and gills painted on `whale_fin`, at its place. |
+| `whale_fin_marks_l` | 14 x 24 x 0 | 1 | The spots, for the other side. |
+| `crab` | 6 x 6 x 3 | 1 | A small crab of the shallows' sand. |
+| `crab_legs` | 4 x 8 x 3 | -0 | Three legs of the small crab, that step together. |
+| `crab_legs_l` | 4 x 8 x 3 | -0 | The small crab's three other legs. |
+| `crab_shore` | 6 x 6 x 3 | 1 | A dark red crab of the cay's sand. |
+| `crab_shore_legs` | 4 x 8 x 3 | -0 | Three legs of the cay's crab, that step together. |
+| `crab_shore_legs_l` | 4 x 8 x 3 | -0 | The three other legs of the cay's crab. |
 | `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
