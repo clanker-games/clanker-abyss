@@ -553,6 +553,35 @@ fn nothing_of_the_reef_comes_or_goes_at_once_round_a_swimmer() {
     assert!(folded > 0, "the eye goes through some of the reef on this swim");
 }
 
+/// One who swam up against a stone and swam on had their eye put in their own face,
+/// since their head was in it, and saw nothing but their suit from within.
+#[test]
+fn the_eye_stays_behind_one_who_swims_up_against_a_stone() {
+    let stone = |spot: &&seabed::Spot| matches!(spot.stands, Stands::RockA | Stands::RockB | Stands::RockC) && spot.size > 80;
+    let mut met = 0;
+    for spot in seabed::all_spots().iter().filter(stone).step_by(29) {
+        let mut world = started("deep");
+        world.tuning.life.most = 0;
+        let from = spot.pos() + vec3(-50.0, 0.0, 8.0);
+        let diver = world.crew.get_mut(1);
+        (diver.at, diver.pos, diver.heading, diver.tilt) = (At::Water, from, 0.0, 0.0);
+        if from.z > -20.0 || seabed::solid(from, 8.0) || seabed::rock_between(from, spot.pos() + vec3(-24.0, 0.0, 8.0)) {
+            continue;
+        }
+        let script = Script::parse_for::<World>("up:150").expect("a valid script");
+        let run = Run::from_state(world, 0, script);
+        let mut runner = run.runner();
+        while runner.frame() < run.end() {
+            runner.step();
+            let world = runner.state();
+            let off = (world.view(0).0 - world.body(1)).length();
+            assert!(off > 14.0, "{off} from them at step {} by {} at {:?}", runner.frame(), spot.name(), spot.pos());
+        }
+        met += i32::from((runner.state().body(1) - from).length() < 60.0);
+    }
+    assert!(met > 5, "{met} were stopped by a stone");
+}
+
 #[test]
 fn only_what_is_soft_folds_out_of_an_eyes_way() {
     let mut soft = 0;
