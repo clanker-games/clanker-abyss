@@ -28,8 +28,8 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights, sentry |
 | | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk |
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells |
-| 3 Slope | Slope survey | cobalt, biogel | alloy, composite tank, arc lamp, shock lance, cargo harness, dock pool |
-| | Fleet refit | alloy, cells | thermal suit, Pike plating and hold, heavy cutter, twin screws, cell bank |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool |
+| | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank |
 | | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the dome |
 | 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring |

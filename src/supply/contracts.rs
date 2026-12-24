@@ -133,7 +133,6 @@ pub const CONTRACTS: &[Contract] = &[
         pays: 700,
         opens: &[
             Good::Alloy,
-            Good::CompositeTank,
             Good::ArcLamp,
             Good::ShockLance,
             Good::CargoHarness,
@@ -149,6 +148,7 @@ pub const CONTRACTS: &[Contract] = &[
         pays: 1100,
         opens: &[
             Good::ThermalSuit,
+            Good::CompositeTank,
             Good::PikePlating,
             Good::PikeHold,
             Good::HeavyCutter,

@@ -206,6 +206,108 @@ fn a_lancer_strikes_one_who_stays_and_misses_one_who_steps_aside() {
     assert_eq!(run(true), (1, 0));
 }
 
+/// A place in the shallows and one in the deep, no farther apart than a lancer
+/// sees, in open water with nothing between them; and the way from one to the other.
+fn edges() -> Vec<(Vec3, Vec3)> {
+    let up = |at: Vec2| matches!(Zone::at(at), Zone::Reef | Zone::Flats | Zone::Kelp);
+    let open = |at: Vec2| {
+        let at = at.at_height(floor_height(at.x, at.y) + 45.0);
+        (at.z < -30.0 && roof(at.x, at.y).is_none() && !solid(at, 14.0)).then_some(at)
+    };
+    let mut found = Vec::new();
+    for gy in 4..36 {
+        for gx in 4..36 {
+            let at = vec2(gx as f32, gy as f32) * 160.0;
+            for way in 0..8 {
+                let way = Vec2::from_angle(way as f32 * 0.785);
+                let whole = |from: f32, to: f32, shallow: bool| {
+                    (0..=8).all(|n| up(at + way * (from + (to - from) * n as f32 / 8.0)) == shallow)
+                };
+                if !whole(-280.0, -40.0, true) || !whole(60.0, 260.0, false) {
+                    continue;
+                }
+                let line = (0..=20).map(|n| open(at + way * (n as f32 * 22.0 - 240.0)));
+                if line.clone().all(|at| at.is_some()) && let (Some(high), Some(low)) = (open(at - way * 140.0), open(at + way * 200.0)) {
+                    found.push((high, low));
+                }
+            }
+        }
+    }
+    found
+}
+
+fn shallow(at: Vec3) -> bool {
+    matches!(Zone::at(at.ground()), Zone::Reef | Zone::Flats | Zone::Kelp)
+}
+
+#[test]
+fn a_lancer_soon_turns_home_from_the_shallows_and_stays_there() {
+    let edges = edges();
+    assert!(edges.len() > 12, "{} places to try", edges.len());
+    let mut came = 0;
+    for (n, &(high, low)) in edges.iter().step_by(edges.len() / 12).enumerate() {
+        let mut sea = Sea::new();
+        let id = sea.loose(Kind::Lancer, low);
+        let (mut up, mut last, mut bites) = (0, 0, 0);
+        for step in 0..60 * 60 {
+            // One who stands in the shallows, and goes on shooting, cutting loudly
+            // and calling it with a decoy there.
+            let mut prey = vec![diver(high)];
+            if n % 3 == 1 {
+                prey.push(Prey { who: Quarry::Lure(7), pos: high + vec3(10.0, 0.0, 10.0), radius: 4.0 });
+            }
+            if n % 3 == 2 && step % 30 == 0 {
+                sea.life.alert(high, 900.0);
+                let lancer = &mut sea.life.creatures[0];
+                if step % 90 == 0 && (lancer.pos - high).length() < 260.0 {
+                    lancer.mood = Mood::Recoil { steps: 8 };
+                }
+            }
+            sea.step(&prey);
+            // Where it roams about its home, some of that may be over the edge.
+            if shallow(sea.pos(id)) && sea.life.creatures[0].mood != Mood::Roam {
+                up += 1;
+                last = step;
+            }
+            bites = sea.bites.len();
+        }
+        came += usize::from(up > 0);
+        assert!(up < 9 * 60, "from {low:?}: {up} steps in the shallows, the last at {last}");
+        assert!(n % 3 == 2 || last < 14 * 60, "from {low:?}: still in the shallows at step {last}, {up} in all");
+        assert!(bites < 6, "{bites} bites");
+        let home = (sea.pos(id) - low).length();
+        assert!(home < 260.0, "it ends {home} from its home");
+    }
+    assert!(came > 5, "only {came} of them came up");
+}
+
+#[test]
+fn a_lancer_lets_be_what_is_in_the_shallows_and_hunts_on_in_the_deep() {
+    let edges = edges();
+    let (high, low) = edges[edges.len() / 2];
+    // Roaming, it does not start after one who is up there, or for a noise there.
+    let mut sea = Sea::new();
+    sea.loose(Kind::Lancer, low);
+    sea.life.calm();
+    let near = low + (high - low) * 0.55;
+    let near = if shallow(near) { near } else { high };
+    sea.tuning.lancer.sight = 600.0;
+    for _ in 0..900 {
+        assert_eq!(sea.life.alert(high, 900.0), 0, "it hears nothing of the shallows");
+        sea.step(&[diver(near)]);
+        assert!(!sea.life.creatures[0].hunting());
+    }
+    // One in the deep it hunts for as long as they are there.
+    let mut sea = Sea::new();
+    let den = dens().iter().find(|den| den.kind == Kind::Lancer && Zone::at(den.home.ground()) == Zone::Trench).expect("a den of the trench");
+    sea.loose(Kind::Lancer, den.home + vec3(120.0, 0.0, 0.0));
+    for _ in 0..40 * 60 {
+        sea.step(&[diver(den.home)]);
+        assert!(sea.life.creatures[0].hunting(), "it lets one in the deep be: {:?}", sea.life.creatures[0]);
+    }
+    assert!(sea.bites.len() > 4, "{} bites", sea.bites.len());
+}
+
 #[test]
 fn a_clamper_walks_the_floor_and_springs_at_what_is_over_it() {
     let mut sea = Sea::new();

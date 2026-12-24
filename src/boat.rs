@@ -153,6 +153,10 @@ pub const STATIONS: &[Station] = &[
     },
 ];
 
+/// Her ladders of rope: how far along each hangs, which is where one climbs her side
+/// by [`STATIONS`], and the turn that has it over that side.
+pub const ROPES: [(f32, f32); 2] = [(-20.0, 0.5), (-25.0, 0.0)];
+
 /// Where each seat's diver stands who comes aboard, facing the bow.
 pub const BERTHS: [Vec3; 4] = [
     vec3(-32.0, 0.0, DECK),
@@ -171,6 +175,9 @@ const KEEL: [Vec3; 7] = [
     vec3(-80.0, -16.0, -9.0),
     vec3(-80.0, 16.0, -9.0),
 ];
+
+/// Her bottom, to what grows under her, bow, platform and all.
+pub const BOTTOMS: &[(Vec3, Vec3, f32)] = &[(vec3(-66.0, 0.0, -14.0), vec3(52.0, 0.0, -14.0), 26.5)];
 
 /// The speed at which the bow jet no longer helps.
 const BOW_JET: f32 = 60.0;
@@ -291,6 +298,12 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         solid("boat_keel", Vec3::ZERO, whole);
         let spin = turned(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0);
         solid("boat_screw", vec3(-66.0, 0.0, -8.0), spin);
+    }
+    // In the water and out of it: an eye under it sees where to climb, and one
+    // over it sees them whole, not dimmed as what is under it.
+    solid("boat_ladder", Vec3::ZERO, whole);
+    for (x, half) in ROPES {
+        solid("boat_rope", vec3(x, 0.0, 0.0), turned(vec3(0.0, 0.0, 1.0), half));
     }
     if part != Part::Under {
         for name in ["boat_hull", PAINT[craft.look.paint as usize], "boat_house", "boat_rails", "boat_gear", "boat_stores"] {

@@ -961,7 +961,7 @@ level = 0.3
 [waves]              # on deck: the open sea, swells that run into one another. Each keeps its pitch: one that slides up is wind
 loop = 9.0
 blend = 0.6
-energy = -33.4
+energy = -36.9
 
 [[waves.layer]]
 kind = "grains"
@@ -1017,7 +1017,7 @@ notes = [[0.0, 640, 0.6], [1.4, 820, 0.45], [2.7, 580, 0.8], [4.3, 760, 0.5], [5
 [laps]               # water on the boat's side: it slaps, breaks up and runs off
 loop = 6.7
 blend = 0.3
-energy = -39.4
+energy = -42.9
 
 [[laps.layer]]
 kind = "noise"

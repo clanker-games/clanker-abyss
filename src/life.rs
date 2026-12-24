@@ -149,6 +149,11 @@ impl Kind {
         }
     }
 
+    /// Whether it lives in the deep alone, and swims home from the shallows.
+    const fn keeps_deep(self) -> bool {
+        matches!(self, Kind::Lancer)
+    }
+
     /// The tag of all its parts.
     pub const fn tag(self) -> &'static str {
         match self {
@@ -252,6 +257,13 @@ pub struct LifeTuning {
     pub charge_from: f32,
     pub charge_speed: f32,
     pub charge_steps: u32,
+    /// The steps one that keeps to the deep hunts in the shallows, or at what is in
+    /// them, before it turns for home; and those it then lets all be for, back in
+    /// deep water.
+    #[serde(default = "shallow_stay")]
+    pub shallow_stay: u32,
+    #[serde(default = "shallow_rest")]
+    pub shallow_rest: u32,
     /// An ember: how far off it is spat, how fast it goes, the steps between
     /// two of one creature.
     pub ember_from: f32,
@@ -279,6 +291,15 @@ pub struct LifeTuning {
     pub glow: Breed,
     pub skate: Breed,
     pub drifter: Breed,
+}
+
+/// Today's numbers, for a shared world made before v0.5, whose tuning has none.
+fn shallow_stay() -> u32 {
+    240
+}
+
+fn shallow_rest() -> u32 {
+    900
 }
 
 impl LifeTuning {
@@ -314,7 +335,7 @@ pub enum Mood {
     Charge { steps: u32 },
     /// Back from its prey after a bite or a hit, for this many steps more.
     Recoil { steps: u32 },
-    /// Away from what frightened it.
+    /// Away from what frightened it, or home out of the shallows.
     Flee { steps: u32 },
 }
 
@@ -336,6 +357,9 @@ pub struct Creature {
     pub bite_wait: u32,
     /// The steps something has stood in its way.
     pub stuck: u32,
+    /// The steps one that keeps to the deep has hunted in the shallows of late.
+    #[serde(default)]
+    pub ashore: u32,
     /// The way it faces, as it is drawn, and how hard it turns.
     pub heading: f32,
     pub tilt: f32,
@@ -420,6 +444,11 @@ fn too_thin(at: Vec3, body: f32) -> bool {
     floor_height(at.x, at.y) + body * 2.0 > CEILING
 }
 
+/// Whether a place is of the shallows, where nothing that keeps to the deep stays.
+fn shallows(at: Vec3) -> bool {
+    matches!(Zone::at(at.ground()), Zone::Reef | Zone::Flats | Zone::Kelp)
+}
+
 /// Whether something that stands is where a creature would be.
 fn in_way(at: Vec3, body: f32) -> bool {
     too_thin(at, body)
@@ -442,6 +471,7 @@ fn newborn(id: u32, kind: Kind, breed: &Breed, at: Vec3, heading: f32) -> Creatu
         mood: Mood::Roam,
         bite_wait: 0,
         stuck: 0,
+        ashore: 0,
         heading,
         tilt: 0.0,
         bend: 0.0,
@@ -571,9 +601,11 @@ impl Life {
 
     /// Every roaming hunter within `reach` of a noise at `at` starts to hunt,
     /// and what only flees flees. How many hunt. What lives far below lets a
-    /// noise in the shallows be: the deep does not come up to a reef.
+    /// noise in the shallows be, and so does what keeps to the deep: neither comes
+    /// up to a reef.
     pub fn alert(&mut self, at: Vec3, reach: f32) -> u32 {
         let mut count = 0;
+        let up = shallows(at);
         for creature in &mut self.creatures {
             if creature.mood != Mood::Roam || (creature.pos - at).length() > reach {
                 continue;
@@ -582,6 +614,7 @@ impl Life {
                 Way::Drift => {}
                 Way::Flee => creature.mood = Mood::Flee { steps: FLEES },
                 _ if creature.home.z < at.z - RISES => {}
+                _ if up && creature.kind.keeps_deep() && !shallows(creature.home) => {}
                 _ => {
                     creature.mood = Mood::Hunt;
                     count += 1;
@@ -805,10 +838,44 @@ impl Hunt<'_> {
             }
             _ => {}
         }
+        // One of the deep, unless it was put in the shallows to live.
+        let deep = kind.keeps_deep() && looks && !shallows(creature.home);
+        let up = deep && shallows(creature.pos);
+        let after = deep && shallows(self.prey[index].pos);
+        if deep {
+            if !creature.hunting() {
+                creature.goal = if up { creature.home } else { creature.goal };
+            } else if up || after {
+                creature.ashore = (creature.ashore + 8).min(tuning.shallow_stay);
+            } else {
+                creature.ashore = creature.ashore.saturating_sub(4);
+            }
+        }
+        // Thrown back by a hit, it turns for home once it has its way again.
+        let had_enough = kind.keeps_deep() && creature.ashore >= tuning.shallow_stay;
+        if had_enough && creature.hunting() && !matches!(creature.mood, Mood::Recoil { .. }) {
+            creature.mood = Mood::Flee { steps: tuning.shallow_rest.max(1) };
+        }
         match creature.mood {
+            Mood::Flee { steps } if had_enough => {
+                let home = creature.home - creature.pos;
+                if home.length() > 60.0 {
+                    steer(creature, unit(home) * breed.speed, tuning.agility);
+                } else {
+                    roam(creature, breed, self.rng);
+                }
+                // Its rest begins in deep water.
+                if !shallows(creature.pos) {
+                    creature.mood = left(steps, Mood::Roam, |steps| Mood::Flee { steps });
+                }
+                if creature.mood == Mood::Roam {
+                    creature.ashore = 0;
+                    creature.goal = creature.home;
+                }
+            }
             Mood::Roam | Mood::Flee { .. } => {
                 creature.mood = Mood::Roam;
-                if looks && far <= breed.sight && sees(creature) {
+                if looks && far <= breed.sight && !after && sees(creature) {
                     creature.mood = Mood::Hunt;
                     self.events.push(Event::Spotted {
                         creature: creature.id,

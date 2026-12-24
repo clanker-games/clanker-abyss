@@ -16,6 +16,9 @@ pub use crate::ways::{aside, facing, heading_tilt, pointing, unit, wrapped};
 /// The box a swimmer is stopped by.
 pub const BLOCKS: &[Block] = &[block((-15.0, 14.0), (-7.0, 7.0), (-6.0, 6.0))];
 
+/// Its bottom, to what grows under it: its skids, as wide as its pods.
+pub const BOTTOMS: &[(Vec3, Vec3, f32)] = &[(vec3(-9.0, 0.0, -9.0), vec3(8.0, 0.0, -9.0), 12.0)];
+
 /// How far ahead of the sub the camera looks, where the cross in the middle
 /// of the picture and the sub's own line meet.
 pub const AIM_AHEAD: f32 = 130.0;

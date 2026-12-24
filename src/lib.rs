@@ -29,6 +29,7 @@ pub mod ground;
 pub mod haul;
 pub mod heights;
 pub mod hud;
+pub mod hulls;
 pub mod lamps;
 pub mod landmarks;
 pub mod lessons;
@@ -683,7 +684,7 @@ impl World {
     /// What is under the water but the sea itself, for a camera at `eye` that
     /// sees `reach`.
     fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32, own: Option<u8>, hides: water::Hides) {
-        self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at));
+        self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at), &self.crafts.hulls(self.tick));
         self.draw_finds(d, eye, reach, hides);
         self.life.draw(d, eye, reach, self.tick, hides);
         self.arms.draw(d, eye, reach, self.tick);
@@ -749,7 +750,7 @@ impl World {
             (sight.as_ref()).is_some_and(|(frame, sight)| !sight.sees(frame.to_local(at), round))
         };
         let hides = |at: Vec3, round: f32| unseen(at, round) || self.crafts.hides(at);
-        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), rooms: self.crafts.within(eye).is_some() };
+        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), hulls: &self.crafts.hulls(self.tick), rooms: self.crafts.within(eye).is_some() };
         water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, hidden, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {

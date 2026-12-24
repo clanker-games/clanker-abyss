@@ -10,6 +10,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::ground::STEPS;
+use crate::hulls::Hull;
 use crate::seabed::{self, CEILING, DEEPEST, Zone, floor_height, in_cave, mixed};
 use crate::shoals;
 use crate::surface::{self, SEEN_BELOW, daylight, mix, sky_at};
@@ -341,6 +342,8 @@ pub struct Hidden<'a> {
     /// Whether the growth right by the eye folds out of its way
     /// ([`seabed::unfolded`]): not for one that looks out of a window.
     pub folds: bool,
+    /// The hulls that growth gives way to ([`crate::hulls::given`]).
+    pub hulls: &'a [Hull],
     /// Whether the eye is in rooms, where no lamp of the sea shines and the dark is
     /// [`WaterTuning::rooms`]: what [`crate::World::lamps`] asks too. `stands` says yes
     /// under a base as well, which is the sea.
@@ -348,7 +351,7 @@ pub struct Hidden<'a> {
 }
 
 impl Hidden<'_> {
-    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false, folds: false, rooms: false };
+    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false, folds: false, hulls: &[], rooms: false };
 }
 
 /// What stands or drifts where `hidden` says is left out: under a base's floor

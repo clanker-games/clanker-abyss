@@ -23,6 +23,7 @@ use crate::World;
 use crate::ground::{self, Ground};
 use crate::patches::{self, Class, Part, SHADES, Tenths};
 use crate::finds;
+use crate::hulls::{self, Given, Growing, Hull};
 use crate::landmarks;
 use crate::shoals;
 use crate::surface;
@@ -2099,6 +2100,17 @@ pub fn unfolded(spot: &Spot, eye: Vec3) -> f32 {
     share * share * (3.0 - 2.0 * share)
 }
 
+/// How a growth that stands at `at`, so large, gives way to the hulls near it:
+/// kelp, and what [`Stands::folds`].
+fn given(spot: &Spot, at: Vec3, scale: f32, near: &[Hull]) -> Given {
+    if near.is_empty() || !(spot.stands.folds() || spot.stands == Stands::Kelp) {
+        return Given::WHOLE;
+    }
+    let (wide, high) = size_of(spot.name());
+    let growth = Growing { foot: at, high: high * scale, wide: wide * scale, leans: spot.stands.sways() };
+    hulls::given(&growth, near)
+}
+
 /// [`floor_between`], and the rocks: what stops an ember or a shot.
 pub fn rock_between(a: Vec3, b: Vec3) -> bool {
     let steps = ((b - a).length() / 8.0) as i32 + 1;
@@ -2117,14 +2129,13 @@ pub fn floor_between(a: Vec3, b: Vec3) -> bool {
 }
 
 /// A stalk's lean as the water moves it, by the game's count of steps: a
-/// turn about a level line, back and forth every 256 steps.
-fn sway(tick: u32, salt: i32) -> Turn3 {
+/// turn about a level line, back and forth every 256 steps, `share` of it.
+fn sway(tick: u32, salt: i32, share: f32) -> Turn3 {
     let phase = ((tick.wrapping_add(salt as u32 * 37)) % 256) as f32 / 256.0 * TAU;
     let (lean, _) = trig::sin_cos(phase);
     let (axis_y, axis_x) = trig::sin_cos(salt as f32);
-    Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13)
+    Turn3::about(vec3(axis_x, axis_y, 0.0), lean * 0.13 * share)
 }
-
 
 /// The seabed's part of the scene: the floor, the rock over its tunnels, and
 /// what stands on it but the ore, each no farther than `reach` from `eye`
@@ -2182,7 +2193,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         if matches!(spot.stands, Stands::Node(_) | Stands::Loose(_) | Stands::Kelp) || (hidden.stands)(spot.pos(), spot.round()) {
             continue;
         }
-        draw_spot(d, id, spot, (eye, reach), hidden.folds, tick);
+        draw_spot(d, id, spot, (eye, reach), (hidden.folds, hidden.hulls), tick);
     }
 }
 
@@ -2264,10 +2275,10 @@ pub(crate) const CASTS: f32 = 280.0;
 const PLAINER: f32 = 200.0;
 
 /// One thing that stands on the floor, for an eye that sees so far, whole
-/// unless it `folds` and is right by the eye. None is left out for being far: what
+/// unless it `folds` and is right by the eye, or gives way to one of `hulls`. None is left out for being far: what
 /// went at a distance of its own came out of clear water all at once, and drawing
 /// it costs little with its plainer twin.
-pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), folds: bool, tick: u32) {
+pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), (folds, hulls): (bool, &[Hull]), tick: u32) {
     let (lean, sunk) = spots().seats[id as usize];
     let pos = spot.pos() + vec3(0.0, 0.0, -sunk);
     let off = (pos - eye).length();
@@ -2288,9 +2299,14 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
         }
         let scale = spot.scale() * whole * (1.0 - stalk as f32 * 0.18);
         let turn = Turn3::about_z(stalk as f32 * 1.3) * turn;
+        let given = given(spot, at, scale, hulls);
+        let scale = scale * given.size;
+        if scale < 0.02 {
+            continue;
+        }
         if spot.stands.sways() {
             (pieces::solid(d, name, at, shine).scale(scale))
-                .orient(sway(tick, spot.x + stalk * 5) * turn)
+                .orient(given.turn * sway(tick, spot.x + stalk * 5, given.sway) * turn)
                 .no_shadow()
                 .tag(name, id);
         } else if off > CASTS {
@@ -2304,7 +2320,7 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
 /// Where the light of a thing is that stands on the floor and shines, as
 /// [`draw_spot`] has it, and how much of it is unfolded. A vent's is over its
 /// mouth, and an ember rock's over its top: inside them it would light nothing.
-pub(crate) fn light_of(id: u32, spot: &Spot, eye: Vec3, tick: u32) -> Option<(Vec3, f32)> {
+pub(crate) fn light_of(id: u32, spot: &Spot, eye: Vec3, hulls: &[Hull], tick: u32) -> Option<(Vec3, f32)> {
     let light = match spot.stands {
         Stands::Vent => vec3(1.0, 1.0, 47.0),
         Stands::SmallVent => vec3(1.0, 1.0, 21.0),
@@ -2315,7 +2331,9 @@ pub(crate) fn light_of(id: u32, spot: &Spot, eye: Vec3, tick: u32) -> Option<(Ve
     let pos = spot.pos() + vec3(0.0, 0.0, -sunk);
     let whole = unfolded(spot, eye);
     let turn = lean * Turn3::about_z(spot.angle());
-    let turn = if spot.stands.sways() { sway(tick, spot.x) * turn } else { turn };
+    let given = given(spot, pos, spot.scale() * whole, hulls);
+    let turn = if spot.stands.sways() { given.turn * sway(tick, spot.x, given.sway) * turn } else { turn };
+    let whole = whole * given.size;
     Some((pos + turn.apply(light) * (spot.scale() * whole), whole))
 }
 

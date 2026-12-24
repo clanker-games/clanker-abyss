@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::base::parts::Part;
 use crate::craft::{CraftKind, grampus};
+use crate::hulls::Hull;
 use crate::life::{Kind, Life};
 use crate::mining::Mining;
 use crate::seabed::{self, Ore, Stands};
@@ -254,7 +255,7 @@ impl Lamps {
 
     /// The crystals, the lit plants and the vents, and the lumen, which pales as it is
     /// cut: a shard of it takes `shard` tenths of a step.
-    fn grown(&mut self, tuning: &LampTuning, mining: &Mining, shard: u32, hides: &dyn Fn(Vec3) -> bool) {
+    fn grown(&mut self, tuning: &LampTuning, mining: &Mining, shard: u32, hides: &dyn Fn(Vec3) -> bool, hulls: &[Hull]) {
         let eye = self.eye;
         for (id, spot) in seabed::spots_near(eye.ground(), self.full) {
             let (color, glow) = match spot.stands {
@@ -284,7 +285,7 @@ impl Lamps {
             if hides(spot.pos()) {
                 continue;
             }
-            if let Some((at, whole)) = seabed::light_of(id, spot, eye, self.tick) {
+            if let Some((at, whole)) = seabed::light_of(id, spot, eye, hulls, self.tick) {
                 self.glow(at, color, glow, whole, (spot.name(), id));
             }
         }
@@ -382,7 +383,7 @@ fn put(d: &mut DrawList, lamps: &[Lamp]) {
 /// what grows, the lumen, and what lives there.
 pub fn of_the_sea(d: &mut DrawList, camera: &Camera3, full: f32, tick: u32, tuning: &LampTuning, mining: &Mining, life: &Life) {
     let mut lamps = Lamps::new(tuning, camera.from, full, tick, None);
-    lamps.grown(tuning, mining, u32::MAX, &|_| false);
+    lamps.grown(tuning, mining, u32::MAX, &|_| false, &[]);
     lamps.living(tuning, life);
     put(d, &lamps.done(camera, tuning));
 }
@@ -407,7 +408,7 @@ impl World {
         if side != Some(Side::Over) {
             // What a base stands over is not drawn, and neither is its light.
             let shard = self.tuning.laser.shard_steps * 10;
-            lamps.grown(tuning, &self.mining, shard, &|at| self.crafts.hides(at));
+            lamps.grown(tuning, &self.mining, shard, &|at| self.crafts.hides(at), &self.crafts.hulls(self.tick));
             lamps.living(tuning, &self.life);
             self.lamps_burning(&mut lamps);
             self.lamps_built(&mut lamps);

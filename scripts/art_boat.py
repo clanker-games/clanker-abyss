@@ -159,7 +159,7 @@ def glass():
 
 
 def rails():
-    s = Solid("boat_rails", "The TENDER's rails: round the bow, along the roof's ladder and the stern's ladder down into the water.")
+    s = Solid("boat_rails", "The TENDER's rails: round the bow, along the stern, and the ladder to the roof.")
     r = 0.55
     top = [(44, 23.2, 24), (58, 16.8, 27), (69, 8.6, 29.4), (75, 0, 30.6)]
     for side in (-1, 1):
@@ -170,15 +170,29 @@ def rails():
     # The stern's rail, either side of the opening.
     for side in (-1, 1):
         s.tube([(-71.2, side * 7, 9), (-71.2, side * 7, 19), (-71.2, side * 22.6, 19), (-71.2, side * 22.6, 14)], r, 3, STEEL_LIGHT)
-        # The ladder into the water, hung on the platform.
-        s.tube([(-82, side * 3.6, 2), (-82, side * 3.6, 9), (-84.6, side * 3.6, 9), (-84.6, side * 3.6, -16)], r, 3, HAZARD)
-    for k in range(5):
-        s.box((-84.6, 0, -14 + k * 3.8), (1.2, 7.2, 0.9), STEEL_LIGHT)
     # The rungs up the wheelhouse's aft wall to its roof.
     for k in range(6):
         s.box((2.6, 11.5, 13 + k * 3.6), (0.9, 5, 0.8), STEEL_LIGHT)
     for y in (9, 14):
         s.tube([(2.6, y, 10), (2.6, y, 36.5), (5.4, y, 36.5), (5.4, y, 33)], 0.45, 3, STEEL_LIGHT)
+    return s
+
+
+def ladder():
+    s = Solid("boat_ladder", "The ladder at the TENDER's stern, hung on the platform and down into the water. It is a solid of its own so that a swimmer under the water sees it.")
+    for side in (-1, 1):
+        s.tube([(-82, side * 3.6, 2), (-82, side * 3.6, 9), (-84.6, side * 3.6, 9), (-84.6, side * 3.6, -20)], 0.7, 3, HAZARD)
+    for k in range(-1, 5):
+        s.box((-84.6, 0, -14 + k * 3.8), (1.2, 7.2, 0.9), STEEL_LIGHT)
+    return s
+
+
+def rope():
+    s = Solid("boat_rope", "A ladder of rope over the TENDER's side at +y, from her bulwark down into the water, where one climbs aboard. The other side's is this one turned half round.")
+    for off in (-3.6, 3.6):
+        s.tube([(off, 24.4, 12.4), (off, 24.4, 14.9), (off, 26.8, 14.9), (off, 27.7, 4.2), (off, 27.7, -19)], 0.6, 3, HAZARD)
+    for k in range(8):
+        s.box((0, 27.7, -17.6 + k * 3.8), (8.6, 1.2, 1.0), CREAM, bottom=STEEL_LIGHT)
     return s
 
 
@@ -277,4 +291,4 @@ def hook():
     return s
 
 
-SOLIDS = [hull(), keel(), *paints("boat_paint", "The TENDER's painted sides and roof.", paint), house(), glass(), rails(), gear(), stores(), ring(), screw(), radar(), wheel(), crane(), hook()]
+SOLIDS = [hull(), keel(), *paints("boat_paint", "The TENDER's painted sides and roof.", paint), house(), glass(), rails(), ladder(), rope(), gear(), stores(), ring(), screw(), radar(), wheel(), crane(), hook()]

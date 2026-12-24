@@ -36,6 +36,7 @@ use serde::{Deserialize, Serialize};
 use crate::base::sentry::Bolt;
 use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
+use crate::hulls::Hull as Bottom;
 use crate::ways::{pointing, wrapped};
 use crate::work::boat_wheel;
 use crate::{Tuning, boat, seabed, sub, water};
@@ -184,6 +185,16 @@ impl CraftKind {
         match self {
             CraftKind::Tender => boat::STATIONS,
             CraftKind::Pike | CraftKind::Grampus => &[],
+        }
+    }
+
+    /// The lines along its bottom that growth gives way to, each from and to in
+    /// its own frame and how far to a side it reaches there: `src/hulls.rs`.
+    const fn bottoms(self) -> &'static [(Vec3, Vec3, f32)] {
+        match self {
+            CraftKind::Tender => boat::BOTTOMS,
+            CraftKind::Pike => sub::BOTTOMS,
+            CraftKind::Grampus => grampus::BOTTOMS,
         }
     }
 
@@ -584,6 +595,19 @@ impl Crafts {
     /// where a base stands over it.
     pub fn hides(&self, at: Vec3) -> bool {
         self.bases.iter().any(|base| base.covers(at)) || self.within(at).is_some()
+    }
+
+    /// What of the crafts presses on what grows, as they lie at a step.
+    pub fn hulls(&self, tick: u32) -> Vec<Bottom> {
+        let mut hulls = Vec::new();
+        for craft in self.list.iter().filter(|craft| !matches!(craft.docked, Some(Host::Craft(_)))) {
+            let pose = craft.pose(tick);
+            hulls.extend(craft.kind.bottoms().iter().map(|&(a, b, round)| Bottom {
+                ends: (pose.to_world(a), pose.to_world(b)),
+                round,
+            }));
+        }
+        hulls
     }
 
     /// The boat the crew lives on: the first there is.

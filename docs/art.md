@@ -92,7 +92,9 @@ Abyss Miner's boat, the TENDER.
 | `boat_paint_7` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
 | `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, the roof, and the helm's desk. |
 | `boat_glass` | 31 x 31 x 9 | 18 | The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass. |
-| `boat_rails` | 161 x 47 x 53 | -16 | The TENDER's rails: round the bow, along the roof's ladder and the stern's ladder down into the water. |
+| `boat_rails` | 147 x 47 x 28 | 9 | The TENDER's rails: round the bow, along the stern, and the ladder to the roof. |
+| `boat_ladder` | 4 x 8 x 29 | -20 | The ladder at the TENDER's stern, hung on the platform and down into the water. It is a solid of its own so that a swimmer under the water sees it. |
+| `boat_rope` | 9 x 4 x 34 | -19 | A ladder of rope over the TENDER's side at +y, from her bulwark down into the water, where one climbs aboard. The other side's is this one turned half round. |
 | `boat_gear` | 61 x 31 x 46 | 15 | What is fixed to the TENDER's roof and foredeck: mast, lamps, panels, hatch and winch. |
 | `boat_stores` | 116 x 46 x 11 | 9 | What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land. |
 | `life_ring` | 7 x 2 x 7 | -3 | A life ring, flat to y: two hang on the wheelhouse, at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5). |

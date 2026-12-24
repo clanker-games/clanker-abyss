@@ -263,3 +263,13 @@ pub const BALLS: [(f32, f32); 7] = [
     (108.0, 34.0),
     (152.0, 26.0),
 ];
+
+/// Her bottom, to what grows under her: the hull, the planes at her bow, the fin
+/// under her stern, and a screw's pod to each side of it.
+pub const BOTTOMS: &[(Vec3, Vec3, f32)] = &[
+    (vec3(-130.0, 0.0, -39.0), vec3(140.0, 0.0, -39.0), 40.0),
+    (vec3(95.0, -40.0, -39.0), vec3(95.0, 40.0, -39.0), 14.0),
+    (vec3(-172.0, 0.0, -49.0), vec3(-150.0, 0.0, -49.0), 12.0),
+    (vec3(-172.0, -46.0, -27.0), vec3(-107.0, -46.0, -27.0), 14.0),
+    (vec3(-172.0, 46.0, -27.0), vec3(-107.0, 46.0, -27.0), 14.0),
+];

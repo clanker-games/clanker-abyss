@@ -3,13 +3,14 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
-use abyss::boat::DECK;
-use abyss::craft::grampus;
+use abyss::boat::{self, DECK};
+use abyss::craft::{Does, grampus};
 use abyss::crew::At;
 use abyss::figure::{self, Pose};
 use abyss::gait;
 use abyss::ways::wrapped;
 use abyss::{Tuning, USE, World};
+use engine::assets::Assets;
 use engine::prelude::*;
 
 const UP: Input = Input { a: true, ..Input::NONE };
@@ -832,4 +833,45 @@ fn the_eye_is_never_in_the_wheelhouse_roof() {
         }
     }
     assert!(in_house > 40, "{in_house} looks in the wheelhouse");
+}
+
+/// Once her ladder was of the rails, which are drawn over the water alone, so a
+/// swimmer under it saw no way up.
+#[test]
+fn a_swimmer_under_the_water_sees_a_ladder_wherever_one_climbs_aboard() {
+    let assets = Assets::load(World::ASSETS).expect("the assets load");
+    // From under the water on every side of her, and from the surface.
+    for (x, y, z) in [(-130.0, 0.0, -20.0), (0.0, -90.0, -30.0), (0.0, 90.0, -30.0), (120.0, 20.0, -25.0), (-30.0, 60.0, 0.5)] {
+        let mut world = world("deck");
+        let boat = world.crafts.home();
+        let (pose, heading) = (boat.pose(world.tick), boat.heading);
+        let diver = world.crew.get_mut(1);
+        (diver.at, diver.pos) = (At::Water, pose.to_world(vec3(x, y, z)));
+        diver.heading = wrapped(heading + vec2(-x, -y).angle());
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        // The corners of the ladders drawn, in her frame.
+        let mut corners: Vec<Vec3> = Vec::new();
+        for command in list.commands() {
+            let Op::Solid { name, pos, orient, scale, .. } = command.op else { continue };
+            if !name.starts_with("boat_ladder") && !name.starts_with("boat_rope") {
+                continue;
+            }
+            for corner in assets.mesh(name).expect("a known solid").corners() {
+                let at = vec3(corner.x, corner.y, corner.height) * scale;
+                let at = pose.to_local(pos + orient.unwrap_or(Turn3::NONE).apply(at));
+                corners.push(at);
+            }
+        }
+        for station in boat::STATIONS.iter().filter(|station| station.does == Does::Ladder) {
+            // It hangs right outside of where one comes to stand.
+            let stern = station.at.y == 0.0;
+            let by = |at: Vec3| {
+                if stern { at.y.abs() < 5.0 && at.x < -80.0 } else { (at.x - station.to.x).abs() < 5.0 && at.y * station.at.y > 24.0 * 24.0 }
+            };
+            let heights = || corners.iter().filter(|at| by(**at)).map(|at| at.z);
+            let (low, high) = (heights().fold(f32::MAX, f32::min), heights().fold(f32::MIN, f32::max));
+            assert!(low < -16.0 && high > 8.0, "by {:?}, from ({x}, {y}, {z}): from {low} to {high}", station.at);
+        }
+    }
 }

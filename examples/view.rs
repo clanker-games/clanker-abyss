@@ -86,7 +86,7 @@ fn main() {
         let mining = Mining::default();
         draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, Hidden::NOTHING, 0.0, &|d, side, reach| {
             if side == Side::Under {
-                mining.draw(d, eye, reach, tick as u32, &|_, _| false);
+                mining.draw(d, eye, reach, tick as u32, &|_, _| false, &[]);
                 life.draw(d, eye, reach, tick as u32, &|_, _| false);
                 lamps::of_the_sea(d, &camera, reach, tick as u32, &tuning.lamps, &mining, &life);
             }

@@ -154,6 +154,8 @@ wind = 34                 # steps one that charges lines up for
 charge_from = 170.0       # how far off it does
 charge_speed = 2.6        # how many times its speed it charges at
 charge_steps = 55         # the most steps a charge lasts
+shallow_stay = 240        # steps a lancer hunts in the shallows, or at what is in them, before it goes home
+shallow_rest = 900        # steps it then lets all be for, once in deep water
 ember_from = 190.0        # how far off an ember is spat
 ember_speed = 120.0       # units a second it flies at
 ember_wait = 150          # steps between two of one creature
@@ -174,7 +176,7 @@ biogel = 1               # what is left of it
 
 [life.lancer]             # the wall and the graveyard: charges along a line
 hp = 5
-speed = 104.0
+speed = 86.0
 damage = 20
 hull = 11
 sight = 190.0
@@ -274,7 +276,7 @@ biogel = 2
 [supply]
 credits = 0               # what the crew begins with
 queue = 40                # the makings one diver may have waiting
-cursor = 0.6              # pixels a page's pointer moves for one count of the mouse
+cursor = 0.5              # pixels a page's pointer moves for one count of the mouse
 
 [supply.drop]
 fee = 20                  # credits a pod costs to send, whatever is in it
@@ -309,7 +311,7 @@ cold_air = 2.5            # how many times faster air goes in wholly cold water
 crush = 6.0               # health a second, for each 10 units past the suit
 
 [supply.hands]            # a diver's weapons, and what floats loose
-bolt_speed = 300.0        # units a second
+bolt_speed = 350.0        # units a second
 take = 18.0               # how near a diver takes up what floats
 sinks = 3.0               # how fast it sinks, units a second
 lasts = 5400              # steps a kill's biogel lasts; a lost pack stays
@@ -330,7 +332,7 @@ heard = 0.0               # how far it is heard
 damage = 1
 reach = 260.0
 aim = 1.0
-wait = 16
+wait = 22
 stun = 8
 heard = 60.0
 
@@ -363,8 +365,8 @@ knife = [
 ]
 bolt = [
     { at = 2, pull = 0.45, kick = 0.22, twist = 0.1, back = 0.5 },
-    { at = 5, pull = 0.3, kick = 0.14, twist = 0.06, back = 0.35 },
-    { at = 14 },
+    { at = 6, pull = 0.3, kick = 0.14, twist = 0.06, back = 0.35 },
+    { at = 19 },
 ]
 lance = [
     { at = 3, pull = 0.95, twist = 0.4, lean = -0.08, back = 0.5 },

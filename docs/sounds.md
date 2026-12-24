@@ -122,6 +122,10 @@ Then, of those: "deep water sounds too loud, breathing (especially in) sounds to
 loud as well". `deep` went 7 dB down, `loud` -46 for -39, and of the breath the
 way in 10 dB more and the way out 5. Not yet heard.
 
+On 2026-12-23, of v0.4: the ocean on the boat was "barely" too loud. So `waves`
+and `laps` went 3.5 dB down together, `energy` -36.9 for -33.4 and -42.9 for
+-39.4: a little, and as loud beside each other as they were.
+
 So what a player hears for as long as they are in a place has no grains, in
 water either, and no band of noise over a hum.
 
