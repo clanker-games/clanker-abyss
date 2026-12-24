@@ -734,9 +734,12 @@ const STUCK: u32 = 240;
 
 impl Hunt<'_> {
     /// The prey it goes for: the nearest it minds, a lure before all else,
-    /// and a hull before a diver for the warden. Its place in the list, how
-    /// far its edge is, and the way there.
+    /// and a hull before a diver for the warden. What is in the shallows comes
+    /// after all else for one of the deep, or a friend up there would keep it off
+    /// those down here. Its place in the list, how far its edge is, and the way
+    /// there.
     fn pick(&self, creature: &Creature) -> Option<(usize, f32, Vec3)> {
+        let deep = creature.kind.keeps_deep() && !shallows(creature.home);
         let mut best: Option<(f32, usize, f32, Vec3)> = None;
         for (index, prey) in self.prey.iter().enumerate() {
             if !creature.kind.minds(prey) {
@@ -749,6 +752,8 @@ impl Hunt<'_> {
                 Quarry::Craft(_) if creature.kind == Kind::Warden => far * 0.6,
                 _ => far,
             };
+            let lose = self.tuning.lose;
+            let rank = if deep && far < lose && shallows(prey.pos) { rank + lose } else { rank };
             if best.is_none_or(|(least, ..)| rank < least) {
                 best = Some((rank, index, far, unit(to)));
             }
@@ -845,13 +850,18 @@ impl Hunt<'_> {
         if deep {
             if !creature.hunting() {
                 creature.goal = if up { creature.home } else { creature.goal };
+                if creature.mood == Mood::Roam {
+                    creature.ashore = creature.ashore.saturating_sub(4);
+                }
             } else if up || after {
                 creature.ashore = (creature.ashore + 8).min(tuning.shallow_stay);
             } else {
                 creature.ashore = creature.ashore.saturating_sub(4);
             }
         }
-        // Thrown back by a hit, it turns for home once it has its way again.
+        // Thrown back by a hit, it turns for home once it has its way again; in the
+        // deep, by one who is there too, it has had less than enough by then, and
+        // fights: else it could be followed home and killed at no risk.
         let had_enough = kind.keeps_deep() && creature.ashore >= tuning.shallow_stay;
         if had_enough && creature.hunting() && !matches!(creature.mood, Mood::Recoil { .. }) {
             creature.mood = Mood::Flee { steps: tuning.shallow_rest.max(1) };

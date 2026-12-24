@@ -46,7 +46,7 @@ Two in every zone, placed by hand in `src/finds.rs`, eighteen in all: a white bo
 Each kind has one way of going about it, `Kind::way`:
 
 - Snapper, coiler, maw: swim at their prey, bite, fall back, come again. A pack comes from both sides.
-- Lancer, warden: hold off, line up with their jaws open, then charge along a line. Whoever steps across the line is missed. A lancer keeps to the deep: it hunts for 4 seconds in the reef, the flats or the kelp, or at one who is there, `life.shallow_stay`, then swims home whatever is done to it, and lets all be for 15 seconds more, `shallow_rest`. None starts after what is in the shallows, or comes to a noise there.
+- Lancer, warden: hold off, line up with their jaws open, then charge along a line. Whoever steps across the line is missed. A lancer keeps to the deep: it hunts for 4 seconds in the reef, the flats or the kelp, or at one who is there, `life.shallow_stay`, then swims home and lets all be for 15 seconds more, `shallow_rest`, unless one who came down after it strikes it there. One in the deep it goes for before one in the shallows. None starts after what is in the shallows, or comes to a noise there.
 - Clamper: walks the floor, and springs at what is near over it.
 - Cinder: walks, and spits embers from afar. Emberwing: flies over and lets them fall.
 - Jelly and glow: drift, and sting what touches them. Skate and drifter: flee.

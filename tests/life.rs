@@ -309,6 +309,57 @@ fn a_lancer_lets_be_what_is_in_the_shallows_and_hunts_on_in_the_deep() {
 }
 
 #[test]
+fn a_lancer_on_its_way_home_still_fights_one_who_comes_down_after_it() {
+    let edges = edges();
+    let (high, low) = edges[edges.len() / 2];
+    let mut sea = Sea::new();
+    let id = sea.loose(Kind::Lancer, low);
+    // It has had enough of one in the shallows, and is back home.
+    let mut steps = 0;
+    while !(matches!(sea.life.creatures[0].mood, Mood::Flee { .. }) && (sea.pos(id) - low).length() < 60.0) {
+        sea.step(&[diver(high)]);
+        steps += 1;
+        assert!(steps < 40 * 60, "it goes home: {:?}", sea.life.creatures[0]);
+    }
+    // One who only comes near it is let be; one who strikes it is not.
+    let near = diver(low + abyss::ways::unit(low - high) * 60.0);
+    for _ in 0..60 {
+        sea.step(&[near]);
+        assert!(!sea.life.creatures[0].hunting());
+    }
+    sea.life.creatures[0].mood = Mood::Recoil { steps: 8 };
+    for _ in 0..20 {
+        sea.step(&[near]);
+    }
+    assert!(sea.life.creatures[0].hunting(), "{:?}", sea.life.creatures[0]);
+}
+
+#[test]
+fn a_friend_in_the_shallows_does_not_keep_a_lancer_off_those_in_the_deep() {
+    let edges = edges();
+    let (high, low) = edges[edges.len() / 2];
+    let mut sea = Sea::new();
+    sea.loose(Kind::Lancer, low);
+    sea.life.calm();
+    sea.tuning.lancer.sight = 400.0;
+    // The one up there is the nearer.
+    let near = diver((0..20).map(|n| low + (high - low) * (n as f32 / 20.0)).find(|at| shallow(*at)).expect("a place over the edge"));
+    let far = (near.pos - low).length() + 30.0;
+    let deep = (0..16).map(|n| (low.ground() + Vec2::from_angle(n as f32 * 0.4) * far).at_height(low.z))
+        .find(|at| !shallow(*at) && !solid(*at, 14.0) && !abyss::seabed::rock_between(low, *at));
+    let mut deep = diver(deep.expect("open water in the deep"));
+    deep.who = Quarry::Diver(2);
+    for _ in 0..30 {
+        sea.step(&[near, deep]);
+    }
+    assert!(sea.life.creatures[0].hunting(), "{:?}", sea.life.creatures[0]);
+    for _ in 0..30 * 60 {
+        sea.step(&[near, deep]);
+    }
+    assert!(sea.bites.iter().any(|(_, bite)| bite.who == deep.who), "it goes for the one in the deep");
+}
+
+#[test]
 fn a_clamper_walks_the_floor_and_springs_at_what_is_over_it() {
     let mut sea = Sea::new();
     let floor = floor_height(2100.0, 5000.0);
