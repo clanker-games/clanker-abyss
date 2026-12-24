@@ -214,6 +214,51 @@ fn a_large_sub_stops_her_too() {
 }
 
 #[test]
+fn she_and_a_sub_at_the_surface_do_not_go_through_one_another() {
+    // Deep water with nothing in it.
+    let place = vec2(3072.0, 2300.0);
+    let meet = |ski_at: Vec2, ski_heading: f32, sub_z: f32, sub_heading: f32, input: [Input; 2]| {
+        let mut world = started("jetski");
+        let ski = ski_mut(&mut world);
+        (ski.pos, ski.heading) = (ski_at.at_height(0.0), ski_heading);
+        let id = world.add_craft(CraftKind::Pike, place.at_height(sub_z), sub_heading);
+        let seats = |[one, two]: [Input; 2]| {
+            let away = Input { away: true, ..Input::NONE };
+            [Input { member: 1, ..one }, Input { member: 2, ..two }, away, away]
+        };
+        let mut events = Vec::new();
+        world.step_players(&seats([Input::NONE; 2]), &mut events);
+        world.crew.get_mut(2).at = At::Helm { craft: id };
+        let (mut nearest, mut fastest) = (f32::MAX, 0.0_f32);
+        for _ in 0..240 {
+            let was = ski_of(&world);
+            world.step_players(&seats(input), &mut events);
+            world.check_invariants().expect("a sound world");
+            let sub = world.crafts.get(id).expect("the sub").pos;
+            fastest = fastest.max((ski_of(&world) - was).length());
+            if sub.z > -10.5 {
+                nearest = nearest.min((ski_of(&world) - sub).ground().length());
+            }
+        }
+        (nearest, fastest)
+    };
+    let (go, stay) = (Input { up: true, ..Input::NONE }, Input::NONE);
+    // She rides at its side; it drives at her bow.
+    let (near, _) = meet(place - vec2(130.0, 0.0), 0.0, -10.0, PI / 2.0, [go, stay]);
+    assert!(near > 15.0 && near < 40.0, "her middle came to {near} from its");
+    let (near, fast) = meet(place - vec2(90.0, 0.0), 0.0, -10.0, PI, [stay, go]);
+    assert!(near > 11.0 && near < 40.0, "its middle came to {near} from hers");
+    assert!(fast < 3.1, "she was moved {fast} in a step");
+    // It comes up right under her: she is off it soon, and not thrown.
+    let (_, fast) = meet(place + vec2(4.0, 2.0), 0.6, -40.0, 0.0, [stay, Input { a: true, ..Input::NONE }]);
+    assert!(fast > 0.5 && fast < 3.1, "she was moved {fast} in a step");
+}
+
+fn ski_of(world: &World) -> Vec3 {
+    ski(world).pos
+}
+
+#[test]
 fn a_rider_hooks_her_to_the_crane_and_stands_on_the_deck() {
     let world = beside(vec3(-30.0, -58.0, 0.0));
     let (id, boat) = (ski(&world).id, world.crafts.home().id);

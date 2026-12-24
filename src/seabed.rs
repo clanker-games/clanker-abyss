@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::World;
 use crate::ground::{self, Ground};
 use crate::patches::{self, Class, Part, SHADES, Tenths};
+use crate::base::Base;
 use crate::finds;
 use crate::gardens;
 use crate::hulls::{self, Given, Growing, Hull};
@@ -1653,6 +1654,11 @@ impl Stands {
         }
     }
 
+    /// Whether it grows in the gardens of the slope, up from the floor.
+    const fn is_garden(self) -> bool {
+        matches!(self, Stands::SeaPen | Stands::Gorgon | Stands::GlassSponge | Stands::BlackCoral | Stands::TubeAnemone)
+    }
+
     /// Whether it folds out of the way of an eye that would go through it:
     /// coral and soft plants. Not rock, which stops the eye, nor wreckage and
     /// crystal, which do not bend, nor what is gathered, which a diver looks
@@ -2157,8 +2163,20 @@ pub(crate) fn spots_seen<'a>(eye: Vec3, reach: f32, hidden: Hidden<'a>) -> impl 
         .map(|&id| (id, &spots.all[id as usize]))
         .filter(move |&(id, spot)| {
             let off = spot.pos().ground() - eye.ground();
-            off.dot(off) <= reach * reach && !(hidden.stands)(spot.pos(), spots.rounds[id as usize])
+            off.dot(off) <= reach * reach
+                && !(hidden.stands)(spot.pos(), spots.rounds[id as usize])
+                && !in_rooms(spot, hidden.bases)
         })
+}
+
+/// Whether a growth of the gardens stands so near a base that its arms would be in
+/// the rooms. The fans are as wide as a room is.
+fn in_rooms(spot: &Spot, bases: &[Base]) -> bool {
+    if bases.is_empty() || !spot.stands.is_garden() {
+        return false;
+    }
+    let (wide, high) = size_of(spot.name());
+    bases.iter().any(|base| base.reached(spot.pos(), wide * spot.scale(), high * spot.scale()))
 }
 
 /// The edge a swimmer is kept from, each way, whatever the walls do.

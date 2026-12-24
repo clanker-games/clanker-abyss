@@ -87,6 +87,24 @@ fn a_lesson_is_said_only_where_it_can_be_done() {
     assert_eq!(lesson(&world, 1).as_deref(), Some("Dive off the side of the boat"));
 }
 
+/// One who is on no deck is not told to dive off the boat.
+#[test]
+fn a_rider_and_one_ashore_are_off_the_boat() {
+    let rides = after("jetski", "wait:5");
+    assert_eq!(lesson(&rides, 0).as_deref(), Some("Slip off with E and dive"));
+    let mut ashore = World::new(1, Tuning { start: "deck".into(), ..Tuning::default() });
+    let sand = abyss::heights::CAY;
+    let mut events = Vec::new();
+    ashore.step_players(&[Input { member: 1, ..Input::NONE }], &mut events);
+    assert_eq!(lesson(&ashore, 0).as_deref(), Some("Dive off the side of the boat"));
+    let diver = ashore.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Ashore, sand.at_height(abyss::seabed::floor_height(sand.x, sand.y)));
+    ashore.step_players(&[Input { member: 1, ..Input::NONE }], &mut events);
+    assert_eq!(ashore.crew.get(1).at, At::Ashore);
+    let said = lesson(&ashore, 0).expect("a line");
+    assert!(said.starts_with("Hold RMB on ore"), "{said}");
+}
+
 /// The owner's word: it is for computers, so no phone is offered the game.
 #[test]
 fn the_game_says_it_is_not_for_phones() {

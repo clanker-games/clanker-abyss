@@ -33,7 +33,8 @@ const FIRST_DAY: Lesson<World> = Lesson::new(
     |w| w.mined == 0 && !w.crew.here().is_empty(),
     &[
         Step::new("first_dive", "Dive off the side of the boat", |w| {
-            w.crew.here().iter().any(|&member| w.body(member).z < 0.0)
+            // Ashore, or on a jetski, they are off her too.
+            w.crew.here().iter().any(|&member| w.body(member).z < 0.0 || is_off(w, member))
         }),
         Step::new("first_cut", "Hold {mine} on ore to cut it loose", |w| w.mined > 0),
         Step::new("first_fill", "Gather scrap and copper for the contract", |w| w.has_for(FIRST, true)),
@@ -201,9 +202,17 @@ pub(crate) fn station(craft: &Craft, does: Does, tick: u32) -> Option<Vec3> {
     Some(craft.pose(tick).to_world(station.at + vec3(0.0, 0.0, 14.0)))
 }
 
+/// Whether a diver is off every deck: in the water, ashore, or in or on a craft
+/// too small to walk in.
+fn is_off(world: &World, member: u8) -> bool {
+    let diver = world.crew.get(member);
+    matches!(diver.at, At::Water | At::Ashore)
+        || (diver.helm().and_then(|id| world.crafts.get(id))).is_some_and(|craft| !craft.kind.walked())
+}
+
 /// What a step says to one diver, who may be somewhere else than whoever does
 /// it: its own words where they can do it or go to it, the dive before it from
-/// the boat's deck, and nothing in the rooms of a sub or a base, where it is
+/// the boat's deck or from a jetski, and nothing in the rooms of a sub or a base, where it is
 /// not to be done, or with a kit in their hands.
 fn said_to(world: &World, member: u8, step: &Step) -> Option<&'static str> {
     let diver = world.crew.get(member);
@@ -214,14 +223,13 @@ fn said_to(world: &World, member: u8, step: &Step) -> Option<&'static str> {
     let aboard = diver.aboard();
     let base = aboard.is_some_and(|id| world.crafts.base(id).is_some());
     let large = aboard.is_some_and(|id| large(world).is_some_and(|craft| craft.id == id));
-    let wet = matches!(diver.at, At::Water | At::Ashore) || diver.helm().is_some_and(|id| {
-        world.crafts.get(id).is_some_and(|craft| !craft.kind.walked())
-    });
+    let wet = is_off(world, member);
     match step.name {
         "first_wear" => Some(step.text),
         "large_helm" => large.then_some(step.text),
         _ if large || (base && !builds) => None,
         "first_cut" | "first_fill" if !wet => Some("Dive off the side of the boat"),
+        "first_cut" | "first_fill" if world.rides(member).is_some() => Some("Slip off with {use} and dive"),
         _ => Some(step.text),
     }
 }

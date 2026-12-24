@@ -817,7 +817,7 @@ impl World {
             (sight.as_ref()).is_some_and(|(frame, sight)| !sight.sees(frame.to_local(at), round))
         };
         let hides = |at: Vec3, round: f32| unseen(at, round) || self.crafts.hides(at);
-        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), hulls: &self.crafts.hulls(self.tick), rooms: self.crafts.within(eye).is_some() };
+        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), hulls: &self.crafts.hulls(self.tick), bases: &self.crafts.bases, rooms: self.crafts.within(eye).is_some() };
         // The rest of the sea is before the eye only, but crafts and divers are few and
         // some are long.
         let cone = water::Cone::of(&camera);
