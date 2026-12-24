@@ -244,9 +244,16 @@ pub fn surface_mesh() -> String {
         for j in (0..TILE_CELLS).step_by(2) {
             for i in (0..TILE_CELLS).step_by(2) {
                 let (a, b, c, d) = (corner(i, j), corner(i + 2, j), corner(i, j + 2), corner(i + 2, j + 2));
-                for (half, corners) in [[a, b, d], [a, d, c]].into_iter().enumerate() {
+                let last = TILE_CELLS - 2;
+                // Where a side lies on the tile's edge: the corner in its middle.
+                let (over, under) = ((j == 0).then(|| corner(i + 1, j)), (j == last).then(|| corner(i + 1, j + 2)));
+                let (left, right) = ((i == 0).then(|| corner(i, j + 1)), (i == last).then(|| corner(i + 2, j + 1)));
+                let halves = [([a, b, d], [over, right]), ([d, c, a], [under, left])];
+                for (half, (corners, middles)) in halves.into_iter().enumerate() {
                     let tone = (mixed(i, j, 420 + half as u32) % 9) as i32 - 4;
-                    faces.push((corners, tone_key(below, tone)));
+                    // From above it lies on the sea far off, which shows no gap.
+                    let middles = if below { middles } else { [None; 2] };
+                    faces.extend(edged(corners, middles).into_iter().map(|face| (face, tone_key(below, tone))));
                 }
             }
         }
@@ -302,6 +309,18 @@ pub fn surface_mesh() -> String {
         }
     }
     text
+}
+
+/// A triangle of the coarse waves with the corners the fine ones have in the middle
+/// of its first side and its second, where those lie on a tile's edge: a tile of
+/// either kind beside it then has the same edge, and no dark shows between them.
+fn edged([p, q, r]: [Corner; 3], middles: [Option<Corner>; 2]) -> Vec<[Corner; 3]> {
+    match middles {
+        [None, None] => vec![[p, q, r]],
+        [Some(m), None] => vec![[p, m, r], [m, q, r]],
+        [None, Some(n)] => vec![[p, q, n], [p, n, r]],
+        [Some(m), Some(n)] => vec![[m, q, n], [m, n, r], [m, r, p]],
+    }
 }
 
 /// The solid of the old camp.
