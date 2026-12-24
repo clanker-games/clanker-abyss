@@ -385,9 +385,11 @@ fn thrown(a: u32, b: u32) -> f32 {
     ((mixed ^ (mixed >> 15)) % 1024) as f32 / 1023.0
 }
 
-/// The steps between two rows of the wake's foam, and how many rows there are.
+/// The steps between two rows of the wake's foam, how many rows there are, and so
+/// the steps each lasts.
 const ROW: u32 = 3;
 const ROWS: u32 = 26;
+const LASTS: u32 = ROW * ROWS;
 
 /// A row of the foam a jetski has left on the water: where, which way she went
 /// and how fast.
@@ -408,7 +410,7 @@ pub(crate) struct Wakes(Vec<Row>);
 impl Wakes {
     /// One step on: what is spent is gone, and each one under way lays a row.
     pub(crate) fn follow(&mut self, crafts: &[Craft], tick: u32) {
-        self.0.retain(|row| tick.wrapping_sub(row.laid) < ROWS * ROW);
+        self.0.retain(|row| row.lies(tick));
         if !tick.is_multiple_of(ROW) {
             return;
         }
@@ -423,15 +425,22 @@ impl Wakes {
     }
 
     pub(crate) fn draw(&self, d: &mut DrawList, tick: u32) {
-        for row in &self.0 {
+        // Copies of a world share this, so one drawn at an earlier step than the last
+        // may find rows it has not laid yet.
+        for row in self.0.iter().filter(|row| row.lies(tick)) {
             row.draw(d, tick);
         }
     }
 }
 
 impl Row {
+    /// Whether it is laid at a step, and not spent.
+    fn lies(&self, tick: u32) -> bool {
+        tick.wrapping_sub(self.laid) < LASTS
+    }
+
     fn draw(&self, d: &mut DrawList, tick: u32) {
-        let age = tick.wrapping_sub(self.laid).min(ROWS * ROW) as f32 / (ROWS * ROW) as f32;
+        let age = tick.wrapping_sub(self.laid) as f32 / LASTS as f32;
         let (left, id) = ((1.0 - age) * self.going.min(1.0), self.laid / ROW);
         let side = vec2(-trig::sin(self.heading), trig::cos(self.heading));
         let mut lay = |off: f32, long: f32, wide: f32, salt: u32| {
@@ -456,7 +465,7 @@ impl Row {
 /// What her jet and her bow throw up: a plume astern the higher the faster,
 /// and sheets to the outside of a turn.
 fn draw_spray(craft: &Craft, d: &mut DrawList, pose: &Pose, tick: u32) {
-    const LASTS: u32 = 34;
+    const FALLS_IN: u32 = 34;
     let going = going(craft);
     if going < 0.15 {
         return;
@@ -464,14 +473,14 @@ fn draw_spray(craft: &Craft, d: &mut DrawList, pose: &Pose, tick: u32) {
     let level = Turn3::about_z(craft.heading);
     let mut throw = |from: Vec3, way: Vec3, size: f32, seed: u32| {
         let at = tick.wrapping_add(seed * 37);
-        let (round, age) = (at / LASTS, (at % LASTS) as f32 / 60.0);
+        let (round, age) = (at / FALLS_IN, (at % FALLS_IN) as f32 / 60.0);
         let dice = |salt: u32| thrown(round * 64 + seed, craft.id * 8 + salt);
         let own = way * (0.7 + 0.6 * dice(0)) + vec3((dice(1) - 0.5) * 14.0, (dice(2) - 0.5) * 16.0, 0.0);
         // It hangs in the air where it was thrown while she goes on.
         let place = pose.to_world(from) + level.apply(own) * age - craft.vel * (age * 0.85) - vec3(0.0, 0.0, 85.0 * age * age);
         let sea = swell(place.ground(), tick);
         if place.z > sea - 0.5 {
-            let side = size * (0.6 + 0.8 * dice(3)) * (1.0 - age * 60.0 / LASTS as f32 * 0.6);
+            let side = size * (0.6 + 0.8 * dice(3)) * (1.0 - age * 60.0 / FALLS_IN as f32 * 0.6);
             foam(d, place, vec3(side, side, side), dice(4) * 3.0, age * 0.8, craft.id);
         }
     };

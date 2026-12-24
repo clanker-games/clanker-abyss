@@ -39,6 +39,9 @@ use engine::prelude::*;
 use engine::{Device, Overlay, rasterize_at};
 use pilot::{SIDE, boat_sea, course, middle};
 
+/// How near a place of ore the boat is brought.
+const NEAR_ENOUGH: f32 = 110.0;
+
 /// The session is over: the goal is met, or its time is up.
 struct Over;
 type Go<T = ()> = Result<T, Over>;
@@ -1450,9 +1453,10 @@ impl Hand<'_> {
         let to = (lacks.iter())
             .filter_map(|good| self.ground(*good).map(|at| (*good, at)))
             .min_by(|a, b| (a.1 - boat).length().total_cmp(&(b.1 - boat).length()));
-        if let Some((good, at)) = to {
+        // One there already leaves it to a mate whose suit is good for that depth.
+        if let Some((good, at)) = to.filter(|(_, at)| (*at - boat).length() > NEAR_ENOUGH) {
             self.sea.now.write().expect("the world").say(format!("sails for {good:?}, {} m off", ((at - boat).length() / 8.0) as i32));
-            return self.sail(at, 110.0);
+            return self.sail(at, NEAR_ENOUGH);
         }
         self.rest(60)
     }
