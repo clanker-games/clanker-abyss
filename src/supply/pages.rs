@@ -26,6 +26,7 @@ const PANEL: Color = Color::hex(0x10_2a_3c);
 const CARD: Color = Color::hex(0x17_3a_50);
 const CARD_LIT: Color = Color::hex(0x23_57_74);
 const CARD_OFF: Color = Color::hex(0x12_2b_3b);
+const PLATE: Color = Color::rgba(150, 200, 220, 40);
 const PRESS: Color = Color::hex(0xd9_8a_1f);
 const PRESS_LIT: Color = Color::hex(0xf5_ae_3c);
 
@@ -65,7 +66,10 @@ impl Pencil<'_> {
         self.d.sprite("icon", vec2(x, y)).frame(frame as u32).tag("page", 0);
     }
 
+    /// A good's icon, on a plate a little lighter than the page, which its dark
+    /// edge shows against.
     fn good(&mut self, x: f32, y: f32, good: Good) {
+        self.panel(Rect::new(x - 1.0, y - 1.0, 18.0, 18.0), 3.0, PLATE);
         self.icon(x, y, good as usize);
     }
 
@@ -206,7 +210,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.good(rect.x + 2.0, rect.y, good);
             let count = screen.basket.count(good);
             let name: String = good.title().chars().take(11).collect();
-            p.text(rect.x + 20.0, line, &name, INK);
+            p.text(rect.x + 22.0, line, &name, INK);
             p.ends(rect.right() - 4.0, line, &format!("x{count}"), GOLD);
         }
         Press::Launch => {
@@ -271,7 +275,8 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
                 _ => &supply.stores,
             };
             p.panel(rect, 3.0, back);
-            p.good(rect.x + 1.0, rect.y + 1.0, good);
+            // The cell is its plate.
+            p.icon(rect.x + 1.0, rect.y + 1.0, good as usize);
             let count = of.count(good);
             if count > 1 {
                 let count = if count > 999 { "999".to_string() } else { count.to_string() };
@@ -300,7 +305,7 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             let given = if met { wants } else { supply.contracts.given(id, good) };
             let ready = given + supply.stores.count(good).min(wants - given);
             p.good(x, y, good);
-            p.text(x + 20.0, y + 2.0, good.title(), title);
+            p.text(x + 22.0, y + 2.0, good.title(), title);
             // What is sent up and what lies ready in the stores, as the line
             // over the scene counts it.
             let count = format!("{ready}/{wants}");
@@ -311,7 +316,7 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             };
             p.ends(right, y + 2.0, &count, color);
             let share = |count: u32| count as f32 / wants as f32;
-            let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
+            let bar = Rect::new(x + 22.0, y + 12.0, right - x - 22.0, 2.0);
             p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);
             y += 18.0;
         }
@@ -323,9 +328,9 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             for (good, count) in needs.gather.iter().rev() {
                 let count = count.to_string();
                 p.ends(at, y + 4.0, &count, INK);
-                at -= count.len() as f32 * 8.0 + 18.0;
+                at -= count.len() as f32 * 8.0 + 19.0;
                 p.good(at, y, *good);
-                at -= 5.0;
+                at -= 6.0;
             }
             y += 18.0;
         }
@@ -345,10 +350,12 @@ fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color)
         return;
     }
     p.text(x, y + 4.0, "OPENS", DIM);
-    let mut at = right - goods.len() as f32 * 20.0 + 4.0;
+    // Closer together where there are many, to stay clear of the word.
+    let step = (((right - x - 44.0) / goods.len() as f32).floor()).min(20.0);
+    let mut at = right - goods.len() as f32 * step + step - 16.0;
     for good in goods {
         p.good(at, y, *good);
-        at += 20.0;
+        at += step;
     }
     let names: Vec<&str> = goods.iter().map(|good| good.title()).collect();
     let names = names.join(", ");
@@ -419,9 +426,9 @@ fn workshop(p: &mut Pencil, view: &View) {
         let y = y + 14.0 + place as f32 * 20.0;
         p.good(x, y, job.good);
         let name: String = job.good.title().chars().take(14).collect();
-        p.text(x + 20.0, y + 2.0, &name, INK);
+        p.text(x + 22.0, y + 2.0, &name, INK);
         let done = 1.0 - job.left as f32 / job.steps as f32;
-        p.bar(Rect::new(x + 20.0, y + 12.0, 118.0, 2.0), done, 0.0, GOOD);
+        p.bar(Rect::new(x + 22.0, y + 12.0, 116.0, 2.0), done, 0.0, GOOD);
     }
 }
 
