@@ -345,10 +345,11 @@ pub fn seen_from(craft: &Craft) -> (Vec3, f32, f32, f32) {
 }
 
 /// The places beside her where one who gets off comes up, the best first, in
-/// the world.
+/// the world: to her right, since the eye is over a diver's right shoulder, and to
+/// her left it would be stopped by her hull, right at their back.
 pub fn beside(craft: &Craft) -> impl Iterator<Item = Vec3> {
     let (pos, turn) = (craft.pos.ground().at_height(-4.5), Turn3::about_z(craft.heading));
-    let first = [vec3(-3.0, -11.0, 0.0), vec3(-3.0, 11.0, 0.0), vec3(-19.0, 0.0, 0.0)];
+    let first = [vec3(-3.0, 11.0, 0.0), vec3(-3.0, -11.0, 0.0), vec3(-19.0, 0.0, 0.0)];
     let round = (3..=16).flat_map(|far| {
         (0..12).map(move |way| (Vec2::from_angle(way as f32 * TAU / 12.0) * (far as f32 * 5.0)).at_height(0.0))
     });

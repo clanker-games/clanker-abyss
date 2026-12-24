@@ -124,6 +124,10 @@ fn one_is_ridden_from_the_water_and_slipped_off_into_it() {
     assert_eq!(diver.at, At::Water);
     assert!((diver.pos - ski(&out).pos).ground().length() < 22.0, "{:?}", diver.pos);
     assert!(!out.crafts.hold(diver.pos, 2.9, out.tick), "they are in her hull");
+    // Nor does it stop their eye, which would be right at their back.
+    let (out, _) = played(out.clone(), "wait:60");
+    let off = (out.view(0).0 - out.body(1)).length();
+    assert!(off > 25.0, "their eye is {off} from them");
     assert!(events.iter().any(|e| matches!(e, Event::Dived { .. })));
 }
 
