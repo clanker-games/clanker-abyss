@@ -616,8 +616,11 @@ def blade(name, note, chords, lights=()):
     return s
 
 
-# The whale shark: the giant that harms nothing, 176 long. Its head and four
-# links, one behind another, that the game bends in a slow wave.
+# The whale shark: the giant that harms nothing, 187 long. Its head and four
+# links, one behind another, that the game bends in a slow wave. What is painted
+# on its hide is a solid of its own, `_marks`, that casts no shadow: on a steep
+# flank each spot's would lie far beside it. Each part draws in a little past its
+# joint, so that the next comes out of it there with no step.
 
 GIANT = [("L", (-4, 0)), ("M", (-8, -6)), ("N", (-8, -4)), ("8", (0, -4))]
 SPOT = ("O", (-20, 12))
@@ -689,6 +692,10 @@ def spotted(s, rings, columns, sizes):
                     s.quad(p, q, r, t, GIANT[2])
 
 
+def marks_of(s):
+    return Solid(s.name + "_marks", f"The spots, bars and gills painted on `{s.name}`, at its place.")
+
+
 def giant_head():
     s = Solid("whale_head", "A whale shark's head, 64 to 26 ahead of its origin at its first link: broad and flat, its mouth across the front.")
     rings = [girth(64, 10.5, 2.0, 1.6, 0.6), girth(60, 13.6, 4.4, 3.8, 0.4), girth(46, 15.4, 8.0, 7.2, 0.2), girth(26, 15.6, 11.4, 10.6)]
@@ -698,35 +705,38 @@ def giant_head():
     for edge, out, key in ((upper, 1.0, GIANT[1]), (lower, -0.6, GIANT[3])):
         for p, q in zip(edge, edge[1:]):
             s.quad(p, q, (q[0] + 1.6, q[1] * 0.96, q[2] + out * 0.3), (p[0] + 1.6, p[1] * 0.96, p[2] + out * 0.3), key)
-    spotted(s, rings[1:], (2, 3), (1.7, 2.3))
+    marks = marks_of(s)
+    spotted(marks, rings[1:], (2, 3), (1.7, 2.3))
     for side in (-1, 1):
         s.gem((55.5, side * 14.7, 0.6), (1.5, 0.8, 1.4), BLACK)
         s.flat((56.4, side * 15.4, 0.9), (55.7, side * 15.5, 0.9), (56.0, side * 15.35, 1.6), "8")
-    return s
+    return [s, marks]
 
 
 def giant_shoulder():
     s = Solid("whale_shoulder", "A whale shark behind its head, from 26 ahead of its origin to it, with its gills; it goes with `whale_head`.")
-    rings = [girth(26, 15.6, 11.4, 10.6), girth(4, 16.0, 13.6, 12.2), girth(-2, 15.7, 13.6, 12.2)]
+    rings = [girth(26, 15.6, 11.4, 10.6), girth(4, 15.8, 13.6, 12.2), girth(1, 15.4, 13.3, 11.9), girth(-3, 13.8, 11.9, 10.5)]
     s.loft(rings, hide_of, ends=(False, GIANT[1]))
-    spotted(s, rings[:2], (4,), (2.8,))
+    marks = marks_of(s)
+    spotted(marks, rings[:2], (4,), (2.8,))
     # Five slits ahead of the fin, over the side's ridge and under it.
     for k in range(5):
         p, q = (3.0 + k * 3.4) / 22, (3.9 + k * 3.4) / 22
         for upper, lower, top, foot in ((0, 11, 1.0, 0.2), (5, 6, 0.0, 0.8)):
-            s.quad(*(on_hide(rings[0], rings[1], along, upper, share, 0.2) for along, share in ((p, top), (q, top), (q, 1 - top), (p, 1 - top))), GIANT[0])
-            s.quad(*(on_hide(rings[0], rings[1], along, lower, share, 0.2) for along, share in ((p, top), (q, top), (q, foot), (p, foot))), GIANT[0])
-    return s
+            marks.quad(*(on_hide(rings[0], rings[1], along, upper, share, 0.2) for along, share in ((p, top), (q, top), (q, 1 - top), (p, 1 - top))), GIANT[0])
+            marks.quad(*(on_hide(rings[0], rings[1], along, lower, share, 0.2) for along, share in ((p, top), (q, top), (q, foot), (p, foot))), GIANT[0])
+    return [s, marks]
 
 
 def giant_link(name, note, girths, columns, sizes, more=None):
     s = Solid(name, note)
     rings = [girth(*at) for at in girths]
     s.loft(rings, hide_of, ends=(GIANT[1], GIANT[1]))
-    spotted(s, rings, columns, sizes)
+    marks = marks_of(s)
+    spotted(marks, rings[:3], columns, sizes)
     if more:
         more(s)
-    return s
+    return [s, marks]
 
 
 def sail(s, corners, tip_key=None):
@@ -758,7 +768,7 @@ def second_sail(s):
 
 def giant_tail():
     s = Solid("whale_tail", "A whale shark's tail fin, tall over and short under, from its stalk at its origin.")
-    s.loft([girth(1.5, 2.9, 2.9, 2.5), girth(-7, 2.0, 2.4, 2.0), girth(-12, 0.8, 1.6, 1.4)], hide_of)
+    s.loft([girth(1, 3.2, 3.2, 2.8), girth(-7, 2.0, 2.4, 2.0), girth(-12, 0.8, 1.6, 1.4)], hide_of)
     # Two horns of a crescent, each broad at the stalk and drawn out to a point.
     for up, key in ((((-2, 2.4), (-15, 0.0), (-13.5, 15.0), (-22.0, 13.0), (-26.5, 27.0), (-32.0, 25.0), (-43, 39)), GIANT[0]), (((-3, -2.0), (-15, 0.0), (-11.5, -10.5), (-18.0, -8.6), (-18.0, -17.0), (-22.6, -15.0), (-29, -24)), GIANT[1])):
         for side in (-1, 1):
@@ -767,10 +777,11 @@ def giant_tail():
             s.quad(w(2, 0.7), w(3, 0), w(5, 0), w(4, 0.4), GIANT[1] if key is GIANT[0] else GIANT[2])
             s.flat(w(4, 0.4), w(5, 0), w(6, 0), key)
             s.quad(w(0, 0), w(0, 1.6), w(2, 0.7), w(2, 0), GIANT[1])
+    marks = marks_of(s)
     for x, z in ((-11.5, 7.0), (-17.5, 14.5), (-24.5, 21.5)):
         for side in (-1, 1):
-            s.quad((x + 1.0, side * 0.9, z), (x, side * 0.9, z + 1.2), (x - 1.0, side * 0.9, z), (x, side * 0.9, z - 1.2), SPOT)
-    return s
+            marks.quad((x + 1.0, side * 0.9, z), (x, side * 0.9, z + 1.2), (x - 1.0, side * 0.9, z), (x, side * 0.9, z - 1.2), SPOT)
+    return [s, marks]
 
 
 def giant_fin():
@@ -778,9 +789,10 @@ def giant_fin():
     top, under = GIANT[0], GIANT[3]
     rings = [[(7, 0, 0.9), (7, 0, -0.9), (-9, 0, -0.5), (-9, 0, 0.5)], [(2.6, 13, 0.7), (2.6, 13, -0.7), (-10.4, 13, -0.3), (-10.4, 13, 0.3)], [(-7.4, 25, 0.4), (-7.4, 25, -0.4), (-15.4, 25, -0.2), (-15.4, 25, 0.2)], [(-20.5, 34, 0)]]
     s.loft(rings, lambda span, side: (GIANT[1] if span == 0 else top) if side == 3 else GIANT[1] if side == 0 else under)
+    marks = marks_of(s)
     for x, y in ((-1.5, 4), (-5.5, 7.5), (-1.6, 10.5), (-6.4, 14), (-9.6, 19), (-6.8, 21), (-13, 26)):
-        s.quad((x + 1.1, y, 0.85), (x, y + 1.1, 0.85), (x - 1.1, y, 0.85), (x, y - 1.1, 0.85), SPOT)
-    return s
+        marks.quad((x + 1.1, y, 0.85), (x, y + 1.1, 0.85), (x - 1.1, y, 0.85), (x, y - 1.1, 0.85), SPOT)
+    return [s, marks]
 
 
 # The small crabs of the sand, 7 across, their origin on the ground.
@@ -810,7 +822,8 @@ def crab_legs(name, note, colors, first):
 
 
 RED = [("p", (-26, -8)), ("q", (-28, -2)), ("r", (-26, 2))]
-BUFF = [("b", (-4, 2)), ("d", (-10, 2)), ("e", (0, 0))]
+# On the dry sand, which is bright by day, a pale one could not be seen.
+SHORE = [("1", (0, 0)), ("u", (6, 0)), ("v", (10, 6))]
 
 
 def squidlet():
@@ -857,7 +870,7 @@ def with_mirror(solid):
     return [solid, other]
 
 
-SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind", "turtle_fore", "turtle_tip", "turtle_hind", "whale_fin")
+SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind", "turtle_fore", "turtle_tip", "turtle_hind", "whale_fin", "whale_fin_marks")
 
 SOLIDS = [
     snapper(),
@@ -909,19 +922,19 @@ SOLIDS = [
     blade("turtle_fore", "A turtle's front flipper for +y, at (6, 6.4, -0.4), to its joint at (-1.5, 9, 0).", [(0, 2.4, -2.4, 0.7), (4.5, 2.6, -3.0, 0.6), (9, 0.9, -4.2, 0.45)], ((3.0, 1.5, 0.6), (6.4, 0.9, 0.5))),
     blade("turtle_tip", "The end of a turtle's front flipper for +y, from its joint.", [(0, 2.4, -2.7, 0.45), (4.6, 0.2, -4.3, 0.35), (9.0, -4.0, -6.0, 0.2), (11.4, -7.4, -7.4, 0)], ((2.6, 0.2, 0.45),)),
     blade("turtle_hind", "A turtle's hind flipper for +y, at (-7.4, 4, -0.8).", [(0, 1.3, -1.5, 0.45), (3.4, 0.5, -3.0, 0.35), (6.2, -2.6, -4.6, 0.2)]),
-    giant_head(),
-    giant_shoulder(),
-    giant_link("whale_link_0", "A whale shark's first link, 30 long, with its great back fin.", [(2, 15.4, 13.4, 12.0), (-14, 14.8, 13.0, 11.6), (-32, 12.6, 11.2, 10.4)], (3, 3), (3.0, 2.8), first_sail),
-    giant_link("whale_link_1", "A whale shark's second link, 26 long.", [(2, 12.6, 11.2, 10.4), (-12, 10.6, 9.6, 8.6), (-28, 8.0, 7.4, 6.6)], (3, 3), (2.6, 2.3)),
-    giant_link("whale_link_2", "A whale shark's third link, 24 long, with its small fins.", [(2, 8.0, 7.4, 6.6), (-11, 5.8, 5.6, 4.8), (-25.5, 3.0, 3.0, 2.6)], (3, 2), (2.0, 1.7), second_sail),
-    giant_tail(),
-    giant_fin(),
+    *giant_head(),
+    *giant_shoulder(),
+    *giant_link("whale_link_0", "A whale shark's first link, 30 long, with its great back fin.", [(1, 15.4, 13.3, 11.9), (-14, 14.8, 13.0, 11.6), (-29, 12.6, 11.2, 10.4), (-33, 10.8, 9.6, 8.8)], (3, 3), (3.0, 2.8), first_sail),
+    *giant_link("whale_link_1", "A whale shark's second link, 26 long.", [(1, 12.6, 11.2, 10.4), (-12, 10.6, 9.6, 8.6), (-25, 8.0, 7.4, 6.6), (-29, 6.4, 5.9, 5.1)], (3, 3), (2.6, 2.3)),
+    *giant_link("whale_link_2", "A whale shark's third link, 24 long, with its small fins.", [(1, 8.0, 7.4, 6.6), (-11, 5.8, 5.6, 4.8), (-23, 3.2, 3.2, 2.8), (-26, 2.0, 2.0, 1.6)], (3, 2), (2.0, 1.7), second_sail),
+    *giant_tail(),
+    *giant_fin(),
     crab("crab", "A small crab of the shallows' sand.", RED),
     crab_legs("crab_legs", "Three legs of the small crab, that step together.", RED, True),
     crab_legs("crab_legs_l", "The small crab's three other legs.", RED, False),
-    crab("crab_pale", "A pale crab of the cay's sand.", BUFF),
-    crab_legs("crab_pale_legs", "Three legs of the pale crab, that step together.", BUFF, True),
-    crab_legs("crab_pale_legs_l", "The pale crab's three other legs.", BUFF, False),
+    crab("crab_shore", "A dark red crab of the cay's sand.", SHORE),
+    crab_legs("crab_shore_legs", "Three legs of the cay's crab, that step together.", SHORE, True),
+    crab_legs("crab_shore_legs_l", "The three other legs of the cay's crab.", SHORE, False),
     squidlet(),
     star(),
     urchin(),

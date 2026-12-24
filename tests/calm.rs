@@ -197,6 +197,69 @@ fn a_giant_that_is_chased_stays_out_of_the_rock_and_finds_its_round_again() {
     }
 }
 
+/// A world with the giant on its round and a diver, or a PIKE they drive, who comes
+/// at it from `off` where it will be: what is asked of each step.
+fn met(sub: bool, off: Vec3, mut each: impl FnMut(&World, &Creature)) {
+    let start = if sub { "ore" } else { "dusk" };
+    let mut world = World::new(1, Tuning { start: start.into(), ..Tuning::default() });
+    let own = world.tuning.life.clone();
+    world.tick = 3000;
+    let from = round_at(world.tick).0;
+    let on = world.crafts.list.iter().find(|craft| craft.kind == CraftKind::Pike).map(|craft| craft.id);
+    if let Some(craft) = on.and_then(|id| world.crafts.get_mut(id)) {
+        craft.pos = from + off;
+    } else {
+        world.crew.get_mut(1).pos = from + off;
+    }
+    world.life.loose(&mut world.ids, &own, Kind::WhaleShark, from);
+    let ahead = Script::parse_for::<World>("up:1").expect("a script").input_at(0);
+    for _ in 0..60 * 20 {
+        world.life.creatures.retain(|c| c.kind == Kind::WhaleShark);
+        let whale = world.life.creatures.first().expect("it").clone();
+        // At its middle, wherever that is.
+        let way = |from: Vec3| heading_tilt(whale.pos - from);
+        if let Some(craft) = on.and_then(|id| world.crafts.get_mut(id)) {
+            (craft.heading, craft.tilt) = way(craft.pos);
+        } else {
+            let from = world.crew.get(1).pos;
+            let diver = world.crew.get_mut(1);
+            (diver.heading, diver.tilt) = way(from);
+        }
+        world.step(&ahead, &mut Vec::new());
+        world.check_invariants().expect("all is well");
+        each(&world, world.life.creatures.first().expect("it"));
+    }
+}
+
+#[test]
+fn nobody_swims_or_drives_into_the_giant_or_pushes_it_far() {
+    for off in [vec3(0.0, 110.0, 0.0), vec3(130.0, 40.0, 30.0), vec3(20.0, 20.0, 70.0), vec3(-120.0, 60.0, 10.0)] {
+        let (mut nearest, mut aside, mut was) = (f32::MAX, 0.0_f32, None::<Vec3>);
+        met(false, off, |world, whale| {
+            let diver = world.crew.get(1);
+            assert_eq!(diver.at, At::Water);
+            nearest = whale.balls(0.0).map(|(at, wide)| (at - diver.pos).length() - wide).fold(nearest, f32::min);
+            aside = aside.max((whale.pos - round_at(world.tick).0).length());
+            assert!(was.is_none_or(|was| (was - diver.pos).length() < 2.6), "they are thrown");
+            was = Some(diver.pos);
+            // Their eye is not in it either.
+            let (eye, _) = world.view(0);
+            let clear = whale.balls(0.0).map(|(at, wide)| (at - eye).length() - wide).fold(f32::MAX, f32::min);
+            assert!(clear > -1.0, "the eye is {clear} from its hide");
+        });
+        assert!((5.0..14.0).contains(&nearest), "from {off:?}: they come to {nearest} of it");
+        assert!(aside < 60.0, "from {off:?}: it is pushed {aside} off its line");
+    }
+    for off in [vec3(0.0, 150.0, 0.0), vec3(190.0, 30.0, 0.0)] {
+        let mut nearest = f32::MAX;
+        met(true, off, |world, whale| {
+            let sub = world.crafts.list.iter().find(|craft| craft.kind == CraftKind::Pike).expect("the sub");
+            nearest = whale.balls(0.0).map(|(at, wide)| (at - sub.pos).length() - wide).fold(nearest, f32::min);
+        });
+        assert!((5.0..60.0).contains(&nearest), "from {off:?}: the sub comes to {nearest} of it");
+    }
+}
+
 #[test]
 fn nothing_harms_the_calm_ones_and_no_hunter_is_among_them() {
     let calm: Vec<Kind> = Kind::ALL.into_iter().filter(|kind| kind.calm()).collect();
@@ -364,7 +427,7 @@ fn crabs_seen(eye: Vec3, tick: u32, who: &[Vec3]) -> BTreeMap<u32, (Vec3, f32)> 
     d.end_scene();
     (d.tagged("crab"))
         .filter_map(|command| match &command.op {
-            Op::Solid { name, pos, scale, .. } if *name == "crab" || *name == "crab_pale" => Some((command.tag.as_ref()?.id, (*pos, *scale))),
+            Op::Solid { name, pos, scale, .. } if *name == "crab" || *name == "crab_shore" => Some((command.tag.as_ref()?.id, (*pos, *scale))),
             _ => None,
         })
         .collect()
@@ -406,5 +469,49 @@ fn the_crabs_run_from_who_comes_dig_in_and_never_jump() {
             was = seen;
         }
         assert!(ran > 5.0 || hidden, "it lets one swim over it");
+    }
+}
+
+#[test]
+fn four_who_crowd_the_giant_play_the_same_twice_and_from_any_frame() {
+    let world = World::new(1, Tuning { start: "dusk".into(), ..Tuning::default() });
+    let all = Script::parse_for::<World>("#1 wait:2 | #2 wait:2 | #3 wait:2 | #4 wait:2").expect("a script");
+    let run = Run::from_state(world, 0, all);
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    let mut world = runner.into_state();
+    world.tick = 3000;
+    let giant = round_at(world.tick).0;
+    let own = world.tuning.life.clone();
+    world.life.creatures.clear();
+    world.life.loose(&mut world.ids, &own, Kind::WhaleShark, giant);
+    for (member, off) in (1..).zip([vec3(20.0, 60.0, 0.0), vec3(60.0, -50.0, 10.0), vec3(-30.0, 45.0, 30.0), vec3(100.0, 10.0, -10.0)]) {
+        let diver = world.crew.get_mut(member);
+        (diver.at, diver.pos) = (At::Water, giant + off);
+        (diver.heading, diver.tilt) = heading_tilt(Vec3::ZERO - off);
+    }
+    let script = "#1 up:80 up+fire:80 | #2 up+a:90 up:70 | #3 up+fire:60 up+b:100 | #4 up:60 left+up:100";
+    let run = Run::from_state(world, 0, Script::parse_for::<World>(script).expect("a script"));
+    let mut runner = run.runner();
+    let mut touched = 0;
+    while runner.frame() < run.end() {
+        runner.step();
+        let world = runner.state();
+        let whale = world.life.creatures.iter().find(|c| c.kind == Kind::WhaleShark).expect("it");
+        for member in 1..=4 {
+            let at = world.crew.get(member).pos;
+            let off = whale.balls(0.0).map(|(ball, wide)| (ball - at).length() - wide).fold(f32::MAX, f32::min);
+            touched += u32::from(off < 10.0);
+        }
+    }
+    assert!(touched > 60, "they hardly meet it: {touched}");
+    if let Err(divergence) = check_determinism(&run) {
+        panic!("{divergence}");
+    }
+    if let Err(failure) = check_restore(&run) {
+        panic!("{failure}");
+    }
+    if let Err(failure) = check_per_step(&run) {
+        panic!("{failure}");
     }
 }

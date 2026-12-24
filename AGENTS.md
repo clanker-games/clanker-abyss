@@ -42,7 +42,7 @@ The night of 2026-12-21 built the second pass, several sessions at once.
   - `src/shoals.rs`: the fish and the vents' smoke, which are in no state.
   - `src/crabs.rs`: the small crabs of the shallows' sand and the cay, in no state either: where one is follows from the step and from where the crew is.
   - `src/life.rs`: the creatures: kinds, moods, and how each way of hunting goes, at a list of `Prey` whose bites come back as `Bite`s; rock stops them. `src/dens.rs`: where they live, worked from the shape of the sea and in no state. Only dens near the crew are awake.
-  - `src/calm.rs`: the creatures to meet and not to fight, the turtles and the whale shark, which keep clear of the `Bulk`s, the crew's bodies and hulls. The whale shark's round, `round_at`, is the same in every world and goes by the step. They draw nothing from the game's dice.
+  - `src/calm.rs`: the creatures to meet and not to fight, the turtles and the whale shark, which keep clear of the `Bulk`s, the crew's bodies and hulls. The whale shark's round, `round_at`, is the same in every world and goes by the step. `World::out_of_the_giant` keeps divers and the PIKE out of its body, and `clear_of_the_giant` a diver's eye. They draw nothing from the game's dice.
   - `src/mining.rs`: the nodes of ore, the `Cutter`s that cut them, and the noise.
   - `src/arms.rs`: torpedoes and blasts.
   - `src/surface.rs`: the waves and `swell`, their height anywhere at a step, `riding`, how a boat lies on them; the day, `daylight`; the sky, clouds and stars; and the land that stands out of the water.

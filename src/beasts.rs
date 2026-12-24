@@ -39,7 +39,7 @@ pub enum Beast {
     Drifter,
     /// A glider of the reef, 27 long and 44 across its flippers.
     Turtle,
-    /// The giant that harms nothing, 176 long. Its place is its neck: 64 of it are
+    /// The giant that harms nothing, 187 long. Its place is its neck: 64 of it are
     /// ahead of that.
     WhaleShark,
 }
@@ -78,10 +78,14 @@ pub struct Motion {
     pub seen: Option<(Vec3, f32)>,
 }
 
-/// A whale shark's links behind its neck: each its solid, and how far behind its
-/// front the next joins.
-const GIANT: [(&str, f32); 4] =
-    [("whale_link_0", 30.0), ("whale_link_1", 26.0), ("whale_link_2", 24.0), ("whale_tail", 38.0)];
+/// A whale shark's links behind its neck: each its solid, what is painted on it, and
+/// how far behind its front the next joins.
+const GIANT: [(&str, &str, f32); 4] = [
+    ("whale_link_0", "whale_link_0_marks", 30.0),
+    ("whale_link_1", "whale_link_1_marks", 26.0),
+    ("whale_link_2", "whale_link_2_marks", 24.0),
+    ("whale_tail", "whale_tail_marks", 38.0),
+];
 
 /// The way a stroke of a whale shark goes down it: how far each link turns on the
 /// one ahead, and how much later than that one.
@@ -420,20 +424,26 @@ impl Rig<'_> {
         for name in ["whale_head", "whale_shoulder"] {
             self.solid(name, Vec3::ZERO, yaw, 1.0, true);
         }
+        for name in ["whale_head_marks", "whale_shoulder_marks"] {
+            self.solid(name, Vec3::ZERO, yaw, 1.0, false);
+        }
         let (breath, _) = trig::sin_cos(beat * 0.5);
         for other in [false, true] {
             // They hang a little, and tip as it turns.
             let side = if other { -1.0 } else { 1.0 };
             let fin = Turn3::about(X, -0.3 - breath * 0.07 - bend * side * 0.16) * Turn3::about(Y, 0.08);
             let turn = yaw * if other { mirror(fin) } else { fin };
-            let name = if other { "whale_fin_l" } else { "whale_fin" };
-            self.solid(name, yaw.apply(vec3(8.0, 14.6 * side, -5.4)), turn, 1.0, true);
+            let [name, marks] = if other { ["whale_fin_l", "whale_fin_marks_l"] } else { ["whale_fin", "whale_fin_marks"] };
+            let root = yaw.apply(vec3(8.0, 14.6 * side, -5.4));
+            self.solid(name, root, turn, 1.0, true);
+            self.solid(marks, root, turn, 1.0, false);
         }
         let (mut place, mut heading) = (Vec3::ZERO, 0.0_f32);
-        for (k, (name, long)) in GIANT.into_iter().enumerate() {
+        for (k, (name, marks, long)) in GIANT.into_iter().enumerate() {
             heading += trig::sin(beat - k as f32 * GIANT_LATE) * GIANT_WAVE[k] - bend * 0.13;
             let turn = Turn3::about_z(heading);
             self.solid(name, place, turn, 1.0, true);
+            self.solid(marks, place, turn, 1.0, false);
             place = place + turn.apply(vec3(-long, 0.0, 0.0));
         }
     }

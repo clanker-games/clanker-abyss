@@ -43,7 +43,7 @@ struct Crab {
     runs: f32,
     size: f32,
     salt: u32,
-    pale: bool,
+    shore: bool,
 }
 
 /// Whether a crab may live at a place: sand, near enough level, with nothing on it.
@@ -61,13 +61,13 @@ fn crabs() -> &'static [Vec<Crab>] {
     CRABS.get_or_init(|| {
         let squares = LAND as i32 / SQUARE;
         let mut all: Vec<Vec<Crab>> = (0..squares * squares).map(|_| Vec::new()).collect();
-        let mut put = |at: Vec2, salt: u32, pale: bool| {
+        let mut put = |at: Vec2, salt: u32, shore: bool| {
             let line = Vec2::from_angle((salt % 628) as f32 / 100.0 - TAU / 2.0);
-            let runs = if pale { RUNS_ASHORE } else { RUNS };
+            let runs = if shore { RUNS_ASHORE } else { RUNS };
             // Its whole line is free, and all of it wet or all of it dry.
             let free = (-4..=4).map(|n| at + line * (n as f32 * runs / 4.0)).all(|at| {
                 let ground = at.at_height(floor_height(at.x, at.y));
-                let shore = if pale { ground.z > 1.0 } else { ground.z < -8.0 };
+                let shore = if shore { ground.z > 1.0 } else { ground.z < -8.0 };
                 shore && !in_rock(ground, 3.5) && !in_thing(ground + vec3(0.0, 0.0, 1.0), 3.0)
             });
             if roof(at.x, at.y).is_some() || !free || !sandy(at) {
@@ -75,7 +75,7 @@ fn crabs() -> &'static [Vec<Crab>] {
             }
             let square = (at.y as i32 / SQUARE).min(squares - 1) * squares + (at.x as i32 / SQUARE).min(squares - 1);
             let square = &mut all[square as usize];
-            if square.iter().any(|other| (other.home - at).length() < if pale { 20.0 } else { 15.0 }) {
+            if square.iter().any(|other| (other.home - at).length() < if shore { 20.0 } else { 15.0 }) {
                 return;
             }
             square.push(Crab {
@@ -84,7 +84,7 @@ fn crabs() -> &'static [Vec<Crab>] {
                 runs,
                 size: 0.6 + (salt / 1000 % 100) as f32 * 0.003,
                 salt,
-                pale,
+                shore,
             });
         };
         for j in 0..squares {
@@ -188,7 +188,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, tick: u32, who: &[Vec3], which: Which, 
                     * Turn3::about(vec3(1.0, 0.0, 0.0), trig::atan2(rise(crab.line), 1.0));
                 // Three legs are down while the three others go.
                 let (swing, lifts) = trig::sin_cos((along * 1.5 / crab.size).rem_euclid(TAU));
-                let names = if crab.pale { ["crab_pale", "crab_pale_legs", "crab_pale_legs_l"] } else { ["crab", "crab_legs", "crab_legs_l"] };
+                let names = if crab.shore { ["crab_shore", "crab_shore_legs", "crab_shore_legs_l"] } else { ["crab", "crab_legs", "crab_legs_l"] };
                 for (n, name) in names.into_iter().enumerate() {
                     let step = [0.0, swing, -swing][n];
                     let up = [0.0, lifts.max(0.0), (-lifts).max(0.0)][n];

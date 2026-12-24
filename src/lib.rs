@@ -1115,6 +1115,7 @@ impl Game for World {
         let around = Around { prey: &prey, walls: &walls, bulks: &bulks };
         let bites = self.life.step(around, life, tick, &mut self.rng, &mut self.ids, events);
         self.bitten(&bites, events);
+        self.out_of_the_giant();
 
         // The shots.
         let torpedo = &self.tuning.torpedo;

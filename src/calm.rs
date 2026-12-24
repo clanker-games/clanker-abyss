@@ -17,15 +17,20 @@
 //! it is on it goes by the step alone, so it comes out of the murk and is never
 //! put there. Near somebody it is stepped, and leaves its line for what the crew
 //! has put on it: it rises over what stands, slides aside from what comes, and
-//! then finds its place on the round again.
+//! then finds its place on the round again. It is a wall to a diver and a small
+//! sub, who are put out of it, `World::out_of_the_giant`; and a diver's push moves
+//! it only so far, or one could drive it up to the surface.
 
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
 
 use engine::prelude::*;
 
+use crate::World;
+use crate::craft::CraftKind;
+use crate::crew::{At, stops};
 use crate::life::{Around, Breed, Creature, Kind, Mood, body, held, in_way, left, steer, sways};
-use crate::seabed::{CEILING, ground_height, mixed, solid};
+use crate::seabed::{CEILING, blocked, ground_height, mixed, solid};
 use crate::ways::{facing, heading_tilt, unit, wrapped};
 
 /// A ball of something the crew has in the water: a diver, or a part of a hull.
@@ -225,6 +230,12 @@ const TOP: f32 = -64.0;
 const LOW: f32 = -320.0;
 /// How fast it slides aside at the most, however many come at it.
 const SLIDES: f32 = 42.0;
+/// How far off its line a diver can push it.
+const YIELDS: f32 = 46.0;
+/// The ball a diver is to it: with room for their head, which is where they see from.
+const DIVER: f32 = 8.5;
+/// How far a step puts one out of it who is in it, at the most.
+const OUT: f32 = 2.4;
 /// How far from it on each side the ground is asked about.
 const BESIDE: f32 = 48.0;
 
@@ -328,7 +339,9 @@ pub(crate) fn cruise(creature: &mut Creature, around: &Around, tick: u32) {
     creature.mood = Mood::Roam;
     let (line, way) = round_at(tick);
     let high = lift(around.walls, tick);
-    let mut back = (line + vec3(0.0, 0.0, high) - creature.pos) * 0.35;
+    let off_line = line + vec3(0.0, 0.0, high) - creature.pos;
+    let yields = ((YIELDS - off_line.length()) / 16.0).clamp(0.0, 1.0);
+    let mut back = off_line * 0.35;
     let far = back.length();
     if far > 26.0 {
         back = back * (26.0 / far);
@@ -347,7 +360,7 @@ pub(crate) fn cruise(creature: &mut Creature, around: &Around, tick: u32) {
             // Hardly along itself: it neither stops nor is driven on.
             let line = facing(creature.heading, creature.tilt);
             let aside = unit(to - line * (to.dot(line) * 0.8));
-            push = push + aside * ((1.0 - off / room).min(1.6) * if bulk.craft { 60.0 } else { 34.0 });
+            push = push + aside * ((1.0 - off / room).min(1.6) * if bulk.craft { 60.0 } else { 34.0 * yields });
         }
     }
     let hard = push.length();
@@ -377,6 +390,84 @@ pub(crate) fn cruise(creature: &mut Creature, around: &Around, tick: u32) {
     creature.heading = wrapped(creature.heading + turned);
     creature.tilt += ((tilt.clamp(-0.4, 0.4) - creature.tilt) * 0.03).clamp(-0.003, 0.003);
     sways(creature, turned * 420.0, 0.015);
+}
+
+/// The shortest way out of the giant for a ball that is in it.
+fn way_out(giant: &Creature, at: Vec3, radius: f32) -> Option<Vec3> {
+    (giant.balls(0.0))
+        .map(|(ball, wide)| (at - ball, wide + radius - (at - ball).length()))
+        .filter(|(_, deep)| *deep > 0.0)
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(to, deep)| if to == Vec3::ZERO { vec3(0.0, 0.0, deep) } else { unit(to) * deep })
+}
+
+/// One step of what is pushed out: where it goes, and its speed with none left
+/// that is into the giant faster than that goes.
+fn put_out(out: Vec3, pos: Vec3, vel: Vec3, giant: Vec3, stops: impl Fn(Vec3) -> bool) -> (Vec3, Vec3) {
+    let way = unit(out);
+    let deep = out.length().min(OUT);
+    // Where the short way is shut, under it or to its side.
+    let ways = [way, unit(way.ground().at_height(0.0)), unit(way.ground().at_height(-0.6)), unit(way.ground().at_height(0.6))];
+    let pos = ways.into_iter().map(|way| pos + way * deep).find(|at| !stops(*at)).unwrap_or(pos);
+    (pos, vel - way * (vel - giant).dot(way).min(0.0))
+}
+
+impl World {
+    fn giants(&self) -> impl Iterator<Item = &Creature> {
+        self.life.creatures.iter().filter(|creature| creature.kind == Kind::WhaleShark)
+    }
+
+    /// Nobody swims into the giant, and no small sub drives into it: they are put
+    /// out of it, each where they can be.
+    pub(crate) fn out_of_the_giant(&mut self) {
+        let Some(giant) = self.giants().next().cloned() else { return };
+        for index in 0..self.crew.divers.len() {
+            let diver = &self.crew.divers[index];
+            if !(diver.here() && diver.at == At::Water) {
+                continue;
+            }
+            if let Some(out) = way_out(&giant, diver.pos, DIVER) {
+                let (pos, vel) = put_out(out, diver.pos, diver.vel, giant.vel, |at| stops(&self.crafts, at, self.tick));
+                let diver = &mut self.crew.divers[index];
+                (diver.pos, diver.vel) = (pos, vel);
+            }
+        }
+        let radius = self.tuning.sub.radius;
+        for index in 0..self.crafts.list.len() {
+            let craft = &self.crafts.list[index];
+            if craft.kind != CraftKind::Pike || craft.docked.is_some() || craft.sinking > 0 {
+                continue;
+            }
+            if let Some(out) = way_out(&giant, craft.pos, radius) {
+                let shut = |at: Vec3| blocked(at, radius) || self.crafts.walls(at, radius, self.tick);
+                let (pos, vel) = put_out(out, craft.pos, craft.vel, giant.vel, shut);
+                let craft = &mut self.crafts.list[index];
+                (craft.pos, craft.vel) = (pos, vel);
+            }
+        }
+    }
+
+    /// How far back from `from` to `to` an eye may be for the giant, as a share of
+    /// the way.
+    pub(crate) fn clear_of_the_giant(&self, from: Vec3, to: Vec3) -> f32 {
+        let line = to - from;
+        let long = line.length();
+        if long == 0.0 {
+            return 1.0;
+        }
+        let way = line * (1.0 / long);
+        let balls = self.giants().flat_map(|giant| giant.balls(0.0));
+        balls.fold(1.0, |clear: f32, (ball, wide)| {
+            let (to, wide) = (ball - from, wide + 1.5);
+            let along = to.dot(way);
+            let within = wide * wide - (to.length() * to.length() - along * along);
+            // It looks away from the ball, or goes by it.
+            if along <= 0.0 || within <= 0.0 {
+                return clear;
+            }
+            clear.min(((along - within.sqrt()) / long).max(0.0))
+        })
+    }
 }
 
 /// The small fish that go with the giant, by its head and under it: each its place

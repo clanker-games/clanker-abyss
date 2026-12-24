@@ -275,7 +275,7 @@ impl World {
             // A trunk is thin and gone by at once, so the eye goes to the near
             // side of one little by little, as it draws back.
             let (head, wanted) = self.eye_line(member);
-            let clear = shore::clear(head, wanted);
+            let clear = shore::clear(head, wanted).min(self.clear_of_the_giant(head, wanted));
             // The land behind one who begins to swim is in its way at once, too.
             if diver.at == At::Water && self.stands_ashore(member) > 0.0 {
                 return Some(self.free_by_hatch(member).min(clear).max(was - NEARS));
