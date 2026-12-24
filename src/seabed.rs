@@ -2063,7 +2063,11 @@ struct Spots {
     seats: Vec<(Turn3, f32)>,
     /// How high the foot of each hangs.
     hangs: Vec<f32>,
+    /// How far any of each is from its place ([`Spot::round`]).
+    rounds: Vec<f32>,
     nests: Vec<Vec<u32>>,
+    /// The ball that holds all that stands in each square.
+    balls: Vec<(Vec3, f32)>,
 }
 
 const NEST: i32 = 128;
@@ -2095,7 +2099,21 @@ fn spots() -> &'static Spots {
         }
         let seats = all.iter().map(Spot::seat).collect();
         let hangs = all.iter().map(Spot::hangs).collect();
-        Spots { all, seats, hangs, nests }
+        let rounds: Vec<f32> = all.iter().map(Spot::round).collect();
+        let balls = (nests.iter())
+            .map(|nest| {
+                let (mut low, mut high) = (Vec3::ZERO, Vec3::ZERO);
+                for (n, &id) in nest.iter().enumerate() {
+                    let at = all[id as usize].pos();
+                    low = if n == 0 { at } else { vec3(low.x.min(at.x), low.y.min(at.y), low.z.min(at.z)) };
+                    high = if n == 0 { at } else { vec3(high.x.max(at.x), high.y.max(at.y), high.z.max(at.z)) };
+                }
+                let middle = (low + high) * 0.5;
+                let round = |&id: &u32| (all[id as usize].pos() - middle).length() + rounds[id as usize];
+                (middle, nest.iter().map(round).fold(0.0, f32::max))
+            })
+            .collect();
+        Spots { all, seats, hangs, rounds, nests, balls }
     })
 }
 
@@ -2107,15 +2125,39 @@ pub fn all_spots() -> &'static [Spot] {
 /// The spots no farther than `reach` from a place along x and along y, each
 /// with its place in [`all_spots`].
 pub fn spots_near(at: Vec2, reach: f32) -> impl Iterator<Item = (u32, &'static Spot)> {
+    let spots = spots();
+    nests_near(at, reach)
+        .flat_map(|nest| spots.nests[nest].iter())
+        .map(|&id| (id, &spots.all[id as usize]))
+        .filter(move |(_, spot)| {
+            (spot.x as f32 - at.x).abs() <= reach && (spot.y as f32 - at.y).abs() <= reach
+        })
+}
+
+/// The squares of [`NEST`] units with any of what is no farther than `reach`
+/// from a place along x and along y.
+fn nests_near(at: Vec2, reach: f32) -> impl Iterator<Item = usize> {
     let nest = |v: f32| ((v / NEST as f32).floor() as i32).clamp(0, NESTS - 1);
     let (left, right) = (nest(at.x - reach), nest(at.x + reach));
     let (top, bottom) = (nest(at.y - reach), nest(at.y + reach));
-    (top..=bottom)
-        .flat_map(move |j| (left..=right).map(move |i| (j * NESTS + i) as usize))
-        .flat_map(|nest| spots().nests[nest].iter())
-        .map(|&id| (id, &spots().all[id as usize]))
-        .filter(move |(_, spot)| {
-            (spot.x as f32 - at.x).abs() <= reach && (spot.y as f32 - at.y).abs() <= reach
+    (top..=bottom).flat_map(move |j| (left..=right).map(move |i| (j * NESTS + i) as usize))
+}
+
+/// The spots no farther than `reach` from `eye` along the ground that are not
+/// left out, each with its place in [`all_spots`]: what a picture has of them.
+/// Whole squares of those out of sight are passed by at once.
+pub(crate) fn spots_seen<'a>(eye: Vec3, reach: f32, hidden: Hidden<'a>) -> impl Iterator<Item = (u32, &'static Spot)> + 'a {
+    let spots = spots();
+    nests_near(eye.ground(), reach)
+        .filter(move |&nest| {
+            let (middle, round) = spots.balls[nest];
+            !(hidden.unseen)(middle, round)
+        })
+        .flat_map(|nest| spots.nests[nest].iter())
+        .map(|&id| (id, &spots.all[id as usize]))
+        .filter(move |&(id, spot)| {
+            let off = spot.pos().ground() - eye.ground();
+            off.dot(off) <= reach * reach && !(hidden.stands)(spot.pos(), spots.rounds[id as usize])
         })
 }
 
@@ -2240,6 +2282,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         let (middle, round) = ball_of(name);
         (hidden.unseen)(at + middle, round)
     };
+    let over = water::over_water(eye, tick);
     for piece in sea().pieces_near(eye.x, eye.y, reach) {
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
@@ -2247,7 +2290,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         // The edges of its patches are cut, and it is drawn whole, as far as there
         // is anything to see: nearer in, the change showed through the murk.
         let name = if off < reach + side { piece.name } else { piece.coarse[0] };
-        if unseen(name, piece.at) {
+        if unseen(name, piece.at) || (over && surface::dry(&piece)) {
             continue;
         }
         d.solid(name, piece.at).no_shadow().tag("sea", piece.index);
@@ -2272,12 +2315,12 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
     wreck::draw(d, eye, reach);
     landmarks::draw(d, eye, reach);
     shoals::draw_smoke(d, eye, reach, tick, hidden.unseen);
-    for (id, spot) in spots_near(eye.ground(), reach) {
-        if spot.banked() && !(hidden.stands)(spot.pos(), spot.round()) {
+    for (id, spot) in spots_seen(eye, reach, hidden) {
+        if spot.banked() {
             let foot = foot_of(spot.name()) * spot.scale();
             ground::draw_bank(d, spot.pos(), foot, (spot.pos() - eye).length(), (spot.x, spot.y));
         }
-        if spots().hangs[id as usize] > 0.1 && !(hidden.stands)(spot.pos(), spot.round()) {
+        if spots().hangs[id as usize] > 0.1 {
             // Well under it and up into it: its foot is not round.
             let wide = foot_of(spot.name()) * spot.scale() * 0.74;
             let foot = ball_low(spot.name()) * spot.scale() - BEDDED + 0.6 + wide * 0.14;
@@ -2285,7 +2328,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
             solid.scale(wide).turn(spot.angle()).no_shadow().tag("plinth", id);
         }
         // What is gathered is drawn with what is left of it, by the mining.
-        if spot.stands.gives().is_some() || (hidden.stands)(spot.pos(), spot.round()) {
+        if spot.stands.gives().is_some() {
             continue;
         }
         draw_spot(d, id, spot, (eye, reach), (hidden.folds, hidden.hulls), tick);
@@ -2324,6 +2367,9 @@ fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
         // would go out all at once.
         let at = vec2(i as f32 + draw(806) * 0.9, j as f32 + draw(807) * 0.9) * DAPPLE;
         let place = floor_under(at);
+        if hides(place, 6.0) {
+            continue;
+        }
         // It fades with the way the light has come and to the eye, and for an
         // eye that looks down on it, which would see a figure on the sand.
         let off = (place - eye).length();
@@ -2348,7 +2394,7 @@ fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
             (floor_height(at.x + off.x, at.y + off.y) - place.z - tone.rises.dot(off)).abs() < 0.4
                 && ground::tone_at(at + off).is_some_and(|there| (there.key, there.hue) == (tone.key, tone.hue))
         });
-        if !even || tone.rises.length() > 0.8 || hides(place, 6.0) || in_cave(place) {
+        if !even || tone.rises.length() > 0.8 || in_cave(place) {
             continue;
         }
         let Some((name, sun)) = ground::glim(tone, (draw(811) * 3.0) as usize, share) else {
@@ -2364,10 +2410,13 @@ fn draw_light(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
 }
 
 /// How far off a thing on the floor still casts its shadow.
-pub(crate) const CASTS: f32 = 280.0;
+pub(crate) const CASTS: f32 = 420.0;
+
+/// How far any of a thing reaches from its foot, at the least, for it to be tall.
+const TALL: f32 = 36.0;
 
 /// How far off a thing of many faces has its plainer twin in its place.
-const PLAINER: f32 = 200.0;
+const PLAINER: f32 = 240.0;
 
 /// One thing that stands on the floor, for an eye that sees so far, whole
 /// unless it `folds` and is right by the eye, or gives way to one of `hulls`. None is left out for being far: what
@@ -2382,6 +2431,11 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
         return;
     }
     let shine = water::shine(pos, eye, reach);
+    // What is tall would come at once against the light water over the murk, however
+    // well that hides its foot: it comes low, and is whole a little nearer in.
+    let far = (pos - eye).ground().length() / reach;
+    let tall = spots().rounds[id as usize] > TALL;
+    let whole = if tall { whole * (1.0 - 0.7 * ((far - 0.85) / 0.15).clamp(0.0, 1.0)) } else { whole };
     let name = if off > PLAINER { pieces::far(spot.name()) } else { spot.name() };
     let turn = lean * Turn3::about_z(spot.angle());
     // A stand of kelp is three stalks, each leaning its own way.

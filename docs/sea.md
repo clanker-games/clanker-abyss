@@ -30,7 +30,7 @@ A node of ore is cut, a shard at a time and loudly. A loose piece, scrap and kel
 
 ## The earlier crew's boxes
 
-Two in every zone, placed by hand in `src/finds.rs`, eighteen in all: a white box and a flag, with a lamp that blinks twice and waits, seen from 420 units. `use` opens one, once for the whole world: its goods go to whoever opened it, what does not fit floats by it, and the crew reads the two lines in its lid. Read in their order they tell how four divers went down and one was left. `cargo run -q --release --example finds` draws each.
+Two in every zone, placed by hand in `src/finds.rs`, eighteen in all: a white box and a flag, with a lamp that blinks twice and waits, seen from 640 units near the surface and 460 at the trench's floor. `use` opens one, once for the whole world: its goods go to whoever opened it, what does not fit floats by it, and the crew reads the two lines in its lid. Read in their order they tell how four divers went down and one was left. `cargo run -q --release --example finds` draws each.
 
 | Zone | Boxes and what they hold |
 | --- | --- |
@@ -58,13 +58,15 @@ The small leave a hull wider than 24 alone. The warden goes for a hull before a 
 
 A noise calls only what lives no more than 50 units under it, so nothing of the deep comes up to the reef for the first ore cut there. A diver just bitten is let be for 20 steps by all of them, `life.spare`, so a pack does not land its bites at once; a craft for 75, `spare_hull`, and one creature comes at a large hull once in 5 seconds, `hull_wait`. A GRAMPUS with the best plating that only lies there floods in about three minutes on the wall and in about one by the warden; a PIKE has most of a minute. An ember, a charge and a creature's sight are stopped by a rock.
 
-Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 660 units of somebody are awake, and a den that was thinned fills again after 5 minutes, unseen.
+Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 1,060 units of somebody are awake, 760 for one at the trench's floor, which is always past what they see, and a den that was thinned fills again after 5 minutes, unseen.
 
 ## The surface and the day
 
 `surface::swell(at, tick)` is the height of the waves anywhere, a unit or three. A day is 24 minutes, a fifth of it night; the game starts in the morning. Both are worked from the step, so every machine has the same.
 
 ## Light and color
+
+How far one sees is `water::look`, from `[water]` and the zone: some 870 units on the reef by day, 730 on the flats, 500 in the kelp, 560 in the graveyard, 650 to 700 at the wall, 470 at the vents and 370 on the trench's floor, up to a fifth less at night, most near the surface, and in the dark up to 180 more by a lamp. From over the water one sees 600 units into it, `surface::SEEN_BELOW`. Past that all is the dark of deep water, `surface::draw_dark`, which the floor comes out of, and shadows over the water are cast no farther than 280 units, or those on a deck are coarse. Nothing is left out nearer than that, but what is out of view, `water::Cone`.
 
 What gives light has a halo in its own color: crystals, lumen and ember, the lit plants, jellies and fish of the deep, the maw's lure, the heat of the emberwing and the cinder, hot vents, lamps, screens, fire, beams and blasts. Copper, garnet, jade, cobalt, silica, sulfur and scrap have none. The halo is faint at noon by the surface, `GLOW_BY_DAY` in `src/water.rs`, whole at 320 down or at night, `GLOW_IN_DARK`, and fainter still in rooms, where the lamps are near: a little stronger in one with a window, `GLOW_WINDOWS`, than in one with none, `GLOW_WALLS`. Lights go out over the last 45% of the way to the murk's end.
 

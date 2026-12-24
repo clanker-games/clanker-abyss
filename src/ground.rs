@@ -814,6 +814,10 @@ pub fn draw_litter(d: &mut DrawList, eye: Vec3, hides: &dyn Fn(Vec3, f32) -> boo
         if (at - eye.ground()).length() > LIES_TO || at.x.min(at.y) < 60.0 || at.x.max(at.y) > seabed::LAND - 60.0 {
             continue;
         }
+        let place = seabed::floor_under(at);
+        if hides(place, 4.0) {
+            continue;
+        }
         let Some(tone) = tone_at(at) else {
             continue;
         };
@@ -838,9 +842,8 @@ pub fn draw_litter(d: &mut DrawList, eye: Vec3, hides: &dyn Fn(Vec3, f32) -> boo
         if chance >= most || steep > 0.9 {
             continue;
         }
-        let place = seabed::floor_under(at);
         let size = sized((place - eye).length(), LIES_TO);
-        if size < 0.05 || place.z > -11.0 || hides(place, 4.0) {
+        if size < 0.05 || place.z > -11.0 {
             continue;
         }
         let what = draw(3, 100);

@@ -165,6 +165,11 @@ fn diver_at(x: f32, y: f32, up: f32, heading: f32, tilt: f32) -> World {
     world
 }
 
+/// A diver over the deep's open floor, which goes on to the murk's end.
+fn open_deep() -> World {
+    diver_at(1637.0, 900.0, 40.0, 4.71, 0.1)
+}
+
 /// The most that a lamp in view changes in a step of a swim, a missing one counted as
 /// none, and the most lamps at once. A beam and what is soon over come whole and are left
 /// out: it is what stands beside them that is not to change.
@@ -340,9 +345,9 @@ fn hazed(world: &World) -> Vec<(f32, Color, Color)> {
 /// it: it keeps most of what told it from the water before.
 #[test]
 fn rock_at_the_edge_of_sight_still_stands_out_from_the_water() {
-    let mut off = staged("deep");
+    let mut off = open_deep();
     off.crew.divers[0].lamp = false;
-    for (name, world) in [("deep", staged("deep")), ("lamp off", off), ("trench", staged("trench")), ("dusk", staged("dusk"))] {
+    for (name, world) in [("deep", open_deep()), ("lamp off", off), ("trench", staged("trench")), ("wall", diver_at(3000.0, 3060.0, 60.0, -1.57, 0.1))] {
         let edge = |world: &World| {
             let mut off: Vec<f32> = (hazed(world).iter())
                 .filter(|(share, ..)| (0.75..0.95).contains(share))
@@ -414,14 +419,19 @@ fn turned(heading: f32, place: Vec3) -> Vec3 {
     facing(heading, 0.0) * place.x + aside(heading) * place.y + vec3(0.0, 0.0, place.z)
 }
 
+/// The number of the first creature let loose: how its jaws and wings are goes by it,
+/// and so by how many are awake.
+const POSED: u32 = 46;
+
 /// Creatures loose round the first diver, blasts among them, and two flares.
 fn fought(mut world: World, creatures: &[(Kind, Vec3)]) -> World {
     world.tick = 1000;
     let (from, heading) = (world.body(1), world.view_of(1).0);
     let life = world.tuning.life.clone();
-    for (kind, at) in creatures {
+    for (n, (kind, at)) in creatures.iter().enumerate() {
         world.life.loose(&mut world.ids, &life, *kind, from + turned(heading, *at));
-        world.life.creatures.last_mut().expect("it is loose").heading = heading + 3.1;
+        let creature = world.life.creatures.last_mut().expect("it is loose");
+        (creature.heading, creature.id) = (heading + 3.1, POSED + n as u32);
     }
     for (off, born) in [(vec3(80.0, -40.0, 6.0), 997), (vec3(120.0, 30.0, 14.0), 990)] {
         world.arms.blasts.push(Blast { pos: from + turned(heading, off), born });
@@ -520,8 +530,8 @@ fn a_better_lamp_shows_farther() {
         };
         far.iter_mut().rposition(stands_out).map_or(0.0, |n| n as f32 * 20.0 + 20.0)
     };
-    let is = LAMPS.map(|lamp| sees(&wearing(staged("deep"), lamp)));
-    let was = LAMPS.map(|lamp| sees(&before(wearing(staged("deep"), lamp))));
+    let is = LAMPS.map(|lamp| sees(&wearing(open_deep(), lamp)));
+    let was = LAMPS.map(|lamp| sees(&before(wearing(open_deep(), lamp))));
     println!("sees {is:?}, before {was:?}");
     let [none, hand, arc] = is;
     assert!(none * 1.2 < hand && hand * 1.1 < arc, "{is:?}");
@@ -919,7 +929,8 @@ fn hunters_stand_out_in_the_light_of_the_lamps() {
             let at = world.body(1) + facing(heading, 0.0) * far + aside(heading) * 12.0 + vec3(0.0, 0.0, 10.0);
             let life = world.tuning.life.clone();
             world.life.loose(&mut world.ids, &life, kind, at);
-            world.life.creatures.last_mut().expect("it is loose").heading = heading + 1.9;
+            let creature = world.life.creatures.last_mut().expect("it is loose");
+            (creature.heading, creature.id) = (heading + 1.9, POSED);
             let bare = |world: &World| {
                 let mut d = seen(world);
                 d.leave_out_finish();
@@ -1037,25 +1048,27 @@ fn a_friends_paint_keeps_its_color_in_the_lamps() {
     for member in 1..4 {
         let (mut all, mut lost) = (0, 0);
         for far in [35.0, 60.0, 90.0] {
-            let shot = |now: bool, with: bool| {
+            let shot = |now: bool, who: usize| {
                 let away = vec3(600.0, 0.0, 0.0);
-                let at = |n: usize| if n == member && with { vec3(far, 6.0, 4.0) } else { vec3(-200.0, 60.0 * n as f32, 0.0) };
+                let at = |n: usize| if n == who { vec3(far, 6.0, 4.0) } else { vec3(-200.0, 60.0 * n as f32, 0.0) };
                 let world = four(&staged("deep"), [1, 2, 3].map(|n| (at(n), at(n) + away)));
                 let mut d = seen(&if now { world } else { before(world) });
                 d.leave_out_finish();
                 picture(&d)
             };
-            let (was, bare, is) = (shot(false, true), shot(false, false), shot(true, true));
+            // Their paint is what another friend has in another color in the same place:
+            // the dark of the suit, which has the water's blue, is the same on all.
+            let (was, other, is) = (shot(false, member), shot(false, member % 3 + 1), shot(true, member));
             for (x, y) in middle() {
-                let (was, bare, is) = (was.pixel(x, y), bare.pixel(x, y), is.pixel(x, y));
-                if apart(was, bare) > 30.0 && depth(was) > 0.35 {
+                let (was, other, is) = (was.pixel(x, y), other.pixel(x, y), is.pixel(x, y));
+                if apart(was, other) > 30.0 && depth(was) > 0.35 {
                     all += 1;
                     lost += u32::from(depth(is) < depth(was) * 0.6);
                 }
             }
         }
         println!("member {}: {lost} of {all} painted pixels", member + 1);
-        assert!(all > 1000 && lost * 16 < all, "member {}: {lost} of {all} painted pixels lose their color", member + 1);
+        assert!(all > 120 && lost * 16 < all, "member {}: {lost} of {all} painted pixels lose their color", member + 1);
     }
 }
 

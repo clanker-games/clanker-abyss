@@ -6,6 +6,7 @@
 //! steps; only the bubbles are in the state, and
 //! nothing reads them.
 
+use engine::Lens;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +15,8 @@ use crate::hulls::Hull;
 use crate::seabed::{self, CEILING, DEEPEST, Zone, floor_height, in_cave, mixed};
 use crate::shoals;
 use crate::surface::{self, SEEN_BELOW, daylight, mix, sky_at};
+use crate::ways::unit;
+use crate::CANVAS_SIZE;
 
 /// The water's numbers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -129,7 +132,7 @@ const fn cast(zone: Zone) -> (Color, f32, f32) {
     match zone {
         Zone::Reef => (Color::rgb(52, 178, 196), 0.45, 1.1),
         Zone::Flats => (Color::rgb(40, 150, 178), 0.2, 1.0),
-        Zone::Kelp => (Color::rgb(46, 118, 84), 0.62, 0.72),
+        Zone::Kelp => (Color::rgb(46, 118, 84), 0.62, 0.7),
         Zone::Graveyard => (Color::rgb(58, 92, 96), 0.5, 0.85),
         Zone::BlueHole => (Color::rgb(14, 58, 140), 0.6, 1.0),
         Zone::Wall => (Color::rgb(16, 74, 132), 0.35, 1.1),
@@ -150,6 +153,17 @@ pub struct Look {
     pub from: f32,
     pub full: f32,
 }
+
+/// How far what goes by sight reaches for one so deep, of how far at the surface:
+/// less as the murk closes in, but not as fast as [`look`] has it, for a lamp
+/// pushes that back. The dens awake go by it, so none wakes in sight, which a test
+/// holds them to.
+pub fn closes_in(depth: f32) -> f32 {
+    1.0 - 0.28 * (depth / DEEPEST).clamp(0.0, 1.0).sqrt()
+}
+
+/// How much less far one sees in the upper water at night, of 1.
+const NIGHT_CLOSER: f32 = 0.2;
 
 /// How far round the eye the water takes its color from the zones.
 const CAST_REACH: f32 = 150.0;
@@ -193,6 +207,7 @@ pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
     // At night the upper water is dark too.
     let (day, _) = daylight(tick);
     let night = (1.0 - day) * (1.0 - share) * 0.68;
+    full *= 1.0 - NIGHT_CLOSER * (1.0 - day) * (1.0 - share);
     Look {
         far: mix(far, Color::rgb(4, 12, 34), night),
         up: mix(up, Color::rgb(10, 20, 52), night),
@@ -313,6 +328,10 @@ pub fn grade(eye: Vec3, round: Round) -> Grade {
 /// How far ahead of the eye the middle of the shadows is.
 const SHADES_AT: f32 = 75.0;
 
+/// How far round it they are cast over the water at most: past what stands on a deck,
+/// whose shadows are the finer for it.
+const SHADES_OVER: f32 = 280.0;
+
 /// How deep the sun still casts shadows.
 const SUNLESS: f32 = 420.0;
 
@@ -331,6 +350,49 @@ pub enum Side {
 /// Whether a ball, by its middle and how far it reaches from it, is out of the
 /// eye's sight and so left out of a scene.
 pub type Hides<'a> = &'a dyn Fn(Vec3, f32) -> bool;
+
+/// What an eye has before it: a round cone that holds the corners of the canvas.
+#[derive(Clone, Copy, Debug)]
+pub struct Cone {
+    from: Vec3,
+    ahead: Vec3,
+    /// How wide it is a unit ahead, and how long a unit of its side is then.
+    wide: f32,
+    side: f32,
+}
+
+/// How far out of the cone the shadow of what is there may still fall into it, by
+/// the way the light lies: what is that near it is drawn.
+const SHADES_IN: f32 = 48.0;
+
+/// How far round the eye all is drawn, whichever way it looks.
+const BY_EYE: f32 = 100.0;
+
+impl Cone {
+    /// The cone of a camera with perspective, or none.
+    pub fn of(camera: &Camera3) -> Option<Cone> {
+        let Lens::Angle(angle) = camera.lens else { return None };
+        let (sin, cos) = trig::sin_cos(angle / 2.0);
+        let across = CANVAS_SIZE.0 as f32 / CANVAS_SIZE.1 as f32;
+        let wide = sin / cos * (1.0 + across * across).sqrt();
+        Some(Cone { from: camera.from, ahead: unit(camera.at - camera.from), wide, side: (1.0 + wide * wide).sqrt() })
+    }
+
+    /// How far a place is out of it: 0 or less in it.
+    pub fn off(&self, at: Vec3) -> f32 {
+        let to = at - self.from;
+        let along = to.dot(self.ahead);
+        let aside = (to.dot(to) - along * along).max(0.0).sqrt();
+        (aside - along * self.wide) / self.side
+    }
+
+    /// Whether nothing of a ball, nor of the shadow it casts, is in view, and it is
+    /// not by the eye: a scene leaves it out. The engine passes by what is out of view
+    /// too, but only once it is in the list, and most of what is round an eye is.
+    pub fn past(&self, at: Vec3, round: f32) -> bool {
+        self.off(at) > round + SHADES_IN && (at - self.from).length() > round + BY_EYE
+    }
+}
 
 /// What is left out of a scene.
 #[derive(Clone, Copy)]
@@ -369,6 +431,14 @@ pub fn draw_scene(
     things: &dyn Fn(&mut DrawList, Side, f32),
 ) {
     let (day, _) = daylight(tick);
+    // What is out of view is left out too.
+    let cone = Cone::of(&camera);
+    let past = |at: Vec3, round: f32| cone.is_some_and(|cone| cone.past(at, round));
+    let hidden = Hidden {
+        unseen: &|at, round| past(at, round) || (hidden.unseen)(at, round),
+        stands: &|at, round| past(at, round) || (hidden.stands)(at, round),
+        ..hidden
+    };
     // The same view with its mark brought near: the shadows are worked out
     // round it, and it is what is near that shows them.
     let way = camera.at - eye;
@@ -388,6 +458,7 @@ pub fn draw_scene(
             .baked(STEPS)
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW);
+        surface::draw_dark(d, eye, sky.water);
         seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
         shoals::draw(d, eye, SEEN_BELOW, tick, hidden.unseen);
         things(d, Side::Under, SEEN_BELOW);
@@ -399,7 +470,7 @@ pub fn draw_scene(
             .tint(lit_over, shade_over)
             .haze(mix(sky.sea, sky.horizon, 0.35), 300.0, 2600.0);
         if tuning.shadow_steps > 0 {
-            scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+            scene.shadows(tuning.shadow_reach.min(SHADES_OVER)).shadow_steps(tuning.shadow_steps);
         }
         surface::draw_over(d, eye, tick);
         things(d, Side::Over, 2600.0);

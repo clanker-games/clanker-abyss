@@ -5,12 +5,14 @@ use std::collections::BTreeMap;
 
 use abyss::Event;
 use abyss::craft::CraftKind;
+use abyss::crew::At;
 use abyss::{Tuning, World};
 use abyss::dens::dens;
 use abyss::life::{Around, Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
 use abyss::seabed::{
     BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_rock, roof, solid,
 };
+use abyss::surface::{DAY, SEEN_BELOW};
 use abyss::wreck::in_wreck;
 use engine::prelude::*;
 
@@ -141,6 +143,44 @@ fn dens_wake_near_somebody_and_sleep_when_all_are_gone() {
     sea.life.tend_now(&[here], &tuning, tuning.refill + 200, &mut sea.ids);
     assert_eq!(of_den(&sea.life), left + 1);
     assert!(sea.life.thinned.is_empty());
+}
+
+/// Nothing that lives in sight is asleep, by day and at night, however good the lamp:
+/// it would come out of clear water all at once.
+#[test]
+fn every_den_in_sight_is_awake() {
+    let mut nearest: f32 = f32::MAX;
+    for (i, j) in (0..14).flat_map(|j| (0..14).map(move |i| (i, j))) {
+        let ground = vec2(350.0 + i as f32 * 415.0, 350.0 + j as f32 * 415.0);
+        let floor = floor_height(ground.x, ground.y);
+        for (up, tick) in [(24.0, 0), (24.0, DAY * 8 / 10), (260.0, 0)] {
+            let at = ground.at_height((floor + up).min(-14.0));
+            if at.z < floor + 10.0 {
+                continue;
+            }
+            let mut world = World::new(1, Tuning { start: "deep".into(), ..Tuning::default() });
+            world.tick = tick;
+            let diver = &mut world.crew.divers[0];
+            (diver.at, diver.pos) = (At::Water, at);
+            let mut list = DrawList::new();
+            world.draw_seat(0, &mut list);
+            let murk = list.commands().iter().rev().find_map(|command| match &command.op {
+                Op::Scene { camera, mood, .. } => Some((camera.from, mood.haze.expect("murk").full)),
+                _ => None,
+            });
+            let (eye, full) = murk.expect("a scene");
+            let full = if eye.z > 0.0 { SEEN_BELOW } else { full };
+            let mut sea = Sea::new();
+            sea.life.tend_now(&[at], &world.tuning.life, 0, &mut sea.ids);
+            assert!(sea.life.creatures.len() < world.tuning.life.most);
+            for (id, den) in dens().iter().enumerate().filter(|(id, _)| !sea.life.awake.contains(&(*id as u32))) {
+                let off = (den.home - eye).length();
+                nearest = nearest.min(off / full);
+                assert!(off > full, "den {id} of {:?} sleeps {off:.0} from {eye:?}, who sees {full:.0}", den.kind);
+            }
+        }
+    }
+    println!("the nearest asleep is at {nearest:.2} of the murk's end");
 }
 
 #[test]

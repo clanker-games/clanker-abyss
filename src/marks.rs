@@ -16,7 +16,7 @@ pub const WORDS_ON: Color = Color::rgba(4, 14, 24, 225);
 
 /// Steps a mark stands, how far one reaches, and how near two are the same.
 const LASTS: u32 = 60 * 25;
-const REACH: f32 = 700.0;
+const REACH: f32 = 960.0;
 const SAME: f32 = 12.0;
 
 /// How far off the line of the eye a thing may be and still be what is meant.

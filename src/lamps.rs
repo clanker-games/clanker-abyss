@@ -10,7 +10,6 @@
 
 use std::f32::consts::TAU;
 
-use engine::Lens;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -23,9 +22,9 @@ use crate::seabed::{self, Ore, Stands};
 use crate::supply::drops::Phase;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
-use crate::water::{self, Side};
+use crate::water::{self, Cone, Side};
 use crate::ways::{aside, facing, pointing, smooth};
-use crate::{CANVAS_SIZE, World, arms, mining, supply};
+use crate::{World, arms, mining, supply};
 
 /// How far a light reaches, in units, and how strong it is, of 1.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -188,6 +187,10 @@ struct Lamps {
     /// What the lights are that are being gathered.
     sort: Sort,
 }
+
+/// How far from an eye over the water a lamp under it still lights what is by it: less
+/// than what is seen, or the blue hole's jellies would tell by day.
+pub(crate) const FROM_ABOVE: f32 = 400.0;
 
 impl Lamps {
     fn new(tuning: &LampTuning, eye: Vec3, full: f32, tick: u32, side: Option<Side>) -> Lamps {
@@ -355,16 +358,7 @@ impl Lamps {
 /// How far a lamp's ball is out of the cone round the view that holds its corners:
 /// 0 for one that touches it.
 fn out_of_view(lamp: &Lamp, camera: &Camera3) -> f32 {
-    let Lens::Angle(angle) = camera.lens else { return 0.0 };
-    let ahead = crate::ways::unit(camera.at - camera.from);
-    let to = lamp.at - camera.from;
-    let (sin, cos) = trig::sin_cos(angle / 2.0);
-    let wide = CANVAS_SIZE.0 as f32 / CANVAS_SIZE.1 as f32;
-    let corner = sin / cos * (1.0 + wide * wide).sqrt();
-    let along = to.dot(ahead);
-    let off = (to.dot(to) - along * along).max(0.0).sqrt();
-    let aside = (off - along * corner) / (1.0 + corner * corner).sqrt();
-    (aside - lamp.reach).max(0.0)
+    Cone::of(camera).map_or(0.0, |cone| (cone.off(lamp.at) - lamp.reach).max(0.0))
 }
 
 /// Puts lamps in the scene that is open.

@@ -41,7 +41,7 @@ fn growth(world: &World, eye: Vec3, hulls: &[Hull]) -> Drawn {
     let mut list = DrawList::new();
     let hidden = abyss::water::Hidden { hulls, ..abyss::water::Hidden::NOTHING };
     seabed::draw(&mut list, eye, 260.0, world.tick, hidden);
-    world.mining.draw(&mut list, eye, 260.0, world.tick, &|_, _| false, hulls);
+    world.mining.draw(&mut list, eye, 260.0, world.tick, hidden);
     let mut drawn = BTreeMap::new();
     for command in list.commands() {
         let (Some(tag), &Op::Solid { name, pos, angle, orient, scale, .. }) = (command.tag, &command.op) else { continue };

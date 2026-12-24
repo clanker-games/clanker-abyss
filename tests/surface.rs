@@ -1,6 +1,6 @@
 //! The water's surface, the day, and the water's look.
 
-use abyss::seabed::{CAY, Zone};
+use abyss::seabed::{CAY, CELL, Zone};
 use abyss::surface::{DAY, TILE, daylight, riding, sky_at, swell};
 use abyss::water::{Hidden, Side, draw_scene, look, over_water};
 use abyss::{Tuning, World};
@@ -55,6 +55,60 @@ fn an_eye_over_the_water_sees_the_sky_the_reef_and_the_waves_in_three_scenes() {
     // The cay is drawn over the water, where it stands out of it.
     let by_cay = drawn(CAY.at_height(40.0) + vec3(0.0, 160.0, 0.0), 60);
     assert!(by_cay.tagged("isle").count() > 0);
+}
+
+/// The floor comes out of the dark of the water, in one color, where it was cut off by
+/// its square pieces against a pale sea; and what of the crater's rim is hidden by the
+/// water's haze is under the land that is drawn over the water, or it stood blue
+/// against the hills.
+#[test]
+fn from_over_the_water_the_floor_has_no_edge_and_the_hills_are_not_blue() {
+    let assets = Assets::of::<World>().expect("the assets load");
+    for eye in [vec3(3072.0, 1000.0, 14.0), vec3(3072.0, 850.0, 40.0), vec3(3072.0, 2500.0, 2.5)] {
+        let frame = rasterize_at(&drawn(eye, 60), assets, abyss::CANVAS_SIZE, Overlay::Off).to_image();
+        let water = sky_at(60).water;
+        let low = (240..360).flat_map(|y| (0..640).map(move |x| (x, y)));
+        // The rest is glints of the waves.
+        let dark = low.filter(|&(x, y)| frame.pixel(x, y) == water).count();
+        assert!(dark * 10 > 640 * 120 * 8, "{dark} pixels of dark water from {eye:?}");
+    }
+    let (piece, isle) = (15.0 * CELL as f32, 12.0 * CELL as f32);
+    let mut met = 0;
+    for (x, y) in [(3072.0, 1000.0), (3072.0, 700.0), (3072.0, 5400.0), (700.0, 4300.0), (900.0, 900.0), (5300.0, 3000.0)] {
+        let list = drawn(vec3(x, y, 20.0), 60);
+        let corners = |tag: &'static str| {
+            list.tagged(tag).filter_map(|command| match command.op {
+                Op::Solid { name, pos, .. } => Some((name, pos)),
+                _ => None,
+            })
+        };
+        let isles: Vec<&str> = corners("isle").map(|(name, _)| name).collect();
+        for mesh in assets.meshes() {
+            let Some((column, row)) = mesh.name().strip_prefix("isle_").and_then(|rest| rest.split_once('_')) else { continue };
+            let [left, top] = [column, row].map(|n| n.parse::<f32>().expect("a number") * isle);
+            let on = |(_, at): (&str, Vec3)| at.x < left + isle && left < at.x + piece && at.y < top + isle && top < at.y + piece;
+            if corners("sea").any(on) {
+                met += 1;
+                assert!(isles.contains(&mesh.name()), "{} is blue from {x}, {y}", mesh.name());
+            }
+        }
+    }
+    assert!(met > 40, "{met} pieces of land");
+}
+
+/// What stands on a deck has shadows as fine as before the murk was pushed back: the
+/// picture they are read from is of one size however far it reaches.
+#[test]
+fn shadows_over_the_water_are_cast_no_farther_than_they_need() {
+    let reaches = |eye: Vec3| -> Vec<f32> {
+        let list = drawn(eye, 60);
+        list.commands().iter().filter_map(|c| match &c.op {
+            Op::Scene { shadows, .. } => shadows.as_ref().map(|shadows| shadows.reach),
+            _ => None,
+        }).collect()
+    };
+    assert_eq!(reaches(OVER), [280.0]);
+    assert_eq!(reaches(vec3(3072.0, 4380.0, -30.0)), [Tuning::default().water.shadow_reach]);
 }
 
 #[test]

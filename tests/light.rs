@@ -66,7 +66,7 @@ fn each_frame_is_finished_once_after_its_scenes_and_before_its_glints() {
     for off in [vec3(190.0, 40.0, 30.0), vec3(240.0, -50.0, 10.0)] {
         life.loose(ids, &tuning.life, Kind::Lancer, sub.pos + off);
     }
-    worlds.push(("a ping", played(world, "ping:1 wait:60")));
+    worlds.push(("a ping", played(world, "ping:1 wait:90")));
     worlds.push(("a mark", played(staged("deep"), "mark:2 wait:20")));
     for (start, world) in worlds {
         let d = seen(&world);

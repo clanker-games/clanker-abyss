@@ -23,7 +23,7 @@ use engine::prelude::*;
 
 use crate::heights::{CAY, from_shore};
 use crate::water::Hides;
-use crate::seabed::{CELL, CELLS, LAND, corner_height, floor_height, ground_key, mixed, sea};
+use crate::seabed::{CELL, CELLS, DEEPEST, LAND, corner_height, floor_height, ground_key, mixed, sea};
 
 /// The side of the pattern of the waves, and its cells a side.
 pub const TILE: f32 = 192.0;
@@ -435,13 +435,28 @@ fn shores() -> &'static [Piece<'static>] {
     })
 }
 
+/// Whether none of a piece of the sea's land is under the water: an eye over it is
+/// shown that by [`sky`] and [`draw_over`] alone.
+pub(crate) fn dry(piece: &Piece) -> bool {
+    static DRY: OnceLock<Vec<u32>> = OnceLock::new();
+    let all = DRY.get_or_init(|| {
+        let span = sea().piece_cells();
+        let over = |piece: &Piece| {
+            let heights = |j: u32| (0..=piece.cells.0).map(move |i| (piece.column * span + i, piece.row * span + j));
+            (0..=piece.cells.1).flat_map(heights).all(|(i, j)| sea().height(i, j).is_none_or(|height| height >= 0))
+        };
+        sea().pieces().filter(over).map(|piece| piece.index).collect()
+    });
+    all.binary_search(&piece.index).is_ok()
+}
+
 /// How far from the eye, along the ground, every facet of the water shows and
 /// how far the waves are drawn at all; past it the sea is flat.
 const WAVES_WHOLE: f32 = 430.0;
 const WAVES_REACH: f32 = 760.0;
 
 /// How far under the surface is looked down into from over it.
-pub const SEEN_BELOW: f32 = 400.0;
+pub const SEEN_BELOW: f32 = 600.0;
 
 /// What is far from an eye over the water: the sky, the crater's rim and the
 /// open sea, a scene of its own.
@@ -490,13 +505,34 @@ pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3,
     d.end_scene();
 }
 
+/// The dark of deep water under the waves about an eye over them, for the scene of what
+/// is seen below: past [`SEEN_BELOW`] all is of one color, so the floor comes out of
+/// it and has no edge. It is a well with a bottom, wider than any floor that is drawn,
+/// and is seen no farther up than to the waves that hide all, short of the open sea.
+pub fn draw_dark(d: &mut DrawList, eye: Vec3, water: Color) {
+    let wide = SEEN_BELOW + sea().piece_cells() as f32 * CELL as f32 * 1.5;
+    let (top, bottom) = (-eye.z.max(0.0) * (wide / (WAVES_WHOLE * 1.15) - 1.0), -DEEPEST - 40.0);
+    let middle = eye.ground().at_height((top + bottom) * 0.5);
+    let high = top - bottom;
+    let sides = [(wide, 0.0), (-wide, 0.0), (0.0, wide), (0.0, -wide)].map(|(x, y): (f32, f32)| {
+        (middle + vec3(x, y, 0.0), vec3(if x == 0.0 { wide * 2.0 } else { 4.0 }, if y == 0.0 { wide * 2.0 } else { 4.0 }, high))
+    });
+    let under = (eye.ground().at_height(bottom), vec3(wide * 2.0, wide * 2.0, 4.0));
+    for (n, (at, size)) in sides.into_iter().chain([under]).enumerate() {
+        d.block(at, size, water).no_shadow().tag("deep_water", n as u32);
+    }
+}
+
 /// The waves about an eye over the water, and the land that stands out of it
 /// near: for the open scene of what is over the water.
 pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
     let half = (ISLE_CELLS * CELL) as f32 / 2.0;
+    let side = sea().piece_cells() as f32 * CELL as f32;
     for (index, &(name, at)) in isles().iter().enumerate() {
-        let off = (at.ground() + vec2(half, half) - eye.ground()).length();
-        if off < SEEN_BELOW + half * 2.0 {
+        // As far as any of a piece of the floor is drawn in the water's color, or that
+        // would show over the land.
+        let off = at.ground() + vec2(half, half) - eye.ground();
+        if off.x.abs().max(off.y.abs()) < SEEN_BELOW + half + side {
             d.solid(name, at).no_shadow().tag("isle", index as u32);
         }
     }
