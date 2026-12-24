@@ -101,6 +101,11 @@ pub const START: &str = "boat";
 pub struct Tuning {
     /// Where the game starts: `boat`, or a scenario of [`World::stage`].
     pub start: String,
+    /// Which release's numbers these are, counted up by each that changes some. A
+    /// shared world keeps the tuning it was made with, and one of an older edition
+    /// is opened with today's instead: [`World::from_kept`].
+    #[serde(default)]
+    pub edition: u32,
     pub diver: DiverTuning,
     pub boat: BoatTuning,
     /// From v0.4 on, as `vessels.jetski` is.

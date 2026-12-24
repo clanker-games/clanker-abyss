@@ -199,7 +199,9 @@ fn seams(laid: &mut Laid) {
             // of the blue hole nor garnet down its throat.
             let depth = -z;
             let fit = match ore {
-                Ore::Garnet => depth < if zone == Zone::Reef { 52.0 } else { 185.0 },
+                // What must be cut is not by a beach, where one stands and cannot;
+                // a loose piece there is a wader's.
+                Ore::Garnet => (if node { 26.0 } else { 0.0 }..if zone == Zone::Reef { 52.0 } else { 185.0 }).contains(&depth),
                 _ => (165.0..640.0).contains(&depth),
             };
             // Two pieces a hand could reach at once would have it take the wrong one.

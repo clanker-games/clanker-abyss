@@ -131,6 +131,10 @@ impl World {
     }
 
     pub fn from_kept(seed: u64, tuning: Tuning, kept: Kept) -> Result<World, String> {
+        // A world of an older release plays by today's numbers. All in a match have
+        // one build, so all have the same.
+        let today = Tuning::default();
+        let tuning = if tuning.edition < today.edition { today } else { tuning };
         // A session begins at sea whatever scenario the tuning names.
         let tuning = Tuning {
             start: crate::START.into(),

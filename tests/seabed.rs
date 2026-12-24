@@ -659,3 +659,13 @@ fn all_that_stands_on_the_floor_is_drawn_to_the_end_of_the_murk() {
     println!("{} solids in {} zones, {far} things past 300 units", met.len(), zones.len());
     assert!(met.len() >= 40 && zones.len() >= 7 && far > 2000, "{} solids, {} zones, {far} far", met.len(), zones.len());
 }
+
+/// One who stands ashore cannot cut, so no ore that must be cut is where one would stand to it.
+#[test]
+fn no_ore_to_cut_is_in_wading_depth() {
+    for spot in all_spots() {
+        if let Stands::Node(ore) = spot.stands {
+            assert!(-spot.z > abyss::shore::SWIMS + 1.0, "{ore:?} at {}, {} is {} deep", spot.x, spot.y, -spot.z);
+        }
+    }
+}

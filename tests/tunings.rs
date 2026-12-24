@@ -2,7 +2,7 @@
 //! with, and a build that cannot read it does not open the world.
 //! `tests/tunings/` has the `tuning.toml` of each release.
 
-use abyss::Tuning;
+use abyss::{Tuning, World};
 use engine::prelude::*;
 
 fn of_release(tag: &str) -> String {
@@ -34,4 +34,20 @@ fn what_an_old_world_lacks_is_as_it_is_today() {
     assert_eq!(light(&old), light(&now));
     assert_eq!((old.diver.waddle, old.diver.wade), (now.diver.waddle, now.diver.wade));
     assert_eq!((old.water.shadow_reach, now.water.shadow_reach), (80.0, 280.0));
+}
+
+/// A world of an older release is played by today's numbers, and one of today's
+/// keeps its own.
+#[test]
+fn an_old_world_plays_by_todays_numbers() {
+    let now = Tuning::default();
+    let save = World::new(1, now.clone()).save().expect("a save");
+    for tag in ["v0.1", "v0.2", "v0.3", "v0.4"] {
+        let old = parse_tuning::<Tuning>(&of_release(tag)).expect("its tuning");
+        assert!(old.life.lancer.speed > now.life.lancer.speed);
+        assert_eq!(World::load(1, old, &save).expect("it opens").tuning, now, "{tag}");
+    }
+    let mut own = now.clone();
+    own.life.lancer.speed = 7.0;
+    assert_eq!(World::load(1, own.clone(), &save).expect("it opens").tuning, own);
 }
