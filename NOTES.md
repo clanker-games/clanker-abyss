@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.5 · 2026-12-24
+
+## Gameplay
+
 - You see much farther under the water: about half as far again over the reef and the flats, and a little farther in the deep, where it stays close and dark. From the boat you see the reef below from farther up too.
 - A jetski, for 400 credits once the second contract is met: faster than the boat, for one rider, and it cannot dive. Ride it to the boat's port side and the crane hooks it on: it goes with the boat and is mended there. A lost one comes again for a quarter of the price.
 - Go ashore on the sand island: swim up and waddle out in your fins. Your tank fills and you mend there, by the old camp as fast as on the boat, and nothing hunts you on your feet.
