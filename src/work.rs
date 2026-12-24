@@ -16,7 +16,7 @@ use crate::craft::{Aboard, CraftKind, grampus};
 use crate::crew::{At, Diver, Prompt};
 use crate::figure::{self, Grip, Tool};
 use crate::ways::{heading_tilt, mix, pointing, smooth, unit};
-use crate::{MINE, USE, World, boat, water};
+use crate::{MINE, USE, World, boat, jetski, water};
 
 /// How fast a wheel comes round to where it is held, a share of the way a
 /// step, and how far each wheel is turned at the most, in radians.
@@ -48,9 +48,10 @@ const DARK: Color = Color::hex(0x10_14_1c);
 pub(crate) enum Work {
     /// The welder on a hole, or on the hull of a wreck.
     Weld { at: Vec3 },
-    /// The boat's wheel, or the large sub's.
+    /// The boat's wheel, or the large sub's, or the jetski's bars.
     Wheel,
     Yoke,
+    Bars,
     /// A console, from the feet of one who faces it, and whether its keys are
     /// tapped or its grips held.
     Console { feet: Vec3, faces: f32, taps: bool },
@@ -66,7 +67,7 @@ impl Work {
     pub fn faces(&self, pos: Vec3) -> Option<f32> {
         match *self {
             Work::Weld { at } => Some(trig::atan2(at.y - pos.y, at.x - pos.x)),
-            Work::Wheel | Work::Yoke => Some(0.0),
+            Work::Wheel | Work::Yoke | Work::Bars => Some(0.0),
             Work::Console { faces, .. } => Some(faces),
             Work::Page | Work::Cut => None,
         }
@@ -92,7 +93,7 @@ impl Work {
     pub const fn hands(&self) -> ([bool; 2], bool) {
         match self {
             Work::Weld { .. } => ([true, false], true),
-            Work::Wheel | Work::Yoke | Work::Console { .. } | Work::Page => ([true, true], false),
+            Work::Wheel | Work::Yoke | Work::Bars | Work::Console { .. } | Work::Page => ([true, true], false),
             Work::Cut => ([false, false], true),
         }
     }
@@ -110,7 +111,7 @@ impl Work {
             Work::Console { taps: false, .. } => (-0.1, 0.2),
             Work::Yoke => (0.0, 0.06),
             Work::Page => (0.5, 0.0),
-            Work::Wheel | Work::Cut => (0.0, 0.0),
+            Work::Wheel | Work::Bars | Work::Cut => (0.0, 0.0),
         }
     }
 
@@ -137,6 +138,7 @@ impl Work {
                 // The yoke faces its helmsman, so its right is their left.
                 sides.map(|side| at + turn.apply(vec3(0.3, side * -2.3, 0.0)))
             }
+            Work::Bars => jetski::grips(steer),
             Work::Console { feet, faces, taps } => {
                 let turn = Turn3::about_z(faces);
                 [0, 1].map(|hand| {
@@ -231,6 +233,7 @@ impl World {
                 return match self.crafts.get(craft)?.kind {
                     CraftKind::Tender => Some(Work::Wheel),
                     CraftKind::Grampus => Some(Work::Yoke),
+                    CraftKind::Jetski => Some(Work::Bars),
                     CraftKind::Pike => None,
                 };
             }

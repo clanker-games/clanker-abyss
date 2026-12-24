@@ -25,6 +25,7 @@ Units are the scene's, 8 to a metre. "Before" is the game at 2f6fe28, where a la
 | GRAMPUS, bow | 338 | 1.0 | 24° to 60° | 30 over and behind, 24° under |
 | GRAMPUS, keel | 140 | 0.6 | 30° to 60° | under the dive hatch, straight down |
 | TENDER | 160, 288 with floodlights | 0.9 | 22° to 46° | over the bow, 31.5° down |
+| JETSKI | 130, more with floodlights | 0.9 | 22° to 46° | at her nose, as the TENDER's |
 
 They are held over and behind because a lamp in the hand skims the floor and shows nothing on it, and one a hand's breadth from a rock lights a spot. The tip fades as the look goes up or down. A friend's lamp is held over them and not behind: from behind it washed out the paint on their back, which tells who they are.
 

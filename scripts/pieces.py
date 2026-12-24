@@ -19,6 +19,7 @@ MOST = 32
 # What is cut: the solids of these files whose names start so.
 CUT = [
     ("boat.mesh", ("boat_",)),
+    ("jetski.mesh", ("jetski",)),
     ("models.mesh", ("sub", "terminal", "bench", "locker", "cradle")),
     ("diver.mesh", ("diver_body", "diver_head")),
     ("vessels.mesh", ("grampus",)),

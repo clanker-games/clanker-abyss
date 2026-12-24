@@ -19,6 +19,7 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 - A diver: `figure::draw(d, at, turn, &gear, &stance, (lamp, rest), tag)`, the two how strongly the lamp and the rest shine. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
 - A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
 - The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted.
+- The JETSKI: `jetski` and `jetski_paint_N` at one place, on the water, and `jetski_bars` at (4, 0, 8.3), turned about z as she steers.
 - The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, -20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
 - The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
 
@@ -101,6 +102,23 @@ Abyss Miner's boat, the TENDER.
 | `boat_wheel` | 1 x 6 x 6 | -3 | The helm's wheel, which the game turns about x, at (35, 0, 19). |
 | `boat_crane` | 38 x 6 x 27 | 0 | The aft deck's crane, its foot on the deck, its arm along +x: the game turns it about z. |
 | `boat_hook` | 4 x 2 x 6 | -6 | The crane's hook, its origin where the line holds it. |
+
+## jetski.mesh
+
+Abyss Miner's JETSKI.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `jetski` | 30 x 12 x 13 | -3 | The JETSKI but her painted plates and her bars. Her nose is at +x, and her line at z = 0. |
+| `jetski_paint_0` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In amber. |
+| `jetski_paint_1` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In coral. |
+| `jetski_paint_2` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In rose. |
+| `jetski_paint_3` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In violet. |
+| `jetski_paint_4` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In blue. |
+| `jetski_paint_5` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In teal. |
+| `jetski_paint_6` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In green. |
+| `jetski_paint_7` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In white. |
+| `jetski_bars` | 3 x 9 x 3 | -1 | The JETSKI's handlebars, which turn about z where they stand, at (4, 0, 8.3): a hand holds a grip at (-1.6, 3.1, 1.2) and at (-1.6, -3.1, 1.2). |
 
 ## diver.mesh
 

@@ -130,6 +130,13 @@ pub const STATIONS: &[Station] = &[
         reach: 10.0,
         to: vec3(-34.0, 12.0, DECK),
     },
+    // Between the crane and the air bottles, by the rail.
+    Station {
+        does: Does::Crane,
+        at: vec3(-46.0, -17.0, DECK),
+        reach: 8.0,
+        to: vec3(-46.0, -17.0, DECK),
+    },
     Station {
         does: Does::Ladder,
         at: vec3(-85.0, 0.0, -4.0),

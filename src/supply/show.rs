@@ -33,6 +33,7 @@ const SPLASH_STEPS: u32 = 70;
 fn cradle_of(vessel: Good) -> (f32, Class) {
     match vessel {
         Good::Grampus => (6.2, Class::Grampus),
+        Good::Jetski => (0.8, Class::Jetski),
         _ => (1.0, Class::Pike),
     }
 }

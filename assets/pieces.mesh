@@ -5684,6 +5684,2973 @@ triangle c10 c14 c13 s
 triangle c14 c11 c12 s
 triangle c14 c12 c13 s
 
+solid jetski__1
+corner c0 -8 -2.14 -1.97
+corner c1 -12.4 -1.89 -1.49
+corner c2 -12.4 0 -2
+corner c3 -11.2 -0.65 -1.61
+corner c4 -13.2 0.57 -1.61
+corner c5 -13.2 -0.57 -1.61
+corner c6 -14.8 0.38 -1.42
+corner c7 -14.8 -0.38 -1.42
+corner c8 -13.2 -1.39 -0.96
+corner c9 -14.8 -0.92 -0.88
+corner c10 -12.4 -4.23 -0.3
+corner c11 -11.2 -1.57 -0.96
+corner c12 -11.2 1.57 -0.04
+corner c13 -14.8 0.92 -0.12
+corner c14 -11.2 -1.57 -0.04
+corner c15 -13.2 -1.39 -0.04
+corner c16 -14.8 -0.92 -0.12
+corner c17 -14.8 -0.38 0.42
+corner c18 -13.2 -0.57 0.61
+corner c19 -11.2 -0.65 0.61
+corner c20 -12.4 4.5 2.4
+corner c21 -11.2 0.65 0.61
+corner c22 -8 -5.1 2.3
+corner c23 -12.4 -4.5 2.4
+triangle c0 c1 c2 L
+triangle c3 c4 c5 M
+triangle c5 c6 c7 O
+triangle c3 c5 c8 M
+triangle c5 c7 c9 O
+triangle c0 c10 c1 M
+triangle c11 c3 c8 M
+triangle c8 c5 c9 O
+triangle c12 c11 c3 M
+triangle c13 c9 c7 K
+triangle c14 c11 c8 M
+triangle c15 c8 c9 O
+triangle c13 c16 c9 K
+triangle c15 c9 c16 O
+triangle c14 c8 c15 M
+triangle c12 c14 c11 M
+triangle c13 c17 c16 K
+triangle c18 c15 c16 O
+triangle c19 c14 c15 M
+triangle c12 c19 c14 M
+triangle c20 c1 c10 L
+triangle c18 c16 c17 O
+triangle c19 c15 c18 M
+triangle c21 c19 c18 M
+triangle c22 c23 c10 O nudge -170 16
+triangle c20 c10 c23 L
+
+solid jetski__2
+corner c0 -7.98 -5.11 1.99
+corner c1 -12.65 -5 2.11
+corner c2 -12.56 -4.42 2.09
+corner c3 -12.3 -4.7 2.1
+corner c4 -12.9 -4.7 2.1
+corner c5 -12.9 4.7 2.1
+corner c6 -12.9 -4.7 2.7
+corner c7 -12.3 -4.7 2.7
+corner c8 -12.3 4.7 2.1
+corner c9 -12.64 -4.98 2.71
+corner c10 -12.6 -3.5 2.35
+corner c11 -10.2 -3.5 2.35
+corner c12 -10.2 3.5 2.35
+corner c13 -8 -5.1 2.3
+corner c14 -12.4 4.5 2.4
+corner c15 -12.4 -4.5 2.4
+corner c16 -7.98 -5.09 2.59
+corner c17 -12.55 -4.4 2.69
+corner c18 -8.02 -5.69 2.61
+corner c19 -12.9 4.7 2.7
+corner c20 -12.6 3.5 2.35
+corner c21 -12.6 -3.5 3.05
+corner c22 -10.2 -3.5 3.05
+corner c23 -9.6 -4.5 3.4
+corner c24 -11.4 -4.5 2.2
+corner c25 -11.4 -5.2 2.2
+corner c26 -12.3 4.7 2.7
+corner c27 -10.2 3.5 3.05
+corner c28 -10.6 1 4.1
+corner c29 -10.6 -1 5.15
+corner c30 -10.6 -1 4.1
+corner c31 -11.28 -2.3 5.45
+corner c32 -10.87 -2.13 5.36
+corner c33 -9.88 -2.3 2.85
+corner c34 -11.13 -2.47 5.84
+corner c35 -9.6 -2.62 3
+corner c36 -10.6 -0.62 5.6
+corner c37 -11.28 2.3 5.45
+corner c38 -10.87 2.13 5.36
+corner c39 -10.72 -2.3 5.75
+corner c40 -11.13 2.47 5.84
+corner c41 -10.72 2.3 5.75
+triangle c0 c1 c2 K
+triangle c3 c4 c5 K
+triangle c3 c4 c6 K
+triangle c7 c3 c8 K
+triangle c2 c1 c9 K
+triangle c10 c11 c12 N
+triangle c13 c14 c15 L
+triangle c16 c2 c17 K
+triangle c18 c9 c1 K
+triangle c2 c9 c17 K
+triangle c4 c6 c19 K
+triangle c3 c6 c7 K
+triangle c20 c10 c21 N
+triangle c10 c11 c22 N
+triangle c23 c24 c25 O nudge -170 16
+triangle c16 c17 c9 K
+triangle c6 c7 c26 K
+triangle c10 c22 c21 N
+triangle c21 c22 c27 K nudge 0 -5
+triangle c28 c29 c30 K
+triangle c31 c32 c33 s
+triangle c34 c31 c35 s
+triangle c28 c36 c29 K nudge 0 -5
+triangle c37 c32 c31 s
+triangle c38 c39 c32 s
+triangle c40 c31 c34 s
+triangle c41 c34 c39 s
+
+solid jetski__3
+corner c0 0 -2.18 -2.04
+corner c1 -8 -2.14 -1.97
+corner c2 -8 0 -2.6
+corner c3 -12.4 0 -2
+corner c4 -8 -4.79 -0.5
+corner c5 -12.4 -4.23 -0.3
+corner c6 0 -4.89 -0.5
+corner c7 -8 -5.1 2.3
+corner c8 -10.1 -4.6 2
+corner c9 3.3 -2 2
+corner c10 -10.1 -2 2
+corner c11 0.01 -5.81 2.01
+corner c12 -8.02 -5.71 2.01
+corner c13 -7.98 -5.11 1.99
+corner c14 -12.65 -5 2.11
+corner c15 -10.1 -4.6 2.5
+corner c16 -10.1 -2 2.5
+corner c17 -11.4 -4.5 2.2
+corner c18 4.6 -5.2 2.2
+corner c19 -11.4 -5.2 2.2
+corner c20 -7.98 -5.09 2.59
+corner c21 -12.56 -4.42 2.09
+corner c22 -8.02 -5.69 2.61
+corner c23 0 -5.2 2.3
+corner c24 -8 5.1 2.3
+corner c25 3.3 -4.6 2.5
+corner c26 -0.01 -5.19 2.59
+corner c27 0 -5.79 2.61
+corner c28 3.3 -2 2.5
+corner c29 -9.6 -5.2 3.4
+corner c30 4.6 -4.5 2.2
+corner c31 -9.6 -4.5 3.4
+corner c32 -12.64 -4.98 2.71
+corner c33 -10.2 -3.5 2.35
+corner c34 -10.2 3.5 3.05
+corner c35 -10.2 -3.5 3.05
+corner c36 -9.6 -2.62 3
+corner c37 -9.88 -2.3 2.85
+corner c38 -9.6 -1.98 3
+triangle c0 c1 c2 L
+triangle c2 c1 c3 L
+triangle c0 c4 c1 M
+triangle c1 c4 c5 M
+triangle c6 c7 c4 O nudge -170 16
+triangle c4 c7 c5 O nudge -170 16
+triangle c8 c9 c10 K nudge 0 -5
+triangle c11 c12 c13 K
+triangle c13 c12 c14 K
+triangle c10 c8 c15 K nudge 0 -5
+triangle c9 c10 c16 K nudge 0 -5
+triangle c17 c18 c19 O nudge -170 16
+triangle c20 c13 c21 K
+triangle c12 c22 c14 K
+triangle c23 c24 c7 L
+triangle c10 c15 c16 K nudge 0 -5
+triangle c8 c25 c15 K nudge 0 -5
+triangle c26 c13 c20 K
+triangle c27 c22 c12 K
+triangle c15 c28 c16 K
+triangle c18 c29 c19 O nudge -170 16
+triangle c30 c31 c17 O nudge -170 16
+triangle c27 c20 c22 K
+triangle c22 c20 c32 K
+triangle c33 c34 c35 N
+triangle c36 c37 c38 s
+
+solid jetski__4
+corner c0 -9.6 -4.5 3.4
+corner c1 -11.4 -5.2 2.2
+corner c2 -9.6 -5.2 3.4
+corner c3 -9.6 -2.62 3
+corner c4 -9.6 -1.98 3
+corner c5 -9.32 -2.3 3.15
+corner c6 3 -4.5 3.7
+corner c7 -10.87 -2.13 5.36
+corner c8 -9.88 -2.3 2.85
+corner c9 -11.28 -2.3 5.45
+corner c10 -10.72 -2.3 5.75
+corner c11 -9.2 -1.7 5
+corner c12 -10.6 1 4.1
+corner c13 -10.6 -1 4.1
+corner c14 -3.2 -2 4.2
+corner c15 -6 2 4.6
+corner c16 -6 -2 4.6
+corner c17 -3.2 -2 5.25
+corner c18 -10.6 -1 5.15
+corner c19 -11.13 -2.47 5.84
+corner c20 -9.2 1.7 5
+corner c21 -6 -2 5.65
+corner c22 -9.2 -1.7 6.05
+corner c23 -3.2 -1.24 5.7
+corner c24 -10.6 -0.62 5.6
+corner c25 -6 -1.24 6.1
+corner c26 -3.2 1.24 5.7
+corner c27 -9.2 -1.05 6.5
+corner c28 -9.2 1.05 6.5
+corner c29 -6 1.24 6.1
+triangle c0 c1 c2 O nudge -170 16
+triangle c3 c4 c5 s
+triangle c6 c0 c2 O nudge -170 16
+triangle c7 c4 c8 s
+triangle c9 c8 c3 s
+triangle c7 c5 c4 s
+triangle c10 c3 c5 s
+triangle c11 c12 c13 K
+triangle c14 c15 c16 K
+triangle c17 c14 c16 K
+triangle c11 c13 c18 K
+triangle c7 c10 c5 s
+triangle c10 c19 c3 s
+triangle c16 c20 c11 K
+triangle c21 c16 c11 K
+triangle c17 c16 c21 K
+triangle c22 c11 c18 K
+triangle c23 c17 c21 K nudge 0 -5
+triangle c21 c11 c22 K
+triangle c22 c18 c24 K nudge 0 -5
+triangle c23 c21 c25 K nudge 0 -5
+triangle c26 c23 c25 K nudge 0 -5
+triangle c25 c21 c22 K nudge 0 -5
+triangle c27 c22 c24 K nudge 0 -5
+triangle c28 c27 c24 K nudge 0 -5
+triangle c25 c22 c27 K nudge 0 -5
+triangle c29 c25 c27 K nudge 0 -5
+
+solid jetski__5
+corner c0 -8 2.14 -1.97
+corner c1 -12.4 0 -2
+corner c2 -12.4 1.89 -1.49
+corner c3 -11.2 -0.65 -1.61
+corner c4 -11.2 0.65 -1.61
+corner c5 -13.2 0.57 -1.61
+corner c6 -13.2 -0.57 -1.61
+corner c7 -14.8 0.38 -1.42
+corner c8 -13.2 1.39 -0.96
+corner c9 -14.8 0.92 -0.88
+corner c10 -12.4 4.23 -0.3
+corner c11 -11.2 1.57 -0.96
+corner c12 -11.2 1.57 -0.04
+corner c13 -14.8 0.92 -0.12
+corner c14 -14.8 -0.38 -1.42
+corner c15 -13.2 1.39 -0.04
+corner c16 -12.4 4.5 2.4
+corner c17 -12.4 -1.89 -1.49
+corner c18 -13.2 0.57 0.61
+corner c19 -11.2 0.65 0.61
+corner c20 -14.8 0.38 0.42
+corner c21 -14.8 -0.38 0.42
+corner c22 -11.2 -0.65 0.61
+triangle c0 c1 c2 L
+triangle c3 c4 c5 M
+triangle c6 c5 c7 O
+triangle c4 c8 c5 M
+triangle c5 c9 c7 O
+triangle c0 c2 c10 M
+triangle c4 c11 c8 M
+triangle c5 c8 c9 O
+triangle c12 c3 c4 M
+triangle c13 c14 c7 K
+triangle c12 c4 c11 M
+triangle c13 c7 c9 K
+triangle c8 c13 c9 O
+triangle c11 c15 c8 M
+triangle c8 c15 c13 O
+triangle c16 c1 c17 L
+triangle c16 c2 c1 L
+triangle c11 c12 c15 M
+triangle c15 c18 c13 O
+triangle c12 c19 c15 M
+triangle c16 c10 c2 L
+triangle c13 c20 c21 K
+triangle c18 c20 c13 O
+triangle c19 c18 c15 M
+triangle c12 c19 c22 M
+triangle c18 c21 c20 O
+
+solid jetski__6
+corner c0 -13.2 0.57 0.61
+corner c1 -13.2 -0.57 0.61
+corner c2 -14.8 -0.38 0.42
+corner c3 -11.2 0.65 0.61
+corner c4 -8 5.1 2.3
+corner c5 -12.4 4.23 -0.3
+corner c6 -12.4 4.5 2.4
+corner c7 -7.98 5.11 1.99
+corner c8 -12.56 4.42 2.09
+corner c9 -12.65 5 2.11
+corner c10 -12.3 -4.7 2.1
+corner c11 -12.9 4.7 2.1
+corner c12 -12.3 4.7 2.1
+corner c13 -12.55 4.4 2.69
+corner c14 -12.9 -4.7 2.1
+corner c15 -12.9 4.7 2.7
+corner c16 -12.6 -3.5 2.35
+corner c17 -10.2 3.5 2.35
+corner c18 -12.6 3.5 2.35
+corner c19 -7.98 5.09 2.59
+corner c20 -8.02 5.69 2.61
+corner c21 -12.64 4.98 2.71
+corner c22 -12.3 4.7 2.7
+corner c23 -12.3 -4.7 2.7
+corner c24 -12.6 3.5 3.05
+corner c25 -9.6 4.5 3.4
+corner c26 -11.4 4.5 2.2
+corner c27 -11.4 5.2 2.2
+corner c28 -12.9 -4.7 2.7
+corner c29 -12.6 -3.5 3.05
+corner c30 -10.2 3.5 3.05
+corner c31 -9.88 2.3 2.85
+corner c32 -10.87 2.13 5.36
+corner c33 -11.28 2.3 5.45
+corner c34 -9.6 2.62 3
+corner c35 -11.13 2.47 5.84
+corner c36 -10.87 -2.13 5.36
+corner c37 -11.28 -2.3 5.45
+corner c38 -10.72 2.3 5.75
+corner c39 -10.72 -2.3 5.75
+corner c40 -11.13 -2.47 5.84
+triangle c0 c1 c2 O
+triangle c3 c1 c0 M
+triangle c4 c5 c6 O nudge -170 16
+triangle c7 c8 c9 K
+triangle c10 c11 c12 K
+triangle c9 c8 c13 K
+triangle c14 c15 c11 K
+triangle c12 c11 c15 K
+triangle c16 c17 c18 N
+triangle c19 c13 c8 K
+triangle c20 c9 c21 K
+triangle c12 c15 c22 K
+triangle c23 c12 c22 K
+triangle c9 c13 c21 K
+triangle c17 c18 c24 N
+triangle c25 c26 c27 O nudge -170 16
+triangle c19 c21 c13 K
+triangle c28 c22 c15 K
+triangle c18 c29 c24 N
+triangle c17 c24 c30 N
+triangle c29 c30 c24 K nudge 0 -5
+triangle c31 c32 c33 s
+triangle c34 c33 c35 s
+triangle c33 c32 c36 s
+triangle c35 c33 c37 s
+triangle c32 c38 c39 s
+triangle c38 c35 c40 s
+
+solid jetski__7
+corner c0 0 2.18 -2.04
+corner c1 -8 0 -2.6
+corner c2 -8 2.14 -1.97
+corner c3 -12.4 0 -2
+corner c4 -8 4.79 -0.5
+corner c5 -12.4 4.23 -0.3
+corner c6 0 4.89 -0.5
+corner c7 -8 5.1 2.3
+corner c8 -10.1 2 2
+corner c9 3.3 4.6 2
+corner c10 -10.1 4.6 2
+corner c11 0.01 5.81 2.01
+corner c12 -7.98 5.11 1.99
+corner c13 -8.02 5.71 2.01
+corner c14 -12.65 5 2.11
+corner c15 -10.1 2 2.5
+corner c16 -10.1 4.6 2.5
+corner c17 -11.4 4.5 2.2
+corner c18 4.6 5.2 2.2
+corner c19 -11.4 5.2 2.2
+corner c20 -7.98 5.09 2.59
+corner c21 -12.56 4.42 2.09
+corner c22 -8.02 5.69 2.61
+corner c23 -8 -5.1 2.3
+corner c24 -12.4 4.5 2.4
+corner c25 3.3 2 2.5
+corner c26 -0.01 5.19 2.59
+corner c27 0 5.79 2.61
+corner c28 3.3 4.6 2.5
+corner c29 -10.2 -3.5 2.35
+corner c30 -10.2 3.5 2.35
+corner c31 -10.2 3.5 3.05
+corner c32 4.6 4.5 2.2
+corner c33 -9.6 4.5 3.4
+corner c34 -9.6 5.2 3.4
+corner c35 -12.64 4.98 2.71
+corner c36 -9.6 2.62 3
+corner c37 -9.88 2.3 2.85
+corner c38 -9.6 1.98 3
+triangle c0 c1 c2 L
+triangle c2 c1 c3 L
+triangle c0 c2 c4 M
+triangle c4 c2 c5 M
+triangle c6 c4 c7 O nudge -170 16
+triangle c7 c4 c5 O nudge -170 16
+triangle c8 c9 c10 K nudge 0 -5
+triangle c11 c12 c13 K
+triangle c13 c12 c14 K
+triangle c10 c8 c15 K nudge 0 -5
+triangle c9 c10 c16 K nudge 0 -5
+triangle c17 c18 c19 O nudge -170 16
+triangle c12 c20 c21 K
+triangle c22 c13 c14 K
+triangle c10 c15 c16 K nudge 0 -5
+triangle c23 c7 c24 L
+triangle c8 c25 c15 K nudge 0 -5
+triangle c26 c20 c12 K
+triangle c27 c13 c22 K
+triangle c15 c28 c16 K
+triangle c29 c30 c31 N
+triangle c32 c33 c17 O nudge -170 16
+triangle c18 c34 c19 O nudge -170 16
+triangle c27 c22 c20 K
+triangle c20 c22 c35 K
+triangle c36 c37 c38 s
+triangle c33 c19 c34 O nudge -170 16
+
+solid jetski__8
+corner c0 -9.6 2.62 3
+corner c1 -9.6 1.98 3
+corner c2 -9.32 2.3 3.15
+corner c3 3 4.5 3.7
+corner c4 -9.6 4.5 3.4
+corner c5 -9.6 5.2 3.4
+corner c6 -9.88 2.3 2.85
+corner c7 -10.87 2.13 5.36
+corner c8 -11.28 2.3 5.45
+corner c9 -10.72 2.3 5.75
+corner c10 -3.2 2 4.2
+corner c11 -3.2 2 5.25
+corner c12 -6 2 4.6
+corner c13 -9.2 -1.7 5
+corner c14 -9.2 1.7 5
+corner c15 -10.6 1 4.1
+corner c16 -6 -2 4.6
+corner c17 -10.6 1 5.15
+corner c18 -11.13 2.47 5.84
+corner c19 -10.6 0.62 5.6
+corner c20 -6 2 5.65
+corner c21 -10.6 -0.62 5.6
+corner c22 -9.2 1.7 6.05
+corner c23 -3.2 1.24 5.7
+corner c24 -6 1.24 6.1
+corner c25 -9.2 1.05 6.5
+corner c26 -6 -1.24 6.1
+corner c27 -9.2 -1.05 6.5
+triangle c0 c1 c2 s
+triangle c3 c4 c5 O nudge -170 16
+triangle c6 c1 c7 s
+triangle c0 c6 c8 s
+triangle c1 c2 c7 s
+triangle c2 c0 c9 s
+triangle c10 c11 c12 K
+triangle c13 c14 c15 K
+triangle c16 c12 c14 K
+triangle c14 c17 c15 K
+triangle c2 c9 c7 s
+triangle c0 c18 c9 s
+triangle c15 c17 c19 K nudge 0 -5
+triangle c12 c20 c14 K
+triangle c15 c19 c21 K nudge 0 -5
+triangle c11 c20 c12 K
+triangle c14 c22 c17 K
+triangle c11 c23 c20 K nudge 0 -5
+triangle c20 c22 c14 K
+triangle c22 c19 c17 K nudge 0 -5
+triangle c23 c24 c20 K nudge 0 -5
+triangle c25 c21 c19 K nudge 0 -5
+triangle c20 c24 c22 K nudge 0 -5
+triangle c23 c26 c24 K nudge 0 -5
+triangle c22 c25 c19 K nudge 0 -5
+triangle c24 c25 c22 K nudge 0 -5
+triangle c24 c27 c25 K nudge 0 -5
+
+solid jetski__9
+corner c0 0.01 -5.81 2.01
+corner c1 0 -5.79 2.61
+corner c2 -8.02 -5.71 2.01
+corner c3 0 -5.21 1.99
+corner c4 -7.98 -5.11 1.99
+corner c5 -0.01 -5.19 2.59
+corner c6 -7.98 -5.09 2.59
+corner c7 4.6 -5.2 2.2
+corner c8 3 -5.2 3.7
+corner c9 -9.6 -5.2 3.4
+corner c10 0 -4.89 -0.5
+corner c11 0 -5.2 2.3
+corner c12 -8 -5.1 2.3
+corner c13 3 -4.5 3.7
+corner c14 -11.4 -4.5 2.2
+corner c15 4.6 -4.5 2.2
+corner c16 -10.1 -4.6 2
+corner c17 3.3 -4.6 2
+corner c18 3.3 -4.6 2.5
+corner c19 -9.6 -4.5 3.4
+corner c20 0 -2.18 -2.04
+corner c21 -8 -4.79 -0.5
+corner c22 3.3 -2 2
+corner c23 -10.1 -4.6 2.5
+corner c24 3.3 -2 2.5
+corner c25 -10.1 -2 2.5
+corner c26 0.4 -1.7 4.5
+corner c27 -3.2 -2 4.2
+corner c28 -3.2 -2 5.25
+corner c29 0.4 -1.7 5.55
+corner c30 -3.2 -1.24 5.7
+corner c31 2.6 -0.9 5.1
+corner c32 0.4 -1.05 6
+corner c33 2.6 -0.9 6.15
+corner c34 0 0 -2.7
+corner c35 -8 0 -2.6
+corner c36 -3.2 2 4.2
+corner c37 0.4 1.05 6
+corner c38 2.6 0.56 6.6
+corner c39 2.6 -0.56 6.6
+corner c40 0.4 1.7 4.5
+triangle c0 c1 c2 K
+triangle c3 c0 c4 K
+triangle c1 c5 c6 K
+triangle c7 c8 c9 O nudge -170 16
+triangle c5 c3 c4 K
+triangle c10 c11 c12 O nudge -170 16
+triangle c13 c9 c8 O nudge -170 16
+triangle c14 c15 c7 O nudge -170 16
+triangle c16 c17 c18 K nudge 0 -5
+triangle c15 c13 c19 O nudge -170 16
+triangle c20 c10 c21 M
+triangle c16 c17 c22 K nudge 0 -5
+triangle c23 c18 c24 K
+triangle c22 c25 c24 K nudge 0 -5
+triangle c26 c27 c28 K
+triangle c29 c26 c28 K
+triangle c29 c28 c30 K nudge 0 -5
+triangle c31 c26 c29 K
+triangle c32 c29 c30 K nudge 0 -5
+triangle c33 c29 c32 K nudge 0 -5
+triangle c34 c20 c35 L
+triangle c26 c36 c27 K
+triangle c37 c32 c30 K nudge 0 -5
+triangle c38 c39 c32 K nudge 0 -5
+triangle c31 c40 c26 K
+triangle c38 c32 c37 K nudge 0 -5
+
+solid jetski__10
+corner c0 0.4 1.05 6
+corner c1 -3.2 -1.24 5.7
+corner c2 -3.2 1.24 5.7
+corner c3 -3.2 -2 4.2
+corner c4 -3.2 2 4.2
+corner c5 -6 2 4.6
+corner c6 0.4 -1.7 4.5
+corner c7 0.4 1.7 4.5
+corner c8 0 2.18 -2.04
+corner c9 0 0 -2.7
+corner c10 -8 0 -2.6
+corner c11 2.6 0.9 6.15
+corner c12 2.6 0.56 6.6
+corner c13 2.6 0.9 5.1
+corner c14 0.4 1.7 5.55
+corner c15 -3.2 2 5.25
+corner c16 0 -5.2 2.3
+corner c17 0 5.2 2.3
+corner c18 -8 5.1 2.3
+corner c19 -10.1 2 2
+corner c20 3.3 2 2
+corner c21 3.3 2 2.5
+corner c22 3.3 4.6 2
+corner c23 -10.1 2 2.5
+corner c24 3.3 4.6 2.5
+corner c25 0 4.89 -0.5
+corner c26 -8 4.79 -0.5
+corner c27 4.6 4.5 2.2
+corner c28 3 4.5 3.7
+corner c29 -9.6 4.5 3.4
+corner c30 -10.1 4.6 2.5
+corner c31 -11.4 4.5 2.2
+corner c32 4.6 5.2 2.2
+corner c33 -9.6 5.2 3.4
+corner c34 3 5.2 3.7
+corner c35 0 5.21 1.99
+corner c36 -0.01 5.19 2.59
+corner c37 -7.98 5.11 1.99
+corner c38 0 5.79 2.61
+corner c39 -7.98 5.09 2.59
+corner c40 0.01 5.81 2.01
+corner c41 -8.02 5.71 2.01
+triangle c0 c1 c2 K nudge 0 -5
+triangle c3 c4 c5 K
+triangle c6 c7 c4 K
+triangle c8 c9 c10 L
+triangle c11 c12 c0 K nudge 0 -5
+triangle c13 c11 c14 K
+triangle c11 c0 c14 K nudge 0 -5
+triangle c14 c0 c2 K nudge 0 -5
+triangle c13 c14 c7 K
+triangle c14 c2 c15 K nudge 0 -5
+triangle c16 c17 c18 L
+triangle c7 c14 c15 K
+triangle c7 c15 c4 K
+triangle c19 c20 c21 K nudge 0 -5
+triangle c19 c20 c22 K nudge 0 -5
+triangle c23 c21 c24 K
+triangle c25 c8 c26 M
+triangle c27 c28 c29 O nudge -170 16
+triangle c22 c30 c24 K nudge 0 -5
+triangle c31 c27 c32 O nudge -170 16
+triangle c28 c33 c34 O nudge -170 16
+triangle c17 c25 c18 O nudge -170 16
+triangle c35 c36 c37 K
+triangle c32 c34 c33 O nudge -170 16
+triangle c36 c38 c39 K
+triangle c40 c35 c37 K
+triangle c38 c40 c41 K
+
+solid jetski__11
+corner c0 7.08 -5.3 2.31
+corner c1 0 -5.79 2.61
+corner c2 0.01 -5.81 2.01
+corner c3 7.04 -5.28 2.91
+corner c4 6.96 -4.72 2.29
+corner c5 6.92 -4.7 2.89
+corner c6 0 -5.21 1.99
+corner c7 -0.01 -5.19 2.59
+corner c8 4.6 -4.5 2.2
+corner c9 3 -5.2 3.7
+corner c10 4.6 -5.2 2.2
+corner c11 7 -4.42 -0.1
+corner c12 0 -5.2 2.3
+corner c13 0 -4.89 -0.5
+corner c14 7 -4.7 2.6
+corner c15 3 -4.5 3.7
+corner c16 11.59 -2.94 2.69
+corner c17 0 -2.18 -2.04
+corner c18 3.3 -4.6 2
+corner c19 3.3 -2 2.5
+corner c20 3.3 -4.6 2.5
+corner c21 3.3 -2 2
+corner c22 7 -1.97 -1.57
+corner c23 4.4 -2.6 7.4
+corner c24 3.6 -2.1 9.2
+corner c25 4.8 -1.5 9.9
+corner c26 7.2 -1.9 7
+corner c27 0 5.2 2.3
+corner c28 7 0 -2.2
+corner c29 2.6 -0.9 6.15
+corner c30 2.6 -0.9 5.1
+corner c31 0.4 -1.7 5.55
+corner c32 2.6 -0.56 6.6
+corner c33 0.4 -1.05 6
+corner c34 0 0 -2.7
+corner c35 4.8 1.5 9.9
+corner c36 2.6 0.9 5.1
+triangle c0 c1 c2 K
+triangle c0 c3 c1 K
+triangle c4 c0 c2 K
+triangle c3 c5 c1 K
+triangle c4 c2 c6 K
+triangle c5 c7 c1 K
+triangle c4 c6 c7 K
+triangle c8 c9 c10 O nudge -170 16
+triangle c5 c4 c7 K
+triangle c11 c12 c13 O nudge -170 16
+triangle c11 c14 c12 O nudge -170 16
+triangle c8 c15 c9 O nudge -170 16
+triangle c16 c4 c5 K
+triangle c11 c13 c17 M
+triangle c18 c19 c20 K nudge 0 -5
+triangle c18 c21 c19 K nudge 0 -5
+triangle c22 c11 c17 M
+triangle c23 c24 c25 5
+triangle c26 c23 c25 5
+triangle c14 c27 c12 L
+triangle c28 c22 c17 L
+triangle c29 c30 c31 K
+triangle c32 c29 c33 K nudge 0 -5
+triangle c28 c17 c34 L
+triangle c26 c35 c25 6
+triangle c36 c29 c30 K
+
+solid jetski__12
+corner c0 2.6 0.9 5.1
+corner c1 2.6 -0.56 6.6
+corner c2 2.6 -0.9 6.15
+corner c3 2.6 0.56 6.6
+corner c4 7.2 -1.9 7
+corner c5 7.2 1.9 7
+corner c6 4.8 1.5 9.9
+corner c7 2.6 -0.9 5.1
+corner c8 0.4 1.7 4.5
+corner c9 7 0 -2.2
+corner c10 0 0 -2.7
+corner c11 0 2.18 -2.04
+corner c12 2.6 0.9 6.15
+corner c13 7 1.97 -1.57
+corner c14 7 -4.7 2.6
+corner c15 7 4.7 2.6
+corner c16 0 5.2 2.3
+corner c17 4.4 2.6 7.4
+corner c18 3.6 2.1 9.2
+corner c19 7 4.42 -0.1
+corner c20 3.3 2 2
+corner c21 3.3 4.6 2.5
+corner c22 3.3 2 2.5
+corner c23 3.3 4.6 2
+corner c24 0 4.89 -0.5
+corner c25 11.59 2.94 2.69
+corner c26 6.92 4.7 2.89
+corner c27 6.96 4.72 2.29
+corner c28 4.6 4.5 2.2
+corner c29 3 4.5 3.7
+corner c30 3 5.2 3.7
+corner c31 -0.01 5.19 2.59
+corner c32 4.6 5.2 2.2
+corner c33 0 5.21 1.99
+corner c34 0 5.79 2.61
+corner c35 0.01 5.81 2.01
+corner c36 7.04 5.28 2.91
+corner c37 7.08 5.3 2.31
+triangle c0 c1 c2 K nudge 0 -5
+triangle c0 c3 c1 K nudge 0 -5
+triangle c4 c5 c6 6
+triangle c7 c0 c8 K
+triangle c9 c10 c11 L
+triangle c0 c12 c3 K nudge 0 -5
+triangle c13 c9 c11 L
+triangle c14 c15 c16 L
+triangle c5 c17 c6 5
+triangle c17 c18 c6 5
+triangle c19 c13 c11 M
+triangle c20 c21 c22 K nudge 0 -5
+triangle c20 c23 c21 K nudge 0 -5
+triangle c19 c11 c24 M
+triangle c25 c26 c27 K
+triangle c28 c29 c30 O nudge -170 16
+triangle c15 c19 c16 O nudge -170 16
+triangle c19 c24 c16 O nudge -170 16
+triangle c27 c26 c31 K
+triangle c28 c30 c32 O nudge -170 16
+triangle c27 c31 c33 K
+triangle c26 c34 c31 K
+triangle c27 c33 c35 K
+triangle c26 c36 c34 K
+triangle c37 c27 c35 K
+triangle c36 c37 c34 K
+triangle c37 c35 c34 K
+
+solid jetski__13
+corner c0 11.6 0 -0.7
+corner c1 7 -1.97 -1.57
+corner c2 7 0 -2.2
+corner c3 11.6 -1.26 -0.22
+corner c4 11.6 -2.82 0.9
+corner c5 7 -4.42 -0.1
+corner c6 14.2 0 1.5
+corner c7 14.2 -0.85 2.3
+corner c8 14.2 -0.38 1.74
+corner c9 7 -4.7 2.6
+corner c10 11.6 -3 3
+corner c11 11.87 -3.46 2.72
+corner c12 7.08 -5.3 2.31
+corner c13 6.96 -4.72 2.29
+corner c14 14.2 0.9 3.3
+corner c15 11.59 -2.94 2.69
+corner c16 7.04 -5.28 2.91
+corner c17 7 4.7 2.6
+corner c18 14.72 -1.13 3.02
+corner c19 14.2 -0.9 3.3
+corner c20 14.34 -0.67 2.98
+corner c21 11.53 -2.94 3.28
+corner c22 6.92 -4.7 2.89
+corner c23 11.81 -3.46 3.31
+corner c24 11.6 3 3
+triangle c0 c1 c2 L
+triangle c0 c3 c1 L
+triangle c3 c4 c1 M
+triangle c4 c5 c1 M
+triangle c6 c3 c0 L
+triangle c7 c4 c3 M
+triangle c6 c8 c3 L
+triangle c4 c9 c5 O nudge -170 16
+triangle c8 c7 c3 M
+triangle c7 c10 c4 O nudge -170 16
+triangle c4 c10 c9 O nudge -170 16
+triangle c11 c12 c13 K
+triangle c14 c8 c7 O nudge -170 16
+triangle c15 c11 c13 K
+triangle c11 c16 c12 K
+triangle c10 c17 c9 L
+triangle c18 c11 c15 K
+triangle c7 c19 c10 O nudge -170 16
+triangle c20 c18 c15 K
+triangle c21 c15 c22 K
+triangle c14 c7 c19 O nudge -170 16
+triangle c11 c23 c16 K
+triangle c20 c15 c21 K
+triangle c18 c23 c11 K
+triangle c23 c22 c16 K
+triangle c19 c24 c10 L
+
+solid jetski__14
+corner c0 11.81 -3.46 3.31
+corner c1 11.53 -2.94 3.28
+corner c2 6.92 -4.7 2.89
+corner c3 14.34 -0.67 2.98
+corner c4 14.72 -1.13 3.02
+corner c5 14.66 -1.13 3.62
+corner c6 14.28 -0.67 3.58
+corner c7 10.06 -1.7 3.58
+corner c8 12.91 -1.43 3.41
+corner c9 12.64 -2.5 3.41
+corner c10 10.25 -0.93 3.58
+corner c11 13.04 -0.9 4.1
+corner c12 9.96 -2.09 4.1
+corner c13 10.35 -0.54 4.1
+corner c14 12.51 -3.04 4.1
+corner c15 10.06 -1.7 4.62
+corner c16 12.64 -2.5 4.79
+corner c17 12.91 -1.43 4.79
+corner c18 10.25 -0.93 4.62
+triangle c0 c1 c2 K
+triangle c3 c4 c5 K
+triangle c6 c3 c1 K
+triangle c4 c5 c0 K
+triangle c3 c5 c6 K
+triangle c5 c1 c0 K
+triangle c7 c8 c9 L
+triangle c5 c6 c1 K
+triangle c7 c10 c8 L
+triangle c11 c9 c8 7 shine
+triangle c12 c7 c9 L
+triangle c10 c13 c8 L
+triangle c13 c7 c10 L
+triangle c12 c9 c14 L
+triangle c11 c14 c9 7 shine
+triangle c13 c11 c8 L
+triangle c13 c12 c7 L
+triangle c13 c15 c12 L
+triangle c12 c14 c16 L
+triangle c11 c16 c14 7 shine
+triangle c13 c17 c11 L
+triangle c13 c18 c15 L
+triangle c15 c12 c16 L
+triangle c13 c18 c17 L
+triangle c11 c17 c16 7 shine
+triangle c18 c15 c16 L
+triangle c18 c16 c17 L
+
+solid jetski__15
+corner c0 11.6 0 -0.7
+corner c1 7 0 -2.2
+corner c2 7 1.97 -1.57
+corner c3 11.6 1.26 -0.22
+corner c4 11.6 2.82 0.9
+corner c5 7 4.42 -0.1
+corner c6 14.2 0 1.5
+corner c7 14.2 0.85 2.3
+corner c8 14.2 0.38 1.74
+corner c9 7 4.7 2.6
+corner c10 11.6 3 3
+corner c11 14.2 0.9 3.3
+corner c12 14.2 -0.38 1.74
+corner c13 11.87 3.46 2.72
+corner c14 6.96 4.72 2.29
+corner c15 7.08 5.3 2.31
+corner c16 11.59 2.94 2.69
+corner c17 7.04 5.28 2.91
+corner c18 14.72 1.13 3.02
+corner c19 11.6 -3 3
+corner c20 14.34 0.67 2.98
+corner c21 11.53 2.94 3.28
+corner c22 6.92 4.7 2.89
+corner c23 11.81 3.46 3.31
+triangle c0 c1 c2 L
+triangle c3 c0 c2 L
+triangle c4 c3 c2 M
+triangle c4 c2 c5 M
+triangle c6 c0 c3 L
+triangle c7 c3 c4 M
+triangle c8 c6 c3 L
+triangle c4 c5 c9 O nudge -170 16
+triangle c7 c8 c3 M
+triangle c7 c4 c10 O nudge -170 16
+triangle c10 c4 c9 O nudge -170 16
+triangle c11 c6 c12 O nudge -170 16
+triangle c11 c8 c6 O nudge -170 16
+triangle c13 c14 c15 K
+triangle c11 c7 c8 O nudge -170 16
+triangle c13 c16 c14 K
+triangle c13 c15 c17 K
+triangle c18 c16 c13 K
+triangle c19 c10 c9 L
+triangle c11 c7 c10 O nudge -170 16
+triangle c18 c20 c16 K
+triangle c16 c21 c22 K
+triangle c23 c13 c17 K
+triangle c20 c21 c16 K
+triangle c18 c13 c23 K
+triangle c23 c17 c22 K
+triangle c21 c23 c22 K
+
+solid jetski__16
+corner c0 14.72 1.13 3.02
+corner c1 14.34 0.67 2.98
+corner c2 14.28 0.67 3.58
+corner c3 14.2 -0.9 3.3
+corner c4 14.2 0.9 3.3
+corner c5 11.6 3 3
+corner c6 11.53 2.94 3.28
+corner c7 14.66 1.13 3.62
+corner c8 11.81 3.46 3.31
+corner c9 10.25 0.93 3.58
+corner c10 12.64 2.5 3.41
+corner c11 12.91 1.43 3.41
+corner c12 10.06 1.7 3.58
+corner c13 12.51 3.04 4.1
+corner c14 10.35 0.54 4.1
+corner c15 9.96 2.09 4.1
+corner c16 13.04 0.9 4.1
+corner c17 10.25 0.93 4.62
+corner c18 12.91 1.43 4.79
+corner c19 12.64 2.5 4.79
+corner c20 10.06 1.7 4.62
+triangle c0 c1 c2 K
+triangle c3 c4 c5 L
+triangle c1 c2 c6 K
+triangle c7 c0 c8 K
+triangle c7 c8 c6 K
+triangle c0 c2 c7 K
+triangle c9 c10 c11 L
+triangle c2 c7 c6 K
+triangle c9 c12 c10 L
+triangle c13 c11 c10 7 shine
+triangle c14 c9 c11 L
+triangle c12 c15 c10 L
+triangle c15 c9 c12 L
+triangle c14 c11 c16 L
+triangle c13 c16 c11 7 shine
+triangle c15 c13 c10 L
+triangle c15 c14 c9 L
+triangle c15 c17 c14 L
+triangle c14 c16 c18 L
+triangle c13 c18 c16 7 shine
+triangle c15 c19 c13 L
+triangle c15 c20 c17 L
+triangle c17 c14 c18 L
+triangle c15 c20 c19 L
+triangle c13 c19 c18 7 shine
+triangle c20 c17 c18 L
+triangle c20 c18 c19 L
+
+solid jetski_paint_0__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 r
+triangle c0 c2 c3 r
+triangle c4 c5 c6 q
+triangle c7 c8 c9 q
+triangle c10 c1 c0 r
+triangle c11 c2 c1 r
+triangle c12 c3 c2 r
+triangle c12 c0 c3 r
+triangle c10 c11 c1 r
+triangle c11 c13 c2 r
+triangle c13 c12 c2 r
+triangle c12 c10 c0 r
+triangle c4 c14 c5 q
+triangle c7 c15 c8 q
+triangle c16 c11 c10 q
+triangle c16 c13 c11 q
+triangle c17 c12 c13 q
+triangle c18 c10 c12 q
+triangle c19 c14 c4 q
+triangle c20 c15 c7 q
+triangle c21 c16 c10 q
+triangle c16 c17 c13 q
+triangle c17 c18 c12 q
+triangle c18 c21 c10 q
+triangle c19 c22 c14 q
+
+solid jetski_paint_0__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 q
+triangle c3 c4 c5 r
+triangle c6 c7 c4 r
+triangle c8 c9 c7 r
+triangle c8 c5 c9 r
+triangle c3 c6 c4 r
+triangle c6 c10 c7 r
+triangle c10 c8 c7 r
+triangle c8 c3 c5 r
+triangle c11 c12 c13 q
+triangle c11 c13 c14 q
+triangle c11 c14 c15 q
+triangle c11 c15 c16 q
+triangle c17 c18 c19 r
+triangle c20 c1 c0 r
+triangle c3 c6 c10 r
+triangle c3 c10 c8 r
+triangle c21 c12 c11 q
+triangle c22 c13 c12 r
+triangle c23 c14 c13 s
+triangle c24 c15 c14 r
+triangle c25 c16 c15 q
+triangle c25 c11 c16 q
+triangle c21 c22 c12 q
+triangle c22 c23 c13 r
+
+solid jetski_paint_0__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 s
+triangle c1 c3 c2 r
+triangle c3 c4 c5 q
+triangle c4 c6 c7 q
+triangle c8 c9 c10 r
+triangle c11 c12 c13 r
+triangle c14 c15 c6 q
+triangle c16 c0 c15 r
+triangle c16 c1 c0 s
+triangle c17 c3 c1 r
+triangle c18 c4 c3 q
+triangle c19 c6 c4 q
+triangle c20 c14 c6 q
+triangle c14 c16 c15 r
+triangle c16 c17 c1 s
+triangle c17 c18 c3 r
+triangle c18 c19 c4 q
+triangle c19 c20 c6 q
+triangle c21 c9 c8 r
+triangle c22 c12 c11 r
+triangle c23 c14 c20 q
+triangle c24 c16 c14 r
+triangle c24 c17 c16 s
+triangle c25 c18 c17 r
+triangle c26 c19 c18 q
+
+solid jetski_paint_0__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 q
+triangle c3 c4 c5 r
+triangle c6 c7 c8 r
+triangle c9 c10 c1 q
+triangle c10 c11 c12 r
+triangle c11 c13 c14 s
+triangle c13 c15 c16 r
+triangle c15 c0 c2 q
+triangle c0 c9 c1 q
+triangle c17 c10 c9 q
+triangle c17 c11 c10 r
+triangle c18 c13 c11 s
+triangle c19 c15 c13 r
+triangle c19 c0 c15 q
+triangle c20 c9 c0 q
+triangle c21 c17 c9 q
+triangle c17 c18 c11 r
+triangle c18 c22 c13 s
+triangle c22 c19 c13 r
+triangle c19 c20 c0 q
+triangle c20 c21 c9 q
+triangle c21 c17 c18 r
+triangle c21 c18 c22 r
+triangle c21 c22 c19 r
+triangle c21 c19 c20 r
+
+solid jetski_paint_1__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 r nudge -28 4
+triangle c0 c2 c3 r nudge -28 4
+triangle c4 c5 c6 q nudge -25 2
+triangle c7 c8 c9 q nudge -25 2
+triangle c10 c1 c0 r nudge -28 4
+triangle c11 c2 c1 r nudge -28 4
+triangle c12 c3 c2 r nudge -28 4
+triangle c12 c0 c3 r nudge -28 4
+triangle c10 c11 c1 r nudge -28 4
+triangle c11 c13 c2 r nudge -28 4
+triangle c13 c12 c2 r nudge -28 4
+triangle c12 c10 c0 r nudge -28 4
+triangle c4 c14 c5 q nudge -25 2
+triangle c7 c15 c8 q nudge -25 2
+triangle c16 c11 c10 q nudge -25 2
+triangle c16 c13 c11 q nudge -25 2
+triangle c17 c12 c13 q nudge -25 2
+triangle c18 c10 c12 q nudge -25 2
+triangle c19 c14 c4 q nudge -25 2
+triangle c20 c15 c7 q nudge -25 2
+triangle c21 c16 c10 q nudge -25 2
+triangle c16 c17 c13 q nudge -25 2
+triangle c17 c18 c12 q nudge -25 2
+triangle c18 c21 c10 q nudge -25 2
+triangle c19 c22 c14 q nudge -25 2
+
+solid jetski_paint_1__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 q nudge -25 2
+triangle c3 c4 c5 r nudge -28 4
+triangle c6 c7 c4 r nudge -28 4
+triangle c8 c9 c7 r nudge -28 4
+triangle c8 c5 c9 r nudge -28 4
+triangle c3 c6 c4 r nudge -28 4
+triangle c6 c10 c7 r nudge -28 4
+triangle c10 c8 c7 r nudge -28 4
+triangle c8 c3 c5 r nudge -28 4
+triangle c11 c12 c13 q nudge -25 2
+triangle c11 c13 c14 q nudge -25 2
+triangle c11 c14 c15 q nudge -25 2
+triangle c11 c15 c16 q nudge -25 2
+triangle c17 c18 c19 r nudge -28 4
+triangle c20 c1 c0 r nudge -28 4
+triangle c3 c6 c10 r nudge -28 4
+triangle c3 c10 c8 r nudge -28 4
+triangle c21 c12 c11 q nudge -25 2
+triangle c22 c13 c12 r nudge -28 4
+triangle c23 c14 c13 s nudge -26 0
+triangle c24 c15 c14 r nudge -28 4
+triangle c25 c16 c15 q nudge -25 2
+triangle c25 c11 c16 q nudge -25 2
+triangle c21 c22 c12 q nudge -25 2
+triangle c22 c23 c13 r nudge -28 4
+
+solid jetski_paint_1__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 s nudge -26 0
+triangle c1 c3 c2 r nudge -28 4
+triangle c3 c4 c5 q nudge -25 2
+triangle c4 c6 c7 q nudge -25 2
+triangle c8 c9 c10 r nudge -28 4
+triangle c11 c12 c13 r nudge -28 4
+triangle c14 c15 c6 q nudge -25 2
+triangle c16 c0 c15 r nudge -28 4
+triangle c16 c1 c0 s nudge -26 0
+triangle c17 c3 c1 r nudge -28 4
+triangle c18 c4 c3 q nudge -25 2
+triangle c19 c6 c4 q nudge -25 2
+triangle c20 c14 c6 q nudge -25 2
+triangle c14 c16 c15 r nudge -28 4
+triangle c16 c17 c1 s nudge -26 0
+triangle c17 c18 c3 r nudge -28 4
+triangle c18 c19 c4 q nudge -25 2
+triangle c19 c20 c6 q nudge -25 2
+triangle c21 c9 c8 r nudge -28 4
+triangle c22 c12 c11 r nudge -28 4
+triangle c23 c14 c20 q nudge -25 2
+triangle c24 c16 c14 r nudge -28 4
+triangle c24 c17 c16 s nudge -26 0
+triangle c25 c18 c17 r nudge -28 4
+triangle c26 c19 c18 q nudge -25 2
+
+solid jetski_paint_1__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 q nudge -25 2
+triangle c3 c4 c5 r nudge -28 4
+triangle c6 c7 c8 r nudge -28 4
+triangle c9 c10 c1 q nudge -25 2
+triangle c10 c11 c12 r nudge -28 4
+triangle c11 c13 c14 s nudge -26 0
+triangle c13 c15 c16 r nudge -28 4
+triangle c15 c0 c2 q nudge -25 2
+triangle c0 c9 c1 q nudge -25 2
+triangle c17 c10 c9 q nudge -25 2
+triangle c17 c11 c10 r nudge -28 4
+triangle c18 c13 c11 s nudge -26 0
+triangle c19 c15 c13 r nudge -28 4
+triangle c19 c0 c15 q nudge -25 2
+triangle c20 c9 c0 q nudge -25 2
+triangle c21 c17 c9 q nudge -25 2
+triangle c17 c18 c11 r nudge -28 4
+triangle c18 c22 c13 s nudge -26 0
+triangle c22 c19 c13 r nudge -28 4
+triangle c19 c20 c0 q nudge -25 2
+triangle c20 c21 c9 q nudge -25 2
+triangle c21 c17 c18 r nudge -28 4
+triangle c21 c18 c22 r nudge -28 4
+triangle c21 c22 c19 r nudge -28 4
+triangle c21 c19 c20 r nudge -28 4
+
+solid jetski_paint_2__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 v nudge 0 8
+triangle c0 c2 c3 v nudge 0 8
+triangle c4 c5 c6 v
+triangle c7 c8 c9 v
+triangle c10 c1 c0 v nudge 0 8
+triangle c11 c2 c1 v nudge 0 8
+triangle c12 c3 c2 v nudge 0 8
+triangle c12 c0 c3 v nudge 0 8
+triangle c10 c11 c1 v nudge 0 8
+triangle c11 c13 c2 v nudge 0 8
+triangle c13 c12 c2 v nudge 0 8
+triangle c12 c10 c0 v nudge 0 8
+triangle c4 c14 c5 v
+triangle c7 c15 c8 v
+triangle c16 c11 c10 v
+triangle c16 c13 c11 v
+triangle c17 c12 c13 v
+triangle c18 c10 c12 v
+triangle c19 c14 c4 v
+triangle c20 c15 c7 v
+triangle c21 c16 c10 v
+triangle c16 c17 c13 v
+triangle c17 c18 c12 v
+triangle c18 c21 c10 v
+triangle c19 c22 c14 v
+
+solid jetski_paint_2__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 v
+triangle c3 c4 c5 v nudge 0 8
+triangle c6 c7 c4 v nudge 0 8
+triangle c8 c9 c7 v nudge 0 8
+triangle c8 c5 c9 v nudge 0 8
+triangle c3 c6 c4 v nudge 0 8
+triangle c6 c10 c7 v nudge 0 8
+triangle c10 c8 c7 v nudge 0 8
+triangle c8 c3 c5 v nudge 0 8
+triangle c11 c12 c13 v
+triangle c11 c13 c14 v
+triangle c11 c14 c15 v
+triangle c11 c15 c16 v
+triangle c17 c18 c19 v nudge 0 8
+triangle c20 c1 c0 v nudge 0 8
+triangle c3 c6 c10 v nudge 0 8
+triangle c3 c10 c8 v nudge 0 8
+triangle c21 c12 c11 v
+triangle c22 c13 c12 v nudge 0 8
+triangle c23 c14 c13 w
+triangle c24 c15 c14 v nudge 0 8
+triangle c25 c16 c15 v
+triangle c25 c11 c16 v
+triangle c21 c22 c12 v
+triangle c22 c23 c13 v nudge 0 8
+
+solid jetski_paint_2__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 w
+triangle c1 c3 c2 v nudge 0 8
+triangle c3 c4 c5 v
+triangle c4 c6 c7 v
+triangle c8 c9 c10 v nudge 0 8
+triangle c11 c12 c13 v nudge 0 8
+triangle c14 c15 c6 v
+triangle c16 c0 c15 v nudge 0 8
+triangle c16 c1 c0 w
+triangle c17 c3 c1 v nudge 0 8
+triangle c18 c4 c3 v
+triangle c19 c6 c4 v
+triangle c20 c14 c6 v
+triangle c14 c16 c15 v nudge 0 8
+triangle c16 c17 c1 w
+triangle c17 c18 c3 v nudge 0 8
+triangle c18 c19 c4 v
+triangle c19 c20 c6 v
+triangle c21 c9 c8 v nudge 0 8
+triangle c22 c12 c11 v nudge 0 8
+triangle c23 c14 c20 v
+triangle c24 c16 c14 v nudge 0 8
+triangle c24 c17 c16 w
+triangle c25 c18 c17 v nudge 0 8
+triangle c26 c19 c18 v
+
+solid jetski_paint_2__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 v
+triangle c3 c4 c5 v nudge 0 8
+triangle c6 c7 c8 v nudge 0 8
+triangle c9 c10 c1 v
+triangle c10 c11 c12 v nudge 0 8
+triangle c11 c13 c14 w
+triangle c13 c15 c16 v nudge 0 8
+triangle c15 c0 c2 v
+triangle c0 c9 c1 v
+triangle c17 c10 c9 v
+triangle c17 c11 c10 v nudge 0 8
+triangle c18 c13 c11 w
+triangle c19 c15 c13 v nudge 0 8
+triangle c19 c0 c15 v
+triangle c20 c9 c0 v
+triangle c21 c17 c9 v
+triangle c17 c18 c11 v nudge 0 8
+triangle c18 c22 c13 w
+triangle c22 c19 c13 v nudge 0 8
+triangle c19 c20 c0 v
+triangle c20 c21 c9 v
+triangle c21 c17 c18 v nudge 0 8
+triangle c21 c18 c22 v nudge 0 8
+triangle c21 c22 c19 v nudge 0 8
+triangle c21 c19 c20 v nudge 0 8
+
+solid jetski_paint_3__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 3
+triangle c0 c2 c3 3
+triangle c4 c5 c6 2
+triangle c7 c8 c9 2
+triangle c10 c1 c0 3
+triangle c11 c2 c1 3
+triangle c12 c3 c2 3
+triangle c12 c0 c3 3
+triangle c10 c11 c1 3
+triangle c11 c13 c2 3
+triangle c13 c12 c2 3
+triangle c12 c10 c0 3
+triangle c4 c14 c5 2
+triangle c7 c15 c8 2
+triangle c16 c11 c10 2
+triangle c16 c13 c11 2
+triangle c17 c12 c13 2
+triangle c18 c10 c12 2
+triangle c19 c14 c4 2
+triangle c20 c15 c7 2
+triangle c21 c16 c10 2
+triangle c16 c17 c13 2
+triangle c17 c18 c12 2
+triangle c18 c21 c10 2
+triangle c19 c22 c14 2
+
+solid jetski_paint_3__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 2
+triangle c3 c4 c5 3
+triangle c6 c7 c4 3
+triangle c8 c9 c7 3
+triangle c8 c5 c9 3
+triangle c3 c6 c4 3
+triangle c6 c10 c7 3
+triangle c10 c8 c7 3
+triangle c8 c3 c5 3
+triangle c11 c12 c13 2
+triangle c11 c13 c14 2
+triangle c11 c14 c15 2
+triangle c11 c15 c16 2
+triangle c17 c18 c19 3
+triangle c20 c1 c0 3
+triangle c3 c6 c10 3
+triangle c3 c10 c8 3
+triangle c21 c12 c11 2
+triangle c22 c13 c12 3
+triangle c23 c14 c13 4
+triangle c24 c15 c14 3
+triangle c25 c16 c15 2
+triangle c25 c11 c16 2
+triangle c21 c22 c12 2
+triangle c22 c23 c13 3
+
+solid jetski_paint_3__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 4
+triangle c1 c3 c2 3
+triangle c3 c4 c5 2
+triangle c4 c6 c7 2
+triangle c8 c9 c10 3
+triangle c11 c12 c13 3
+triangle c14 c15 c6 2
+triangle c16 c0 c15 3
+triangle c16 c1 c0 4
+triangle c17 c3 c1 3
+triangle c18 c4 c3 2
+triangle c19 c6 c4 2
+triangle c20 c14 c6 2
+triangle c14 c16 c15 3
+triangle c16 c17 c1 4
+triangle c17 c18 c3 3
+triangle c18 c19 c4 2
+triangle c19 c20 c6 2
+triangle c21 c9 c8 3
+triangle c22 c12 c11 3
+triangle c23 c14 c20 2
+triangle c24 c16 c14 3
+triangle c24 c17 c16 4
+triangle c25 c18 c17 3
+triangle c26 c19 c18 2
+
+solid jetski_paint_3__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 2
+triangle c3 c4 c5 3
+triangle c6 c7 c8 3
+triangle c9 c10 c1 2
+triangle c10 c11 c12 3
+triangle c11 c13 c14 4
+triangle c13 c15 c16 3
+triangle c15 c0 c2 2
+triangle c0 c9 c1 2
+triangle c17 c10 c9 2
+triangle c17 c11 c10 3
+triangle c18 c13 c11 4
+triangle c19 c15 c13 3
+triangle c19 c0 c15 2
+triangle c20 c9 c0 2
+triangle c21 c17 c9 2
+triangle c17 c18 c11 3
+triangle c18 c22 c13 4
+triangle c22 c19 c13 3
+triangle c19 c20 c0 2
+triangle c20 c21 c9 2
+triangle c21 c17 c18 3
+triangle c21 c18 c22 3
+triangle c21 c22 c19 3
+triangle c21 c19 c20 3
+
+solid jetski_paint_4__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 5 nudge 38 0
+triangle c0 c2 c3 5 nudge 38 0
+triangle c4 c5 c6 5 nudge 38 -10
+triangle c7 c8 c9 5 nudge 38 -10
+triangle c10 c1 c0 5 nudge 38 0
+triangle c11 c2 c1 5 nudge 38 0
+triangle c12 c3 c2 5 nudge 38 0
+triangle c12 c0 c3 5 nudge 38 0
+triangle c10 c11 c1 5 nudge 38 0
+triangle c11 c13 c2 5 nudge 38 0
+triangle c13 c12 c2 5 nudge 38 0
+triangle c12 c10 c0 5 nudge 38 0
+triangle c4 c14 c5 5 nudge 38 -10
+triangle c7 c15 c8 5 nudge 38 -10
+triangle c16 c11 c10 5 nudge 38 -10
+triangle c16 c13 c11 5 nudge 38 -10
+triangle c17 c12 c13 5 nudge 38 -10
+triangle c18 c10 c12 5 nudge 38 -10
+triangle c19 c14 c4 5 nudge 38 -10
+triangle c20 c15 c7 5 nudge 38 -10
+triangle c21 c16 c10 5 nudge 38 -10
+triangle c16 c17 c13 5 nudge 38 -10
+triangle c17 c18 c12 5 nudge 38 -10
+triangle c18 c21 c10 5 nudge 38 -10
+triangle c19 c22 c14 5 nudge 38 -10
+
+solid jetski_paint_4__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 5 nudge 38 -10
+triangle c3 c4 c5 5 nudge 38 0
+triangle c6 c7 c4 5 nudge 38 0
+triangle c8 c9 c7 5 nudge 38 0
+triangle c8 c5 c9 5 nudge 38 0
+triangle c3 c6 c4 5 nudge 38 0
+triangle c6 c10 c7 5 nudge 38 0
+triangle c10 c8 c7 5 nudge 38 0
+triangle c8 c3 c5 5 nudge 38 0
+triangle c11 c12 c13 5 nudge 38 -10
+triangle c11 c13 c14 5 nudge 38 -10
+triangle c11 c14 c15 5 nudge 38 -10
+triangle c11 c15 c16 5 nudge 38 -10
+triangle c17 c18 c19 5 nudge 38 0
+triangle c20 c1 c0 5 nudge 38 0
+triangle c3 c6 c10 5 nudge 38 0
+triangle c3 c10 c8 5 nudge 38 0
+triangle c21 c12 c11 5 nudge 38 -10
+triangle c22 c13 c12 5 nudge 38 0
+triangle c23 c14 c13 6 nudge 36 -10
+triangle c24 c15 c14 5 nudge 38 0
+triangle c25 c16 c15 5 nudge 38 -10
+triangle c25 c11 c16 5 nudge 38 -10
+triangle c21 c22 c12 5 nudge 38 -10
+triangle c22 c23 c13 5 nudge 38 0
+
+solid jetski_paint_4__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 6 nudge 36 -10
+triangle c1 c3 c2 5 nudge 38 0
+triangle c3 c4 c5 5 nudge 38 -10
+triangle c4 c6 c7 5 nudge 38 -10
+triangle c8 c9 c10 5 nudge 38 0
+triangle c11 c12 c13 5 nudge 38 0
+triangle c14 c15 c6 5 nudge 38 -10
+triangle c16 c0 c15 5 nudge 38 0
+triangle c16 c1 c0 6 nudge 36 -10
+triangle c17 c3 c1 5 nudge 38 0
+triangle c18 c4 c3 5 nudge 38 -10
+triangle c19 c6 c4 5 nudge 38 -10
+triangle c20 c14 c6 5 nudge 38 -10
+triangle c14 c16 c15 5 nudge 38 0
+triangle c16 c17 c1 6 nudge 36 -10
+triangle c17 c18 c3 5 nudge 38 0
+triangle c18 c19 c4 5 nudge 38 -10
+triangle c19 c20 c6 5 nudge 38 -10
+triangle c21 c9 c8 5 nudge 38 0
+triangle c22 c12 c11 5 nudge 38 0
+triangle c23 c14 c20 5 nudge 38 -10
+triangle c24 c16 c14 5 nudge 38 0
+triangle c24 c17 c16 6 nudge 36 -10
+triangle c25 c18 c17 5 nudge 38 0
+triangle c26 c19 c18 5 nudge 38 -10
+
+solid jetski_paint_4__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 5 nudge 38 -10
+triangle c3 c4 c5 5 nudge 38 0
+triangle c6 c7 c8 5 nudge 38 0
+triangle c9 c10 c1 5 nudge 38 -10
+triangle c10 c11 c12 5 nudge 38 0
+triangle c11 c13 c14 6 nudge 36 -10
+triangle c13 c15 c16 5 nudge 38 0
+triangle c15 c0 c2 5 nudge 38 -10
+triangle c0 c9 c1 5 nudge 38 -10
+triangle c17 c10 c9 5 nudge 38 -10
+triangle c17 c11 c10 5 nudge 38 0
+triangle c18 c13 c11 6 nudge 36 -10
+triangle c19 c15 c13 5 nudge 38 0
+triangle c19 c0 c15 5 nudge 38 -10
+triangle c20 c9 c0 5 nudge 38 -10
+triangle c21 c17 c9 5 nudge 38 -10
+triangle c17 c18 c11 5 nudge 38 0
+triangle c18 c22 c13 6 nudge 36 -10
+triangle c22 c19 c13 5 nudge 38 0
+triangle c19 c20 c0 5 nudge 38 -10
+triangle c20 c21 c9 5 nudge 38 -10
+triangle c21 c17 c18 5 nudge 38 0
+triangle c21 c18 c22 5 nudge 38 0
+triangle c21 c22 c19 5 nudge 38 0
+triangle c21 c19 c20 5 nudge 38 0
+
+solid jetski_paint_5__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 5
+triangle c0 c2 c3 5
+triangle c4 c5 c6 5 nudge 0 -7
+triangle c7 c8 c9 5 nudge 0 -7
+triangle c10 c1 c0 5
+triangle c11 c2 c1 5
+triangle c12 c3 c2 5
+triangle c12 c0 c3 5
+triangle c10 c11 c1 5
+triangle c11 c13 c2 5
+triangle c13 c12 c2 5
+triangle c12 c10 c0 5
+triangle c4 c14 c5 5 nudge 0 -7
+triangle c7 c15 c8 5 nudge 0 -7
+triangle c16 c11 c10 5 nudge 0 -7
+triangle c16 c13 c11 5 nudge 0 -7
+triangle c17 c12 c13 5 nudge 0 -7
+triangle c18 c10 c12 5 nudge 0 -7
+triangle c19 c14 c4 5 nudge 0 -7
+triangle c20 c15 c7 5 nudge 0 -7
+triangle c21 c16 c10 5 nudge 0 -7
+triangle c16 c17 c13 5 nudge 0 -7
+triangle c17 c18 c12 5 nudge 0 -7
+triangle c18 c21 c10 5 nudge 0 -7
+triangle c19 c22 c14 5 nudge 0 -7
+
+solid jetski_paint_5__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 5 nudge 0 -7
+triangle c3 c4 c5 5
+triangle c6 c7 c4 5
+triangle c8 c9 c7 5
+triangle c8 c5 c9 5
+triangle c3 c6 c4 5
+triangle c6 c10 c7 5
+triangle c10 c8 c7 5
+triangle c8 c3 c5 5
+triangle c11 c12 c13 5 nudge 0 -7
+triangle c11 c13 c14 5 nudge 0 -7
+triangle c11 c14 c15 5 nudge 0 -7
+triangle c11 c15 c16 5 nudge 0 -7
+triangle c17 c18 c19 5
+triangle c20 c1 c0 5
+triangle c3 c6 c10 5
+triangle c3 c10 c8 5
+triangle c21 c12 c11 5 nudge 0 -7
+triangle c22 c13 c12 5
+triangle c23 c14 c13 5 nudge 0 9
+triangle c24 c15 c14 5
+triangle c25 c16 c15 5 nudge 0 -7
+triangle c25 c11 c16 5 nudge 0 -7
+triangle c21 c22 c12 5 nudge 0 -7
+triangle c22 c23 c13 5
+
+solid jetski_paint_5__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 5 nudge 0 9
+triangle c1 c3 c2 5
+triangle c3 c4 c5 5 nudge 0 -7
+triangle c4 c6 c7 5 nudge 0 -7
+triangle c8 c9 c10 5
+triangle c11 c12 c13 5
+triangle c14 c15 c6 5 nudge 0 -7
+triangle c16 c0 c15 5
+triangle c16 c1 c0 5 nudge 0 9
+triangle c17 c3 c1 5
+triangle c18 c4 c3 5 nudge 0 -7
+triangle c19 c6 c4 5 nudge 0 -7
+triangle c20 c14 c6 5 nudge 0 -7
+triangle c14 c16 c15 5
+triangle c16 c17 c1 5 nudge 0 9
+triangle c17 c18 c3 5
+triangle c18 c19 c4 5 nudge 0 -7
+triangle c19 c20 c6 5 nudge 0 -7
+triangle c21 c9 c8 5
+triangle c22 c12 c11 5
+triangle c23 c14 c20 5 nudge 0 -7
+triangle c24 c16 c14 5
+triangle c24 c17 c16 5 nudge 0 9
+triangle c25 c18 c17 5
+triangle c26 c19 c18 5 nudge 0 -7
+
+solid jetski_paint_5__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 5 nudge 0 -7
+triangle c3 c4 c5 5
+triangle c6 c7 c8 5
+triangle c9 c10 c1 5 nudge 0 -7
+triangle c10 c11 c12 5
+triangle c11 c13 c14 5 nudge 0 9
+triangle c13 c15 c16 5
+triangle c15 c0 c2 5 nudge 0 -7
+triangle c0 c9 c1 5 nudge 0 -7
+triangle c17 c10 c9 5 nudge 0 -7
+triangle c17 c11 c10 5
+triangle c18 c13 c11 5 nudge 0 9
+triangle c19 c15 c13 5
+triangle c19 c0 c15 5 nudge 0 -7
+triangle c20 c9 c0 5 nudge 0 -7
+triangle c21 c17 c9 5 nudge 0 -7
+triangle c17 c18 c11 5
+triangle c18 c22 c13 5 nudge 0 9
+triangle c22 c19 c13 5
+triangle c19 c20 c0 5 nudge 0 -7
+triangle c20 c21 c9 5 nudge 0 -7
+triangle c21 c17 c18 5
+triangle c21 c18 c22 5
+triangle c21 c22 c19 5
+triangle c21 c19 c20 5
+
+solid jetski_paint_6__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 h
+triangle c0 c2 c3 h
+triangle c4 c5 c6 g
+triangle c7 c8 c9 g
+triangle c10 c1 c0 h
+triangle c11 c2 c1 h
+triangle c12 c3 c2 h
+triangle c12 c0 c3 h
+triangle c10 c11 c1 h
+triangle c11 c13 c2 h
+triangle c13 c12 c2 h
+triangle c12 c10 c0 h
+triangle c4 c14 c5 g
+triangle c7 c15 c8 g
+triangle c16 c11 c10 g
+triangle c16 c13 c11 g
+triangle c17 c12 c13 g
+triangle c18 c10 c12 g
+triangle c19 c14 c4 g
+triangle c20 c15 c7 g
+triangle c21 c16 c10 g
+triangle c16 c17 c13 g
+triangle c17 c18 c12 g
+triangle c18 c21 c10 g
+triangle c19 c22 c14 g
+
+solid jetski_paint_6__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 g
+triangle c3 c4 c5 h
+triangle c6 c7 c4 h
+triangle c8 c9 c7 h
+triangle c8 c5 c9 h
+triangle c3 c6 c4 h
+triangle c6 c10 c7 h
+triangle c10 c8 c7 h
+triangle c8 c3 c5 h
+triangle c11 c12 c13 g
+triangle c11 c13 c14 g
+triangle c11 c14 c15 g
+triangle c11 c15 c16 g
+triangle c17 c18 c19 h
+triangle c20 c1 c0 h
+triangle c3 c6 c10 h
+triangle c3 c10 c8 h
+triangle c21 c12 c11 g
+triangle c22 c13 c12 h
+triangle c23 c14 c13 i
+triangle c24 c15 c14 h
+triangle c25 c16 c15 g
+triangle c25 c11 c16 g
+triangle c21 c22 c12 g
+triangle c22 c23 c13 h
+
+solid jetski_paint_6__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 i
+triangle c1 c3 c2 h
+triangle c3 c4 c5 g
+triangle c4 c6 c7 g
+triangle c8 c9 c10 h
+triangle c11 c12 c13 h
+triangle c14 c15 c6 g
+triangle c16 c0 c15 h
+triangle c16 c1 c0 i
+triangle c17 c3 c1 h
+triangle c18 c4 c3 g
+triangle c19 c6 c4 g
+triangle c20 c14 c6 g
+triangle c14 c16 c15 h
+triangle c16 c17 c1 i
+triangle c17 c18 c3 h
+triangle c18 c19 c4 g
+triangle c19 c20 c6 g
+triangle c21 c9 c8 h
+triangle c22 c12 c11 h
+triangle c23 c14 c20 g
+triangle c24 c16 c14 h
+triangle c24 c17 c16 i
+triangle c25 c18 c17 h
+triangle c26 c19 c18 g
+
+solid jetski_paint_6__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 g
+triangle c3 c4 c5 h
+triangle c6 c7 c8 h
+triangle c9 c10 c1 g
+triangle c10 c11 c12 h
+triangle c11 c13 c14 i
+triangle c13 c15 c16 h
+triangle c15 c0 c2 g
+triangle c0 c9 c1 g
+triangle c17 c10 c9 g
+triangle c17 c11 c10 h
+triangle c18 c13 c11 i
+triangle c19 c15 c13 h
+triangle c19 c0 c15 g
+triangle c20 c9 c0 g
+triangle c21 c17 c9 g
+triangle c17 c18 c11 h
+triangle c18 c22 c13 i
+triangle c22 c19 c13 h
+triangle c19 c20 c0 g
+triangle c20 c21 c9 g
+triangle c21 c17 c18 h
+triangle c21 c18 c22 h
+triangle c21 c22 c19 h
+triangle c21 c19 c20 h
+
+solid jetski_paint_7__1
+corner c0 -11 1.5 2.3
+corner c1 -11 1.27 4.4
+corner c2 -11 -1.27 4.4
+corner c3 -11 -1.5 2.3
+corner c4 -8 5.05 1.18
+corner c5 -12.4 4.44 1.05
+corner c6 -12.4 4.45 1.16
+corner c7 -8 -5.05 1.18
+corner c8 -12.4 -4.44 1.05
+corner c9 -12.4 -4.45 1.16
+corner c10 -9 2.2 2.3
+corner c11 -9 1.87 5.1
+corner c12 -9 -2.2 2.3
+corner c13 -9 -1.87 5.1
+corner c14 -8 4.98 0.56
+corner c15 -8 -4.98 0.56
+corner c16 -3.2 1.95 4.5
+corner c17 -3.2 -1.95 4.5
+corner c18 -3.2 -2.3 2.3
+corner c19 0 5.2 1.63
+corner c20 0 -5.2 1.63
+corner c21 -3.2 2.3 2.3
+corner c22 0 5.02 0.06
+triangle c0 c1 c2 O nudge -170 15
+triangle c0 c2 c3 O nudge -170 15
+triangle c4 c5 c6 N nudge -170 16
+triangle c7 c8 c9 N nudge -170 16
+triangle c10 c1 c0 O nudge -170 15
+triangle c11 c2 c1 O nudge -170 15
+triangle c12 c3 c2 O nudge -170 15
+triangle c12 c0 c3 O nudge -170 15
+triangle c10 c11 c1 O nudge -170 15
+triangle c11 c13 c2 O nudge -170 15
+triangle c13 c12 c2 O nudge -170 15
+triangle c12 c10 c0 O nudge -170 15
+triangle c4 c14 c5 N nudge -170 16
+triangle c7 c15 c8 N nudge -170 16
+triangle c16 c11 c10 N nudge -170 16
+triangle c16 c13 c11 N nudge -170 16
+triangle c17 c12 c13 N nudge -170 16
+triangle c18 c10 c12 N nudge -170 16
+triangle c19 c14 c4 N nudge -170 16
+triangle c20 c15 c7 N nudge -170 16
+triangle c21 c16 c10 N nudge -170 16
+triangle c16 c17 c13 N nudge -170 16
+triangle c17 c18 c12 N nudge -170 16
+triangle c18 c21 c10 N nudge -170 16
+triangle c19 c22 c14 N nudge -170 16
+
+solid jetski_paint_7__2
+corner c0 0 -5.2 1.63
+corner c1 0 -5.02 0.06
+corner c2 -8 -4.98 0.56
+corner c3 2.4 2.4 2.3
+corner c4 -3.2 1.95 4.5
+corner c5 -3.2 2.3 2.3
+corner c6 2.4 2.04 5.4
+corner c7 -3.2 -1.95 4.5
+corner c8 2.4 -2.4 2.3
+corner c9 -3.2 -2.3 2.3
+corner c10 2.4 -2.04 5.4
+corner c11 1.6 2.5 2.1
+corner c12 1.6 2.3 5.39
+corner c13 1.6 1.3 7.4
+corner c14 1.6 -1.3 7.4
+corner c15 1.6 -2.3 5.39
+corner c16 1.6 -2.5 2.1
+corner c17 7 4.51 0.12
+corner c18 0 5.02 0.06
+corner c19 0 5.2 1.63
+corner c20 7 -4.51 0.12
+corner c21 4.2 3.7 2.2
+corner c22 4.2 3.4 5.8
+corner c23 4.2 1.6 8
+corner c24 4.2 -3.4 5.8
+corner c25 4.2 -3.7 2.2
+triangle c0 c1 c2 N nudge -170 16
+triangle c3 c4 c5 O nudge -170 15
+triangle c6 c7 c4 O nudge -170 15
+triangle c8 c9 c7 O nudge -170 15
+triangle c8 c5 c9 O nudge -170 15
+triangle c3 c6 c4 O nudge -170 15
+triangle c6 c10 c7 O nudge -170 15
+triangle c10 c8 c7 O nudge -170 15
+triangle c8 c3 c5 O nudge -170 15
+triangle c11 c12 c13 N nudge -170 16
+triangle c11 c13 c14 N nudge -170 16
+triangle c11 c14 c15 N nudge -170 16
+triangle c11 c15 c16 N nudge -170 16
+triangle c17 c18 c19 O nudge -170 15
+triangle c20 c1 c0 O nudge -170 15
+triangle c3 c6 c10 O nudge -170 15
+triangle c3 c10 c8 O nudge -170 15
+triangle c21 c12 c11 N nudge -170 16
+triangle c22 c13 c12 O nudge -170 15
+triangle c23 c14 c13 8
+triangle c24 c15 c14 O nudge -170 15
+triangle c25 c16 c15 N nudge -170 16
+triangle c25 c11 c16 N nudge -170 16
+triangle c21 c22 c12 N nudge -170 16
+triangle c22 c23 c13 O nudge -170 15
+
+solid jetski_paint_7__3
+corner c0 4.2 1.6 8
+corner c1 4.2 -1.6 8
+corner c2 1.6 -1.3 7.4
+corner c3 4.2 -3.4 5.8
+corner c4 4.2 -3.7 2.2
+corner c5 1.6 -2.3 5.39
+corner c6 4.2 3.7 2.2
+corner c7 1.6 2.5 2.1
+corner c8 7 4.71 2.06
+corner c9 7 4.51 0.12
+corner c10 0 5.2 1.63
+corner c11 7 -4.71 2.06
+corner c12 7 -4.51 0.12
+corner c13 0 -5.2 1.63
+corner c14 7.4 3.68 5.25
+corner c15 4.2 3.4 5.8
+corner c16 7.4 1.7 7
+corner c17 7.4 -1.7 7
+corner c18 7.4 -3.68 5.25
+corner c19 7.4 -4 2.4
+corner c20 7.4 4 2.4
+corner c21 11.6 2.97 1.84
+corner c22 11.6 -2.97 1.84
+corner c23 11.4 2.58 4.13
+corner c24 11.4 1.2 5
+corner c25 11.4 -1.2 5
+corner c26 11.4 -2.58 4.13
+triangle c0 c1 c2 8
+triangle c1 c3 c2 O nudge -170 15
+triangle c3 c4 c5 N nudge -170 16
+triangle c4 c6 c7 N nudge -170 16
+triangle c8 c9 c10 O nudge -170 15
+triangle c11 c12 c13 O nudge -170 15
+triangle c14 c15 c6 N nudge -170 16
+triangle c16 c0 c15 O nudge -170 15
+triangle c16 c1 c0 8
+triangle c17 c3 c1 O nudge -170 15
+triangle c18 c4 c3 N nudge -170 16
+triangle c19 c6 c4 N nudge -170 16
+triangle c20 c14 c6 N nudge -170 16
+triangle c14 c16 c15 O nudge -170 15
+triangle c16 c17 c1 8
+triangle c17 c18 c3 O nudge -170 15
+triangle c18 c19 c4 N nudge -170 16
+triangle c19 c20 c6 N nudge -170 16
+triangle c21 c9 c8 O nudge -170 15
+triangle c22 c12 c11 O nudge -170 15
+triangle c23 c14 c20 N nudge -170 16
+triangle c24 c16 c14 O nudge -170 15
+triangle c24 c17 c16 8
+triangle c25 c18 c17 O nudge -170 15
+triangle c26 c19 c18 N nudge -170 16
+
+solid jetski_paint_7__4
+corner c0 11.4 -2.8 2.7
+corner c1 7.4 4 2.4
+corner c2 7.4 -4 2.4
+corner c3 11.6 3.03 2.58
+corner c4 11.6 2.97 1.84
+corner c5 7 4.71 2.06
+corner c6 11.6 -3.03 2.58
+corner c7 11.6 -2.97 1.84
+corner c8 7 -4.71 2.06
+corner c9 11.4 2.8 2.7
+corner c10 11.4 2.58 4.13
+corner c11 11.4 1.2 5
+corner c12 7.4 3.68 5.25
+corner c13 11.4 -1.2 5
+corner c14 7.4 -1.7 7
+corner c15 11.4 -2.58 4.13
+corner c16 7.4 -3.68 5.25
+corner c17 14.4 0.74 3.27
+corner c18 14.4 0.4 3.5
+corner c19 14.4 -0.74 3.27
+corner c20 14.4 -0.8 2.9
+corner c21 14.4 0.8 2.9
+corner c22 14.4 -0.4 3.5
+triangle c0 c1 c2 N nudge -170 16
+triangle c3 c4 c5 O nudge -170 15
+triangle c6 c7 c8 O nudge -170 15
+triangle c9 c10 c1 N nudge -170 16
+triangle c10 c11 c12 O nudge -170 15
+triangle c11 c13 c14 8
+triangle c13 c15 c16 O nudge -170 15
+triangle c15 c0 c2 N nudge -170 16
+triangle c0 c9 c1 N nudge -170 16
+triangle c17 c10 c9 N nudge -170 16
+triangle c17 c11 c10 O nudge -170 15
+triangle c18 c13 c11 8
+triangle c19 c15 c13 O nudge -170 15
+triangle c19 c0 c15 N nudge -170 16
+triangle c20 c9 c0 N nudge -170 16
+triangle c21 c17 c9 N nudge -170 16
+triangle c17 c18 c11 O nudge -170 15
+triangle c18 c22 c13 8
+triangle c22 c19 c13 O nudge -170 15
+triangle c19 c20 c0 N nudge -170 16
+triangle c20 c21 c9 N nudge -170 16
+triangle c21 c17 c18 O nudge -170 15
+triangle c21 c18 c22 O nudge -170 15
+triangle c21 c22 c19 O nudge -170 15
+triangle c21 c19 c20 O nudge -170 15
+
+solid jetski_bars__1
+corner c0 -1.38 -4.31 1.09
+corner c1 -1.71 -4.26 1.55
+corner c2 -2.23 -4.13 1.39
+corner c3 -2.23 -4.09 0.82
+corner c4 -1.71 -4.21 0.64
+corner c5 -1.51 -4.09 1.11
+corner c6 -1.73 -4.04 1.39
+corner c7 -2.04 -3.94 1.27
+corner c8 -2.02 -3.92 0.92
+corner c9 -1.7 -4.02 0.82
+corner c10 -0.44 -3.77 1.1
+corner c11 -0.6 -3.81 1.26
+corner c12 -0.76 -3.83 1.1
+corner c13 -0.6 -3.79 0.94
+corner c14 -0.98 -2.61 1.19
+corner c15 -1.31 -2.51 0.74
+corner c16 -1.31 -2.56 1.65
+corner c17 -1.83 -2.39 0.92
+corner c18 -1.83 -2.43 1.49
+corner c19 -0.91 -2.09 1.21
+corner c20 -1.1 -2.04 0.92
+triangle c0 c1 c2 K nudge 0 -5
+triangle c0 c3 c4 K nudge 0 -5
+triangle c0 c2 c3 K nudge 0 -5
+triangle c5 c6 c7 N
+triangle c5 c8 c9 N
+triangle c5 c7 c8 N
+triangle c10 c11 c12 s
+triangle c10 c12 c13 s
+triangle c14 c1 c0 K nudge 0 -5
+triangle c15 c0 c4 K nudge 0 -5
+triangle c16 c2 c1 K nudge 0 -5
+triangle c17 c4 c3 K nudge 0 -5
+triangle c18 c3 c2 K nudge 0 -5
+triangle c19 c6 c5 N
+triangle c20 c5 c9 N
+triangle c20 c9 c8 N
+
+solid jetski_bars__2
+corner c0 -1.44 -1.92 1.37
+corner c1 -2.04 -3.94 1.27
+corner c2 -1.73 -4.04 1.39
+corner c3 -0.9 -2.21 1.36
+corner c4 -0.76 -3.83 1.1
+corner c5 -0.6 -3.81 1.26
+corner c6 -1.06 -2.23 1.2
+corner c7 -0.6 -3.79 0.94
+corner c8 -1.43 -1.94 1.01
+corner c9 -2.02 -3.92 0.92
+corner c10 -0.74 -2.17 1.2
+corner c11 -0.44 -3.77 1.1
+corner c12 -0.9 -2.19 1.04
+corner c13 -0.98 -2.61 1.19
+corner c14 -1.31 -2.56 1.65
+corner c15 -1.71 -4.26 1.55
+corner c16 -1.31 -2.51 0.74
+corner c17 -1.38 -4.31 1.09
+corner c18 -1.83 -2.43 1.49
+corner c19 -2.23 -4.13 1.39
+corner c20 -1.83 -2.39 0.92
+corner c21 -1.71 -4.21 0.64
+corner c22 -2.23 -4.09 0.82
+corner c23 -1.1 -2.04 0.92
+corner c24 -0.91 -2.09 1.21
+corner c25 -1.51 -4.09 1.11
+corner c26 -1.12 -2.02 1.49
+triangle c0 c1 c2 N
+triangle c3 c4 c5 s
+triangle c6 c7 c4 s
+triangle c8 c9 c1 N
+triangle c10 c5 c11 s
+triangle c12 c11 c7 s
+triangle c13 c14 c15 K nudge 0 -5
+triangle c16 c13 c17 K nudge 0 -5
+triangle c14 c18 c19 K nudge 0 -5
+triangle c20 c16 c21 K nudge 0 -5
+triangle c18 c20 c22 K nudge 0 -5
+triangle c3 c6 c4 s
+triangle c23 c24 c25 N
+triangle c6 c12 c7 s
+triangle c10 c3 c5 s
+triangle c24 c26 c2 N
+triangle c12 c10 c11 s
+
+solid jetski_bars__3
+corner c0 -1.2 -0.75 -0.7
+corner c1 0.6 -0.75 -0.7
+corner c2 0.6 0.75 -0.7
+corner c3 -0.08 -0.6 1.3
+corner c4 -1.2 0.75 -0.7
+corner c5 -1.52 -0.6 1.3
+corner c6 -0.08 0.6 1.3
+corner c7 -0.93 -0.35 0.82
+corner c8 -0.61 -0.46 0.72
+corner c9 -1.1 -2.04 0.92
+corner c10 -0.41 -0.49 1.01
+corner c11 -1.43 -1.94 1.01
+corner c12 -2.02 -3.92 0.92
+corner c13 -0.98 -2.61 1.19
+corner c14 -1.83 -2.39 0.92
+corner c15 -1.31 -2.51 0.74
+corner c16 -0.93 -0.31 1.17
+corner c17 -0.91 -2.09 1.21
+corner c18 -0.74 -2.17 1.2
+corner c19 -1.06 -2.23 1.2
+corner c20 -0.9 -2.19 1.04
+corner c21 -0.61 -0.39 1.29
+triangle c0 c1 c2 L
+triangle c0 c1 c3 L
+triangle c4 c0 c5 L
+triangle c0 c3 c5 L
+triangle c1 c6 c3 L
+triangle c7 c8 c9 N
+triangle c10 c7 c8 N
+triangle c8 c10 c9 N
+triangle c7 c9 c11 N
+triangle c11 c9 c12 N
+triangle c13 c14 c15 K nudge 0 -5
+triangle c16 c7 c11 N
+triangle c10 c16 c7 N
+triangle c10 c17 c9 N
+triangle c18 c19 c20 s
+triangle c10 c21 c16 N
+
+solid jetski_bars__4
+corner c0 -0.41 -0.49 1.01
+corner c1 -0.61 -0.39 1.29
+corner c2 -0.91 -2.09 1.21
+corner c3 -0.93 -0.31 1.17
+corner c4 -1.43 -1.94 1.01
+corner c5 -1.44 -1.92 1.37
+corner c6 -0.98 -2.61 1.19
+corner c7 -1.83 -2.43 1.49
+corner c8 -1.83 -2.39 0.92
+corner c9 -2.04 -3.94 1.27
+corner c10 -1.6 -1.2 1.25
+corner c11 -0.4 -1.2 1.25
+corner c12 -0.4 1.2 1.25
+corner c13 -0.74 -2.17 1.2
+corner c14 -0.9 -2.21 1.36
+corner c15 -1.06 -2.23 1.2
+corner c16 -1.52 -0.6 1.3
+corner c17 -0.08 -0.6 1.3
+corner c18 -0.08 0.6 1.3
+corner c19 -1.12 -2.02 1.49
+corner c20 -1.73 -4.04 1.39
+corner c21 -1.31 -2.56 1.65
+corner c22 -0.52 -1.08 1.95
+corner c23 -1.6 1.2 1.25
+corner c24 -1.48 -1.08 1.95
+corner c25 -0.52 1.08 1.95
+triangle c0 c1 c2 N
+triangle c3 c4 c5 N
+triangle c6 c7 c8 K nudge 0 -5
+triangle c5 c4 c9 N
+triangle c10 c11 c12 K
+triangle c13 c14 c15 s
+triangle c1 c3 c5 N
+triangle c16 c17 c18 L
+triangle c1 c19 c2 N
+triangle c1 c5 c19 N
+triangle c19 c5 c20 N
+triangle c6 c21 c7 K nudge 0 -5
+triangle c10 c11 c22 K
+triangle c23 c10 c24 K
+triangle c10 c22 c24 K
+triangle c11 c25 c22 K
+triangle c24 c22 c25 6 shine
+
+solid jetski_bars__5
+corner c0 -1.2 -0.75 -0.7
+corner c1 0.6 0.75 -0.7
+corner c2 -1.2 0.75 -0.7
+corner c3 0.6 -0.75 -0.7
+corner c4 -0.08 0.6 1.3
+corner c5 -1.52 -0.6 1.3
+corner c6 -1.52 0.6 1.3
+corner c7 -0.61 0.46 0.72
+corner c8 -0.93 0.35 0.82
+corner c9 -1.1 2.04 0.92
+corner c10 -0.41 0.49 1.01
+corner c11 -1.43 1.94 1.01
+corner c12 -0.98 2.61 1.19
+corner c13 -1.31 2.51 0.74
+corner c14 -1.83 2.39 0.92
+corner c15 -2.02 3.92 0.92
+corner c16 -0.93 0.31 1.17
+corner c17 -0.91 2.09 1.21
+corner c18 -0.74 2.17 1.2
+corner c19 -0.9 2.19 1.04
+corner c20 -1.06 2.23 1.2
+corner c21 -0.61 0.39 1.29
+triangle c0 c1 c2 L
+triangle c3 c1 c4 L
+triangle c1 c2 c4 L
+triangle c2 c5 c6 L
+triangle c2 c6 c4 L
+triangle c7 c8 c9 N
+triangle c10 c7 c8 N
+triangle c10 c7 c9 N
+triangle c8 c11 c9 N
+triangle c12 c13 c14 K nudge 0 -5
+triangle c9 c11 c15 N
+triangle c10 c8 c16 N
+triangle c8 c16 c11 N
+triangle c10 c9 c17 N
+triangle c18 c19 c20 s
+triangle c10 c16 c21 N
+
+solid jetski_bars__6
+corner c0 -0.61 0.39 1.29
+corner c1 -0.41 0.49 1.01
+corner c2 -0.91 2.09 1.21
+corner c3 -0.93 0.31 1.17
+corner c4 -1.44 1.92 1.37
+corner c5 -1.43 1.94 1.01
+corner c6 -0.98 2.61 1.19
+corner c7 -1.83 2.39 0.92
+corner c8 -1.83 2.43 1.49
+corner c9 -2.04 3.94 1.27
+corner c10 -1.6 -1.2 1.25
+corner c11 -0.4 1.2 1.25
+corner c12 -1.6 1.2 1.25
+corner c13 -0.74 2.17 1.2
+corner c14 -1.06 2.23 1.2
+corner c15 -0.9 2.21 1.36
+corner c16 -1.52 -0.6 1.3
+corner c17 -0.08 0.6 1.3
+corner c18 -1.52 0.6 1.3
+corner c19 -1.12 2.02 1.49
+corner c20 -1.73 4.04 1.39
+corner c21 -1.31 2.56 1.65
+corner c22 -0.4 -1.2 1.25
+corner c23 -0.52 1.08 1.95
+corner c24 -1.48 1.08 1.95
+corner c25 -1.48 -1.08 1.95
+triangle c0 c1 c2 N
+triangle c3 c4 c5 N
+triangle c6 c7 c8 K nudge 0 -5
+triangle c5 c4 c9 N
+triangle c10 c11 c12 K
+triangle c13 c14 c15 s
+triangle c3 c0 c4 N
+triangle c16 c17 c18 L
+triangle c0 c2 c19 N
+triangle c0 c19 c4 N
+triangle c4 c19 c20 N
+triangle c6 c8 c21 K nudge 0 -5
+triangle c22 c11 c23 K
+triangle c11 c12 c24 K
+triangle c12 c25 c24 K
+triangle c11 c24 c23 K
+triangle c25 c23 c24 6 shine
+
+solid jetski_bars__7
+corner c0 -1.12 2.02 1.49
+corner c1 -0.91 2.09 1.21
+corner c2 -1.73 4.04 1.39
+corner c3 -0.74 2.17 1.2
+corner c4 -0.9 2.19 1.04
+corner c5 -0.6 3.79 0.94
+corner c6 -0.9 2.21 1.36
+corner c7 -0.44 3.77 1.1
+corner c8 -1.1 2.04 0.92
+corner c9 -1.51 4.09 1.11
+corner c10 -1.06 2.23 1.2
+corner c11 -0.76 3.83 1.1
+corner c12 -0.6 3.81 1.26
+corner c13 -1.83 2.39 0.92
+corner c14 -1.83 2.43 1.49
+corner c15 -2.23 4.13 1.39
+corner c16 -1.31 2.51 0.74
+corner c17 -2.23 4.09 0.82
+corner c18 -1.31 2.56 1.65
+corner c19 -1.71 4.26 1.55
+corner c20 -0.98 2.61 1.19
+corner c21 -1.71 4.21 0.64
+corner c22 -1.38 4.31 1.09
+corner c23 -1.43 1.94 1.01
+corner c24 -2.04 3.94 1.27
+corner c25 -2.02 3.92 0.92
+triangle c0 c1 c2 N
+triangle c3 c4 c5 s
+triangle c6 c3 c7 s
+triangle c1 c8 c9 N
+triangle c4 c10 c11 s
+triangle c10 c6 c12 s
+triangle c13 c14 c15 K nudge 0 -5
+triangle c16 c13 c17 K nudge 0 -5
+triangle c14 c18 c19 K nudge 0 -5
+triangle c20 c16 c21 K nudge 0 -5
+triangle c18 c20 c22 K nudge 0 -5
+triangle c3 c5 c7 s
+triangle c6 c7 c12 s
+triangle c23 c24 c25 N
+triangle c4 c11 c5 s
+triangle c10 c12 c11 s
+
+solid jetski_bars__8
+corner c0 -1.44 1.92 1.37
+corner c1 -1.73 4.04 1.39
+corner c2 -2.04 3.94 1.27
+corner c3 -1.1 2.04 0.92
+corner c4 -2.02 3.92 0.92
+corner c5 -1.7 4.02 0.82
+corner c6 -1.51 4.09 1.11
+corner c7 -0.91 2.09 1.21
+corner c8 -1.83 2.39 0.92
+corner c9 -2.23 4.13 1.39
+corner c10 -2.23 4.09 0.82
+corner c11 -1.31 2.51 0.74
+corner c12 -1.71 4.21 0.64
+corner c13 -1.83 2.43 1.49
+corner c14 -1.71 4.26 1.55
+corner c15 -0.98 2.61 1.19
+corner c16 -1.38 4.31 1.09
+corner c17 -1.31 2.56 1.65
+corner c18 -0.44 3.77 1.1
+corner c19 -0.6 3.79 0.94
+corner c20 -0.76 3.83 1.1
+corner c21 -0.6 3.81 1.26
+triangle c0 c1 c2 N
+triangle c3 c4 c5 N
+triangle c3 c5 c6 N
+triangle c7 c6 c1 N
+triangle c8 c9 c10 K nudge 0 -5
+triangle c11 c10 c12 K nudge 0 -5
+triangle c13 c14 c9 K nudge 0 -5
+triangle c15 c12 c16 K nudge 0 -5
+triangle c17 c16 c14 K nudge 0 -5
+triangle c18 c19 c20 s
+triangle c18 c20 c21 s
+triangle c6 c4 c2 N
+triangle c6 c5 c4 N
+triangle c6 c2 c1 N
+triangle c16 c10 c9 K nudge 0 -5
+triangle c16 c12 c10 K nudge 0 -5
+triangle c16 c9 c14 K nudge 0 -5
+
 solid sub__1
 corner c0 -15.5 1.9 -0.7
 corner c1 -15.5 1.9 1.5

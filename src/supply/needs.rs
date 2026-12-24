@@ -183,7 +183,9 @@ impl World {
         let boat = diver.aboard() == Some(home.id);
         // The pilot of a small sub gathers too, with its cutter and its hold.
         let flies = self.pike().is_some_and(|craft| diver.helm() == Some(craft.id));
-        if !boat && !flies && diver.at != At::Water {
+        // One who rides a jetski dives as one who swims does, from farther off.
+        let rides = self.rides(member).is_some();
+        if !boat && !flies && !rides && diver.at != At::Water {
             return None;
         }
         let say = |text: String, at: Option<Vec3>| Some(Next { text, at });
@@ -260,10 +262,10 @@ impl World {
         let far = ground.map_or(0.0, |at| (at - from).ground().length());
         if far > SWIM && !flies {
             let place = ground.map_or("", |at| Zone::at(at.ground()).title()).to_lowercase();
-            let (go, by) = if boat { ("Sail", "") } else { ("Swim", " or sail") };
+            let (go, by) = if boat { ("Sail", "") } else if rides { ("Ride", "") } else { ("Swim", " or sail") };
             return say(format!("{go}{by} to {}{place} for {listed}", if place.starts_with("the ") { "" } else { "the " }), ground);
         }
-        let verb = if flies { "Cut" } else if boat { "Dive for" } else { "Gather" };
+        let verb = if flies { "Cut" } else if boat || rides { "Dive for" } else { "Gather" };
         say(format!("{verb} {listed}"), ground)
     }
 

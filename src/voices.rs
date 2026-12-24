@@ -86,6 +86,7 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
         let driven = world.crew.pilot(craft.id).is_some();
         let sound = match craft.kind {
             CraftKind::Tender => "boat_engine",
+            CraftKind::Jetski => "jet_engine",
             CraftKind::Pike => "sub_motor",
             CraftKind::Grampus => "great_motor",
         };

@@ -79,7 +79,7 @@ fn before(mut world: World) -> World {
 /// what it did; and none is in a scene with rooms, for light goes through walls.
 #[test]
 fn no_lamp_shows_by_day_on_the_reef_or_to_an_eye_in_rooms() {
-    for start in ["boat", "deck", "shop", "dive", "sub", "ore", "hunt", "grampus", "base"] {
+    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "ore", "hunt", "grampus", "base"] {
         let world = staged(start);
         assert!(seen(&world) == seen(&before(world.clone())), "{start} is not as it was");
     }

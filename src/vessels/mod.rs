@@ -4,12 +4,14 @@
 //! What a craft or a base is, with no crew and no sea of creatures round it,
 //! is `src/craft/` and `src/base/`; here they are joined to the [`World`].
 //! [`hands`] is what a diver does aboard, [`build`] how a base is built,
-//! [`show`] what is drawn, and [`kept`] what a save keeps.
+//! [`ride`] the jetski and the boat's hook for her, [`show`] what is drawn, and
+//! [`kept`] what a save keeps.
 
 pub mod build;
 pub mod doors;
 pub mod hands;
 pub mod kept;
+mod ride;
 pub mod show;
 mod stage;
 
@@ -27,7 +29,7 @@ use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
 use crate::ways::unit;
-use crate::{Event, Place3, Tuning, World, seabed};
+use crate::{Event, Place3, Tuning, World, jetski, seabed};
 
 /// What happens to a craft or a base. `hull` is the id of either.
 ///
@@ -139,7 +141,9 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
     for craft in crafts.list.iter().filter(|craft| craft.id != own) {
         let frame = craft.frame();
         match craft.kind {
-            CraftKind::Pike => {}
+            // One on the hook is out of the water, and would be driven under.
+            CraftKind::Jetski if craft.docked.is_some() => balls.push((frame.pos, 10.0)),
+            CraftKind::Pike | CraftKind::Jetski => {}
             CraftKind::Tender => balls.extend(
                 [-60.0, -30.0, 0.0, 30.0, 60.0].map(|x| (frame.to_world(vec3(x, 0.0, 4.0)), 22.0)),
             ),
@@ -159,15 +163,19 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
 }
 
 impl Crafts {
-    /// Every place a small sub docks.
-    pub fn berths(&self) -> Vec<Berth> {
+    /// Every place a small sub docks, and the hook a jetski hangs from, at a
+    /// step.
+    pub fn berths(&self, tick: u32) -> Vec<Berth> {
         let bays = (self.list.iter())
             .filter(|craft| craft.kind == CraftKind::Grampus && craft.whole())
             .filter_map(|craft| dock::bay(craft.id, &craft.frame(), &craft.fits));
-        bays.chain(self.bases.iter().flat_map(dock::pools)).collect()
+        let hooks = (self.list.iter())
+            .filter(|craft| craft.kind == CraftKind::Tender)
+            .map(|craft| jetski::hook(craft, tick));
+        bays.chain(self.bases.iter().flat_map(dock::pools)).chain(hooks).collect()
     }
 
-    /// The berths with a sub in them.
+    /// The berths with a craft in them.
     pub fn taken(&self) -> Vec<Host> {
         self.list.iter().filter_map(|craft| craft.docked).collect()
     }
@@ -297,12 +305,13 @@ impl World {
             }
             // A docked sub goes where its berth does.
             let berth = crafts.list[index].docked.map(|host| {
-                crafts.berths().into_iter().find(|berth| berth.host == host)
+                crafts.berths(tick).into_iter().find(|berth| berth.host == host)
             });
             if let Some(berth) = berth {
                 let craft = &mut crafts.list[index];
                 craft.vel = Vec3::ZERO;
                 match berth {
+                    Some(berth) if kind == CraftKind::Jetski => jetski::hang(craft, &berth),
                     Some(berth) => {
                         craft.pos = berth.hang;
                         craft.heading = berth.heading;
@@ -321,7 +330,8 @@ impl World {
                     crafts.list[index].order = STOP;
                 }
                 bump = sail(&mut crafts.list[index], pilot, &others, tuning, events);
-            } else if berth.is_none()
+            } else if kind == CraftKind::Pike
+                && berth.is_none()
                 && let Some(out) = pushed_out(crafts, &crafts.list[index], tuning)
             {
                 let craft = &mut crafts.list[index];
@@ -363,6 +373,18 @@ impl World {
             let near_home = (craft.pos - home).length() <= tuning.boat.safe;
             if share > 0.3 && !near_home && tick.wrapping_add(id * 7).is_multiple_of(LISTEN_EVERY) {
                 life.alert(craft.pos, HEARD * share * stats.noise);
+            }
+        }
+        // The jetskis, who give way to all that has moved.
+        for index in 0..crafts.list.len() {
+            let craft = &crafts.list[index];
+            if craft.kind != CraftKind::Jetski || craft.docked.is_some() || craft.sinking > 0 {
+                continue;
+            }
+            let (id, input) = (craft.id, crew.pilot(craft.id).map_or(Input::NONE, |rider| rider.moves()));
+            if jetski::step(crafts, index, &input, tuning, tick).is_some() {
+                let at = crafts.list[index].pos.into();
+                events.push(Event::Vessel(VesselEvent::Bumped { craft: id, damage: 0, at }));
             }
         }
         for index in 0..crafts.bases.len() {
@@ -418,9 +440,16 @@ impl World {
         }
         let craft = craft.clone();
         self.losses += 1;
-        if kind == CraftKind::Pike {
-            self.supply.lost_pikes += 1;
-            self.tell("The PIKE is lost: orbit sends another for a quarter");
+        match kind {
+            CraftKind::Pike => {
+                self.supply.lost_pikes += 1;
+                self.tell("The PIKE is lost: orbit sends another for a quarter");
+            }
+            CraftKind::Jetski => {
+                self.supply.lost_jetskis += 1;
+                self.tell("The JETSKI is lost: orbit sends another for a quarter");
+            }
+            CraftKind::Tender | CraftKind::Grampus => {}
         }
         events.push(Event::CraftLost { craft: id, kind, at: craft.pos.into() });
         for member in 1..=self.crew.divers.len() as u8 {
@@ -432,7 +461,7 @@ impl World {
                 diver.at = At::Deck { craft: id };
                 diver.panel = None;
             } else {
-                self.leave_sub(member, &craft);
+                self.put_off(member, &craft);
             }
         }
     }

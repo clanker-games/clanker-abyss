@@ -66,10 +66,12 @@ pub enum Pose {
     Leap,
     /// Over the side of a boat, out of the water.
     Haul,
+    /// Astride a saddle, their hands ahead of them.
+    Ride,
 }
 
 impl Pose {
-    pub const ALL: [Pose; 9] = [
+    pub const ALL: [Pose; 10] = [
         Pose::Swim,
         Pose::Tread,
         Pose::Stand,
@@ -79,6 +81,7 @@ impl Pose {
         Pose::Limp,
         Pose::Leap,
         Pose::Haul,
+        Pose::Ride,
     ];
 
     /// Whether a figure in it is in the water, its place its hips.

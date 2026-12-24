@@ -241,6 +241,7 @@ fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         (Pose::Limp, None),
         (Pose::Leap, None),
         (Pose::Haul, None),
+        (Pose::Ride, None),
     ];
     let mut d = DrawList::new();
     let middle = vec3(6.0 * 22.0, 0.0, -2.0 * 25.0);

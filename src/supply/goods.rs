@@ -56,6 +56,7 @@ pub enum Good {
     ShockLance,
     RailSpear,
     // Vessels, and what they are fitted with.
+    Jetski,
     Pike,
     Grampus,
     PikePlating,
@@ -208,6 +209,7 @@ pub const GOODS: &[About] = &[
     about(Good::BoltGun, "Bolt gun", Gear, (1, 50, 220), "A quick, light shot."),
     about(Good::ShockLance, "Shock lance", Gear, (1, 180, 780), "Stuns what comes close."),
     about(Good::RailSpear, "Rail spear", Gear, (2, 480, 2000), "One shot through anything."),
+    about(Good::Jetski, "Jetski", Vessel, (0, 0, 400), "Fast over the water. Hooks to the boat."),
     about(Good::Pike, "Pike", Vessel, (0, 0, 1200), "A quick little sub with tubes."),
     about(Good::Grampus, "Grampus", Vessel, (0, 0, 4000), "A great sub to live in. Walk its decks."),
     about(Good::PikePlating, "Pike plating", Fitting, (0, 0, 700), "The Pike goes down the slope."),

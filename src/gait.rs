@@ -176,6 +176,19 @@ pub(crate) fn posed(pose: Pose, going: &Going) -> Joints {
             elbow: [0.45, 0.45],
             ..Joints::default()
         },
+        Pose::Ride => Joints {
+            lean: 0.3 - breath * 0.015,
+            nod: -0.22 + breath * 0.02,
+            shoulder: [1.0, 1.0],
+            out: [0.3, 0.3],
+            elbow: [0.6, 0.6],
+            hip: [1.18, 1.18],
+            splay: [0.52, 0.52],
+            knee: [1.42, 1.42],
+            // Down on the saddle, their feet on the boards.
+            bob: -4.0,
+            ..Joints::default()
+        },
         Pose::Climb => climb(&going.climb),
         Pose::Leap => leap(going),
         Pose::Haul => haul::posed(&going.haul),

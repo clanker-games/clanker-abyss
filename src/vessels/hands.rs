@@ -155,7 +155,7 @@ impl World {
 
     fn berth_of(&self, sub: u32) -> Option<Berth> {
         let host = self.crafts.get(sub)?.docked?;
-        self.crafts.berths().into_iter().find(|berth| berth.host == host)
+        self.crafts.berths(self.tick).into_iter().find(|berth| berth.host == host)
     }
 
     /// What `use` would do for a swimmer by a large sub or a base.
@@ -243,7 +243,7 @@ impl World {
     /// The berth a sub at its pilot's hand can take now.
     pub(crate) fn dock_near(&self, sub: u32) -> Option<Berth> {
         let craft = self.crafts.get(sub).filter(|c| c.kind == CraftKind::Pike && c.whole())?;
-        let berths = self.crafts.berths().into_iter();
+        let berths = self.crafts.berths(self.tick).into_iter();
         dock::berth_near(berths, craft.pos, &self.crafts.taken())
     }
 
@@ -252,6 +252,8 @@ impl World {
         let at = self.body(member).into();
         let tell = |event: VesselEvent, events: &mut Vec<Event>| events.push(Event::Vessel(event));
         match prompt {
+            Prompt::Ride { craft } => self.ride(member, craft, events),
+            Prompt::Hook { craft } => self.hook(member, craft, events),
             Prompt::Guns { craft } => self.take_post(member, craft, Post::Guns),
             Prompt::LeaveGuns { craft } => {
                 let diver = self.crew.get_mut(member);

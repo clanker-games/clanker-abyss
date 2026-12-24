@@ -244,6 +244,9 @@ pub struct Supply {
     /// The PIKEs that were lost and not replaced yet.
     #[serde(default)]
     pub lost_pikes: u32,
+    /// And the jetskis.
+    #[serde(default)]
+    pub lost_jetskis: u32,
 }
 
 /// One diver's part.
@@ -325,6 +328,7 @@ impl Supply {
             lifts: Vec::new(),
             hands: Hands::default(),
             lost_pikes: 0,
+            lost_jetskis: 0,
         }
     }
 
@@ -365,11 +369,20 @@ impl Supply {
         good.about().price > 0 && self.contracts.opened(good)
     }
 
-    /// What one of a good costs now: orbit replaces a PIKE that was lost for
-    /// a quarter of the price.
+    /// How many of a vessel were lost that orbit has not replaced yet.
+    fn lost(&self, good: Good) -> u32 {
+        match good {
+            Good::Pike => self.lost_pikes,
+            Good::Jetski => self.lost_jetskis,
+            _ => 0,
+        }
+    }
+
+    /// What one of a good costs now: orbit replaces a PIKE or a jetski that
+    /// was lost for a quarter of the price.
     pub fn price(&self, good: Good) -> u32 {
         let price = good.about().price;
-        if good == Good::Pike && self.lost_pikes > 0 { price / 4 } else { price }
+        if self.lost(good) > 0 { price / 4 } else { price }
     }
 
     /// What an order costs, the pods' fee with it, and its drops.
@@ -377,8 +390,8 @@ impl Supply {
         let (pods, vessels) = drops::packed(order, tuning.drop.load);
         let goods: u32 = (order.lines())
             .map(|(good, count)| {
-                // As many PIKEs for less as were lost, and no more.
-                let less = if good == Good::Pike { self.lost_pikes.min(count) } else { 0 };
+                // As many for less as were lost, and no more.
+                let less = self.lost(good).min(count);
                 self.price(good) * less + good.about().price * (count - less)
             })
             .sum();
@@ -586,6 +599,7 @@ impl Supply {
         }
         self.credits -= cost;
         self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
+        self.lost_jetskis -= self.lost_jetskis.min(order.count(Good::Jetski));
         self.drops.append(&mut coming);
         asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
         Ok(())

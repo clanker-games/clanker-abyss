@@ -6,7 +6,7 @@
 use engine::prelude::*;
 
 use crate::seabed::{Ore, Zone, floor_between};
-use crate::crew::{At, COLORS};
+use crate::crew::{At, COLORS, Prompt};
 use crate::supply::gauges::{self, Vitals};
 use crate::supply::goods::Good;
 use crate::supply::turn::HEAL_HOLD;
@@ -61,10 +61,11 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     if let Some(hints) = world.vessel_hints(member) {
         return BAR.fit(hints);
     }
-    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| !c.kind.walked());
+    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| c.kind.closed());
     match diver.at {
         At::Helm { .. } if sub.is_none() => {
-            hints.push(Hint::note("up and down: throttle, left and right: rudder"));
+            let rides = world.rides(member).is_some();
+            hints.push(Hint::note(if rides { "up and down: go, left and right: steer" } else { "up and down: throttle, left and right: rudder" }));
         }
         At::Deck { .. } => hints.push(Hint::key(buttons::A, "jump")),
         _ => {
@@ -133,8 +134,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let middle = vec2(CANVAS_SIZE.0 as f32 / 2.0, CANVAS_SIZE.1 as f32 / 2.0);
     let body = world.body(member);
     let (heading, tilt) = world.view_of(member);
-    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| !c.kind.walked());
-    let wet = diver.at == At::Water || sub.is_some();
+    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| c.kind.closed());
+    let rides = world.rides(member);
+    let wet = diver.at == At::Water || sub.is_some() || rides.is_some();
 
     // Ore glints through the water, so it is found from a way off.
     let glints = if eye.z < 0.0 { GLINT_REACH } else { 0.0 };
@@ -251,7 +253,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     }
 
     // The cross in the middle.
-    if diver.free() && wet {
+    if diver.free() && wet && rides.is_none() {
         for (dx, dy, wide, high) in [(-7.0, -0.5, 5.0, 1.0), (2.0, -0.5, 5.0, 1.0), (-0.5, -7.0, 1.0, 5.0), (-0.5, 2.0, 1.0, 5.0)] {
             d.rect(Rect::new(middle.x + dx, middle.y + dy, wide, high), INK)
                 .tag("cross", 0);
@@ -289,7 +291,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     gauges::draw_contract(d, &world.supply, &diver.kit);
     gauges::draw_notes(d, &diver.kit);
     gauges::draw_vitals(d, &vitals, &stats, world.tick);
-    match sub {
+    match sub.or(rides) {
         None => gauges::draw_pack(d, &diver.kit, &stats),
         Some(craft) => {
             let (x, y) = (489.0, 288.0);
@@ -303,11 +305,18 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
                 d.text(vec2(x, y), name, DIM).tag("hud", 0);
                 d.text(vec2(x + 136.0 - count.len() as f32 * 8.0, y), count, color).tag("hud", 0);
             };
-            let low = if craft.torpedoes == 0 { WARN } else { INK };
-            row(y + 22.0, "TORPEDOES", craft.torpedoes.to_string(), low);
-            let (held, room) = (craft.held(), has.hold);
-            let full = if held >= room { AMBER } else { INK };
-            row(y + 38.0, "HOLD", format!("{held}/{room}"), full);
+            if rides.is_some() {
+                let speed = format!("{:.0} M/S", craft.vel.length() / 8.0);
+                row(y + 22.0, "SPEED", speed, INK);
+                let (held, room) = (diver.kit.pack.bulk(), stats.pack);
+                row(y + 38.0, "PACK", format!("{held}/{room}"), if held >= room { AMBER } else { INK });
+            } else {
+                let low = if craft.torpedoes == 0 { WARN } else { INK };
+                row(y + 22.0, "TORPEDOES", craft.torpedoes.to_string(), low);
+                let (held, room) = (craft.held(), has.hold);
+                let full = if held >= room { AMBER } else { INK };
+                row(y + 38.0, "HOLD", format!("{held}/{room}"), full);
+            }
         }
     }
     let seen = (camera, eye, facing(heading, tilt));
@@ -330,7 +339,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     } else if diver.full || (diver.at == At::Water && no_room_for(world, member)) {
         Some(("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER))
     } else {
-        world.prompt(member).map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
+        // Who rides past sees where they go: the bar says how to get off.
+        let quick = world.rides(member).is_some_and(|craft| craft.vel.length() > 16.0);
+        let prompt = world.prompt(member).filter(|prompt| !quick || !matches!(prompt, Prompt::Slip { .. }));
+        prompt.map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
     };
     if let Some((text, color)) = said.filter(|_| !diver.kit.screen.is_open()) {
         let wide = shown_len(&text) as f32 * 8.0;

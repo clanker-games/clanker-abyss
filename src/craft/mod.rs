@@ -38,7 +38,7 @@ use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
 use crate::ways::{pointing, wrapped};
 use crate::work::boat_wheel;
-use crate::{Tuning, boat, seabed, sub, water};
+use crate::{Tuning, boat, jetski, seabed, sub, water};
 
 use deck::{Deck, Frame};
 use dock::Host;
@@ -57,6 +57,9 @@ pub struct VesselTuning {
     pub gear: GearTuning,
     /// Each kind's own numbers, before what is fitted.
     pub tender: Stats,
+    /// From v0.4 on: a shared world made before has today's.
+    #[serde(default = "jetski::since_v0_4")]
+    pub jetski: Stats,
     pub pike: Stats,
     pub grampus: Stats,
     pub fitting: Effects,
@@ -67,6 +70,7 @@ impl VesselTuning {
     pub fn stats(&self, fits: &Fits) -> Stats {
         let own = match fits.class {
             Class::Tender => &self.tender,
+            Class::Jetski => &self.jetski,
             Class::Pike => &self.pike,
             Class::Grampus => &self.grampus,
         };
@@ -80,6 +84,8 @@ impl VesselTuning {
 pub enum CraftKind {
     /// The boat the crew starts on.
     Tender,
+    /// The jetski: one rider astride her, on the water and never under it.
+    Jetski,
     /// The small sub: one pilot, a laser and torpedoes.
     Pike,
     /// The large sub, with rooms to walk in.
@@ -117,6 +123,8 @@ pub enum Does {
     Bench,
     /// Fit out and paint the craft here.
     Refit,
+    /// Hook a jetski by her to the crane, or ride the one that hangs there.
+    Crane,
 }
 
 /// A place on a craft where `use` does something.
@@ -156,6 +164,7 @@ impl CraftKind {
     pub const fn title(self) -> &'static str {
         match self {
             CraftKind::Tender => "TENDER",
+            CraftKind::Jetski => "JETSKI",
             CraftKind::Pike => "PIKE",
             CraftKind::Grampus => "GRAMPUS",
         }
@@ -165,6 +174,7 @@ impl CraftKind {
     pub const fn class(self) -> Class {
         match self {
             CraftKind::Tender => Class::Tender,
+            CraftKind::Jetski => Class::Jetski,
             CraftKind::Pike => Class::Pike,
             CraftKind::Grampus => Class::Grampus,
         }
@@ -175,6 +185,7 @@ impl CraftKind {
     pub const fn blocks(self) -> &'static [Block] {
         match self {
             CraftKind::Tender => boat::BLOCKS,
+            CraftKind::Jetski => jetski::BLOCKS,
             CraftKind::Pike => sub::BLOCKS,
             CraftKind::Grampus => &[],
         }
@@ -183,7 +194,7 @@ impl CraftKind {
     pub const fn stations(self) -> &'static [Station] {
         match self {
             CraftKind::Tender => boat::STATIONS,
-            CraftKind::Pike | CraftKind::Grampus => &[],
+            CraftKind::Jetski | CraftKind::Pike | CraftKind::Grampus => &[],
         }
     }
 
@@ -191,6 +202,7 @@ impl CraftKind {
     pub const fn bound(self) -> f32 {
         match self {
             CraftKind::Tender => 95.0,
+            CraftKind::Jetski => 18.0,
             CraftKind::Pike => 22.0,
             CraftKind::Grampus => 190.0,
         }
@@ -199,7 +211,13 @@ impl CraftKind {
     /// Whether a diver walks about on it. One that has no deck is boarded
     /// straight to its helm.
     pub const fn walked(self) -> bool {
-        !matches!(self, CraftKind::Pike)
+        !matches!(self, CraftKind::Pike | CraftKind::Jetski)
+    }
+
+    /// Whether its pilot is shut up inside it: they are not seen, they see out
+    /// from behind it, and the mouse turns its hull and not their head.
+    pub const fn closed(self) -> bool {
+        matches!(self, CraftKind::Pike)
     }
 }
 
@@ -227,6 +245,9 @@ pub struct Craft {
     pub order: u8,
     /// What it is docked in.
     pub docked: Option<Host>,
+    /// How far a jetski just hooked still is from her place under the crane, in
+    /// the boat's frame, and how far her nose is from the boat's.
+    pub swing: (Vec3, f32),
     /// Whether it lies wrecked, till divers patch it enough to live.
     pub dead: bool,
     pub torpedoes: u32,
@@ -256,12 +277,13 @@ impl Craft {
             tilt: 0.0,
             hull: Hull::whole(&stats, rooms),
             fits,
-            look: Look::fresh(Paint::Amber, Paint::Teal, id),
+            look: Look::fresh(if kind == CraftKind::Jetski { Paint::Coral } else { Paint::Amber }, Paint::Teal, id),
             gear: Gear::default(),
             lamps: true,
             turn: 0.0,
             order: STOP,
             docked: None,
+            swing: (Vec3::ZERO, 0.0),
             dead: false,
             torpedoes: stats.torpedoes,
             fire_wait: 0,
@@ -309,6 +331,7 @@ impl Craft {
     pub fn pose(&self, tick: u32) -> Pose {
         match self.kind {
             CraftKind::Tender => boat::pose(self, tick),
+            CraftKind::Jetski => jetski::pose(self, tick),
             CraftKind::Pike | CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
@@ -360,6 +383,7 @@ impl Craft {
                 let inside = eye.x.abs() < 45.0 && eye.x > 2.0 && eye.y.abs() < 17.0 && eye.z < 33.0;
                 boat::draw(self, d, part, tick, inside, boat_wheel(steer), (lamps(self.pos), screens));
             }
+            CraftKind::Jetski => jetski::draw(self, d, part, tick, steer, lamps(self.pos)),
             CraftKind::Pike => sub::draw(self, d, &lamps),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
@@ -505,6 +529,11 @@ impl Aboard<'_> {
         !matches!(self, Aboard::Craft(craft) if !craft.kind.walked())
     }
 
+    /// Whether its pilot is shut up inside it, [`CraftKind::closed`].
+    pub fn closed(&self) -> bool {
+        matches!(self, Aboard::Craft(craft) if craft.kind.closed())
+    }
+
     /// Whether it has rooms, where a diver sees by their own eyes.
     /// Whether it is the large sub.
     pub fn is_large(&self) -> bool {
@@ -618,17 +647,21 @@ impl Crafts {
     }
 
     /// One step of every craft. `helm` is the input of whoever is at a craft's
-    /// helm, and `Input::NONE` for one nobody drives. The large sub and what
-    /// is docked move in `World::step_vessels`.
+    /// helm, and `Input::NONE` for one nobody drives. The large sub, what is
+    /// docked, and the jetskis, who keep clear of all the rest, move in
+    /// `World::step_vessels`.
     pub fn step(&mut self, helm: impl Fn(u32) -> Input, tuning: &Tuning) {
         for craft in &mut self.list {
             craft.fire_wait = craft.fire_wait.saturating_sub(1);
             if craft.sinking > 0 {
                 craft.sinking -= 1;
-                sub::sink(craft, &tuning.sub);
+                match craft.kind {
+                    CraftKind::Jetski => jetski::sink(craft),
+                    _ => sub::sink(craft, &tuning.sub),
+                }
                 continue;
             }
-            if craft.docked.is_some() || craft.kind == CraftKind::Grampus {
+            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski) {
                 continue;
             }
             let input = helm(craft.id);
@@ -666,6 +699,9 @@ impl Crafts {
                     "craft {} at ({}, {}, {}) is in the floor or a rock, or out of the water",
                     craft.id, at.x, at.y, at.z
                 ));
+            }
+            if craft.kind == CraftKind::Jetski && craft.whole() && jetski::aground(at, craft.heading) {
+                return Err(format!("craft {} at ({}, {}, {}) is on the ground or in a rock", craft.id, at.x, at.y, at.z));
             }
             if craft.kind == CraftKind::Pike && seabed::blocked(at, tuning.sub.radius) {
                 return Err(format!(

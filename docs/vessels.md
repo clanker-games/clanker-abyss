@@ -44,6 +44,16 @@ A small sub docks from below, in the large one's bay or a base's pool, with `use
 
 A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, in the wheelhouse, works on every craft beside her.
 
+## The jetski
+
+`src/jetski.rs`, and `src/vessels/ride.rs` for what `use` does by her. She is the first craft a crew buys: one rider astride, seen by friends and by themselves from behind, on the water and never under it, with no arms, no cutter and no hold.
+
+- She moves after every other craft, in `World::step_vessels`, and gives way: she stops at or slides along the ground, rocks, hulls and bases, and what comes over her shoves her to the nearest free water. So nothing else asks where she is, but the large sub, who keeps clear of one on the hook.
+- Her keel's places reach deeper than she does, so there is always water for one who gets off her. She may not go where a swimmer has no room.
+- `Craft::vel`, `turn` and `lean` tell all that is drawn: the bars, her lean, and her wake, which is worked back along the way she came and is in no state.
+- The boat's crane has a hook for one: `jetski::hook` is a `Berth` like a bay's, but it takes jetskis alone, `Berth::takes`. A rider within reach of it hooks her with `use` and stands on the deck by the crane; from there, `Does::Crane`, or from the water under her, `use` rides her again and she falls to the water. She hangs clear of the boat's ladders, which are found first by a swimmer who is not right under her. `Craft::swing` is what is left of her way up to it: the picture's ease, but in the state, since her place follows from it.
+- `CraftKind::closed` is whether a pilot is shut up inside, as in the PIKE; `walked` whether there is a deck. She is neither.
+
 ## Bases
 
 `src/base/`. A base is a frame set on the floor and turned as its first piece was, and a lattice of cells 48 by 48 and 26 high. A piece fills cells and has ports, sides that join. Two pieces side by side join when both have a port there, and the join is a door, with nothing for the player to line up.

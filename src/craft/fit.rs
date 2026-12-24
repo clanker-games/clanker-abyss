@@ -15,6 +15,8 @@ use serde::{Deserialize, Serialize};
 pub enum Class {
     /// The boat the crew starts on.
     Tender,
+    /// The jetski, for one, on the water.
+    Jetski,
     /// The first sub: small, for one or two.
     Pike,
     /// The large sub, with rooms to walk in.
@@ -63,6 +65,7 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Store,
             Sort::Room,
         ],
+        Class::Jetski => &[Sort::Lights],
         Class::Pike => &[
             Sort::Hull,
             Sort::Engine,
@@ -171,15 +174,15 @@ impl Fitting {
             | Fitting::Medbay
             | Fitting::DockingBay => matches!(class, Class::Grampus),
             Fitting::PlatingI | Fitting::Hold | Fitting::Workshop => {
-                !matches!(class, Class::Pike)
+                matches!(class, Class::Tender | Class::Grampus)
             }
             Fitting::Reactor | Fitting::CellBank | Fitting::Tubes | Fitting::Decoys => {
-                !matches!(class, Class::Tender)
+                matches!(class, Class::Pike | Class::Grampus)
             }
-            Fitting::TwinScrews
-            | Fitting::SilentDrive
-            | Fitting::Floodlights
-            | Fitting::Sonar => true,
+            Fitting::TwinScrews | Fitting::SilentDrive | Fitting::Sonar => {
+                !matches!(class, Class::Jetski)
+            }
+            Fitting::Floodlights => true,
         }
     }
 

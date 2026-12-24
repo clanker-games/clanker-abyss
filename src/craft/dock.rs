@@ -1,4 +1,5 @@
-//! Where a small sub docks: the bay of a large sub, and a base's pool.
+//! Where a small sub docks: the bay of a large sub, and a base's pool. And
+//! where a jetski is hooked, under the boat's crane: `src/jetski.rs`.
 //!
 //! A docked sub hangs in its berth and goes where its host goes. It is fed
 //! and mended there, and boarded from inside. Let go, it is put just under
@@ -7,6 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use super::CraftKind;
 use super::deck::Frame;
 use super::fit::{Fits, Fitting};
 use super::grampus::{BAY_DROP, BAY_HANG};
@@ -26,6 +28,8 @@ pub enum Host {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Berth {
     pub host: Host,
+    /// The kind of craft it holds.
+    pub takes: CraftKind,
     /// Where the sub hangs, which way it faces, and where it is let go.
     pub hang: Vec3,
     pub heading: f32,
@@ -39,6 +43,7 @@ pub const DOCK_REACH: f32 = 46.0;
 pub fn bay(id: u32, frame: &Frame, fits: &Fits) -> Option<Berth> {
     fits.has(Fitting::DockingBay).then(|| Berth {
         host: Host::Craft(id),
+        takes: CraftKind::Pike,
         hang: frame.to_world(BAY_HANG),
         heading: frame.heading,
         drop: frame.to_world(BAY_DROP),
@@ -54,6 +59,7 @@ pub fn pools(base: &Base) -> impl Iterator<Item = Berth> {
             let middle = plan::middle(piece.part, piece.cell);
             Berth {
                 host: Host::Pool(piece.id),
+                takes: CraftKind::Pike,
                 hang: frame.to_world(middle + vec3(0.0, 0.0, plan::HANG)),
                 heading: frame.heading,
                 drop: frame.to_world(middle + vec3(0.0, 0.0, plan::DROP)),
@@ -68,7 +74,7 @@ pub fn berth_near(
     taken: &[Host],
 ) -> Option<Berth> {
     berths
-        .filter(|berth| !taken.contains(&berth.host))
+        .filter(|berth| berth.takes == CraftKind::Pike && !taken.contains(&berth.host))
         .map(|berth| ((berth.drop - pos).length().min((berth.hang - pos).length()), berth))
         .filter(|(far, _)| *far <= DOCK_REACH)
         .min_by(|a, b| a.0.total_cmp(&b.0))
