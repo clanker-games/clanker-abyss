@@ -16,7 +16,7 @@ use engine::prelude::*;
 use crate::finds;
 use crate::heights::noise;
 use crate::landmarks;
-use crate::seabed::{BASE_LEVEL, BASE_SITE, LAND, LANE_HALF, Ore, START_BOAT, Spot, Stands, WRECK, Zone, floor_height, from_lane, mixed, roof};
+use crate::seabed::{BASE_LEVEL, BASE_SITE, BLUE_HOLE, LAND, LANE_HALF, Ore, START_BOAT, Spot, Stands, WRECK, Zone, floor_height, from_lane, mixed, roof};
 use crate::wreck;
 
 /// The squares that say what is near a place while it is laid.
@@ -79,6 +79,7 @@ pub(crate) fn lay(all: &mut Vec<Spot>) {
     gardens(&mut laid);
     droops(&mut laid);
     nets(&mut laid);
+    hole(&mut laid);
 }
 
 /// The ground at a place, in a tunnel or in the open: its height, or None where
@@ -449,5 +450,53 @@ fn nets(laid: &mut Laid) {
         if rises(at, z, 20.0) < 8.0 && laid.is_free(at.at_height(z), 16.0) {
             laid.put(Spot { x: at.x as i32, y: at.y as i32, z, stands: Stands::Net, size: 85 + draws.draw(3, 40), turn: draws.draw(4, 64) });
         }
+    }
+}
+
+/// The blue hole, the first of the deep that a crew sees, whose rock is too steep
+/// and whose floor too small for the gardens: some jade on its floor, a bed of its
+/// own there and on its ledge, and fans up its walls, flat against the rock.
+const HOLE: i32 = 17;
+
+fn hole(laid: &mut Laid) {
+    use Stands::{BlackCoral, GlassSponge, Gorgon, TubeAnemone};
+    let of_hole = |draws: Draws, side: i32| {
+        let at = draws.place(side);
+        ((at - BLUE_HOLE).length() < 170.0 && Zone::at(at) == Zone::BlueHole && roof(at.x, at.y).is_none()).then_some(at)
+    };
+    for draws in squares(48, 2000) {
+        let Some(at) = of_hole(draws, 48) else {
+            continue;
+        };
+        let Some(z) = ground(at, false, 0.0, 7.5).filter(|z| *z < -200.0) else {
+            continue;
+        };
+        if draws.draw(2, 100) < 60 && laid.is_free_by(at.at_height(z), 14.0, 24.0) {
+            laid.put(Spot { x: at.x as i32, y: at.y as i32, z, stands: Stands::Node(Ore::Jade), size: 85, turn: draws.draw(3, 64) });
+        }
+    }
+    for draws in squares(HOLE, 2100) {
+        let Some(at) = of_hole(draws, HOLE) else {
+            continue;
+        };
+        let Some(z) = ground(at, false, 0.0, 80.0).filter(|z| *z < -70.0) else {
+            continue;
+        };
+        let steep = rises(at, z, 9.0);
+        let (share, stands) = match steep {
+            // Bunches of fans up the wall, and bare rock between them.
+            24.0.. => ((noise(f64::from(at.x), f64::from(at.y), 60.0, 2110) * 1.6) as f32, Gorgon),
+            13.0.. => (0.75, Gorgon),
+            _ => (0.9, [GlassSponge, TubeAnemone, BlackCoral, Gorgon, GlassSponge][draws.draw(3, 5) as usize]),
+        };
+        let wide = if stands == Gorgon { 14.0 } else { 6.0 };
+        if draws.share(2) >= share || !laid.is_free(at.at_height(z), wide) || laid.near(at, 12.0).any(|spot| (spot.z - z).abs() < 30.0 && is_slope_growth(spot.stands)) {
+            continue;
+        }
+        // A fan is flat along its x: against the wall that goes round the middle.
+        let out = at - BLUE_HOLE;
+        let turn = if steep >= 13.0 { ((trig::atan2(out.y, out.x) / TAU + 0.25) * 64.0).round() as i32 + 64 } else { draws.draw(5, 64) };
+        let size = if steep >= 13.0 { 45 + draws.draw(4, 45) } else { 70 + draws.draw(4, 60) };
+        laid.put(Spot { x: at.x as i32, y: at.y as i32, z, stands, size: fits(size, stands, z), turn: turn % 64 });
     }
 }

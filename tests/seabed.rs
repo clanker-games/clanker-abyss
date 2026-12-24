@@ -266,6 +266,15 @@ fn the_new_ores_lie_in_their_own_depths_and_scrap_in_the_deep() {
 }
 
 #[test]
+fn the_blue_hole_has_jade_and_growth_on_its_floor_and_up_its_walls() {
+    let there: Vec<_> = (all_spots()[6669..].iter()).filter(|spot| Zone::at(spot.pos().ground()) == Zone::BlueHole).collect();
+    assert!(there.iter().any(|spot| spot.stands == Stands::Node(Ore::Jade)));
+    let deep = there.iter().filter(|spot| spot.stands.folds() && spot.z < -290.0).count();
+    let walls = there.iter().filter(|spot| spot.stands == Stands::Gorgon && (-280.0..-60.0).contains(&spot.z)).count();
+    assert!(deep >= 12 && walls >= 12, "{deep} on the floor and {walls} up the walls");
+}
+
+#[test]
 fn the_gardens_keep_out_of_the_lane_and_stop_nobody() {
     let grown = &all_spots()[6669..];
     let mut kinds = std::collections::BTreeMap::new();

@@ -91,11 +91,17 @@ def garnet(p):
 
 
 def jade(p):
-    """Round lumps in light and dark bands."""
-    p.poly(DARK[1], (14, 110), (26, 92), (66, 86), (104, 92), (116, 110), (92, 120), (36, 120))
-    for x, y, r in ((94, 78, 27), (48, 60, 42)):
-        for k, tone in enumerate((JADE[0], JADE[2], JADE[1], JADE[2], JADE[0])):
-            p.disc(tone, x - k * r * 0.07, y - k * r * 0.07, r * (1 - k * 0.2))
+    """Three lumps grown together, in level bands: dark, light, dark."""
+    p.poly(DARK[1], (10, 110), (24, 92), (66, 86), (106, 92), (120, 110), (94, 120), (34, 120))
+    for x, foot, wide, high in ((98, 108, 24, 50), (28, 108, 22, 42), (62, 112, 33, 92)):
+        rows = [(0, 0.8), (0.24, 1.0), (0.44, 0.84), (0.66, 0.96), (0.88, 0.6), (1.0, 0.24)]
+        for k, ((low, a), (top, b)) in enumerate(zip(rows, rows[1:])):
+            y, y2 = foot - high * low, foot - high * top
+            tone = JADE[(1, 2, 1, 2, 1)[k]]
+            p.poly(tone, (x - wide * a, y), (x + wide * a, y), (x + wide * b, y2), (x - wide * b, y2))
+            # The side away from the light.
+            shade = JADE[1] if tone == JADE[2] else JADE[0]
+            p.poly(shade, (x + wide * a * 0.3, y), (x + wide * a, y), (x + wide * b, y2), (x + wide * b * 0.3, y2))
 
 
 def scrap(p):

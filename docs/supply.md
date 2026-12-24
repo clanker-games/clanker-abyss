@@ -13,7 +13,7 @@ How the crew goes from a small boat over a reef to a great sub in the trench. Th
 ## Bought or made
 
 - **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Garnet, from the shallows, goes into a hatch, floodlights and an arc lamp, and jade, from the cobalt's depth, into a plated suit, a cargo harness and a shock lance: ways to what orbit sells, for a crew with more ore than credits. No contract wants either. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, and one press on a contract makes all the parts it wants, so nobody presses a button forty times.
-- **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, every part of a base. Most simple gear can be bought too, for those with more credits than scrap. Scrap is sold on the shelf of parts once the fleet is refitted, at 7 apiece: dear enough that nothing made of bought goods alone sells for more than it cost, which a test holds.
+- **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, every part of a base. Most simple gear can be bought too, for those with more credits than scrap. Scrap is sold on the shelf of parts once the fleet is refitted, at 5 apiece: a third cheaper than the plate it makes, and dear enough that nothing made of bought goods alone sells for more than it cost, which a test holds.
 - Selling a part always pays a little more than selling what it is made of, and never more than it costs to buy.
 
 ## Contracts

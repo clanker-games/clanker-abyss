@@ -1715,11 +1715,17 @@ impl Spot {
         self.size as f32 / 100.0
     }
 
+    /// Whether it is a fan that holds to a wall and has no ground under it.
+    fn on_wall(&self) -> bool {
+        let rise = |off: Vec2| floor_height(self.x as f32 + off.x, self.y as f32 + off.y) - floor_height(self.x as f32 - off.x, self.y as f32 - off.y);
+        self.stands == Stands::Gorgon && vec2(rise(vec2(4.0, 0.0)), rise(vec2(0.0, 4.0))).length() > 14.0
+    }
+
     /// Whether the ground is heaped a little against its foot: not on the
     /// rock over a tunnel, which is no part of the floor.
     fn banked(&self) -> bool {
         let loose = matches!(self.stands, Stands::Loose(_) | Stands::Pebbles | Stands::Star | Stands::Shell);
-        !loose && self.z - floor_height(self.x as f32, self.y as f32) < 1.0
+        !loose && !self.on_wall() && self.z - floor_height(self.x as f32, self.y as f32) < 1.0
     }
 
     /// How it stands: leaned the way the ground lies, as far as such a thing
@@ -1734,6 +1740,10 @@ impl Spot {
             return (Turn3::NONE, 0.0);
         }
         let at = vec2(self.x as f32, self.y as f32);
+        // Any deeper, and its stem would be in the rock between its foot and its fan.
+        if self.on_wall() {
+            return (Turn3::NONE, 1.0);
+        }
         // What hangs is let into the roof as far as that rises round its foot.
         if self.stands == Stands::Droop {
             let rises = (0..8).filter_map(|n| {

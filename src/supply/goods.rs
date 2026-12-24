@@ -171,7 +171,7 @@ use Class::{Base, Fitting, Gear, Part, Raw, Vessel};
 
 /// Every good, in the order of [`Good`], which a test holds.
 pub const GOODS: &[About] = &[
-    about(Good::Scrap, "Scrap", Raw, (1, 3, 7), "Torn hull metal. Makes plate."),
+    about(Good::Scrap, "Scrap", Raw, (1, 3, 5), "Torn hull metal. Makes plate."),
     about(Good::Kelp, "Kelp", Raw, (1, 3, 0), "Tough fiber. Makes weave."),
     about(Good::Silica, "Silica", Raw, (1, 3, 0), "Clean sand crystal. Makes glass."),
     about(Good::Copper, "Copper", Raw, (1, 6, 0), "Reef ore. Makes wire."),

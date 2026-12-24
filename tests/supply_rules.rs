@@ -188,7 +188,7 @@ fn cost_from_orbit(good: Good) -> Option<f32> {
 
 #[test]
 fn nothing_made_from_scrap_out_of_orbit_sells_for_more_than_it_cost() {
-    assert_eq!(cost_from_orbit(Good::Scrap), Some(7.0));
+    assert_eq!(cost_from_orbit(Good::Scrap), Some(5.0));
     assert_eq!(cost_from_orbit(Good::Garnet), None);
     for good in Good::all() {
         if let Some(cost) = cost_from_orbit(good) {
@@ -411,7 +411,7 @@ fn a_refitted_fleet_orders_scrap_by_the_pod() {
     assert_eq!(crew.act(Command::Order(scrap.clone())), Err(Refusal::NotOpen));
     crew.supply.contracts.met.insert(ContractId::FleetRefit);
     assert_eq!(crew.act(Command::Order(scrap)), Ok(()));
-    assert_eq!(crew.supply.credits, 500 - 16 * 7 - 20, "one pod holds sixteen");
+    assert_eq!(crew.supply.credits, 500 - 16 * 5 - 20, "one pod holds sixteen");
 }
 
 #[test]

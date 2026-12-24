@@ -151,10 +151,11 @@ impl World {
 fn place(world: &World, step: &str, body: Vec3) -> Option<Vec3> {
     let home = world.crafts.home();
     match step {
+        // One of what the first contract wants, so the first cut is a step to it.
         "first_cut" => world
             .mining
             .near(body.ground(), 700.0)
-            .filter(crate::mining::Node::is_cut)
+            .filter(|node| node.is_cut() && FIRST.contract().wants.iter().any(|(good, _)| *good == Good::of_ore(node.ore())))
             .map(|node| node.heart())
             .min_by(|a, b| (*a - body).length().total_cmp(&(*b - body).length())),
         "first_fill" => lacking(world, body),

@@ -463,15 +463,33 @@ def tube_anemone(name, note, tube, arm, inner):
     return s
 
 
-def droop_coral(name, note, colors):
+def droop_coral(name, note, colors, seed):
     """Soft coral that hangs: its foot is at the roof, its origin, and it reaches
-    down, stalks with bunches at their ends."""
+    down, a pale trunk that parts into boughs, each thick with small bunches from
+    halfway to its end."""
     s = Solid(name, note)
-    s.lathe([(-1.6, 1.2, 1.2), (0.6, 4.2, 3.8), (2.4, 3.0, 2.8)], 6, colors[0], axis="z", ends=(None, False))
-    for x, y, long, size in ((0.4, 0.2, 21, 2.9), (3.8, 1.6, 12.5, 2.4), (-3.2, 2.4, 15.5, 2.6), (0.4, -3.8, 9.0, 2.2)):
-        s.tube([(x * 0.7, y * 0.7, 0), (x, y, -long * 0.55), (x * 1.35, y * 1.35, -long)], [0.95, 0.65, 0.5], 3, colors[1], ends=(False, False))
-        for k, (down, wide, off) in enumerate(((1.02, 0.72, 0.0), (0.86, 1.0, 0.7), (0.66, 0.7, -0.9))):
-            s.gem((x * 1.3 + off, y * 1.3 - off * 0.8, -long * down), (size * wide, size * wide, size * wide * 0.95), colors[3 if k == 0 else 2 + (k + int(long)) % 2])
+    dice = random.Random(seed)
+    s.lathe([(1.6, 1.4, 1.4), (-0.6, 3.6, 3.3), (-3.4, 1.9, 1.8), (-8.0, 1.5, 1.4, 0.3, 0.2)], 5, colors[0], axis="z", ends=(False, None))
+    for k, (long, out) in enumerate(((23.0, 1.6), (17.5, 5.6), (19.5, 5.2), (13.5, 6.4), (15.0, 4.6))):
+        a = TAU * k * 0.382 + 0.4
+        c, n = math.cos(a), math.sin(a)
+        high = -3.0 - 1.2 * (k % 3)
+        # Out from the trunk, then straight down with the weight of it.
+        at = lambda t: (0.3 + c * out * min(1.0, t * 1.7), 0.2 + n * out * min(1.0, t * 1.7), high - (long + high) * t * t ** 0.25)
+        s.tube([at(0.0), at(0.5), at(0.95)], [1.0, 0.7, 0.3], 3, colors[1], ends=(False, False), phase=a)
+        for j, t in enumerate((0.5, 0.76, 1.0)):
+            x, y, z = at(t)
+            wide = (2.4, 2.8, 2.1)[j] * dice.uniform(0.88, 1.15)
+            turn = a + 2.1 * j
+            off = (0.9, 0.8, 0.0)[j]
+            s.lathe(
+                [(z + wide * 0.75, 0, 0, x, y), (z + wide * 0.1, wide, wide, x + off * math.cos(turn), y + off * math.sin(turn)), (z - wide, wide * 0.3, wide * 0.3, x + off * math.cos(turn), y + off * math.sin(turn))],
+                5,
+                lambda span, side, j=j: colors[3] if (span + side + j) % 3 == 0 else colors[2],
+                axis="z",
+                phase=turn,
+                ends=(None, colors[2]),
+            )
     return s
 
 
@@ -1069,8 +1087,8 @@ SOLIDS = [
     black_coral(),
     tube_anemone("tube_anemone", "A tube anemone, 20 wide and 13 high: long plum arms and a pale tuft.", ("a", (-16, 0)), PLUM_C[2], ("i", (-20, 14))),
     tube_anemone("tube_anemone_o", "The tube anemone in rust and white.", ("a", (-16, 0)), ("q", (-22, 2)), ("e", (0, -6))),
-    droop_coral("droop_coral", "Soft coral that hangs from a roof, its origin at its foot, 24 long, rose.", [("u", (0, -6)), ("v", (-10, 0)), ("w", (-10, 0)), ("x", (-10, 4))]),
-    droop_coral("droop_coral_w", "The hanging soft coral in white and plum.", [PLUM_C[0], PLUM_C[2], BONE_C[1], "8"]),
+    droop_coral("droop_coral", "Soft coral that hangs from a roof, its origin at its foot, 24 long, rose.", [("x", (-16, 0)), ("x", (-6, 4)), ("v", (-6, 0)), ("w", (-8, 2))], 4),
+    droop_coral("droop_coral_w", "The hanging soft coral in white and plum.", [BONE_C[0], BONE_C[1], PLUM_C[1], PLUM_C[2]], 9),
     net(),
     clam_whole("clam", "A giant clam open, its pearl in it, 14 across, open to +x.", 38),
     clam_whole("clam_shut", "The clam shut.", 0),

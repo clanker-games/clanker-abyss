@@ -197,8 +197,6 @@ pub const FAR: &[(&str, &str)] = &[
     ("coral_table_p", "coral_table_p_far"),
     ("coral_tube", "coral_tube_far"),
     ("coral_tube_o", "coral_tube_o_far"),
-    ("droop_coral", "droop_coral_far"),
-    ("droop_coral_w", "droop_coral_w_far"),
     ("glass_sponge", "glass_sponge_far"),
     ("hulk", "hulk_far"),
     ("rock_spire", "rock_spire_far"),

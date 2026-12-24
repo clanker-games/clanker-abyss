@@ -354,8 +354,8 @@ What stands on Abyss Miner's seabed.
 | `black_coral` | 22 x 21 x 37 | -2 | A tree of black coral, 34 tall: a dark stem, and boughs like bottle brushes that hang. |
 | `tube_anemone` | 18 x 19 x 14 | -2 | A tube anemone, 20 wide and 13 high: long plum arms and a pale tuft. |
 | `tube_anemone_o` | 18 x 19 x 14 | -2 | The tube anemone in rust and white. |
-| `droop_coral` | 15 x 13 x 26 | -23 | Soft coral that hangs from a roof, its origin at its foot, 24 long, rose. |
-| `droop_coral_w` | 15 x 13 x 26 | -23 | The hanging soft coral in white and plum. |
+| `droop_coral` | 13 x 15 x 27 | -25 | Soft coral that hangs from a roof, its origin at its foot, 24 long, rose. |
+| `droop_coral_w` | 13 x 16 x 27 | -25 | The hanging soft coral in white and plum. |
 | `net` | 47 x 9 x 21 | -2 | A torn trawl net, 40 wide and 18 high, hung from two bent stakes with floats on its line. |
 | `clam` | 8 x 13 x 6 | 1 | A giant clam open, its pearl in it, 14 across, open to +x. |
 | `clam_shut` | 7 x 13 x 5 | 1 | The clam shut. |
