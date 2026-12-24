@@ -8,6 +8,7 @@ use abyss::Tuning;
 use abyss::supply::contracts::ContractId;
 use abyss::supply::craft::recipe_of;
 use abyss::supply::goods::{Class, Good};
+use abyss::supply::requests::{Sort, Wants};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Command, Kit, Place, Supply, SupplyEvent, SupplyTuning};
 use engine::prelude::*;
@@ -260,6 +261,30 @@ impl Evening {
         assert!(self.supply.contracts.is_met(id), "{id:?}");
     }
 
+    /// Meet the requests that are open, as often as another has come by then.
+    fn oblige(&mut self) {
+        for sort in Sort::ALL {
+            let Some(id) = self.supply.requests.of(sort).map(|open| open.id) else {
+                continue;
+            };
+            match id.request().wants {
+                Wants::Goods(goods) => {
+                    for &(good, count) in goods {
+                        self.obtain(good, count);
+                    }
+                    assert!(self.act(0, Command::Meet(id)), "{id:?}");
+                }
+                Wants::Kills(kind, count) => {
+                    // The way there and back, and each found and fought, by all.
+                    self.pass(150.0 + 35.0 * count as f32 / self.kits.len() as f32);
+                    (0..count).for_each(|_| self.supply.requests.slain(kind));
+                    self.pass(1.0);
+                }
+            }
+            self.mark(format!("asked: {}", id.request().title));
+        }
+    }
+
     fn minutes_at(&self, what: &str) -> u32 {
         (self.log.iter())
             .find(|(_, line)| line.contains(what))
@@ -270,6 +295,11 @@ impl Evening {
 
 /// A crew that plays sensibly, contract by contract, geared as it opens.
 fn evening(divers: usize) -> Evening {
+    evening_of(divers, false)
+}
+
+/// The same, which meets every request too as it goes, or none.
+fn evening_of(divers: usize, obliges: bool) -> Evening {
     let mut crew = Evening::new(divers);
     use ContractId as Id;
     let plan: [(Id, &[Good]); 15] = [
@@ -305,6 +335,9 @@ fn evening(divers: usize) -> Evening {
             Id::HeavyKeel => crew.buy(Good::Grampus),
             _ => {}
         }
+        if obliges {
+            crew.oblige();
+        }
     }
     crew
 }
@@ -335,4 +368,20 @@ fn four_divers_get_there_sooner_but_not_at_once() {
     let (alone, together) = (one.minutes_at("Grampus"), four.minutes_at("Grampus"));
     assert!(together < alone, "four take {together} minutes, one {alone}");
     assert!(together * 4 > alone, "four take {together} minutes, one {alone}");
+}
+
+/// Requests are something on the side: a crew that meets each it can comes to
+/// the subs no sooner for it, or by a tenth at the most.
+#[test]
+fn requests_are_no_short_cut_to_the_subs() {
+    for divers in [1, 4] {
+        let (without, with) = (evening_of(divers, false), evening_of(divers, true));
+        println!("{divers} WITH REQUESTS\n{}", told(&with));
+        for sub in ["Pike is here", "Grampus is here"] {
+            let (without, with) = (without.minutes_at(sub), with.minutes_at(sub));
+            println!("{divers}: {sub} after {without} min, {with} with requests");
+            assert!(with * 10 >= without * 9, "{sub}: {with} minutes with requests, {without} without");
+        }
+        assert!(with.supply.requests.met >= 20, "{} met", with.supply.requests.met);
+    }
 }

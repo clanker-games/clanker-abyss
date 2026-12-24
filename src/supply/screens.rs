@@ -17,6 +17,7 @@ use super::craft::RECIPES;
 use super::drops;
 use super::gear::Slot;
 use super::goods::{Class, Good};
+use super::requests::{self, RequestId, Sort};
 use super::stock::Stock;
 use super::{Asked, Command, Kit, Place, Refusal, Supply, SupplyEvent, SupplyTuning};
 
@@ -101,6 +102,12 @@ pub struct Screen {
     pub shelf: Shelf,
     /// The tier the contracts page shows, from 1.
     pub tier: u32,
+    /// Whether it shows the requests and not a tier.
+    #[serde(default)]
+    pub requests: bool,
+    /// The request whose LET GO has been pressed once: a second press does it.
+    #[serde(default)]
+    pub letting_go: Option<RequestId>,
     pub basket: Stock,
     pub said: Option<Said>,
     /// The steps the press, and an arrow, have been held for: a held one
@@ -117,6 +124,8 @@ impl Default for Screen {
             cursor: vec2(320.0, 180.0),
             shelf: SHELVES[0],
             tier: 1,
+            requests: false,
+            letting_go: None,
             basket: Stock::new(),
             said: None,
             held: 0,
@@ -131,6 +140,7 @@ pub enum Press {
     Page(Page),
     Shelf(Shelf),
     Tier(u32),
+    Requests,
     /// One more in the basket, and one fewer.
     Buy(Good),
     Unbuy(Good),
@@ -139,6 +149,10 @@ pub enum Press {
     Send(ContractId),
     /// Make the parts a contract is short of, as far as the goods go.
     Parts(ContractId),
+    /// The same of a request, and to let it go.
+    Meet(RequestId),
+    PartsFor(RequestId),
+    LetGo(RequestId),
     Make(Good),
     TakeOff(Slot),
     /// A good of the pack, and one of the stores.
@@ -264,6 +278,22 @@ pub fn contract_card(place: usize) -> Rect {
     Rect::new(10.0 + place as f32 * 208.0, 61.0, 204.0, 236.0)
 }
 
+/// The line over the requests, with the crew's rank.
+pub const RANK: Rect = Rect::new(10.0, 59.0, 620.0, 18.0);
+
+/// The column of a sort of request, in the order of the sorts.
+pub fn request_card(place: usize) -> Rect {
+    Rect::new(10.0 + place as f32 * 208.0, 81.0, 204.0, 216.0)
+}
+
+/// The buttons of a request: the large one that meets it, and the small one
+/// that lets it go.
+pub fn request_buttons(place: usize) -> (Rect, Rect) {
+    let on = request_card(place);
+    let y = on.bottom() - 24.0;
+    (Rect::new(on.x + 8.0, y, 122.0, 18.0), Rect::new(on.x + 134.0, y, 62.0, 18.0))
+}
+
 /// The goods a shelf shows: those to buy, the open ones first, or what the
 /// stores have that orbit pays for.
 pub fn shelf_goods(shelf: Shelf, supply: &Supply) -> Vec<Good> {
@@ -286,9 +316,9 @@ pub fn shelf_goods(shelf: Shelf, supply: &Supply) -> Vec<Good> {
     }
 }
 
-/// Whether some part a contract is short of can be made now.
-fn makes_for(supply: &Supply, id: ContractId, kit: &Kit, place: &Place) -> bool {
-    let make = supply.needs(id, &Stock::new()).make;
+/// Whether some part that what is owed is short of can be made now.
+fn makes_for(supply: &Supply, owed: &[(Good, u32)], kit: &Kit, place: &Place) -> bool {
+    let make = supply.needs_of(owed, &Stock::new()).make;
     place.workshop && make.iter().any(|(good, _)| supply.plan(*good, kit, place).is_ok())
 }
 
@@ -319,15 +349,32 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
     match page {
         Page::Contracts => {
             for (place, _) in TIERS.iter().enumerate() {
-                let rect = Rect::new(10.0 + place as f32 * 125.0, 37.0, 120.0, 18.0);
+                let rect = Rect::new(10.0 + place as f32 * 104.0, 37.0, 100.0, 18.0);
                 put(rect, Press::Tier(place as u32 + 1), true);
+            }
+            put(Rect::new(530.0, 37.0, 100.0, 18.0), Press::Requests, true);
+            if screen.requests {
+                for open in &supply.requests.open {
+                    let request = open.id.request();
+                    let (rect, let_go) = request_buttons(request.sort as usize);
+                    let ready = supply.is_ready(open.id);
+                    if request.prey().is_some() {
+                        // A hunt is paid for by itself.
+                    } else if !ready && makes_for(supply, request.goods(), kit, view.place) {
+                        put(rect, Press::PartsFor(open.id), true);
+                    } else {
+                        put(rect, Press::Meet(open.id), ready);
+                    }
+                    put(let_go, Press::LetGo(open.id), true);
+                }
+                return all;
             }
             for (place, id) in contracts_of(screen.tier).enumerate() {
                 let on = contract_card(place);
                 let rect = Rect::new(on.x + 8.0, on.bottom() - 24.0, on.w - 16.0, 18.0);
                 let owed = supply.contracts.owed(id);
                 let some = owed.iter().any(|(good, _)| supply.stores.count(*good) > 0);
-                if supply.contracts.is_open(id) && makes_for(supply, id, kit, view.place) {
+                if supply.contracts.is_open(id) && makes_for(supply, &owed, kit, view.place) {
                     put(rect, Press::Parts(id), true);
                 } else if !supply.contracts.is_met(id) {
                     put(rect, Press::Send(id), supply.contracts.is_open(id) && some);
@@ -384,6 +431,11 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
     all
 }
 
+/// Whether orbit has begun to ask for things.
+pub fn asks(supply: &Supply) -> bool {
+    supply.contracts.tier() >= requests::FROM
+}
+
 /// The most lines of a basket and cells of the stores a page has room for.
 pub const BASKET_LINES: usize = 10;
 pub const STORE_CELLS: usize = 70;
@@ -438,11 +490,18 @@ impl Screen {
             self.last = page;
         }
         self.tier = supply.contracts.tier();
+        // With no contract left the requests are what there is to do.
+        self.requests = supply.contracts.all_met();
+        self.letting_go = None;
         self.said = None;
         // The press that opened it is not a press on it.
         self.held = 0;
         self.arrow = 0;
         self.cursor = match page {
+            Page::Contracts if self.requests => {
+                let first = supply.requests.open.first().map_or(Sort::Goods, |open| open.id.request().sort);
+                request_buttons(first as usize).0.center()
+            }
             Page::Contracts => {
                 let on = contract_card(0);
                 vec2(on.center().x, on.bottom() - 15.0)
@@ -513,6 +572,8 @@ impl Screen {
     }
 
     fn pressed(&mut self, press: Press, view: &View) -> Option<Command> {
+        // Only a second press in a row lets a request go.
+        let sure = self.letting_go.take();
         match press {
             Press::Page(page) => {
                 let cursor = self.cursor;
@@ -520,7 +581,8 @@ impl Screen {
                 self.cursor = cursor;
             }
             Press::Shelf(shelf) => self.shelf = shelf,
-            Press::Tier(tier) => self.tier = tier,
+            Press::Tier(tier) => (self.tier, self.requests) = (tier, false),
+            Press::Requests => self.requests = true,
             Press::Buy(good) => {
                 let kinds = self.basket.lines().count();
                 if self.basket.count(good) == 0 && kinds >= BASKET_LINES {
@@ -536,6 +598,10 @@ impl Screen {
             Press::Sell(good) => return Some(Command::Sell(good, 1)),
             Press::Send(id) => return Some(Command::Send(id)),
             Press::Parts(id) => return Some(Command::MakeFor(id)),
+            Press::Meet(id) => return Some(Command::Meet(id)),
+            Press::PartsFor(id) => return Some(Command::MakeForRequest(id)),
+            Press::LetGo(id) if sure == Some(id) => return Some(Command::LetGo(id)),
+            Press::LetGo(id) => self.letting_go = Some(id),
             Press::Make(good) => return Some(Command::Make(good)),
             Press::TakeOff(slot) => return Some(Command::TakeOff(slot)),
             Press::Packed(good) => {
@@ -569,7 +635,7 @@ fn why_not(press: Press, view: &View) -> &'static str {
         Press::Send(id) if !view.supply.contracts.is_open(id) => {
             return "Meet the last tier's contracts first";
         }
-        Press::Send(_) => return "Gather what it wants first",
+        Press::Send(_) | Press::Meet(_) => return "Gather what it wants first",
         Press::Make(good) => match view.supply.plan(good, view.kit, view.place) {
             Err(refusal) => refusal,
             Ok(_) => Refusal::Nothing,
@@ -610,7 +676,7 @@ impl Supply {
                 if let Command::Order(_) = command {
                     kit.screen.basket = Stock::new();
                 }
-                if let Command::MakeFor(_) = command {
+                if let Command::MakeFor(_) | Command::MakeForRequest(_) = command {
                     kit.screen.say("The bench is at work", true);
                 }
                 for event in &asked.events[before..] {
@@ -619,6 +685,9 @@ impl Supply {
                     }
                     if let SupplyEvent::TierOpened { tier } = event {
                         kit.screen.tier = *tier;
+                    }
+                    if matches!(event, SupplyEvent::ContractMet { .. }) && self.contracts.all_met() {
+                        kit.screen.requests = true;
                     }
                 }
             }
@@ -639,6 +708,8 @@ fn said_of(event: &SupplyEvent, supply: &Supply, tick: u32) -> Option<String> {
         SupplyEvent::TierOpened { tier } => {
             format!("The {} tier is open", TIERS[(*tier as usize).clamp(1, TIERS.len()) - 1])
         }
+        SupplyEvent::RequestMet { credits, .. } => format!("Request met: {credits} credits"),
+        SupplyEvent::LetGo { .. } => "Let go: orbit thinks of another".to_string(),
         SupplyEvent::Made { good, .. } => format!("Made: {}", good.title()),
         SupplyEvent::Wore { good, .. } => format!("Wearing: {}", good.title()),
         SupplyEvent::Used { good, .. } => format!("Used: {}", good.title()),

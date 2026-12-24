@@ -272,6 +272,11 @@ impl Contracts {
             .all(|contract| self.met.contains(&contract.id))
     }
 
+    /// Whether there is nothing left to do of them.
+    pub fn all_met(&self) -> bool {
+        self.met.len() == CONTRACTS.len()
+    }
+
     pub fn is_met(&self, id: ContractId) -> bool {
         self.met.contains(&id)
     }

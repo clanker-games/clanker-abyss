@@ -7,6 +7,7 @@ use abyss::supply::contracts::ContractId;
 use abyss::supply::gauges::{self, Vitals};
 use abyss::supply::goods::{Class, Good};
 use abyss::supply::pages;
+use abyss::supply::requests::{Open, RequestId};
 use abyss::supply::screens::{Page, SHELVES, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Command, Kit, Place, Supply};
@@ -57,6 +58,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     supply.stores = Stock::of(&[(Good::Scrap, 5), (Good::Copper, 2), (Good::Kelp, 3)]);
     kit.screen.open(Page::Contracts, &supply);
     shot("contracts-first", &supply, &kit, &aboard)?;
+    kit.screen.requests = true;
+    shot("requests-before", &supply, &kit, &aboard)?;
     kit.screen.open(Page::Workshop, &supply);
     shot("workshop-first", &supply, &kit, &aboard)?;
 
@@ -94,6 +97,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     kit.screen.open(Page::Contracts, &supply);
     shot("contracts-later", &supply, &kit, &aboard)?;
+    // Requests of each sort, those beside the contracts and those after them.
+    let open = |ids: &[(RequestId, u32)]| ids.iter().map(|&(id, slain)| Open { id, slain }).collect();
+    let mut asked = supply.clone();
+    asked.requests.met = 4;
+    asked.requests.open = open(&[(RequestId::SmallHole, 0), (RequestId::BluntLances, 2)]);
+    kit.screen.requests = true;
+    shot("requests-early", &asked, &kit, &aboard)?;
+    asked.contracts.met.extend(ContractId::all());
+    asked.stores.add(Good::Jade, 8);
+    asked.requests.met = 19;
+    for (name, sorts) in [
+        ("requests-late", [(RequestId::GreenTable, 0), (RequestId::LostDrones, 1), (RequestId::NewArm, 0)]),
+        ("requests-old-one", [(RequestId::TwoWeddings, 0), (RequestId::ClearSkies, 3), (RequestId::OldOne, 0)]),
+        ("requests-museum", [(RequestId::SaturnRun, 0), (RequestId::OpenLane, 7), (RequestId::TheMuseum, 0)]),
+    ] {
+        asked.requests.open = open(&sorts);
+        kit.screen.open(Page::Contracts, &asked);
+        shot(name, &asked, &kit, &aboard)?;
+    }
+    asked.requests.open = open(&[(RequestId::GreenTable, 0)]);
+    asked.requests.waits = [0, 5000, 700];
+    kit.screen.letting_go = Some(RequestId::GreenTable);
+    shot("requests-waiting", &asked, &kit, &aboard)?;
     kit.screen.open(Page::Orders, &supply);
     for (place, shelf) in SHELVES.into_iter().enumerate() {
         kit.screen.shelf = shelf;
@@ -139,6 +165,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let camera = Camera3::look(eye, eye + facing);
         gauges::draw_drop_marks(&mut list, &supply, (&camera, eye, facing), abyss::CANVAS_SIZE, 900, &tuning.drop);
         abyss::hud::name_buttons(&mut list, Device::Keyboard);
+        rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off).write_png(folder.join(format!("{name}.png")), 2)?;
+    }
+    // The panel over the scene once no contract is left.
+    asked.credits = 123_456;
+    for (name, id) in [("diver-goods", RequestId::NewArm), ("diver-hunt", RequestId::PutOutFires)] {
+        asked.requests.open = vec![Open { id, slain: 0 }];
+        let mut list = DrawList::new();
+        list.clear(Color::hex(0x1f_7f_a0));
+        gauges::draw_contract(&mut list, &asked, &kit);
         rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off).write_png(folder.join(format!("{name}.png")), 2)?;
     }
     println!("out/pages: {} pictures", std::fs::read_dir(folder)?.count());

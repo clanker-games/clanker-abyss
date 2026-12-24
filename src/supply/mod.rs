@@ -9,6 +9,7 @@
 //!
 //! - [`goods`]: the list of goods. [`stock`]: goods counted.
 //! - [`contracts`]: the tiers, what each contract wants and opens.
+//! - [`requests`]: the small jobs beside them, which never end.
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
 //! - [`gear`]: what a diver wears and what it comes to. [`hands`]: their
 //!   weapons, and what floats loose.
@@ -27,6 +28,7 @@ pub mod goods;
 pub mod hands;
 pub mod needs;
 pub mod pages;
+pub mod requests;
 pub mod screens;
 pub mod show;
 pub mod stock;
@@ -42,6 +44,7 @@ use gauges::Note;
 use gear::{GearTuning, Slot, Stats, Worn};
 use goods::{Class, Good};
 use hands::{Hands, HandsTuning};
+use requests::{RequestId, RequestTuning, Requests};
 use screens::Screen;
 use stock::Stock;
 
@@ -56,6 +59,9 @@ pub struct SupplyTuning {
     /// The canvas pixels a page's pointer moves for one count of the mouse.
     pub cursor: f32,
     pub drop: DropTuning,
+    /// From v0.5 on.
+    #[serde(default = "requests::since_v0_5")]
+    pub request: RequestTuning,
     pub gear: GearTuning,
     pub hands: HandsTuning,
 }
@@ -82,6 +88,11 @@ pub enum SupplyEvent {
     Sent { by: u32, contract: ContractId, pieces: u32 },
     ContractMet { contract: ContractId, credits: u32 },
     TierOpened { tier: u32 },
+    /// Orbit asks for something; it was met, and the crew's new rank if it
+    /// has one by it; a diver let it go.
+    RequestCame { request: RequestId },
+    RequestMet { request: RequestId, credits: u32, rank: Option<&'static str> },
+    LetGo { by: u32, request: RequestId },
     /// A making is done.
     Made { by: u32, good: Good, count: u32 },
     Wore { by: u32, good: Good },
@@ -109,6 +120,7 @@ impl SupplyEvent {
             | SupplyEvent::Wore { by, .. }
             | SupplyEvent::Used { by, .. }
             | SupplyEvent::Stowed { by, .. }
+            | SupplyEvent::LetGo { by, .. }
             | SupplyEvent::Struck { by, .. } => Some(*by),
             _ => None,
         }
@@ -128,9 +140,9 @@ impl SupplyEvent {
             SupplyEvent::DropLanded { .. } => "splash",
             SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } => "pod_open",
             SupplyEvent::Took { .. } => "gather",
-            SupplyEvent::Arrived { .. } => return None,
+            SupplyEvent::Arrived { .. } | SupplyEvent::RequestCame { .. } | SupplyEvent::LetGo { .. } => return None,
             SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "send_up",
-            SupplyEvent::ContractMet { .. } => "contract",
+            SupplyEvent::ContractMet { .. } | SupplyEvent::RequestMet { .. } => "contract",
             SupplyEvent::TierOpened { .. } => "tier",
             SupplyEvent::Made { .. } => "made",
             SupplyEvent::Wore { .. } => "wear",
@@ -161,6 +173,11 @@ pub enum Command {
     Make(Good),
     /// Make whatever a contract is short of that there are the goods for.
     MakeFor(ContractId),
+    /// Send up all that a request wants, make its parts as for a contract, or
+    /// let it go for another.
+    Meet(RequestId),
+    MakeForRequest(RequestId),
+    LetGo(RequestId),
     /// Put gear on, from the pack or the stores.
     Wear(Good),
     TakeOff(Slot),
@@ -187,6 +204,7 @@ pub enum Refusal {
     DropsFull,
     NoRoom,
     QueueFull,
+    Gone,
     Nothing,
 }
 
@@ -203,6 +221,7 @@ impl Refusal {
             Refusal::DropsFull => "Fetch the drops on the water first",
             Refusal::NoRoom => "Move the boat to deeper, clearer water",
             Refusal::QueueFull => "The workshop is busy",
+            Refusal::Gone => "Orbit no longer asks for that",
             Refusal::Nothing => "Nothing to do",
         }
     }
@@ -247,6 +266,8 @@ pub struct Supply {
     /// And the jetskis.
     #[serde(default)]
     pub lost_jetskis: u32,
+    #[serde(default)]
+    pub requests: Requests,
 }
 
 /// One diver's part.
@@ -329,6 +350,7 @@ impl Supply {
             hands: Hands::default(),
             lost_pikes: 0,
             lost_jetskis: 0,
+            requests: Requests::default(),
         }
     }
 
@@ -451,21 +473,38 @@ impl Supply {
                 Ok(())
             }
             Command::Make(good) => self.make(by, *good, kit, place, asked),
-            Command::MakeFor(id) => {
-                let mut made = Err(Refusal::Goods);
-                for (good, count) in self.needs(*id, &Stock::new()).make {
-                    let each = craft::recipe_of(good).map_or(1, |recipe| recipe.count);
-                    for _ in 0..count.div_ceil(each) {
-                        match self.make(by, good, kit, place, asked) {
-                            Ok(()) => made = Ok(()),
-                            // On to the next kind: this one is short, or no
-                            // contract has opened it yet.
-                            Err(Refusal::Goods | Refusal::NotOpen) => break,
-                            Err(refusal) => return made.or(Err(refusal)),
-                        }
-                    }
+            Command::MakeFor(id) => self.make_all(by, &self.contracts.owed(*id), kit, place, asked),
+            Command::MakeForRequest(id) => {
+                if !self.requests.is_open(*id) {
+                    return Err(Refusal::Gone);
                 }
-                made
+                self.make_all(by, id.request().goods(), kit, place, asked)
+            }
+            Command::Meet(id) => {
+                need(place.uplink)?;
+                if !self.requests.is_open(*id) {
+                    return Err(Refusal::Gone);
+                }
+                // A hunt is paid for by itself, and goods go up all at once.
+                let goods = id.request().goods();
+                if goods.is_empty() {
+                    return Err(Refusal::Nothing);
+                }
+                if !self.stores.take_all(goods) {
+                    return Err(Refusal::Goods);
+                }
+                self.lift(place.boat, asked.tick);
+                self.meet_request(*id, asked.tuning, asked.events);
+                Ok(())
+            }
+            Command::LetGo(id) => {
+                need(place.uplink)?;
+                if !self.requests.is_open(*id) {
+                    return Err(Refusal::Gone);
+                }
+                self.let_go(*id, asked.tuning);
+                asked.events.push(SupplyEvent::LetGo { by, request: *id });
+                Ok(())
             }
             Command::Wear(good) => {
                 if kit.worn.at(Slot::of(*good).ok_or(Refusal::Nothing)?) == Some(*good) {
@@ -628,6 +667,7 @@ impl Supply {
             asked.events.push(SupplyEvent::ContractMet { contract, credits });
             if self.contracts.tier() > tier {
                 let tier = self.contracts.tier();
+                self.requests.opened(tier, &asked.tuning.request);
                 asked.events.push(SupplyEvent::TierOpened { tier });
             }
         }
@@ -684,6 +724,31 @@ impl Supply {
             steps: plan.steps.max(1),
         });
         Ok(())
+    }
+
+    /// Make whatever a list of goods is short of that there are the goods for.
+    fn make_all(
+        &mut self,
+        by: u32,
+        owed: &[(Good, u32)],
+        kit: &mut Kit,
+        place: &Place,
+        asked: &mut Asked,
+    ) -> Result<(), Refusal> {
+        let mut made = Err(Refusal::Goods);
+        for (good, count) in self.needs_of(owed, &Stock::new()).make {
+            let each = craft::recipe_of(good).map_or(1, |recipe| recipe.count);
+            for _ in 0..count.div_ceil(each) {
+                match self.make(by, good, kit, place, asked) {
+                    Ok(()) => made = Ok(()),
+                    // On to the next kind: this one is short, or no contract
+                    // has opened it yet.
+                    Err(Refusal::Goods | Refusal::NotOpen) => break,
+                    Err(refusal) => return made.or(Err(refusal)),
+                }
+            }
+        }
+        made
     }
 
     /// Put what a diver gathered in the stores as they come to them: raw
@@ -754,7 +819,7 @@ impl Supply {
         Ok(())
     }
 
-    /// One step of what goes on by itself: makings, drops, and the boats at
+    /// One step of what goes on by itself: makings, requests, drops, and the boats at
     /// `boats` hauling in the pods they lie beside.
     pub fn step(
         &mut self,
@@ -781,6 +846,7 @@ impl Supply {
             });
         }
         self.jobs.retain(|job| job.left > 0);
+        self.step_requests(tick, tuning, events);
 
         for drop in &mut self.drops {
             if tick == drop.seen {
@@ -839,6 +905,7 @@ impl Supply {
             return Err("a lifter that is gone is still in the state".to_string());
         }
         self.hands.check()?;
+        self.requests.check()?;
         for (index, kit) in kits.iter().enumerate() {
             let (holds, room) = (kit.pack.bulk(), kit.stats(tuning).pack);
             if holds > room {

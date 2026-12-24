@@ -40,9 +40,20 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 
 A contract that wants parts says on its page what is still to be picked up for them, under TO FIND.
 
+## Requests
+
+Beside the contracts orbit asks for small jobs that never end, `src/supply/requests.rs`: something to earn by all game long, and the main thing once the last contract is met. They begin with the second tier, on the REQUESTS tab of the contracts' page, which is where the page opens when no contract is left.
+
+- One of each sort stands open at a time: goods to send up, hunters to kill and, from the fifth tier on, a big one: the warden, six maws or a heavy order, with goods of its own beside the pay. The list is a table, `REQUESTS`: what is asked for is of the tier that is open or the one under it, and from the third up once all contracts are met. A part is asked for only when it can be made.
+- Goods go up all at once or not at all, so nothing is ever half given. A hunt counts every kill of the crew's from when it is asked for, by hand, torpedo, arc ring or sentry, `Requests::slain`, and is paid for by itself.
+- They pay 1.5 to 2 times what their goods sell for. What orbit sells of them costs more than they pay, with what must be gathered counted at twice its worth, so no request is a way to print credits: `tests/supply_requests.rs` holds both. A cheap plate made of bought scrap is why none asks for plate.
+- After one is met the next of its sort comes in 2 minutes; one let go, by two presses of LET GO, in 5: `[supply.request]`. The same never comes twice in a row. Which comes is worked from a count and a number taken as the first one comes, and not from the world's `Rng`, so every machine has the same and nothing else changes by it.
+- No contract waits on them, and neither the panel over the scene nor the line of what is next tells of one while a contract is open. By the model of `tests/supply_balance.rs` a crew that meets every one on its way has the GRAMPUS no sooner.
+- How many were met gives the crew a rank, five in all, `RANKS`, from one to sixty. It is a title and nothing else.
+
 ## What to do next
 
-A new crew always has a line of what is next, with how far it is and a mark at it: `src/lessons.rs` up to the first piece of gear, then `World::next_for` in `src/supply/needs.rs` to the last contract, by way of the PIKE and the GRAMPUS. It is worked out from the stores, the packs and the contract in hand (`gauges::current`: the first that is open, unless another is much nearer to done), so whatever they do first, it says the next thing. `Supply::needs` is a contract's raw goods and parts yet to come. Gear better than what a diver wears, at hand, comes before all of it.
+A new crew always has a line of what is next, with how far it is and a mark at it: `src/lessons.rs` up to the first piece of gear, then `World::next_for` in `src/supply/needs.rs` to the last contract, by way of the PIKE and the GRAMPUS. It is worked out from the stores, the packs and the contract in hand (`gauges::current`: the first that is open, unless another is much nearer to done), so whatever they do first, it says the next thing. After the last contract it tells of the request in hand, `Supply::request_in_hand`, picked in the same way: what to gather for it, or which hunters to strike and where the nearest of them live. `Supply::needs` is a contract's raw goods and parts yet to come. Gear better than what a diver wears, at hand, comes before all of it.
 
 From the first PIKE on, the line knows her too. Her pilot is told what she can cut, by her rating and her hold; a diver whose suit is not good for the ore that is short is sent to take her down or to order the suit. Aboard the boat it asks for torpedoes when her racks are nearly empty, and for a first base once its kits can be paid for. What it says of a base, once one is founded, is said within 27 m of it: the rest of the crew goes on with the contracts.
 

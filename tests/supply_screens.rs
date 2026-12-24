@@ -5,6 +5,7 @@ use abyss::supply::contracts::ContractId;
 use abyss::supply::gear::Slot;
 use abyss::supply::goods::{Class, GOODS, Good};
 use abyss::supply::pages::ICONS;
+use abyss::supply::requests::{Open, REQUESTS, RequestId, Sort};
 use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, widgets};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Kit, Place, Supply, SupplyEvent, SupplyTuning};
@@ -114,7 +115,8 @@ fn rich(page: Page) -> Player {
     player
 }
 
-/// Every state of a full page: each shelf, each tier.
+/// Every state of a full page: each shelf, each tier, and the requests before
+/// there are any, between two and with every one of the list.
 fn every_page() -> Vec<Player> {
     let mut all = Vec::new();
     for page in Page::ALL {
@@ -124,6 +126,27 @@ fn every_page() -> Vec<Player> {
             player.kit.screen.shelf = shelf;
             player.kit.screen.tier = (place as u32).min(4) + 1;
             all.push(player);
+        }
+    }
+    let mut asks = |open: Vec<RequestId>, met: usize, stored: u32| {
+        let mut player = rich(Page::Contracts);
+        player.supply.contracts.met = ContractId::all().take(met).collect();
+        player.supply.stores = Stock::of(&Good::all().map(|good| (good, stored)).collect::<Vec<_>>());
+        player.supply.requests.open = open.into_iter().map(|id| Open { id, slain: 0 }).collect();
+        player.supply.requests.met = stored * 40;
+        player.kit.screen.open(Page::Contracts, &player.supply);
+        player.press(Press::Requests);
+        all.push(player);
+    };
+    asks(Vec::new(), 0, 0);
+    asks(Vec::new(), 15, 0);
+    let of = |sort: Sort, place: usize| {
+        let of: Vec<RequestId> = REQUESTS.iter().filter(|r| r.sort == sort).map(|r| r.id).collect();
+        of[place % of.len()]
+    };
+    for place in 0..REQUESTS.len() {
+        for stored in [0, 2, 40] {
+            asks(Sort::ALL.map(|sort| of(sort, place)).to_vec(), 15, stored);
         }
     }
     all
@@ -251,6 +274,46 @@ fn a_contract_is_met_from_its_page_and_the_next_tier_is_shown() {
 }
 
 #[test]
+fn the_requests_have_a_tab_and_are_the_page_once_no_contract_is_left() {
+    let mut player = rich(Page::Contracts);
+    assert!(!player.kit.screen.requests, "a contract comes first");
+    player.supply.requests.open = vec![Open { id: RequestId::BlueLedger, slain: 0 }];
+    player.press(Press::Requests);
+    player.press(Press::Meet(RequestId::BlueLedger));
+    assert_eq!(player.supply.requests.met, 1);
+    assert_eq!(player.kit.screen.said.as_ref().unwrap().text, "Request met: 430 credits");
+    player.press(Press::Tier(2));
+    assert!(!player.kit.screen.requests);
+    // The last contract, from its page.
+    player.supply.contracts.met = ContractId::all().take(14).collect();
+    player.kit.screen.open(Page::Contracts, &player.supply);
+    player.press(Press::Send(ContractId::AbyssCharter));
+    assert!(player.supply.contracts.all_met() && player.kit.screen.requests);
+    player.supply.requests.open = vec![Open { id: RequestId::SaturnRun, slain: 0 }];
+    player.kit.screen.open(Page::Contracts, &player.supply);
+    // The pointer is on it: one press sends it up.
+    player.hands(PRESSED);
+    assert_eq!(player.supply.requests.met, 2);
+}
+
+#[test]
+fn a_request_is_let_go_by_two_presses_in_a_row_and_not_by_one() {
+    let mut player = rich(Page::Contracts);
+    let id = RequestId::BluntLances;
+    player.supply.requests.open = vec![Open { id: RequestId::BlueLedger, slain: 0 }, Open { id, slain: 3 }];
+    player.press(Press::Requests);
+    player.press(Press::LetGo(id));
+    player.press(Press::Requests);
+    player.press(Press::LetGo(id));
+    assert!(player.supply.requests.is_open(id), "another press came between");
+    player.press(Press::LetGo(RequestId::BlueLedger));
+    player.press(Press::LetGo(id));
+    assert_eq!(player.supply.requests.open.len(), 2, "one press each");
+    player.press(Press::LetGo(id));
+    assert!(!player.supply.requests.is_open(id) && player.supply.requests.is_open(RequestId::BlueLedger));
+}
+
+#[test]
 fn the_press_that_opens_a_page_does_not_press_on_it() {
     let mut player = Player::at(Page::Contracts);
     player.supply.stores.add(Good::Scrap, 6);
@@ -311,11 +374,17 @@ fn every_page_draws_with_no_text_off_the_canvas() {
         };
         abyss::supply::pages::draw(&view, 1, &mut list);
         let mut count = 0;
+        let mut lines: Vec<(Rect, String)> = Vec::new();
         for command in list.commands() {
             if let Op::Text { pos, text, .. } = &command.op {
                 count += 1;
                 let right = pos.x + text.len() as f32 * 8.0;
                 assert!(pos.x >= 4.0 && right <= 638.0, "\"{text}\" from {} to {right}", pos.x);
+                // Nor on another line of the requests.
+                let rect = Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0);
+                let over = lines.iter().find(|(other, _)| other.overlaps(rect));
+                assert!(!player.kit.screen.requests || over.is_none(), "\"{text}\" lies on {over:?}");
+                lines.push((rect, text.clone()));
             }
         }
         assert!(count > 10);

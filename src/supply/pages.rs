@@ -6,13 +6,15 @@ use engine::prelude::*;
 use super::contracts::{ContractId, TIERS, opened_by};
 use super::craft::recipe_of;
 use super::drops;
-use super::gauges::METRE;
+use super::gauges::{METRE, draw_prey};
 use super::gear::Slot;
 use super::goods::{Class, GOODS, Good};
+use super::requests::{RequestId, Sort, haunt, prey_title};
 use super::stock::Stock;
 use super::screens::{
-    BODY, CELLS_ACROSS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RIGHT, STORE_CELLS,
-    STORES_AT, Screen, Shelf, View, Widget, contract_card, contracts_of, on_the_way, under, widgets,
+    BODY, CELLS_ACROSS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RANK, RIGHT, STORE_CELLS,
+    STORES_AT, Screen, Shelf, View, Widget, asks, contract_card, contracts_of, on_the_way, request_buttons,
+    request_card, under, widgets,
 };
 
 const INK: Color = Color::hex(0xe6_f4_f1);
@@ -120,6 +122,7 @@ pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
     p.ends(HEAD.right() - 24.0, HEAD.y + 8.0, &credits, GOLD);
 
     match page {
+        Page::Contracts if screen.requests => requests(&mut p, view),
         Page::Contracts => contracts(&mut p, view, screen),
         Page::Orders => orders(&mut p, view, screen, tick),
         Page::Workshop => workshop(&mut p, view),
@@ -169,7 +172,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.text(rect.x + 5.0, line, shelf.title(), color);
         }
         Press::Tier(tier) => {
-            let on = tier == screen.tier;
+            let on = tier == screen.tier && !screen.requests;
             let open = tier <= supply.contracts.tier();
             p.panel(rect, 4.0, if on { PRESS } else { back });
             let color = match (on, open) {
@@ -184,6 +187,22 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
                 p.icon(rect.right() - 18.0, rect.y + 1.0, TICK);
             } else if !open {
                 p.icon(rect.right() - 18.0, rect.y + 1.0, LOCK);
+            }
+        }
+        Press::Requests => {
+            let on = screen.requests;
+            p.panel(rect, 4.0, if on { PRESS } else { back });
+            let open = asks(supply);
+            let color = match (on, open) {
+                (true, _) => Color::hex(0x0c_18_22),
+                (false, true) => INK,
+                (false, false) => FAINT,
+            };
+            p.text(rect.x + 6.0, line, "REQUESTS", color);
+            if !open {
+                p.icon(rect.right() - 18.0, rect.y + 1.0, LOCK);
+            } else if !on && supply.requests.open.iter().any(|open| supply.is_ready(open.id)) {
+                p.icon(rect.right() - 18.0, rect.y + 1.0, COIN);
             }
         }
         Press::Buy(good) => {
@@ -241,7 +260,16 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             };
             button(p, &text);
         }
-        Press::Parts(_) => button(p, "MAKE THE PARTS"),
+        Press::Parts(_) | Press::PartsFor(_) => button(p, "MAKE THE PARTS"),
+        Press::Meet(id) => {
+            let making = supply.needs_of(id.request().goods(), &Stock::new()).making > 0;
+            button(p, if w.live { "SEND IT UP" } else if making { "BEING MADE" } else { "NOT ALL HERE" });
+        }
+        Press::LetGo(id) => {
+            let sure = screen.letting_go == Some(id);
+            p.panel(rect, 4.0, if sure { BAD } else if lit { CARD_LIT } else { PANEL });
+            p.middle(rect, if sure { "SURE?" } else { "LET GO" }, if sure { Color::hex(0x0c_18_22) } else { DIM });
+        }
         Press::Make(good) => {
             p.panel(rect, 4.0, back);
             p.good(rect.x + 4.0, line - 4.0, good);
@@ -315,19 +343,8 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);
             y += 18.0;
         }
-        // What is still to be picked up for the parts it wants.
-        let needs = supply.needs(id, &Stock::new());
-        if open && !needs.gather.is_empty() && contract.wants.iter().any(|(good, _)| recipe_of(*good).is_some()) {
-            p.text(x, y + 4.0, "TO FIND", DIM);
-            let mut at = right;
-            for (good, count) in needs.gather.iter().rev() {
-                let count = count.to_string();
-                p.ends(at, y + 4.0, &count, INK);
-                at -= count.len() as f32 * 8.0 + 18.0;
-                p.good(at, y, *good);
-                at -= 5.0;
-            }
-            y += 18.0;
+        if open {
+            to_find(p, &supply.needs(id, &Stock::new()).gather, contract.wants, x, right, &mut y);
         }
         y += 3.0;
         p.text(x, y + 4.0, "PAYS", DIM);
@@ -338,6 +355,113 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
     }
 }
 
+/// The requests: the crew's rank over them, and a column for each sort.
+fn requests(p: &mut Pencil, view: &View) {
+    let supply = view.supply;
+    if !asks(supply) {
+        p.text(18.0, 72.0, "Orbit asks favors only of crews it knows.", INK);
+        p.text(18.0, 84.0, "Meet the contracts of the REEF, and small jobs come here that never end.", DIM);
+        return;
+    }
+    p.panel(RANK, 4.0, CARD_OFF);
+    let y = RANK.y + 5.0;
+    let met = supply.requests.met;
+    p.text(RANK.x + 8.0, y, supply.requests.rank().unwrap_or("No rank yet"), GOLD);
+    p.text(RANK.x + 128.0, y, &format!("{met} met"), INK);
+    let to_go = match supply.requests.next_rank() {
+        Some((from, title)) => format!("{} more to: {title}", from - met),
+        None => "There is no higher rank".to_string(),
+    };
+    p.ends(RANK.right() - 8.0, y, &to_go, DIM);
+    for sort in Sort::ALL {
+        match supply.requests.of(sort) {
+            Some(open) => request(p, view, open.id, open.slain),
+            None => no_request(p, view, sort),
+        }
+    }
+}
+
+/// The column of a sort of which none is open.
+fn no_request(p: &mut Pencil, view: &View, sort: Sort) {
+    let on = request_card(sort as usize);
+    p.panel(on, 5.0, CARD_OFF);
+    let (x, y) = (on.x + 8.0, on.y + 7.0);
+    if view.supply.contracts.tier() < sort.from() {
+        p.text(x, y, "Bigger jobs", DIM);
+        p.icon(on.right() - 22.0, on.y + 3.0, LOCK);
+        p.wrapped(x, y + 14.0, 23, "They come with the contracts of the TRENCH.", FAINT);
+        return;
+    }
+    p.text(x, y, "Nothing asked", DIM);
+    let seconds = view.supply.requests.waits[sort as usize].div_ceil(60);
+    p.wrapped(x, y + 14.0, 23, "Orbit is making up its mind. The next comes in", FAINT);
+    p.text(x, y + 48.0, &format!("{}:{:02}", seconds / 60, seconds % 60), INK);
+}
+
+fn request(p: &mut Pencil, view: &View, id: RequestId, slain: u32) {
+    let (supply, request) = (view.supply, id.request());
+    let on = request_card(request.sort as usize);
+    p.panel(on, 5.0, CARD);
+    let (x, right) = (on.x + 8.0, on.right() - 8.0);
+    p.text(x, on.y + 7.0, request.title, INK);
+    let lines = p.wrapped(x, on.y + 19.0, 23, request.note, DIM);
+    let mut y = on.y + 23.0 + lines as f32 * 10.0;
+    for &(good, wants) in request.goods() {
+        let ready = supply.stores.count(good).min(wants);
+        p.good(x, y, good);
+        p.text(x + 20.0, y + 2.0, good.title(), INK);
+        p.ends(right, y + 2.0, &format!("{ready}/{wants}"), if ready == wants { GOLD } else { INK });
+        let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
+        p.bar(bar, 0.0, ready as f32 / wants as f32, GOOD);
+        y += 18.0;
+    }
+    if let Some((kind, count)) = request.prey() {
+        draw_prey(p.d, vec2(x, y), "page");
+        p.text(x + 20.0, y + 2.0, prey_title(kind), INK);
+        p.ends(right, y + 2.0, &format!("{slain}/{count}"), INK);
+        let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
+        p.bar(bar, slain as f32 / count as f32, 0.0, GOOD);
+        let lines = p.wrapped(x + 20.0, y + 20.0, 21, haunt(kind), DIM);
+        y += 23.0 + lines as f32 * 10.0;
+        // It is met where it is done: there is nothing to press.
+        p.text(x, request_buttons(request.sort as usize).0.y + 5.0, "PAID WHEN DONE", DIM);
+    }
+    to_find(p, &supply.needs_of(request.goods(), &Stock::new()).gather, request.goods(), x, right, &mut y);
+    y += 3.0;
+    p.text(x, y + 4.0, "PAYS", DIM);
+    p.icon(right - 16.0, y, COIN);
+    p.ends(right - 18.0, y + 4.0, &request.pays.to_string(), GOLD);
+    y += 18.0;
+    for &(good, count) in request.gives {
+        p.text(x, y + 4.0, "AND", DIM);
+        p.good(right - 16.0, y, good);
+        p.ends(right - 18.0, y + 4.0, &format!("{count} {}", good.title()), GOLD);
+        y += 18.0;
+    }
+}
+
+/// What is still to be picked up for the parts that are wanted: on a line, or
+/// under its name where there is too much of it.
+fn to_find(p: &mut Pencil, gather: &[(Good, u32)], wants: &[(Good, u32)], x: f32, right: f32, y: &mut f32) {
+    if gather.is_empty() || !wants.iter().any(|(good, _)| recipe_of(*good).is_some()) {
+        return;
+    }
+    p.text(x, *y + 4.0, "TO FIND", DIM);
+    let wide: usize = gather.iter().map(|(_, count)| count.to_string().len() * 8 + 23).sum();
+    if wide as f32 > right - x - 58.0 {
+        *y += 14.0;
+    }
+    let mut at = right;
+    for (good, count) in gather.iter().rev() {
+        let count = count.to_string();
+        p.ends(at, *y + 4.0, &count, INK);
+        at -= count.len() as f32 * 8.0 + 18.0;
+        p.good(at, *y, *good);
+        at -= 5.0;
+    }
+    *y += 18.0;
+}
+
 /// The goods a contract opens: their icons, and the names of a few.
 fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color) {
     let goods = id.contract().opens;
@@ -345,10 +469,12 @@ fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color)
         return;
     }
     p.text(x, y + 4.0, "OPENS", DIM);
-    let mut at = right - goods.len() as f32 * 20.0 + 4.0;
+    // Closer where there are so many that they would lie on the word.
+    let step = if goods.len() > 7 { 18.0 } else { 20.0 };
+    let mut at = right - (goods.len() - 1) as f32 * step - 16.0;
     for good in goods {
         p.good(at, y, *good);
-        at += 20.0;
+        at += step;
     }
     let names: Vec<&str> = goods.iter().map(|good| good.title()).collect();
     let names = names.join(", ");
@@ -478,7 +604,10 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
         let text = match screen.page {
             Some(Page::Contracts) => {
                 match over.map(|widget| widget.press) {
-                    Some(Press::Parts(_)) => "Make every part it wants that you have the goods for.",
+                    Some(Press::LetGo(_)) => "Let it go: orbit asks for something else in some minutes. Press twice.",
+                    Some(Press::Meet(_)) => "Send up all it wants at once, out of the crew's stores.",
+                    Some(Press::Parts(_) | Press::PartsFor(_)) => "Make every part it wants that you have the goods for.",
+                    _ if screen.requests => "Small jobs that never end. They pay well, and no contract waits on them.",
                     _ => "Send up what a contract wants. Meet every contract of a tier to open the next.",
                 }
             }

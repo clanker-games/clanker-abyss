@@ -451,7 +451,7 @@ impl World {
         let gunner = (self.crew.divers.iter())
             .any(|mate| mate.here() && mate.at == At::Guns { craft: id });
         let (heading, tilt) = self.view_of(member);
-        let World { tuning, crafts, life, ids, arms, tick, kills, .. } = self;
+        let World { tuning, crafts, life, ids, arms, tick, kills, supply, .. } = self;
         let tick = *tick;
         let Some(at) = crafts.list.iter().position(|craft| craft.id == id && craft.whole()) else {
             return;
@@ -498,12 +498,16 @@ impl World {
         if diver.presses(MINE) {
             let frame = craft.frame();
             let hull = (&frame, &grampus::BALLS[..]);
+            let near: Vec<_> = life.creatures.iter().map(|creature| (creature.id, creature.kind)).collect();
             let shock = (craft.fits.has(Fitting::ArcRing))
                 .then(|| craft.gear.shock(hull, &mut craft.hull.power, life, tick, numbers))
                 .flatten();
             match shock {
                 Some(killed) => {
                     *kills += killed.len() as u32;
+                    for (_, kind) in near.iter().filter(|(id, _)| killed.contains(id)) {
+                        supply.requests.slain(*kind);
+                    }
                     let killed = killed.len() as u32;
                     tell(VesselEvent::Shocked { craft: id, killed, at: place }, events);
                 }

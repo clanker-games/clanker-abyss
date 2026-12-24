@@ -293,7 +293,7 @@ impl World {
     /// one's power, water and waits, the docked subs, the bases and the
     /// decoys. It comes after `Crafts::step` and before the divers move.
     pub(crate) fn step_vessels(&mut self, events: &mut Vec<Event>) {
-        let World { tuning, crafts, crew, life, ids, tick, kills, .. } = self;
+        let World { tuning, crafts, crew, life, ids, tick, kills, supply, .. } = self;
         let tick = *tick;
         let home = crafts.home().pos;
         let mut lost = Vec::new();
@@ -407,7 +407,13 @@ impl World {
             base.step((divers, feeds), (&tuning.base, &tuning.vessels.hull), ids, tick, &mut woes);
             let inside = plan::inside(base);
             tell(id, &base.frame, &inside.deck(), &woes, events);
+            let before = events.len();
             *kills += sentry::step(base, life, &mut crafts.bolts, tick, &tuning.base.sentry, events);
+            for event in &events[before..] {
+                if let Event::Killed { kind, .. } = event {
+                    supply.requests.slain(*kind);
+                }
+            }
         }
         gear::step_decoys(&mut crafts.decoys);
         sentry::step_bolts(&mut crafts.bolts, tick);
