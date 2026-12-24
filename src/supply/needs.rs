@@ -2,7 +2,7 @@
 //! off the seabed: how much of each raw good is short, and the parts there is
 //! enough in the stores to make. And what a diver is told to do next, to a
 //! sub of the crew's own, to the large one, and on to the last contract: the
-//! way is never a riddle.
+//! way is never a riddle. After the last contract it is the request in hand.
 
 use engine::prelude::*;
 
@@ -13,6 +13,7 @@ use super::gear::Slot;
 use super::goods::{Class, Good};
 use super::stock::Stock;
 use super::Supply;
+use super::requests::{RequestId, Wants, haunt};
 use crate::craft::{Craft, CraftKind, Does};
 use crate::crew::At;
 use crate::mining::Node;
@@ -64,6 +65,11 @@ fn take(good: Good, count: u32, has: &mut Stock, short: &mut Vec<(Good, u32)>) {
 impl Supply {
     /// What a contract is short of, `packs` counted with the stores.
     pub fn needs(&self, id: ContractId, packs: &Stock) -> Needs {
+        self.needs_of(&self.contracts.owed(id), packs)
+    }
+
+    /// The same of any list of goods to send up.
+    pub fn needs_of(&self, owed: &[(Good, u32)], packs: &Stock) -> Needs {
         let mut has = self.stores.clone();
         for (good, count) in packs.lines() {
             has.add(good, count);
@@ -73,7 +79,7 @@ impl Supply {
             coming.add(job.good, recipe_of(job.good).map_or(0, |recipe| recipe.count));
         }
         let mut needs = Needs::default();
-        for (good, owed) in self.contracts.owed(id) {
+        for &(good, owed) in owed {
             let held = has.count(good).min(owed);
             has.take(good, held);
             let made = coming.count(good).min(owed - held);
@@ -90,12 +96,17 @@ impl Supply {
     /// The share of a contract's raw goods that is in the stores, sent up or
     /// at work, from 0 to 1.
     pub fn share(&self, id: ContractId) -> f32 {
+        self.share_of(id.contract().wants, &self.contracts.owed(id))
+    }
+
+    /// The same of what is still owed of a list of goods.
+    pub(super) fn share_of(&self, wants: &[(Good, u32)], owed: &[(Good, u32)]) -> f32 {
         let sum = |lines: &[(Good, u32)]| lines.iter().map(|(_, count)| count).sum::<u32>() as f32;
         let mut whole = Vec::new();
-        for &(good, count) in id.contract().wants {
+        for &(good, count) in wants {
             take(good, count, &mut Stock::new(), &mut whole);
         }
-        1.0 - sum(&self.needs(id, &Stock::new()).gather) / sum(&whole).max(1.0)
+        1.0 - sum(&self.needs_of(owed, &Stock::new()).gather) / sum(&whole).max(1.0)
     }
 }
 
@@ -161,8 +172,8 @@ impl World {
     }
 
     /// What a diver does next for the contract in hand, from the first one
-    /// met to the last, and for the subs on the way. None before, after, and
-    /// where they can do nothing about it.
+    /// met to the last, for the subs on the way, and after them for the
+    /// request in hand. None before, and where they can do nothing about it.
     pub fn next_for(&self, member: u8) -> Option<Next> {
         let supply = &self.supply;
         if supply.contracts.met.is_empty() {
@@ -186,7 +197,9 @@ impl World {
         // One who rides a jetski dives as one who swims does, from farther off.
         let rides = self.rides(member).is_some();
         if !boat && !flies && !rides && !matches!(diver.at, At::Water | At::Ashore) {
-            return None;
+            // The pilot of the large sub gathers nothing, but she can hunt.
+            let id = supply.request_in_hand().filter(|_| supply.contracts.all_met() && diver.helm().is_some())?;
+            return self.next_hunt(member, id);
         }
         let say = |text: String, at: Option<Vec3>| Some(Next { text, at });
         let to = |does: Does| crate::lessons::station(home, does, self.tick);
@@ -204,15 +217,27 @@ impl World {
             };
             return say(text.into(), Some(pod.at.at_height(10.0)));
         }
-        let paid = goal.filter(|goal| (lost || *goal == Good::Grampus) && supply.sells(*goal) && supply.credits >= supply.price(*goal));
+        // With no contract left a request is what earns the sub.
+        let done = supply.contracts.all_met();
+        let paid = goal.filter(|goal| (lost || done || *goal == Good::Grampus) && supply.sells(*goal) && supply.credits >= supply.price(*goal));
         if let Some(goal) = paid {
             return self.next_vessel(member, goal);
         }
-        let Some(id) = current(supply).filter(|id| id.contract().tier <= most) else {
-            return self.next_vessel(member, goal?);
+        let (title, owed) = if done {
+            let Some(id) = supply.request_in_hand() else {
+                return say("Orbit asks for more soon: sell what you can spare till then".into(), None);
+            };
+            match id.request().wants {
+                Wants::Goods(goods) => (id.request().title, goods.to_vec()),
+                Wants::Kills(..) => return self.next_hunt(member, id),
+            }
+        } else {
+            let Some(id) = current(supply).filter(|id| id.contract().tier <= most) else {
+                return self.next_vessel(member, goal?);
+            };
+            (id.contract().title, supply.contracts.owed(id))
         };
-        let title = id.contract().title;
-        let needs = supply.needs(id, &Stock::new());
+        let needs = supply.needs_of(&owed, &Stock::new());
         if needs.gather.is_empty() {
             let (text, does) = if !needs.make.is_empty() {
                 (format!("Make the parts for {title}"), Does::Bench)
@@ -230,7 +255,7 @@ impl World {
         for (good, count) in self.pike().into_iter().flat_map(|craft| craft.hold.lines()) {
             packs.add(good, count);
         }
-        let needs = supply.needs(id, &packs);
+        let needs = supply.needs_of(&owed, &packs);
         if needs.gather.is_empty() {
             return say(format!("{back}: you have all for {title}"), deck);
         }
@@ -267,6 +292,21 @@ impl World {
         }
         let verb = if flies { "Cut" } else if boat || rides { "Dive for" } else { "Gather" };
         say(format!("{verb} {listed}"), ground)
+    }
+
+    /// The hunters a request wants yet, and the nearest place they live that
+    /// this diver can go to.
+    fn next_hunt(&self, member: u8, id: RequestId) -> Option<Next> {
+        let (kind, count) = id.request().prey()?;
+        let slain = self.supply.requests.get(id)?.slain;
+        let more = if slain > 0 { "more " } else { "" };
+        let prey = match count - slain.min(count) {
+            1 if count == 1 => format!("the {}", kind.tag()),
+            1 => format!("1 more {}", kind.tag()),
+            left => format!("{left} {more}{}s", kind.tag()),
+        };
+        let at = (self.life).nearest_of(kind, self.body(member), self.goes_down(member), self.tick);
+        Some(Next { text: format!("Strike {prey} {}: {}", haunt(kind), id.request().title), at })
     }
 
     /// The way to the next vessel once no contract stands before it: its
@@ -367,16 +407,23 @@ impl World {
         None
     }
 
+    /// How deep a diver goes as they are: by their suit, or by the sub they fly.
+    fn goes_down(&self, member: u8) -> f32 {
+        let diver = self.crew.get(member);
+        let flown = diver.helm().and_then(|id| self.crafts.get(id));
+        match flown.filter(|craft| matches!(craft.kind, CraftKind::Pike | CraftKind::Grampus)) {
+            Some(craft) => craft.stats(&self.tuning).rated - 16.0,
+            None => diver.kit.stats(&self.tuning.supply).depth,
+        }
+    }
+
     /// The nearest place a diver can take one of `goods` from, by the depth of
     /// their suit, or of the sub they fly, which cuts and cannot pick up: from
     /// where they are, or from the boat where they are aboard.
     fn nearest(&self, member: u8, goods: &[Good]) -> Option<Vec3> {
         let diver = self.crew.get(member);
         let sub = self.pike().filter(|craft| diver.helm() == Some(craft.id));
-        let deep = match sub {
-            Some(craft) => craft.stats(&self.tuning).rated - 16.0,
-            None => diver.kit.stats(&self.tuning.supply).depth,
-        };
+        let deep = self.goes_down(member);
         let from = self.body(member);
         let fits = |node: &Node| {
             goods.contains(&Good::of_ore(node.ore())) && node.hold().z > 8.0 - deep && (sub.is_none() || node.is_cut())

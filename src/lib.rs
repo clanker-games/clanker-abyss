@@ -1137,6 +1137,7 @@ impl Game for World {
                 let left = Stock::of(&[(Good::Biogel, self.tuning.life.breed(*kind).biogel)]);
                 let hands = &mut self.supply.hands;
                 hands.leave(&mut self.ids, vec3(at[0], at[1], at[2]), left, self.tick, false);
+                self.supply.requests.slain(*kind);
             }
         }
 
@@ -1350,6 +1351,7 @@ impl Game for World {
                 SupplyEvent::Ordered { .. }
                     | SupplyEvent::Stowed { .. }
                     | SupplyEvent::Sent { .. }
+                    | SupplyEvent::RequestMet { .. }
                     | SupplyEvent::Arrived { .. }
             ),
             _ => false,
@@ -1375,6 +1377,7 @@ impl Game for World {
         goals.reach("mined", self.mined > 0);
         goals.reach("banked", !self.supply.stores.is_empty());
         goals.reach("contract", !self.supply.contracts.met.is_empty());
+        goals.reach("request", self.supply.requests.met > 0);
         goals.reach("ordered", !self.supply.drops.is_empty());
         goals.reach("kill", self.kills > 0);
         goals.reach("slope", self.deepest >= 185.0);

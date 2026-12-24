@@ -161,7 +161,10 @@ impl World {
     fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
         for event in said {
             match event {
-                SupplyEvent::Slain { .. } => self.kills += 1,
+                SupplyEvent::Slain { kind, .. } => {
+                    self.kills += 1;
+                    self.supply.requests.slain(kind);
+                }
                 SupplyEvent::Used { by, good: Good::Patch } => self.patch_near(by as u8),
                 SupplyEvent::Arrived { good: Good::Pike, x, y, heading } => {
                     self.add_craft(CraftKind::Pike, vec3(x, y, -FLOATS), heading);
@@ -195,6 +198,20 @@ impl World {
                     let name = TIERS[(tier as usize).clamp(1, TIERS.len()) - 1].to_lowercase();
                     self.tell_for(&format!("New contracts: the {name}"), LONG);
                 }
+                SupplyEvent::RequestCame { request } => {
+                    self.tell_for(&format!("Orbit asks: {}", request.request().title), LONG);
+                }
+                SupplyEvent::RequestMet { request, credits, rank } => {
+                    let request = request.request();
+                    self.tell(&format!("{}: {credits} credits", request.title));
+                    for (good, count) in request.gives {
+                        self.tell(&format!("Into the stores: {count} {}", good.title().to_lowercase()));
+                    }
+                    if let Some(rank) = rank {
+                        self.tell_for(&format!("To orbit you are now: {rank}"), LONG);
+                    }
+                }
+                SupplyEvent::LetGo { request, .. } => self.tell(&format!("Let go: {}", request.request().title)),
                 SupplyEvent::Made { by, good, count } => {
                     if let Some(diver) = self.crew.divers.get_mut(by as usize - 1) {
                         diver.kit.note(&format!("Made {} {}", count, good.title()));

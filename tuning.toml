@@ -324,6 +324,11 @@ line_reach = 420.0        # and one that a diver has put a line on
 haul = 90                 # the steps that takes
 most = 16                 # the most drops on their way or on the water
 
+[supply.request]          # the small jobs beside the contracts, in steps
+first = 1200              # from a tier that brings a sort of them to the first of it
+wait = 7200               # from one met to the next of its sort
+wait_let_go = 18000       # and from one let go
+
 [supply.gear]             # a list a slot, from nothing worn to the best
 air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
 depth = [120.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for

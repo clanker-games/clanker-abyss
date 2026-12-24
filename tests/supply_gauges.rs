@@ -4,6 +4,7 @@
 use abyss::supply::contracts::{CONTRACTS, ContractId};
 use abyss::supply::gauges::{self, Vitals, current, mark_at};
 use abyss::supply::goods::Good;
+use abyss::supply::requests::{Open, REQUESTS};
 use abyss::supply::{Kit, Supply};
 use abyss::{CANVAS_SIZE, Tuning};
 use engine::prelude::*;
@@ -56,10 +57,13 @@ fn a_mark_is_on_the_thing_ahead_and_at_the_edge_for_one_behind_or_aside() {
 #[test]
 fn every_word_of_the_gauges_is_on_the_canvas_whatever_the_crew_has() {
     let tuning = Tuning::default().supply;
-    for (place, contract) in CONTRACTS.iter().enumerate() {
+    let contracts = CONTRACTS.iter().map(|contract| (Some(contract.id), None));
+    let requests = REQUESTS.iter().map(|request| (None, Some(request.id)));
+    for (place, (contract, request)) in contracts.chain(requests).chain([(None, None)]).enumerate() {
         let mut supply = Supply::new(&tuning);
-        supply.contracts.met.extend(ContractId::all().filter(|id| *id != contract.id).take(14));
-        supply.credits = 99_999;
+        supply.contracts.met.extend(ContractId::all().filter(|id| Some(*id) != contract));
+        supply.requests.open = request.into_iter().map(|id| Open { id, slain: 0 }).collect();
+        supply.credits = if contract.is_some() { 99_999 } else { 9_999_999 };
         let mut kit = Kit::default();
         kit.note_goods(Good::CompositeTank, 99);
         kit.note("Too big to carry: bring the boat to it");
@@ -72,7 +76,7 @@ fn every_word_of_the_gauges_is_on_the_canvas_whatever_the_crew_has() {
             depth,
             strain: stats.strain(depth, &tuning.gear),
         };
-        assert_eq!(current(&supply), Some(contract.id));
+        assert_eq!((current(&supply), supply.request_in_hand()), (contract, request));
         let mut list = DrawList::new();
         gauges::draw(&mut list, &supply, &kit, &vitals, &tuning, 3);
         let mut lines: Vec<Rect> = Vec::new();
@@ -85,7 +89,7 @@ fn every_word_of_the_gauges_is_on_the_canvas_whatever_the_crew_has() {
                 let over = lines.iter().any(|other| {
                     other.overlaps(rect) && (other.x - rect.x).abs() + (other.y - rect.y).abs() > 2.0
                 });
-                assert!(!over, "{:?}: \"{text}\" lies on another line", contract.id);
+                assert!(!over, "{:?}: \"{text}\" lies on another line", (contract, request));
                 lines.push(rect);
             }
         }

@@ -19,7 +19,7 @@ is on the owner's machine.
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |
 | `horn` | the boat's horn: a friend has come aboard |
 | `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; goods sent up |
-| `contract`, `tier`, `made`, `wear`, `use` | a contract met, a tier opened, a thing made, put on, used up |
+| `contract`, `tier`, `made`, `wear`, `use` | a contract or a request met, a tier opened, a thing made, put on, used up |
 | `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |

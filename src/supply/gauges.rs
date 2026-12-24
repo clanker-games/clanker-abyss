@@ -12,6 +12,7 @@ use super::contracts::{CONTRACTS, ContractId};
 use super::drops::{Drop, DropTuning, Phase};
 use super::gear::{Slot, Stats, Strain};
 use super::goods::Good;
+use super::requests::prey_title;
 use super::{Kit, Supply, SupplyTuning};
 
 /// The units of a metre: all that a player reads is in metres.
@@ -202,7 +203,7 @@ pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats) {
 
 /// How much nearer to met another contract is than the first that is open,
 /// for it to be the one the crew is on.
-const NEARER: f32 = 0.4;
+pub(super) const NEARER: f32 = 0.4;
 
 /// The contract the crew is on: the first that is open, till another is much
 /// nearer to being met.
@@ -218,29 +219,55 @@ pub fn current(supply: &Supply) -> Option<ContractId> {
 }
 
 /// The contract in hand and the crew's credits, at the upper right, with what
-/// this diver carries counted.
+/// this diver carries counted. Once every contract is met, the request in hand.
 pub fn draw_contract(d: &mut DrawList, supply: &Supply, kit: &Kit) {
     let mut p = Pencil(d);
     let (right, y) = (632.0, 6.0);
     let x = right - 158.0;
     let id = current(supply);
-    let lines = id.map_or(0, |id| id.contract().wants.len());
-    p.panel(Rect::new(x - 6.0, y, 164.0, 20.0 + lines as f32 * 15.0 + 4.0));
-    p.ends(right - 7.0, y + 7.0, &supply.credits.to_string(), GOLD);
-    let Some(id) = id else {
-        p.text(x, y + 7.0, "ALL DONE", GOOD);
-        return;
+    let request = if id.is_none() { supply.request_in_hand() } else { None };
+    let (title, wants) = match (id, request) {
+        (Some(id), _) => (id.contract().title, id.contract().wants),
+        (_, Some(id)) => (id.request().title, id.request().goods()),
+        _ => ("ALL DONE", [].as_slice()),
     };
-    let contract = id.contract();
-    p.text(x, y + 7.0, contract.title, INK);
-    for (place, &(good, wants)) in contract.wants.iter().enumerate() {
+    let prey = request.and_then(|id| id.request().prey());
+    let lines = wants.len() + usize::from(prey.is_some());
+    p.panel(Rect::new(x - 6.0, y, 164.0, 20.0 + lines as f32 * 15.0 + 4.0));
+    // A purse of six figures leaves no room for the title.
+    let purse = match supply.credits {
+        credits @ 100_000.. => format!("{}k", credits / 1000),
+        credits => credits.to_string(),
+    };
+    p.ends(right - 7.0, y + 7.0, &purse, GOLD);
+    p.text(x, y + 7.0, title, if id.is_some() || request.is_some() { INK } else { GOOD });
+    if let (Some((kind, count)), Some(open)) = (prey, request.and_then(|id| supply.requests.get(id))) {
+        let y = y + 19.0;
+        draw_prey(p.0, vec2(x - 2.0, y), "gauge");
+        p.text(x + 18.0, y + 4.0, prey_title(kind), DIM);
+        p.ends(right - 7.0, y + 4.0, &format!("{}/{count}", open.slain), INK);
+    }
+    for (place, &(good, wants)) in wants.iter().enumerate() {
         let y = y + 19.0 + place as f32 * 15.0;
-        let have = supply.contracts.given(id, good) + supply.stores.count(good) + kit.pack.count(good);
+        let given = id.map_or(0, |id| supply.contracts.given(id, good));
+        let have = given + supply.stores.count(good) + kit.pack.count(good);
         let done = have >= wants;
         p.good(x - 2.0, y, good);
         p.text(x + 18.0, y + 4.0, good.title(), if done { GOOD } else { DIM });
         let count = format!("{}/{wants}", have.min(wants));
         p.ends(right - 7.0, y + 4.0, &count, if done { GOOD } else { INK });
+    }
+}
+
+/// The sign of a hunter to kill, 16 pixels a side, where a good has its icon:
+/// jaws.
+pub(super) fn draw_prey(d: &mut DrawList, at: Vec2, tag: &'static str) {
+    let teeth = |y: f32, tip: f32| {
+        let row = [(1.0, y), (15.0, y), (13.0, tip), (10.5, (y + tip) / 2.0), (8.0, tip), (5.5, (y + tip) / 2.0), (3.0, tip)];
+        row.map(|(x, y)| at + vec2(x, y))
+    };
+    for points in [teeth(2.0, 8.5), teeth(15.0, 9.5)] {
+        d.polygon(&points, BAD).tag(tag, 0);
     }
 }
 

@@ -524,6 +524,10 @@ pub struct Life {
     pub spared: Vec<(Quarry, u32)>,
 }
 
+/// How near a creature is for a line of what is next to lead to it, and not to
+/// a den.
+const ABOUT: f32 = 320.0;
+
 /// How near the sea's edge a creature swims, and how near the floor and the
 /// surface past its own body.
 const EDGE: f32 = (CELL * 4) as f32;
@@ -623,6 +627,26 @@ impl Life {
         if tick.is_multiple_of(tuning.upkeep_every.max(1)) {
             self.tend_now(eyes, tuning, tick, ids);
         }
+    }
+
+    /// Where to go for one of a kind: the nearest that is about, or else the
+    /// nearest den that has some left, no deeper than `deep` where there is
+    /// one.
+    pub fn nearest_of(&self, kind: Kind, from: Vec3, deep: f32, tick: u32) -> Option<Vec3> {
+        let near = |at: &Vec3| (*at - from).length();
+        let about = (self.creatures.iter()).filter(|c| c.kind == kind).map(|c| c.pos).filter(|at| near(at) < ABOUT);
+        if let Some(at) = about.min_by(|a, b| near(a).total_cmp(&near(b))) {
+            return Some(at);
+        }
+        let empty = |den: usize, count: u32| {
+            self.thinned.iter().any(|thin| thin.den as usize == den && thin.lost >= count && tick < thin.until)
+        };
+        let homes = || {
+            let of = dens().iter().enumerate().filter(|(place, den)| den.kind == kind && !empty(*place, den.count));
+            of.map(|(_, den)| den.home)
+        };
+        let least = |a: &Vec3, b: &Vec3| near(a).total_cmp(&near(b));
+        (homes().filter(|at| at.z > -deep).min_by(least)).or_else(|| homes().min_by(least))
     }
 
     pub fn tend_now(&mut self, eyes: &[Vec3], tuning: &LifeTuning, tick: u32, ids: &mut Ids) {
