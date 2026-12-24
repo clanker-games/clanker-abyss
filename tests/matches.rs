@@ -346,3 +346,45 @@ fn a_ride_on_the_jetski_settles_on_one_world() {
     let ski = world.crafts.list.iter().find(|craft| craft.kind == abyss::craft::CraftKind::Jetski).expect("a jetski");
     assert!((ski.pos - at("jetski").body(1)).length() > 40.0, "nobody rode her");
 }
+
+/// Two on deck and two in the sea want the jetski at once, on the hook and off
+/// it, while the boat is under way: she has one rider on every machine.
+#[test]
+fn a_crew_that_wants_the_hook_at_once_settles_on_one_world() {
+    use abyss::craft::{CraftKind, Does};
+    use abyss::crew::At;
+    let mut world = at("jetski");
+    world.step_players(&[1, 2, 3, 4].map(|member| Input { member, ..Input::NONE }), &mut Vec::new());
+    let boat = world.crafts.home().clone();
+    let stands = |does: Does| abyss::boat::STATIONS.iter().find(|station| station.does == does).expect("a station").to;
+    let ski = world.crafts.list.iter_mut().find(|craft| craft.kind == CraftKind::Jetski).expect("a jetski");
+    (ski.pos, ski.heading) = (boat.frame().to_world(vec3(-38.0, -56.0, 0.0)).ground().at_height(0.0), boat.heading);
+    let places = [
+        (2, At::Deck { craft: boat.id }, stands(Does::Crane)),
+        (3, At::Deck { craft: boat.id }, stands(Does::Helm)),
+        (4, At::Water, boat.frame().to_world(vec3(-38.0, -62.0, -6.0))),
+    ];
+    for (member, at, pos) in places {
+        let diver = world.crew.get_mut(member);
+        (diver.at, diver.pos) = (at, pos);
+    }
+    let tracks = [
+        (0, "use:1 wait:11 use:1 wait:33 up:7 use:1 wait:20 down:9"),
+        (1, "use:1 wait:11 use:1 wait:5 use:1 wait:41"),
+        (2, "use:1 wait:3 wait:60 up+right:90 down:60"),
+        (3, "up:3 use:1 wait:8 use:1 wait:33 up+a:8 use:1 wait:3"),
+    ];
+    let happens = [(200, Happens::Leaves(1)), (300, Happens::Comes(1, 7))];
+    let played = played_as(&world, [1, 2, 3, 4], 600, 6, &happens, &tracks);
+    let (mut hooked, mut rode) = (0, 0);
+    let mut again = world;
+    for inputs in &played.settled {
+        let mut events = Vec::new();
+        again.step_players(inputs, &mut events);
+        for event in &events {
+            hooked += u32::from(matches!(event, abyss::Event::Vessel(abyss::vessels::VesselEvent::Docked { .. })));
+            rode += u32::from(matches!(event, abyss::Event::Boarded { .. }));
+        }
+    }
+    assert!(hooked >= 3 && rode >= 3, "hooked {hooked} times, boarded {rode}");
+}
