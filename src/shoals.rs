@@ -83,13 +83,9 @@ fn shoals() -> &'static [Vec<Shoal>] {
     })
 }
 
-/// How far off a small fish is still drawn.
-const SEEN: f32 = 240.0;
-
 /// The shoals within sight, each fish on its round; a shoal gives way to an
 /// eye that comes at it.
 pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
-    let reach = reach.min(SEEN);
     let square = |v: f32| ((v / SQUARE).floor() as i32).clamp(0, SQUARES - 1);
     for j in square(eye.y - reach)..=square(eye.y + reach) {
         for i in square(eye.x - reach)..=square(eye.x + reach) {

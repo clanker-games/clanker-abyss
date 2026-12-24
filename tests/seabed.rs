@@ -1,12 +1,14 @@
 //! The seabed: its zones and places, its rim, its tunnels, what stands on it
 //! and what it stops.
 
+use abyss::crew::At;
 use abyss::seabed::{
     BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, CELLS, LAND, LANE, MARGIN, Ore,
     START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, in_cave,
     in_rock, roof, solid, spots_near,
 };
 use abyss::wreck::in_hold;
+use abyss::{Tuning, World, pieces};
 use engine::prelude::*;
 
 fn depth(at: Vec2) -> f32 {
@@ -529,4 +531,60 @@ fn a_speck_is_never_more_than_a_mote() {
         specks += 1;
     }
     assert!(specks > 20, "{specks} specks show the sub moving");
+}
+
+/// What stands on the floor comes out of the murk and not out of clear water: all
+/// of it that is nearer than the murk's end is drawn, the reef's small things too.
+/// Some once went at a distance of their own, and stood there all at once, more
+/// than half as clear as they get, as a diver swam up.
+#[test]
+fn all_that_stands_on_the_floor_is_drawn_to_the_end_of_the_murk() {
+    let mut met = std::collections::BTreeSet::new();
+    let mut zones = std::collections::BTreeSet::new();
+    let mut far = 0;
+    let mut fish: f32 = 0.0;
+    for (i, j) in (0..9).flat_map(|j| (0..9).map(move |i| (i, j))) {
+        let ground = vec2(500.0 + i as f32 * 640.0, 500.0 + j as f32 * 640.0);
+        let eye = vec3(ground.x, ground.y, floor_height(ground.x, ground.y) + 24.0);
+        if eye.z > -12.0 || blocked(eye, 6.0) {
+            continue;
+        }
+        let mut world = World::new(1, Tuning { start: "deep".into(), ..Tuning::default() });
+        let diver = &mut world.crew.divers[0];
+        (diver.at, diver.pos) = (At::Water, eye);
+        let mut d = DrawList::new();
+        world.draw_seat(0, &mut d);
+        let mut murk = d.commands().iter().filter_map(|command| match &command.op {
+            Op::Scene { camera, mood, .. } => Some((camera.from, mood.haze.expect("murk").full)),
+            _ => None,
+        });
+        let (eye, full) = murk.next_back().expect("a scene");
+        // An eye in the air sees the floor through the waves, to an end of its own.
+        if eye.z > -8.0 {
+            continue;
+        }
+        let drawn: std::collections::BTreeSet<_> = d.commands().iter().filter_map(|command| command.tag).map(|tag| (tag.kind, tag.id)).collect();
+        for (id, spot) in spots_near(eye.ground(), full) {
+            let off = (spot.pos() - eye).length();
+            // What is right by the eye folds out of its way.
+            if off > full - 4.0 || off < 90.0 {
+                continue;
+            }
+            // By its own name, its plainer twin's far off, or as ore that is cut.
+            let there = [spot.name(), pieces::far(spot.name()), "node"].iter().any(|name| drawn.contains(&(*name, id)));
+            assert!(there, "{:?} at {off:.0} units of {full:.0} is not drawn, in {:?}", spot.stands, Zone::at(ground));
+            met.insert(spot.name());
+            far += u32::from(off > 300.0);
+        }
+        // The shoals too, as far as there are any.
+        for command in d.commands().iter().filter(|command| command.tag.is_some_and(|tag| tag.kind == "fish")) {
+            if let Op::Solid { pos, .. } = &command.op {
+                fish = fish.max((*pos - eye).length() / full);
+            }
+        }
+        zones.insert(Zone::at(ground).index());
+    }
+    assert!(fish > 0.9, "the farthest fish is at {fish:.2} of the murk's end");
+    println!("{} solids in {} zones, {far} things past 300 units", met.len(), zones.len());
+    assert!(met.len() >= 40 && zones.len() >= 7 && far > 2000, "{} solids, {} zones, {far} far", met.len(), zones.len());
 }

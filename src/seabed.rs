@@ -1588,17 +1588,6 @@ impl Stands {
         }
     }
 
-    /// How far off it is still worth drawing, at the most.
-    const fn seen_from(self) -> f32 {
-        match self {
-            Stands::Star | Stands::Urchin | Stands::Shell | Stands::Grass | Stands::Pebbles | Stands::Crate | Stands::Barrel => 170.0,
-            Stands::Kelp | Stands::RockA | Stands::RockC | Stands::Boulder | Stands::Spire | Stands::Stack | Stands::Plate | Stands::Container | Stands::Crystal | Stands::Lit | Stands::Bulb | Stands::Stalagmite | Stands::Tall | Stands::Vent | Stands::SmallVent | Stands::Ember | Stands::Lantern => 1000.0,
-            // Those of many faces go first into the murk.
-            Stands::Tube | Stands::Pillar | Stands::Stag | Stands::Anemone | Stands::Bush => 215.0,
-            _ => 300.0,
-        }
-    }
-
     /// Whether it folds out of the way of an eye that would go through it:
     /// coral and soft plants. Not rock, which stops the eye, nor wreckage and
     /// crystal, which do not bend, nor what is gathered, which a diver looks
@@ -2182,8 +2171,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
             let foot = foot_of(spot.name()) * spot.scale();
             ground::draw_bank(d, spot.pos(), foot, (spot.pos() - eye).length(), (spot.x, spot.y));
         }
-        let off = (spot.pos() - eye).length();
-        if spots().hangs[id as usize] > 0.1 && off < spot.stands.seen_from() && !(hidden.stands)(spot.pos(), spot.round()) {
+        if spots().hangs[id as usize] > 0.1 && !(hidden.stands)(spot.pos(), spot.round()) {
             // Well under it and up into it: its foot is not round.
             let wide = foot_of(spot.name()) * spot.scale() * 0.74;
             let foot = ball_low(spot.name()) * spot.scale() - BEDDED + 0.6 + wide * 0.14;
@@ -2276,19 +2264,18 @@ pub(crate) const CASTS: f32 = 280.0;
 const PLAINER: f32 = 200.0;
 
 /// One thing that stands on the floor, for an eye that sees so far, whole
-/// unless it `folds` and is right by the eye.
+/// unless it `folds` and is right by the eye. None is left out for being far: what
+/// went at a distance of its own came out of clear water all at once, and drawing
+/// it costs little with its plainer twin.
 pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f32), folds: bool, tick: u32) {
     let (lean, sunk) = spots().seats[id as usize];
     let pos = spot.pos() + vec3(0.0, 0.0, -sunk);
     let off = (pos - eye).length();
-    if off > spot.stands.seen_from() {
-        return;
-    }
     let whole = if folds { unfolded(spot, eye) } else { 1.0 };
     if whole < 0.02 {
         return;
     }
-    let shine = water::shine(pos, eye, reach.min(spot.stands.seen_from()));
+    let shine = water::shine(pos, eye, reach);
     let name = if off > PLAINER { pieces::far(spot.name()) } else { spot.name() };
     let turn = lean * Turn3::about_z(spot.angle());
     // A stand of kelp is three stalks, each leaning its own way.

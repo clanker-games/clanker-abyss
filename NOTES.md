@@ -19,6 +19,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- Plants, ore and fish come into sight little by little through the water. Many used to appear all at once as you swam up.
+
 # v0.3 · 2026-12-23
 
 ## Gameplay
