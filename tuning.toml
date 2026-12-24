@@ -32,6 +32,13 @@ reach = 130.0             # how near a sub comes to be mended, loaded and emptie
 mend_every = 4            # steps a point of a sub's hull takes to mend
 load_every = 20           # steps a torpedo takes to load
 
+[jetski]
+response = 0.03           # the share of the speed asked for that it gains a step
+turn = 1.35               # radians a second it turns at full speed
+turn_still = 1.0          # and at a stand
+slides = 0.955            # the share of a slide to the side that lasts a step
+leans = 0.55              # radians it leans into a turn at full speed
+
 [sub]
 response = 0.06           # the share of the speed asked for that it gains a step
 sensitivity = 0.003       # radians the view turns for one count of the mouse
@@ -438,6 +445,20 @@ makes = 4.0
 uses = 1.0
 noise = 1.2
 lamp = 160.0
+sonar = 0.0
+hold = 0
+torpedoes = 0
+
+[vessels.jetski]          # the jetski's, whose handling is [jetski]
+speed = 180.0
+lift = 0.0
+hull = 70
+rated = 60.0
+power = 100.0
+makes = 4.0
+uses = 2.0
+noise = 0.9
+lamp = 130.0
 sonar = 0.0
 hold = 0
 torpedoes = 0

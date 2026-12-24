@@ -7,7 +7,7 @@ use engine::prelude::*;
 
 use super::fit::{Class, Fits, Fitting};
 use super::look::Look;
-use crate::pieces;
+use crate::{jetski, pieces};
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
@@ -66,6 +66,13 @@ pub fn draw(
     let middle = vec3(0.0, 0.0, 0.0);
     match fits.class {
         Class::Tender => {}
+        // As a cradle holds her: on the water `src/jetski.rs` draws her.
+        Class::Jetski => {
+            for solid in ["jetski", jetski::PAINT[look.paint as usize]] {
+                part(solid, middle, 0.0, "jetski");
+            }
+            part("jetski_bars", jetski::BARS, 0.0, "jetski");
+        }
         Class::Pike => {
             for solid in ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"] {
                 part(solid, middle, 0.0, "sub");

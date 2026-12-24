@@ -213,6 +213,7 @@ fn berth(vessel: Option<Good>) -> (f32, f32) {
     match vessel {
         None => (14.0, 0.0),
         Some(Good::Grampus) => (200.0, 260.0),
+        Some(Good::Jetski) => (20.0, 45.0),
         Some(_) => (40.0, 90.0),
     }
 }

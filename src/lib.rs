@@ -30,6 +30,7 @@ pub mod haul;
 pub mod heights;
 pub mod hud;
 pub mod hulls;
+pub mod jetski;
 pub mod lamps;
 pub mod landmarks;
 pub mod lessons;
@@ -68,6 +69,7 @@ use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
 use passage::Eyes;
+use jetski::Wakes;
 use shore::Went;
 use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
@@ -100,6 +102,9 @@ pub struct Tuning {
     pub start: String,
     pub diver: DiverTuning,
     pub boat: BoatTuning,
+    /// From v0.4 on, as `vessels.jetski` is.
+    #[serde(default = "jetski::handling_since_v0_4")]
+    pub jetski: jetski::JetskiTuning,
     pub sub: SubTuning,
     pub camera: CameraTuning,
     pub water: WaterTuning,
@@ -225,6 +230,9 @@ pub struct World {
     /// How the doors between rooms slide: only drawn.
     #[serde(skip)]
     pub(crate) slides: Decor<Slides>,
+    /// The foam behind the jetskis, `src/jetski.rs`, the same.
+    #[serde(skip)]
+    pub(crate) wakes: Decor<Wakes>,
     /// How far back the eyes of those by a hatch are: only drawn.
     #[serde(skip)]
     pub(crate) eyes: Decor<Eyes>,
@@ -290,8 +298,8 @@ impl World {
     pub fn room(&self, member: u8) -> u32 {
         let diver = self.crew.get(member);
         match diver.helm().and_then(|id| self.crafts.get(id)) {
-            Some(craft) => craft.stats(&self.tuning).hold.saturating_sub(craft.held()),
-            None => diver.kit.room(&self.tuning.supply),
+            Some(craft) if craft.kind != CraftKind::Jetski => craft.stats(&self.tuning).hold.saturating_sub(craft.held()),
+            _ => diver.kit.room(&self.tuning.supply),
         }
     }
 
@@ -311,7 +319,7 @@ impl World {
     }
 
     /// What the creatures may hunt now: divers who swim, and subs with
-    /// someone in them. Nothing comes for one who wades.
+    /// someone in them, or astride. Nothing comes for one who wades.
     fn prey(&self) -> Vec<Prey> {
         let divers = (self.crew.divers.iter())
             .filter(|diver| diver.awake() && diver.at == At::Water)
@@ -321,11 +329,12 @@ impl World {
                 radius: crew::FIGURE.radius,
             });
         let crafts = (self.crafts.list.iter())
-            .filter(|craft| craft.kind == CraftKind::Pike && craft.whole())
+            .filter(|craft| !craft.kind.walked() && craft.whole())
             .filter(|craft| self.crew.pilot(craft.id).is_some())
             .map(|craft| Prey {
                 who: Quarry::Craft(craft.id),
-                pos: craft.pos,
+                // A jetski is bitten from under her.
+                pos: if craft.kind.closed() { craft.pos } else { craft.pos - vec3(0.0, 0.0, 4.0) },
                 radius: self.tuning.sub.radius,
             });
         divers.chain(crafts).chain(self.large_prey()).filter(|prey| !self.safe(prey.pos)).collect()
@@ -342,7 +351,8 @@ impl World {
     /// with member 1 in seat 0: `deck`, on the boat; `shop`, there with
     /// credits, full stores and three tiers met; `dive`, a diver at a node of
     /// copper, facing it; `dusk` and `deep`, one at cobalt and at lumen in the
-    /// gear for it; `sub`, on the boat with a sub beside it; `ore`,
+    /// gear for it; `jetski`, astride one beside the boat; `sub`, on the boat
+    /// with a sub beside it; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
@@ -354,6 +364,7 @@ impl World {
             "shop" => return self.stock_up(),
             "grampus" => return self.stage_grampus(),
             "base" => return self.stage_base(),
+            "jetski" => return self.stage_jetski(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -364,7 +375,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, sub, ore, slope, trench, hunt, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, ore, slope, trench, hunt, grampus or base"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -472,7 +483,7 @@ impl World {
         self.use_prompt(member, prompt, events);
         let at = self.body(member).into();
         match prompt {
-            Prompt::Climb { craft } | Prompt::Board { craft } => {
+            Prompt::Climb { craft } | Prompt::Board { craft } | Prompt::Ride { craft } => {
                 events.push(Event::Boarded { member, craft, at });
             }
             Prompt::Take { spot, .. } => {
@@ -489,7 +500,7 @@ impl World {
             Prompt::Revive { member: mate } => {
                 events.push(Event::Revived { member: mate, by: member, at });
             }
-            Prompt::LeaveHelm { .. } if self.crew.get(member).at == At::Water => {
+            Prompt::LeaveHelm { .. } | Prompt::Slip { .. } if self.crew.get(member).at == At::Water => {
                 events.push(Event::Dived { member, at });
             }
             _ => {}
@@ -703,10 +714,15 @@ impl World {
         let within = self.crafts.within(eye);
         for craft in self.crafts.list.iter().filter(|craft| Some(craft.id) != within) {
             // A sub is under the water, or lies in it.
-            let round = if craft.kind == CraftKind::Pike { 60.0 } else { 240.0 };
+            let round = if craft.kind.walked() { 240.0 } else { 60.0 };
             if (part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0) && !hides(craft.pos, round) {
                 craft.draw(d, part, self.tick, eye, reach, self.wheel_of(craft.id));
             }
+        }
+        if part != Part::Under {
+            let boat = self.crafts.home();
+            jetski::draw_hook(boat, self.crafts.docked_in(boat.id), d, self.tick);
+            self.wakes.show(d, |wakes, d| wakes.draw(d, self.tick));
         }
     }
 
@@ -914,6 +930,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/boat.mesh"),
         },
         AssetFile {
+            name: "jetski.mesh",
+            bytes: include_bytes!("../assets/jetski.mesh"),
+        },
+        AssetFile {
             name: "diver.mesh",
             bytes: include_bytes!("../assets/diver.mesh"),
         },
@@ -981,6 +1001,7 @@ impl Game for World {
             finds: 0,
             motions: Decor::new(),
             slides: Decor::new(),
+            wakes: Decor::new(),
             eyes: Decor::new(),
         };
         if start != START {
@@ -1093,6 +1114,7 @@ impl Game for World {
         Lessons::step_in(self, lessons::LESSONS, |world| &mut world.lessons);
         self.motions.step(self.tick, Motions::default, |motions| motions.follow(&self.cues()));
         self.slides.step(self.tick, Slides::default, |slides| slides.follow(&self.all_door_wants()));
+        self.wakes.step(self.tick, Wakes::default, |wakes| wakes.follow(&self.crafts.list, self.tick));
         self.eyes.step(self.tick, Eyes::default, |eyes| eyes.follow(|member, was| self.free_eye(member, was)));
     }
 

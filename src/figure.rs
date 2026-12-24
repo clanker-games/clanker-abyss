@@ -68,6 +68,8 @@ pub enum Pose {
     Haul,
     /// Ashore in fins, by the pace of its [`Going`]: still with none.
     Waddle,
+    /// Astride a saddle, their hands ahead of them.
+    Ride,
 }
 
 impl Pose {
@@ -82,6 +84,7 @@ impl Pose {
         Pose::Leap,
         Pose::Haul,
         Pose::Waddle,
+        Pose::Ride,
     ];
 
     /// Whether a figure in it is in the water, its place its hips.

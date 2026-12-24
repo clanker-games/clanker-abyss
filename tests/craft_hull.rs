@@ -182,7 +182,7 @@ fn a_fitting_goes_only_where_it_is_made_to() {
     assert_eq!(fits.put(guns + 1, Fitting::Tubes), Err(NoFit::Already));
     assert_eq!(fits.check(), Ok(()));
     // Every fitting has a slot on some craft, and every slot something to go in it.
-    for class in [Class::Tender, Class::Pike, Class::Grampus] {
+    for class in [Class::Tender, Class::Jetski, Class::Pike, Class::Grampus] {
         for (slot, sort) in slots(class).iter().enumerate() {
             let bare = Fits::bare(class);
             let any = Fitting::ALL.iter().any(|fitting| bare.may(slot, *fitting).is_ok());

@@ -12,7 +12,7 @@ What was built in the night of 2026-12-21 has been played by code and never by a
 4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
-Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
+Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
 
 ## What only you can check
 

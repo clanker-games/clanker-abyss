@@ -114,11 +114,29 @@ fn played(
     late: u64,
     happens: &[(u64, Happens)],
 ) -> Played {
+    played_as(world, members, end, late, happens, &[])
+}
+
+/// [`played`], where a seat may have a track of its own, over and over.
+fn played_as(
+    world: &World,
+    members: [u8; SEATS as usize],
+    end: u64,
+    late: u64,
+    happens: &[(u64, Happens)],
+    tracks: &[(u32, &str)],
+) -> Played {
     let hub = PacketHub::new(SEATS, 5, (1, late), 100);
     let mut clients: Vec<Option<Client>> = (0..SEATS)
         .map(|seat| {
             let taken = members[seat as usize] != 0;
-            taken.then(|| Client::new(&hub, seat, world, &members))
+            taken.then(|| {
+                let mut client = Client::new(&hub, seat, world, &members);
+                if let Some((_, own)) = tracks.iter().find(|(of, _)| *of == seat) {
+                    client.track = Script::parse_for::<World>(&format!("{own} ").repeat(12)).expect("a valid script");
+                }
+                client
+            })
         })
         .collect();
     let mut coming: Vec<Coming> = Vec::new();
@@ -313,4 +331,18 @@ fn a_crew_in_the_large_sub_and_in_a_base_settles_on_one_world() {
         let world = played.clients[0].as_ref().unwrap().link.state();
         assert_eq!(world.crew.here(), [1, 2, 7, 4], "{start}");
     }
+}
+
+/// One rides the jetski about, into the boat and up to her hook, while another
+/// has the boat's wheel and a friend comes in late.
+#[test]
+fn a_ride_on_the_jetski_settles_on_one_world() {
+    let world = at("jetski");
+    let ride = "up~1,0:40 up+left:55 up:30 use:1 wait:9 up+right:45 use:1 wait:9 down:30";
+    let happens = [(180, Happens::Leaves(1)), (260, Happens::Comes(1, 6))];
+    let played = played_as(&world, [1, 2, 3, 0], 700, 5, &happens, &[(0, ride)]);
+    let world = played.clients[0].as_ref().unwrap().link.state();
+    assert_eq!(world.crew.here(), [1, 6, 3]);
+    let ski = world.crafts.list.iter().find(|craft| craft.kind == abyss::craft::CraftKind::Jetski).expect("a jetski");
+    assert!((ski.pos - at("jetski").body(1)).length() > 40.0, "nobody rode her");
 }

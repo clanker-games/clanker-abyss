@@ -435,7 +435,7 @@ fn a_base_s_pool_takes_a_sub_from_below_and_feeds_it() {
     let mut world = started("sub");
     let (base, _) = with_pool(&mut world);
     let sub = small(&world).id;
-    let berth = world.crafts.berths()[0];
+    let berth = world.crafts.berths(world.tick)[0];
     let at = berth.drop + vec3(0.0, 0.0, -8.0);
     let craft = world.crafts.get_mut(sub).expect("the sub");
     (craft.pos, craft.hull.power, craft.hull.points) = (at, 10.0, 40);
@@ -460,7 +460,7 @@ fn a_base_s_pool_takes_a_sub_from_below_and_feeds_it() {
 fn a_large_sub_by_a_pool_is_moored_and_fed() {
     let mut world = started("grampus");
     let (base, _) = with_pool(&mut world);
-    let berth = world.crafts.berths().into_iter().find(|berth| {
+    let berth = world.crafts.berths(world.tick).into_iter().filter(|berth| berth.takes == CraftKind::Pike).find(|berth| {
         matches!(berth.host, abyss::craft::dock::Host::Pool(_))
     });
     let at = berth.expect("the pool").drop;

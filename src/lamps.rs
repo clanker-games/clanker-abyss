@@ -455,6 +455,11 @@ impl World {
                         lamps.glow(pose.to_world(vec3(0.0, 0.0, 52.0)), PALE, tuning.deck, 1.0, ("boat", craft.id));
                     }
                 }
+                CraftKind::Jetski => {
+                    // Her two lamps, as one.
+                    let nose = pose.to_world(vec3(13.0, 0.0, 4.0));
+                    lamps.beam(nose, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("jetski", craft.id));
+                }
                 _ if side == Some(Side::Over) => {}
                 CraftKind::Pike => {
                     let at = craft.pos + pointing(craft.heading, craft.tilt).apply(vec3(16.0, 0.0, -1.3));

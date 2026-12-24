@@ -28,7 +28,7 @@ use crate::vessels::hands::Open;
 use crate::water::Hides;
 use crate::shore::{self, Went};
 use crate::ways::{aside, between, facing, heading_tilt, mix, wrapped};
-use crate::{Event, Tuning, World, boat, sub};
+use crate::{Event, Tuning, World, boat, jetski, sub};
 
 /// The players at once, and the members a shared world may have.
 pub const SEATS: usize = 4;
@@ -229,6 +229,11 @@ pub enum Prompt {
     Bunk { piece: u32 },
     /// Dock the sub in the berth it is by.
     Dock { craft: u32 },
+    /// Get astride a jetski, from the water or as she hangs from the crane, or
+    /// off her; and hook her to the boat's crane.
+    Ride { craft: u32 },
+    Slip { craft: u32 },
+    Hook { craft: u32 },
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -281,6 +286,9 @@ impl Prompt {
             Prompt::Heal { .. } => "mend your wounds",
             Prompt::Bunk { .. } => "sleep here from now on",
             Prompt::Dock { .. } => "dock",
+            Prompt::Ride { .. } => "ride the jetski",
+            Prompt::Slip { .. } => "slip off into the water",
+            Prompt::Hook { .. } => "hook the jetski to the boat",
         }
     }
 }
@@ -485,6 +493,10 @@ pub(crate) fn stops(crafts: &Crafts, at: Vec3, tick: u32) -> bool {
     at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius) || crafts.hold(at, FIGURE.radius, tick)
 }
 
+/// How low the eye behind one who rides a jetski comes: over the waves, and
+/// over her saddle.
+const RIDER_LOW: f32 = 10.0;
+
 /// How far from the boat the crew is still by it, to a friend who joins.
 const BY_THE_BOAT: f32 = 500.0;
 
@@ -519,7 +531,7 @@ impl World {
         match diver.aboard().and_then(|id| self.crafts.aboard(id)) {
             None if diver.at == At::Ashore => diver.pos + vec3(0.0, 0.0, high),
             None => diver.pos,
-            Some(Aboard::Craft(craft)) if !craft.kind.walked() => craft.pos,
+            Some(Aboard::Craft(craft)) if craft.kind.closed() => craft.pos,
             Some(aboard) => aboard.pose(self.tick).to_world(diver.pos + vec3(0.0, 0.0, high)),
         }
     }
@@ -529,7 +541,7 @@ impl World {
         let diver = self.crew.get(member);
         match diver.aboard().and_then(|id| self.crafts.aboard(id)) {
             None => (diver.heading, diver.tilt),
-            Some(Aboard::Craft(craft)) if !craft.kind.walked() => (craft.heading, craft.tilt),
+            Some(Aboard::Craft(craft)) if craft.kind.closed() => (craft.heading, craft.tilt),
             Some(aboard) => (wrapped(aboard.heading() + diver.heading), diver.tilt),
         }
     }
@@ -612,8 +624,8 @@ impl World {
     }
 
     /// The place in a craft or a base, or ashore, a diver was at when they left,
-    /// if they may stand there now: at a small sub's helm, or on a floor with
-    /// air. A post of the large sub is left to whoever took it since.
+    /// if they may stand there now: at the helm of a small sub or a jetski, or on
+    /// a floor with air. A post of the large sub is left to whoever took it since.
     fn kept_place(&self, at: At, pos: Vec3) -> Option<At> {
         if at == At::Ashore {
             return shore::may_stand(&self.crafts, pos, self.tick).then_some(at);
@@ -624,7 +636,7 @@ impl World {
         let aboard = self.crafts.aboard(id)?;
         if !aboard.roomy() {
             let Aboard::Craft(craft) = aboard else { return None };
-            let free = craft.kind == CraftKind::Pike
+            let free = !craft.kind.walked()
                 && craft.whole()
                 && craft.docked.is_none()
                 && self.crew.pilot(id).is_none();
@@ -685,7 +697,7 @@ impl World {
         let diver = self.crew.get_mut(member);
         let input = diver.moves();
         // The sub's own hull is what turns at its helm.
-        let steers = diver.helm().and_then(|id| crafts.get(id)).is_some_and(|c| !c.kind.walked());
+        let steers = diver.helm().and_then(|id| crafts.get(id)).is_some_and(|c| c.kind.closed());
         if !steers {
             let (right, down) = input.look;
             diver.heading = wrapped(diver.heading + f32::from(right) * tuning.sensitivity);
@@ -862,7 +874,11 @@ impl World {
         match diver.at {
             _ if diver.build.is_some() => None,
             At::Helm { craft } if self.dock_near(craft).is_some() => Some(Prompt::Dock { craft }),
-            At::Helm { craft } => Some(Prompt::LeaveHelm { craft }),
+            At::Helm { craft } if self.hook_near(craft).is_some() => Some(Prompt::Hook { craft }),
+            At::Helm { craft } => Some(match self.crafts.get(craft)?.kind {
+                CraftKind::Jetski => Prompt::Slip { craft },
+                _ => Prompt::LeaveHelm { craft },
+            }),
             At::Guns { craft } => Some(Prompt::LeaveGuns { craft }),
             At::Deck { craft: id } => {
                 let aboard = self.crafts.aboard(id)?;
@@ -876,6 +892,7 @@ impl World {
                     Does::Orders => Some(Prompt::Orders),
                     Does::Bench => Some(Prompt::Bench),
                     Does::Refit => Some(Prompt::Refit { hull: id }),
+                    Does::Crane => self.crane_prompt(),
                     Does::Ladder => None,
                 }
             }
@@ -900,7 +917,7 @@ impl World {
                     Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 };
                 let small = self.crafts.list.iter().find_map(|craft| {
-                    if !craft.whole() || craft.docked.is_some() {
+                    if !craft.whole() || craft.docked.is_some() || craft.kind == CraftKind::Jetski {
                         return None;
                     }
                     if !craft.kind.walked() {
@@ -910,7 +927,15 @@ impl World {
                     }
                     self.ladder(craft, body).map(|_| loose().unwrap_or(Prompt::Climb { craft: craft.id }))
                 });
-                small.or_else(|| self.hull_prompt(body)).or_else(|| {
+                let way_in = small.or_else(|| self.hull_prompt(body));
+                // A jetski may lie by the boat's ladder: it is the one of the
+                // two that they face.
+                if let Some(craft) = self.ride_near(body)
+                    && (way_in.is_none() || self.faces(craft, body, way))
+                {
+                    return Some(loose().unwrap_or(Prompt::Ride { craft }));
+                }
+                way_in.or_else(|| {
                     if let Some(find) = self.find_in_hand(body, way) {
                         return Some(Prompt::Find { find });
                     }
@@ -918,6 +943,11 @@ impl World {
                 })
             }
         }
+    }
+
+    /// Whether one at `at` who looks along `way` has a craft before them.
+    fn faces(&self, craft: u32, at: Vec3, way: Vec3) -> bool {
+        self.crafts.get(craft).is_some_and(|craft| (craft.pos - at).ground().dot(way.ground()) > 0.0)
     }
 
     /// Where a swimmer at `at` stands who climbs a craft's nearest ladder.
@@ -955,7 +985,12 @@ impl World {
                     self.crew.get_mut(member).at = At::Deck { craft: id };
                 } else {
                     let craft = craft.clone();
-                    self.leave_sub(member, &craft);
+                    self.put_off(member, &craft);
+                }
+            }
+            Prompt::Slip { craft } => {
+                if let Some(craft) = self.crafts.get(craft).cloned() {
+                    self.put_off(member, &craft);
                 }
             }
             Prompt::Climb { craft: id } => {
@@ -997,9 +1032,19 @@ impl World {
         stops(&self.crafts, at, self.tick)
     }
 
-    /// Put a sub's pilot in the water beside it, where there is room.
-    pub(crate) fn leave_sub(&mut self, member: u8, craft: &Craft) {
+    /// Put a small sub's pilot, or who rides a jetski, in the water beside it,
+    /// where there is room.
+    pub(crate) fn put_off(&mut self, member: u8, craft: &Craft) {
         let tick = self.tick;
+        if craft.kind == CraftKind::Jetski {
+            let room = jetski::beside(craft).find(|at| !stops(&self.crafts, *at, tick));
+            let diver = self.crew.get_mut(member);
+            diver.at = At::Water;
+            diver.pos = room.unwrap_or(craft.pos.ground().at_height(-4.5));
+            diver.vel = craft.vel * 0.5;
+            diver.heading = wrapped(diver.heading + craft.heading);
+            return;
+        }
         let room = [
             aside(craft.heading) * 14.0,
             aside(craft.heading) * -14.0,
@@ -1148,7 +1193,7 @@ impl World {
             return (eye, Camera3::look(eye, boat.pos + vec3(0.0, 0.0, 12.0)).angle(angle));
         };
         let craft = diver.helm().and_then(|id| self.crafts.get(id));
-        if let Some(craft) = craft.filter(|craft| !craft.kind.walked()) {
+        if let Some(craft) = craft.filter(|craft| craft.kind.closed()) {
             let eye = sub::eye(craft, &self.tuning.camera);
             let at = craft.pos + facing(craft.heading, craft.tilt) * sub::AIM_AHEAD;
             return (eye, Camera3::look(eye, at).angle(angle));
@@ -1158,7 +1203,10 @@ impl World {
         let passing = self.passing(diver.member);
         let (heading, tilt) = self.view_of(diver.member);
         let askew = passing.as_ref().map_or((0.0, 0.0), |passing| passing.pass.askew());
-        let (heading, tilt) = (heading + askew.0, tilt + askew.1);
+        // One who rides a jetski sees her turn before the eye comes round.
+        let rides = craft.filter(|craft| craft.kind == CraftKind::Jetski).map(jetski::seen_from);
+        let lags = rides.map_or(0.0, |(.., lags)| lags);
+        let (heading, tilt) = (heading + askew.0 + lags, tilt + askew.1);
         let ahead = facing(heading, tilt);
         // In rooms a diver sees by their own eyes; at the guns, by the
         // periscope over the hull; and at the helm, if they like, from behind.
@@ -1195,6 +1243,7 @@ impl World {
         // shoulder.
         let behind = self.figure_behind(diver.member);
         let (from, back, up, reach) = match craft {
+            _ if let Some((from, back, up, _)) = rides => (from, back, up, 300.0),
             Some(craft) => (craft.pos + vec3(0.0, 0.0, 40.0), 190.0, 34.0, 400.0),
             // One who comes aboard is on the deck at once, and is seen to come:
             // the eye goes with what is seen.
@@ -1209,12 +1258,15 @@ impl World {
         let over = over * self.free_behind(from, from + vec3(0.0, 0.0, over));
         let side = if craft.is_some() { 0.0 } else { tuning.side };
         let wanted = from - ahead * back + aside(heading) * side + vec3(0.0, 0.0, up);
-        let (rise, wanted) = (from + vec3(0.0, 0.0, over), wanted + vec3(0.0, 0.0, over));
+        let (rise, mut wanted) = (from + vec3(0.0, 0.0, over), wanted + vec3(0.0, 0.0, over));
+        if rides.is_some() {
+            wanted.z = wanted.z.max(RIDER_LOW);
+        }
         let hatch = self.by_hatch(diver.member);
         let ashore = self.stands_ashore(diver.member);
         // By a hatch it draws back little by little, and not at once.
         let swims = passing.is_some() || matches!(diver.at, At::Water | At::Ashore);
-        let far = if craft.is_some() {
+        let far = if craft.is_some() && rides.is_none() {
             1.0
         } else if diver.at == At::Ashore {
             self.free_ashore(rise, wanted)
@@ -1226,7 +1278,7 @@ impl World {
         };
         let drawn = if swims { self.drawn(diver.member).min(far) } else { far };
         let mut eye = between(rise, wanted, drawn);
-        if craft.is_some() {
+        if craft.is_some() && rides.is_none() {
             eye.z = eye.z.max(16.0);
         }
         // One who comes out of a hatch is not seen from in it.
@@ -1278,7 +1330,7 @@ impl World {
         for diver in self.crew.divers.iter().filter(|diver| diver.here()) {
             let hull = self.figure_aboard(diver.member);
             let craft = hull.and_then(|id| self.crafts.aboard(id));
-            if craft.is_some_and(|craft| !craft.walked()) {
+            if craft.is_some_and(|craft| craft.closed()) {
                 continue;
             }
             // Those in rooms show only to an eye in them, and never to their

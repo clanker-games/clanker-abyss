@@ -23,7 +23,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | Tier | Contract | Wants | Opens |
 |---|---|---|---|
 | 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp |
-| | Working kit | plate, wire, glass | cutter, bolt gun, ribbed suit |
+| | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
 | 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights, sentry |
 | | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk |
@@ -46,7 +46,9 @@ A new crew always has a line of what is next, with how far it is and a mark at i
 
 From the first PIKE on, the line knows her too. Her pilot is told what she can cut, by her rating and her hold; a diver whose suit is not good for the ore that is short is sent to take her down or to order the suit. Aboard the boat it asks for torpedoes when her racks are nearly empty, and for a first base once its kits can be paid for. What it says of a base, once one is founded, is said within 27 m of it: the rest of the crew goes on with the contracts.
 
-A PIKE that is lost is replaced for a quarter of her price, `Supply::price`, and with none left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
+The jetski, 400 credits from the second contract on, is never asked for: what she costs is a third of a PIKE, and the line is the way to the PIKE. One who rides her is told where to ride.
+
+A PIKE or a jetski that is lost is replaced for a quarter of her price, `Supply::price`. With no PIKE left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
 
 ## Drops
 

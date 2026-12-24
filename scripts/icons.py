@@ -309,6 +309,19 @@ def rail_spear(p):
     p.box(GOLD[1], 38, 30, 14, 46, 4)
 
 
+def jetski(p):
+    # Side on, her nose to the right, up on the foam she throws.
+    p.poly("#e0fbff", (2, 92), (18, 74), (28, 92), (44, 100), (30, 112), (10, 110))
+    p.poly(DARK[1], (12, 78), (118, 60), (104, 90), (84, 102), (26, 102))
+    p.poly(STEEL[2], (12, 76), (122, 58), (112, 76), (92, 86), (18, 90))
+    p.poly(RED[1], (50, 72), (66, 40), (84, 38), (124, 60), (100, 72))
+    p.poly(RED[2], (66, 40), (84, 38), (118, 56), (88, 52))
+    p.poly(DARK[0], (14, 56), (44, 52), (62, 58), (58, 72), (18, 76))
+    p.poly(DARK[2], (14, 56), (44, 52), (62, 58), (42, 62), (16, 64))
+    p.line(DARK[2], 9, (74, 42), (62, 20))
+    p.line(GOLD[1], 11, (50, 20), (68, 18))
+
+
 def pike(p):
     p.poly(DARK[1], (6, 34), (26, 52), (26, 76), (6, 94))
     p.disc(GOLD[0], 66, 66, 52, 27)
@@ -617,7 +630,7 @@ ICONS = [
     satchel, harness,
     cutter(GOLD), cutter(RED, True),
     bolt_gun, shock_lance, rail_spear,
-    pike, grampus,
+    jetski, pike, grampus,
     fitting(shield(0), GOLD), fitting(ribs, GOLD), fitting(crate, GOLD),
     fitting(shield(1)), fitting(shield(2)), fitting(shield(3)),
     fitting(crate), fitting(tubes), fitting(bench), fitting(cross),

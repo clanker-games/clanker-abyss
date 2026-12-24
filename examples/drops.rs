@@ -24,6 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let tuning = Tuning::default().supply;
     for (name, vessel, at) in [
         ("pod", None, vec2(150.0, -60.0)),
+        ("jetski", Some(Good::Jetski), vec2(200.0, -80.0)),
         ("pike", Some(Good::Pike), vec2(230.0, -90.0)),
         ("grampus", Some(Good::Grampus), vec2(520.0, -200.0)),
     ] {

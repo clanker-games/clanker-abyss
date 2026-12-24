@@ -318,7 +318,9 @@ impl Voyage {
                     self.hands[index].age = 0;
                 }
                 let taken = self.world.crafts.taken();
-                let berth = self.world.crafts.berths().into_iter().find(|berth| !taken.contains(&berth.host));
+                let berth = self.world.crafts.berths(self.world.tick).into_iter().find(|berth| {
+                    berth.takes == CraftKind::Pike && !taken.contains(&berth.host)
+                });
                 berth.map_or(Input::NONE, |berth| {
                     let from = self.world.body(member);
                     // From below, not through her.

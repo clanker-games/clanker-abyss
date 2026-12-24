@@ -36,6 +36,7 @@ Levels are times the sound's own, which is already set for one that goes on.
 | Voice | While | Level and pitch |
 |---|---|---|
 | `boat_engine` | the TENDER is under way or idling | 0.4 to 1, 0.7 to 1.4 with her speed |
+| `jet_engine` | a jetski is ridden | 0.4 to 1, 0.7 to 1.5 with her speed |
 | `sub_motor` | the PIKE is driven | 0.3 to 1, 0.7 to 1.6 with her speed |
 | `great_motor` | the GRAMPUS is under way | 0.4 to 1, 0.8 to 1.25 with her speed |
 | `cutter` | a laser is on | 1; pitch 1.1 while it cuts |

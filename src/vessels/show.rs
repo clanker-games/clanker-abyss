@@ -318,8 +318,9 @@ impl World {
         lines
     }
 
-    /// A mark at each way in near a swimmer, and at each free berth near a
-    /// small sub's pilot.
+    /// A mark at each way in near a swimmer and at a jetski that waits for
+    /// them, at each free berth near a small sub's pilot, and at the boat's
+    /// hook for who rides a jetski.
     fn draw_ways_in(&self, member: u8, camera: &Camera3, eye: Vec3, d: &mut DrawList) {
         let diver = self.crew.get(member);
         let mut ways: Vec<(Vec3, &str)> = Vec::new();
@@ -334,10 +335,14 @@ impl World {
                 let hatches = base.pieces.iter().filter(|piece| piece.part == Part::Hatch);
                 ways.extend(hatches.map(|hatch| (base.frame.to_world(base::plan::hatch_out(hatch)), "HATCH")));
             }
+            let waits = |craft: &&Craft| craft.docked.is_none() && self.may_ride(craft);
+            ways.extend(self.crafts.list.iter().filter(waits).map(|craft| (craft.pos, "JETSKI")));
         } else if diver.helm().and_then(|id| self.crafts.get(id)).is_some_and(|c| c.kind == CraftKind::Pike) {
             let taken = self.crafts.taken();
-            let free = self.crafts.berths().into_iter().filter(|berth| !taken.contains(&berth.host));
+            let free = self.crafts.berths(self.tick).into_iter().filter(|berth| berth.takes == CraftKind::Pike && !taken.contains(&berth.host));
             ways.extend(free.map(|berth| (berth.drop, "DOCK")));
+        } else if let Some(at) = self.free_hook(member) {
+            ways.push((at, "HOOK"));
         }
         for (index, (at, name)) in ways.into_iter().enumerate() {
             let far = (at - self.body(member)).length();
