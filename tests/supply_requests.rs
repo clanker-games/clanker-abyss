@@ -596,6 +596,12 @@ fn with_no_contract_left_the_line_tells_of_the_request_in_hand() {
         world.supply.requests.open.clear();
         long(&world, 1);
     }
+    // At the helm of the large sub there is nothing to gather, but hunters.
+    let mut world = done("grampus");
+    asked(&mut world, RequestId::QuietDark);
+    assert!(long(&world, 1).at.is_some());
+    asked(&mut world, RequestId::NewArm);
+    assert!(world.next_for(1).is_none());
     // One who can pay for the large sub is still told so.
     let mut world = done("sub");
     asked(&mut world, RequestId::HotFurnace);

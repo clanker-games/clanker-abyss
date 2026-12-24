@@ -6,7 +6,7 @@ use abyss::supply::gear::Slot;
 use abyss::supply::goods::{Class, GOODS, Good};
 use abyss::supply::pages::ICONS;
 use abyss::supply::requests::{Open, REQUESTS, RequestId, Sort};
-use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, widgets};
+use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, asks, contract_card, request_card, widgets};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Kit, Place, Supply, SupplyEvent, SupplyTuning};
 use abyss::{Tuning, World};
@@ -388,5 +388,53 @@ fn every_page_draws_with_no_text_off_the_canvas() {
             }
         }
         assert!(count > 10);
+    }
+}
+
+/// What a contract or a request wants, opens and gives lies on its own card,
+/// however many goods there are of it.
+#[test]
+fn nothing_of_a_card_lies_over_its_edge() {
+    let mut players: Vec<Player> = every_page().into_iter().filter(|p| p.kit.screen.page == Some(Page::Contracts)).collect();
+    for tier in 1..=5 {
+        for stored in [0, 3, 99] {
+            let mut player = Player::at(Page::Contracts);
+            player.supply.contracts.met = ContractId::all().filter(|id| id.contract().tier < tier).collect();
+            player.supply.stores = Stock::of(&Good::all().map(|good| (good, stored)).collect::<Vec<_>>());
+            player.kit.screen.open(Page::Contracts, &player.supply);
+            players.push(player);
+        }
+    }
+    for player in players {
+        let screen = &player.kit.screen;
+        if screen.requests && !asks(&player.supply) {
+            // Two lines and no card.
+            continue;
+        }
+        let mut list = DrawList::new();
+        let view = View {
+            supply: &player.supply,
+            kit: &player.kit,
+            place: &player.place,
+            tuning: &player.tuning,
+        };
+        abyss::supply::pages::draw(&view, 1, &mut list);
+        let first = if screen.requests { request_card(0) } else { contract_card(0) };
+        for command in list.commands() {
+            let (what, on) = match &command.op {
+                Op::Text { pos, text, .. } => (text.to_string(), Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0)),
+                Op::Sprite { pos, .. } => ("an icon".to_string(), Rect::new(pos.x, pos.y, 16.0, 16.0)),
+                _ => continue,
+            };
+            if on.y < first.y || on.y >= first.bottom() {
+                continue;
+            }
+            let whole = (0..3).any(|place| {
+                let card = Rect { x: first.x + 208.0 * place as f32, ..first };
+                on.x >= card.x && on.right() <= card.right() && on.bottom() <= card.bottom()
+            });
+            let on_requests = screen.requests;
+            assert!(whole, "tier {}, requests {on_requests}: {what} at {on:?}", screen.tier);
+        }
     }
 }

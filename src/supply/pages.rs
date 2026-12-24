@@ -441,23 +441,27 @@ fn request(p: &mut Pencil, view: &View, id: RequestId, slain: u32) {
 }
 
 /// What is still to be picked up for the parts that are wanted: on a line, or
-/// under its name where there is too much of it.
+/// under its name in as many lines as it takes where there is too much of it.
 fn to_find(p: &mut Pencil, gather: &[(Good, u32)], wants: &[(Good, u32)], x: f32, right: f32, y: &mut f32) {
     if gather.is_empty() || !wants.iter().any(|(good, _)| recipe_of(*good).is_some()) {
         return;
     }
     p.text(x, *y + 4.0, "TO FIND", DIM);
-    let wide: usize = gather.iter().map(|(_, count)| count.to_string().len() * 8 + 23).sum();
-    if wide as f32 > right - x - 58.0 {
+    let wide = |count: u32| count.to_string().len() as f32 * 8.0 + 23.0;
+    let all: f32 = gather.iter().map(|(_, count)| wide(*count)).sum();
+    if all > right - x - 58.0 {
         *y += 14.0;
     }
     let mut at = right;
     for (good, count) in gather.iter().rev() {
-        let count = count.to_string();
-        p.ends(at, *y + 4.0, &count, INK);
-        at -= count.len() as f32 * 8.0 + 18.0;
-        p.good(at, *y, *good);
-        at -= 5.0;
+        // The gap before the first of a line is none of its width.
+        if at - wide(*count) + 5.0 < x {
+            at = right;
+            *y += 16.0;
+        }
+        p.ends(at, *y + 4.0, &count.to_string(), INK);
+        at -= wide(*count);
+        p.good(at + 5.0, *y, *good);
     }
     *y += 18.0;
 }

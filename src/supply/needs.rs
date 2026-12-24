@@ -197,7 +197,9 @@ impl World {
         // One who rides a jetski dives as one who swims does, from farther off.
         let rides = self.rides(member).is_some();
         if !boat && !flies && !rides && !matches!(diver.at, At::Water | At::Ashore) {
-            return None;
+            // The pilot of the large sub gathers nothing, but she can hunt.
+            let id = supply.request_in_hand().filter(|_| supply.contracts.all_met() && diver.helm().is_some())?;
+            return self.next_hunt(member, id);
         }
         let say = |text: String, at: Option<Vec3>| Some(Next { text, at });
         let to = |does: Does| crate::lessons::station(home, does, self.tick);
@@ -408,7 +410,8 @@ impl World {
     /// How deep a diver goes as they are: by their suit, or by the sub they fly.
     fn goes_down(&self, member: u8) -> f32 {
         let diver = self.crew.get(member);
-        match self.pike().filter(|craft| diver.helm() == Some(craft.id)) {
+        let flown = diver.helm().and_then(|id| self.crafts.get(id));
+        match flown.filter(|craft| matches!(craft.kind, CraftKind::Pike | CraftKind::Grampus)) {
             Some(craft) => craft.stats(&self.tuning).rated - 16.0,
             None => diver.kit.stats(&self.tuning.supply).depth,
         }
