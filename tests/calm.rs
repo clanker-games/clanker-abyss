@@ -11,6 +11,7 @@ use abyss::dens::dens;
 use abyss::life::{Around, Creature, Kind, Life, LifeTuning, Mood};
 use abyss::marks::On;
 use abyss::seabed::{START_BOAT, Zone, floor_height, solid};
+use abyss::water;
 use abyss::ways::{facing, heading_tilt, unit};
 use abyss::{Tuning, World};
 use engine::prelude::*;
@@ -108,7 +109,8 @@ fn the_giant_comes_out_of_the_murk_and_is_never_put_in_sight() {
                 (Some(a), Some(b)) => assert!((a - b).length() < 1.0, "it jumps"),
                 (None, Some(at)) | (Some(at), None) => {
                     let far = (at - there).length();
-                    assert!(far > tuning.wake + calm::LONG, "it comes or goes {far} off");
+                    let sight = tuning.wake * water::closes_in(-there.z);
+                    assert!(far > sight + calm::LONG, "it comes or goes {far} off, {there:?}");
                 }
                 _ => {}
             }

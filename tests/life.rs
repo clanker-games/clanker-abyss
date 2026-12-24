@@ -124,7 +124,9 @@ fn dens_wake_near_somebody_and_sleep_when_all_are_gone() {
     let count = sea.life.creatures.len();
     assert!((8..=tuning.most).contains(&count), "{count} awake");
     for creature in &sea.life.creatures {
-        assert!((creature.pos - here).length() < tuning.wake + 60.0);
+        // The giant is so long that it wakes from farther, `Den::far`.
+        let more = if creature.kind == Kind::WhaleShark { 240.0 } else { 60.0 };
+        assert!((creature.pos - here).length() < tuning.wake + more, "{creature:?}");
     }
     // The same again changes nothing.
     let before = sea.life.clone();

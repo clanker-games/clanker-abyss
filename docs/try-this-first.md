@@ -14,6 +14,14 @@ What was built in the night of 2026-12-21 has been played by code and never by a
 
 Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
 
+## New in v0.5, never played by a person
+
+1. `start = "jetski"`: ride her, hook her to the crane on the boat's port side with E, ride off again. Is her engine loud enough?
+2. `start = "dive"`: swim up the sand island and walk over it. Look for turtles, crabs and garnet on the way.
+3. `start = "dusk"`: the gardens and the jade round the cobalt. The whale shark passes there, seven minutes a round.
+4. `start = "shop"`: the icons, the pointer's speed, `[supply] cursor`, and the REQUESTS tab of the contracts.
+5. How far one sees: `murk_full_shallow` and `murk_full_deep` in `[water]`. More creatures are awake for it, so watch whether the sea got harder.
+
 ## What only you can check
 
 - **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.

@@ -11,9 +11,41 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- You see much farther under the water: about half as far again over the reef and the flats, and a little farther in the deep, where it stays close and dark. From the boat you see the reef below from farther up too.
+- A jetski, for 400 credits once the second contract is met: faster than the boat, for one rider, and it cannot dive. Ride it to the boat's port side and the crane hooks it on: it goes with the boat and is mended there. A lost one comes again for a quarter of the price.
+- Go ashore on the sand island: swim up and waddle out in your fins. Your tank fills and you mend there, by the old camp as fast as on the boat, and nothing hunts you on your feet.
+- Two new ores: garnet in the shallows and jade at cobalt's depth. Garnet makes the hatch, the floodlights and the arc lamp; jade the plated suit, the cargo harness and the shock lance. Both sell well.
+- More scrap late in the game: torn hulls lie in the deep and give three scrap a plate, and after Fleet refit orbit sells scrap by the pod.
+- Gardens grow round the cobalt: sea pens, great fans, black coral, glass sponges, tube anemones, feather stars, soft coral under the roofs of caves, and fans up the walls of the blue hole.
+- Sea turtles live on the reef and the flats. They glide past divers without fear, come up to breathe, and flee only when struck or rushed.
+- A whale shark goes slowly round the wall and the open water beside it. Nothing can hurt it, and it hurts nobody: swim up to it.
+- Small crabs on the sand of the shallows and the island scuttle off sideways and dig themselves in when somebody comes near.
+- Orbit has requests: small jobs beside the contracts that never end, from the second tier on. Goods to send up for more than they sell for, and hunters to strike, whoever of the crew kills them. With the trench come bigger ones, the warden among them.
+- The requests you meet give your crew a rank with orbit, five in all.
+- Lancers are slower. One that chases you into the shallows soon gives up, swims home and lets you be for a while, unless you go after it.
+- Torpedoes come three at a time from the same plate and wire. Each sells for a little less.
+- The bolt gun fires a little slower, and its bolts fly a little faster.
+- Tanks cost a little more, the steel tank takes one more plate, and the composite tank opens later, with Fleet refit.
+- The sea is a little quieter on the boat.
+- Shared worlds made in an older version play by this one's numbers.
+
 ## Interface
 
+- Clearer icons in the shop, the workshop, the pack and the contracts: bigger and bolder, with a shape of its own for each suit, tank, lamp, tool and base part. Fittings have the color of the slot they go in, and plating shows its number.
+- The pointer on the pages of the shop moves a little slower.
+- The contracts page has a REQUESTS tab, and opens on it once the last contract is met. LET GO, pressed twice, trades a job for another some minutes later.
+- After the last contract, the panel at the top right and the line of what is next go on with a request.
+- A mark shows where you left the jetski, and the boat's hook while you ride.
+- A mark on a harmless creature says what it is, and the sonar shows harmless creatures in green.
+
 ## Fixes
+
+- Kelp and weed no longer grow through the boat, the PIKE or the GRAMPUS: they bend and sink away from the hull.
+- The boat's ladder can be seen from under the water, and a rope ladder hangs at each side.
+- What a contract still needs, the workshop's stock and the counts in the pack no longer run into one another or into the words beside them.
+- From the boat the sea floor fades into dark water, with no hard edge, and no hill on the shore shows blue panels.
+- A sub that comes down on a swimmer by a beach no longer pins them.
+- Jumping off the boat right beside a cliff puts you in the water next to it, never inside the rock.
 
 # v0.4 · 2026-12-24
 

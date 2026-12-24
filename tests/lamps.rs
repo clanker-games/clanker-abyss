@@ -918,7 +918,8 @@ fn what_falls_from_orbit_goes_out_slowly() {
 }
 
 /// Every hunter stands out from what is behind it as it did before, or nearly: its own
-/// light must not light the floor and leave it dark.
+/// light must not light the floor and leave it dark. It is taken over a whole stroke,
+/// since a ray seen edge on and one seen from above are not the same to the eye.
 #[test]
 fn hunters_stand_out_in_the_light_of_the_lamps() {
     for (n, kind) in Kind::ALL.into_iter().enumerate().filter(|(_, kind)| kind.hunts()) {
@@ -936,19 +937,27 @@ fn hunters_stand_out_in_the_light_of_the_lamps() {
                 d.leave_out_finish();
                 picture(&d)
             };
-            let was = (bare(&before(world.clone())), bare(&before(empty.clone())));
-            let is = (bare(&world), bare(&empty));
-            let own: Vec<_> = middle().filter(|&(x, y)| {
-                let (a, b) = (was.0.pixel(x, y), was.1.pixel(x, y));
-                a.r.abs_diff(b.r).max(a.g.abs_diff(b.g)).max(a.b.abs_diff(b.b)) > 6
-            }).collect();
-            let off = |(with, without): &(Framebuffer, Framebuffer)| {
-                let mut all: Vec<f32> = own.iter().map(|&(x, y)| apart(with.pixel(x, y), without.pixel(x, y))).collect();
-                all.sort_by(f32::total_cmp);
-                all[all.len() / 2]
-            };
-            assert!(own.len() > 40, "{kind:?} at {far}: {} pixels", own.len());
-            let (was, is) = (off(&was), off(&is));
+            let nobody = (bare(&before(empty.clone())), bare(&empty));
+            let (mut was, mut is) = (0.0, 0.0);
+            for beat in [0, 64, 128, 192] {
+                world.life.creatures.last_mut().expect("it is loose").beat = beat;
+                let then = (bare(&before(world.clone())), &nobody.0);
+                let now = (bare(&world), &nobody.1);
+                let own: Vec<_> = middle().filter(|&(x, y)| {
+                    let (a, b) = (then.0.pixel(x, y), then.1.pixel(x, y));
+                    a.r.abs_diff(b.r).max(a.g.abs_diff(b.g)).max(a.b.abs_diff(b.b)) > 6
+                }).collect();
+                let off = |(with, without): &(Framebuffer, &Framebuffer)| {
+                    let mut all: Vec<f32> = own.iter().map(|&(x, y)| apart(with.pixel(x, y), without.pixel(x, y))).collect();
+                    all.sort_by(f32::total_cmp);
+                    all[all.len() / 2]
+                };
+                assert!(own.len() > 40, "{kind:?} at {far}: {} pixels", own.len());
+                let (then, now) = (off(&then), off(&now));
+                // Not even its worst is lost on what is behind it.
+                assert!(now >= 20.0, "{kind:?} at {far}, {beat} in its stroke: {now:.0} apart where it was {then:.0}");
+                (was, is) = (was + then / 4.0, is + now / 4.0);
+            }
             println!("{n} {kind:?} at {far}: {is:.0} apart where it was {was:.0}");
             assert!(is >= was * 0.7, "{kind:?} at {far}: {is:.0} apart where it was {was:.0}");
         }

@@ -365,14 +365,18 @@ impl Evening {
             let all = world.mining.near(at, 260.0);
             all.filter(|node| Good::of_ore(node.ore()) == good && self.reaches(1, node)).count()
         };
-        // Where the boat has water under it.
-        let mut best: Option<(Vec2, f32)> = None;
-        for at in of(good).map(|node| node.pos().ground()) {
-            if best.is_none_or(|(_, far)| off(at) < far) && rich(at) >= if good == Good::Scrap { 4 } else { 10 } {
-                best = Some((at, off(at)));
+        // Where the boat has water under it, and where there is less when all that
+        // was rich is cut.
+        let least = if good == Good::Scrap { [4, 2] } else { [10, 4] };
+        least.into_iter().find_map(|least| {
+            let mut best: Option<(Vec2, f32)> = None;
+            for at in of(good).map(|node| node.pos().ground()) {
+                if best.is_none_or(|(_, far)| off(at) < far) && rich(at) >= least {
+                    best = Some((at, off(at)));
+                }
             }
-        }
-        best.map(|(at, _)| at)
+            best.map(|(at, _)| at)
+        })
     }
 
     fn helm(&self, hand: &mut Hand, tap: bool) -> Input {
