@@ -26,6 +26,8 @@ const PANEL: Color = Color::hex(0x10_2a_3c);
 const CARD: Color = Color::hex(0x17_3a_50);
 const CARD_LIT: Color = Color::hex(0x23_57_74);
 const CARD_OFF: Color = Color::hex(0x12_2b_3b);
+const PLATE: Color = Color::rgba(150, 200, 220, 40);
+const EDGE: Color = Color::hex(0x06_10_18);
 const PRESS: Color = Color::hex(0xd9_8a_1f);
 const PRESS_LIT: Color = Color::hex(0xf5_ae_3c);
 
@@ -65,7 +67,10 @@ impl Pencil<'_> {
         self.d.sprite("icon", vec2(x, y)).frame(frame as u32).tag("page", 0);
     }
 
+    /// A good's icon, on a plate a little lighter than the page, which its dark
+    /// edge shows against.
     fn good(&mut self, x: f32, y: f32, good: Good) {
+        self.panel(Rect::new(x - 1.0, y - 1.0, 18.0, 18.0), 3.0, PLATE);
         self.icon(x, y, good as usize);
     }
 
@@ -100,6 +105,11 @@ impl Pencil<'_> {
         }
         lines.len()
     }
+}
+
+/// A count where there is room for three digits.
+fn short(count: u32) -> String {
+    count.min(999).to_string()
 }
 
 /// The page a player has open, over the whole canvas; nothing for none.
@@ -206,7 +216,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.good(rect.x + 2.0, rect.y, good);
             let count = screen.basket.count(good);
             let name: String = good.title().chars().take(11).collect();
-            p.text(rect.x + 20.0, line, &name, INK);
+            p.text(rect.x + 22.0, line, &name, INK);
             p.ends(rect.right() - 4.0, line, &format!("x{count}"), GOLD);
         }
         Press::Launch => {
@@ -271,11 +281,16 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
                 _ => &supply.stores,
             };
             p.panel(rect, 3.0, back);
-            p.good(rect.x + 1.0, rect.y + 1.0, good);
+            // The cell is its plate.
+            p.icon(rect.x + 1.0, rect.y + 1.0, good as usize);
             let count = of.count(good);
             if count > 1 {
-                let count = if count > 999 { "999".to_string() } else { count.to_string() };
-                p.ends(rect.right() - 1.0, rect.bottom() - 9.0, &count, GOLD);
+                // Over the icon's corner, so with a dark edge to be read by.
+                let (count, right, y) = (short(count), rect.right() - 1.0, rect.bottom() - 9.0);
+                for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
+                    p.ends(right + dx, y + dy, &count, EDGE);
+                }
+                p.ends(right, y, &count, GOLD);
             }
         }
     }
@@ -300,7 +315,7 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             let given = if met { wants } else { supply.contracts.given(id, good) };
             let ready = given + supply.stores.count(good).min(wants - given);
             p.good(x, y, good);
-            p.text(x + 20.0, y + 2.0, good.title(), title);
+            p.text(x + 22.0, y + 2.0, good.title(), title);
             // What is sent up and what lies ready in the stores, as the line
             // over the scene counts it.
             let count = format!("{ready}/{wants}");
@@ -311,7 +326,7 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             };
             p.ends(right, y + 2.0, &count, color);
             let share = |count: u32| count as f32 / wants as f32;
-            let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
+            let bar = Rect::new(x + 22.0, y + 12.0, right - x - 22.0, 2.0);
             p.bar(bar, share(given), if met { 0.0 } else { share(ready) }, GOOD);
             y += 18.0;
         }
@@ -319,14 +334,30 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
         let needs = supply.needs(id, &Stock::new());
         if open && !needs.gather.is_empty() && contract.wants.iter().any(|(good, _)| recipe_of(*good).is_some()) {
             p.text(x, y + 4.0, "TO FIND", DIM);
-            let mut at = right;
-            for (good, count) in needs.gather.iter().rev() {
+            // In as many rows as they take, to stay clear of the words.
+            let mut rows: Vec<(f32, Vec<(Good, String)>)> = vec![(0.0, Vec::new())];
+            for (good, count) in needs.gather.iter() {
                 let count = count.to_string();
-                p.ends(at, y + 4.0, &count, INK);
-                at -= count.len() as f32 * 8.0 + 18.0;
-                p.good(at, y, *good);
-                at -= 5.0;
+                let wide = count.len() as f32 * 8.0 + 25.0;
+                if rows.last().is_none_or(|(filled, _)| filled + wide > right - x - 54.0) {
+                    rows.push((0.0, Vec::new()));
+                }
+                if let Some((filled, row)) = rows.last_mut() {
+                    *filled += wide;
+                    row.push((*good, count));
+                }
             }
+            for (place, (_, row)) in rows.iter().enumerate() {
+                let y = y + place as f32 * 18.0;
+                let mut at = right;
+                for (good, count) in row.iter().rev() {
+                    p.ends(at, y + 4.0, count, INK);
+                    at -= count.len() as f32 * 8.0 + 19.0;
+                    p.good(at, y, *good);
+                    at -= 6.0;
+                }
+            }
+            y += (rows.len() - 1) as f32 * 18.0;
             y += 18.0;
         }
         y += 3.0;
@@ -345,10 +376,12 @@ fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color)
         return;
     }
     p.text(x, y + 4.0, "OPENS", DIM);
-    let mut at = right - goods.len() as f32 * 20.0 + 4.0;
+    // Closer together where there are many, to stay clear of the word.
+    let step = (((right - x - 44.0) / goods.len() as f32).floor()).min(20.0);
+    let mut at = right - goods.len() as f32 * step + step - 16.0;
     for good in goods {
         p.good(at, y, *good);
-        at += 20.0;
+        at += step;
     }
     let names: Vec<&str> = goods.iter().map(|good| good.title()).collect();
     let names = names.join(", ");
@@ -392,17 +425,17 @@ fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
 }
 
 fn workshop(p: &mut Pencil, view: &View) {
-    // The stores' raw goods and parts, down the left.
+    // The stores' raw goods and beside them the parts, down the left.
     let stock = if view.place.workshop { &view.supply.stores } else { &view.kit.pack };
     p.panel(LEFT, 4.0, CARD_OFF);
-    let shown: Vec<Good> = Good::all().filter(|good| matches!(good.class(), Class::Raw | Class::Part)).collect();
-    let step = ((LEFT.h - 4.0) / shown.len() as f32).floor().min(17.0);
-    for (place, good) in shown.into_iter().enumerate() {
-        let y = LEFT.y + 2.0 + place as f32 * step;
-        let count = stock.count(good);
-        p.good(LEFT.x + 6.0, y, good);
-        let color = if count > 0 { INK } else { FAINT };
-        p.ends(LEFT.right() - 8.0, y + 4.0, &count.to_string(), color);
+    for (column, class) in [Class::Raw, Class::Part].into_iter().enumerate() {
+        let x = LEFT.x + 3.0 + column as f32 * 45.0;
+        for (place, good) in Good::all().filter(|good| good.class() == class).enumerate() {
+            let y = LEFT.y + 5.0 + place as f32 * 21.0;
+            let count = stock.count(good);
+            p.good(x, y, good);
+            p.ends(x + 42.0, y + 4.0, &short(count), if count > 0 { INK } else { FAINT });
+        }
     }
     p.panel(RIGHT, 4.0, CARD_OFF);
     let (x, y) = (RIGHT.x + 5.0, RIGHT.y + 5.0);
@@ -419,9 +452,9 @@ fn workshop(p: &mut Pencil, view: &View) {
         let y = y + 14.0 + place as f32 * 20.0;
         p.good(x, y, job.good);
         let name: String = job.good.title().chars().take(14).collect();
-        p.text(x + 20.0, y + 2.0, &name, INK);
+        p.text(x + 22.0, y + 2.0, &name, INK);
         let done = 1.0 - job.left as f32 / job.steps as f32;
-        p.bar(Rect::new(x + 20.0, y + 12.0, 118.0, 2.0), done, 0.0, GOOD);
+        p.bar(Rect::new(x + 22.0, y + 12.0, 116.0, 2.0), done, 0.0, GOOD);
     }
 }
 
@@ -550,7 +583,7 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
 fn pointer(p: &mut Pencil, at: Vec2) {
     let shape = [(0.0, 0.0), (0.0, 13.0), (3.4, 10.0), (5.6, 15.0), (8.2, 13.8), (6.0, 9.0), (10.0, 9.0)];
     let points = shape.map(|(x, y)| at + vec2(x, y));
-    p.d.stroke(&points, 2.0, Color::hex(0x06_10_18)).closed().tag("page", 1);
+    p.d.stroke(&points, 2.0, EDGE).closed().tag("page", 1);
     p.d.polygon(&points, Color::hex(0xff_ff_ff)).tag("page", 1);
 }
 

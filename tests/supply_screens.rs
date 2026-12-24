@@ -299,6 +299,63 @@ fn every_good_has_an_icon() {
     assert_eq!(ICONS, GOODS.len() + 3);
 }
 
+/// The small icon of each good and sign as it looks on a page's color, its 256
+/// pixels as red, green and blue.
+fn small_icons(on: [f32; 3]) -> Vec<Vec<[f32; 3]>> {
+    let assets = Assets::load(World::ASSETS).unwrap();
+    let sprite = assets.sprite("icon").unwrap();
+    let laid = |frame: usize, x: u32, y: u32| {
+        let color = sprite.pixel(frame, x, y);
+        let share = f32::from(color.a) / 255.0;
+        let over = [color.r, color.g, color.b];
+        std::array::from_fn(|k| on[k] + (f32::from(over[k]) - on[k]) * share)
+    };
+    (0..ICONS)
+        .map(|frame| (0..256).map(|dot| laid(frame, dot % 16, dot / 16)).collect())
+        .collect()
+}
+
+fn icon_name(frame: usize) -> &'static str {
+    let signs = ["the lock", "the tick", "the coin"];
+    GOODS.get(frame).map_or_else(|| signs[frame - GOODS.len()], |about| about.title)
+}
+
+/// How far two colors are apart, over their three parts.
+fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (0..3).map(|k| (a[k] - b[k]).abs()).sum()
+}
+
+/// What a card of a page is, one that can be pressed and one that cannot.
+const CARDS: [[f32; 3]; 2] = [[23.0, 58.0, 80.0], [18.0, 43.0, 59.0]];
+
+#[test]
+fn no_two_small_icons_are_near_the_same() {
+    let icons = small_icons(CARDS[0]);
+    for (one, a) in icons.iter().enumerate() {
+        for (other, b) in icons.iter().enumerate().skip(one + 1) {
+            let sum: f32 = a.iter().zip(b).map(|(&a, &b)| apart(a, b)).sum();
+            // Of 255, for each part of each pixel. The three platings were 5
+            // apart when a player could not tell them.
+            let mean = sum / 768.0;
+            assert!(mean > 18.0, "{} and {}: {mean:.1}", icon_name(one), icon_name(other));
+        }
+    }
+}
+
+#[test]
+fn every_small_icon_stands_out_from_the_page() {
+    for card in CARDS {
+        let light = |c: [f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        for (frame, icon) in small_icons(card).iter().enumerate() {
+            let clear = (icon.iter())
+                .filter(|&&dot| apart(dot, card) >= 150.0 && light(dot) > light(card))
+                .count();
+            // Of 256. What was lost on the page had 10 to 20.
+            assert!(clear >= 42, "{}: {clear} pixels are clear of the page", icon_name(frame));
+        }
+    }
+}
+
 #[test]
 fn every_page_draws_with_no_text_off_the_canvas() {
     for player in every_page() {
@@ -319,5 +376,57 @@ fn every_page_draws_with_no_text_off_the_canvas() {
             }
         }
         assert!(count > 10);
+    }
+}
+
+/// The pages at both ends of the game: a crew that has everything, and one with
+/// nothing on each tier, which has the most still to find.
+fn full_and_empty_pages() -> Vec<Player> {
+    let mut all = every_page();
+    for tier in 1..=5 {
+        let mut player = Player::at(Page::Contracts);
+        let before = ContractId::all().filter(|id| id.contract().tier < tier);
+        player.supply.contracts.met.extend(before);
+        player.kit.screen.open(Page::Contracts, &player.supply);
+        player.kit.screen.tier = tier;
+        all.push(player);
+    }
+    all
+}
+
+#[test]
+fn no_icon_lies_over_another_or_over_a_word() {
+    for player in full_and_empty_pages() {
+        let screen = &player.kit.screen;
+        let page = format!("{:?} {:?} {}", screen.page, screen.shelf, screen.tier);
+        let mut list = DrawList::new();
+        let view = View {
+            supply: &player.supply,
+            kit: &player.kit,
+            place: &player.place,
+            tuning: &player.tuning,
+        };
+        abyss::supply::pages::draw(&view, 1, &mut list);
+        let (mut icons, mut words) = (Vec::new(), Vec::new());
+        for command in list.commands() {
+            match &command.op {
+                Op::Sprite { name: "icon", pos, frame, .. } => {
+                    icons.push((Rect::new(pos.x, pos.y, 16.0, 16.0), icon_name(*frame as usize)));
+                }
+                Op::Text { pos, text, .. } => {
+                    words.push((Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0), text));
+                }
+                _ => {}
+            }
+        }
+        for (place, (icon, name)) in icons.iter().enumerate() {
+            for (other, over) in &icons[..place] {
+                assert!(!icon.overlaps(*other), "{page}: {name} over {over}");
+            }
+            // The count of a cell of the pack stands on its icon, with an edge.
+            for (word, text) in words.iter().filter(|_| screen.page != Some(Page::Pack)) {
+                assert!(!icon.overlaps(*word), "{page}: {name} and \"{text}\"");
+            }
+        }
     }
 }
