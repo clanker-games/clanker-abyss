@@ -2,7 +2,7 @@
 # frame is a good's place in `Good`; the last three are signs.
 
 sprite icon
-png icons.png 0 0 16 16 81
+png icons.png 0 0 16 16 83
 
 sprite icon_big
-png icons.png 0 16 32 32 81
+png icons.png 0 16 32 32 83

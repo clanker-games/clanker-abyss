@@ -3,7 +3,8 @@
 //!
 //! A node of ore is a stone with four shards. Whoever cuts, a sub's laser or a
 //! diver's hand cutter, is a [`Cutter`]: it cuts one shard at a time from the
-//! node it points at, within its reach. Two at one node cut it together.
+//! node it points at, within its reach. Two at one node cut it together. A torn
+//! hull of the deep is cut so too, a plate at a time, each more than one piece.
 //! What lies loose, a piece of ore or scrap, and the kelp, a diver takes by
 //! hand and without a sound.
 //!
@@ -71,7 +72,7 @@ pub struct Node {
 /// How much a spot has when nobody has touched it.
 pub(crate) const fn most(stands: Stands) -> u32 {
     match stands {
-        Stands::Node(_) => SHARDS,
+        Stands::Node(_) | Stands::Hulk => SHARDS,
         Stands::Loose(_) | Stands::Kelp => 1,
         _ => 0,
     }
@@ -94,7 +95,7 @@ impl Node {
 
     /// Whether it is cut with a laser, and not taken by hand.
     pub fn is_cut(&self) -> bool {
-        matches!(self.stands().stands, Stands::Node(_))
+        self.stands().stands.is_cut()
     }
 
     pub fn ore(&self) -> Ore {
@@ -152,8 +153,9 @@ pub struct Cut {
     pub by: u8,
     /// Where it cut.
     pub at: Vec3,
-    /// The ore of a shard that came loose this step.
+    /// The ore of a shard that came loose this step, and how many pieces it is.
     pub loose: Option<Ore>,
+    pub pieces: u32,
 }
 
 impl Mining {
@@ -288,6 +290,7 @@ impl Mining {
                 by: cutter.by,
                 at: node.heart(),
                 loose,
+                pieces: node.stands().stands.pieces(),
             });
         }
         // As loud as the hardest cutter at work.
@@ -312,6 +315,13 @@ impl Mining {
             (-3.5, 3.0, 0.6, 0.85),
             (-1.0, -4.5, 0.5, 0.9),
         ];
+        // And each plate of a torn hull against its ribs: the place, the lean, the size.
+        const PLATE_AT: [(Vec3, f32, f32); SHARDS as usize] = [
+            (vec3(-4.6, 5.6, 7.0), -0.1, 1.1),
+            (vec3(5.8, 5.4, 6.0), -0.16, 1.0),
+            (vec3(-15.2, 5.4, 4.0), -0.2, 1.0),
+            (vec3(16.0, 6.8, 1.0), -0.42, 0.92),
+        ];
         for node in self.near(eye.ground(), reach) {
             let (pos, spot) = (node.pos(), node.stands());
             if hides(pos, spot.round()) {
@@ -326,6 +336,17 @@ impl Mining {
             let solid = d.solid(stone, pos + vec3(0.0, 0.0, -1.0)).turn(spot.angle());
             let solid = if off > CASTS { solid.no_shadow() } else { solid };
             solid.tag("node", node.spot);
+            if spot.stands == Stands::Hulk {
+                let turn = Turn3::about_z(spot.angle());
+                for (place, lean, scale) in PLATE_AT.into_iter().take(node.left as usize) {
+                    d.solid("shard_hull", pos + turn.apply(place) - vec3(0.0, 0.0, 1.0))
+                        .scale(scale)
+                        .orient(turn * Turn3::about(vec3(1.0, 0.0, 0.0), lean))
+                        .no_shadow()
+                        .tag("node", node.spot);
+                }
+                continue;
+            }
             for (x, y, lean, scale) in SHARD_AT.into_iter().take(node.left as usize) {
                 let axis = unit(vec3(-y, x, 0.0));
                 let turn = if lean > 0.0 && axis.length() > 0.5 {

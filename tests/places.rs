@@ -92,7 +92,7 @@ fn what_the_first_hour_needs_lies_near_the_boat() {
         assert!(loose >= 6, "{loose} loose pieces of {ore:?}");
     }
     // The rest is elsewhere, and deeper.
-    for ore in [Ore::Cobalt, Ore::Sulfur, Ore::Lumen] {
+    for ore in [Ore::Jade, Ore::Cobalt, Ore::Sulfur, Ore::Lumen] {
         assert_eq!(count(ore, 600.0, false), 0, "{ore:?} by the boat");
     }
     let scrap = (all_spots().iter())
@@ -107,7 +107,7 @@ fn the_great_hall_has_more_ore_than_the_rock_over_it() {
     let (mut under, mut over) = (0, 0);
     for spot in all_spots() {
         let at = vec2(spot.x as f32, spot.y as f32);
-        let ore = matches!(spot.stands, Stands::Node(_) | Stands::Loose(_));
+        let ore = spot.stands.gives().is_some();
         if !ore || (at - hall).length() > 250.0 {
             continue;
         }

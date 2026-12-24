@@ -472,6 +472,8 @@ fn lamps_burn_out_no_more_than_was_seen() {
         ("scrap", at_ore(Ore::Scrap, 26.0), 0.5),
         ("silica", at_ore(Ore::Silica, 26.0), 0.5),
         ("copper", at_ore(Ore::Copper, 26.0), 0.5),
+        ("garnet", at_ore(Ore::Garnet, 26.0), 0.5),
+        ("jade", at_ore(Ore::Jade, 26.0), 0.5),
         ("cobalt", at_ore(Ore::Cobalt, 26.0), 0.5),
         ("sulfur", at_ore(Ore::Sulfur, 26.0), 0.5),
         ("lumen", at_ore(Ore::Lumen, 26.0), 0.5),

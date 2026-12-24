@@ -8,13 +8,13 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 
 | Zone | Depth in units | What it looks like | What it gives | What lives there | The tier it feeds |
 | --- | --- | --- | --- | --- | --- |
-| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose | Drifters, skates, jellies; a few snappers at its edge | The first contracts, by hand from the boat |
-| Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica | Snapper packs, skates, a clamper | The first base and suit |
-| Kelp forest | 105 to 180 | Stands of kelp 50 tall, green water | Kelp, copper | Snappers in packs, a coiler | Weave |
-| Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes | Scrap in heaps, cobalt | Clampers, lancers | Hulls and the first sub |
-| Blue hole | 35 to 330 | A round shaft in the reef; its throat leads to the wall | Silica, cobalt | Lights, a coiler | A short way down for a good suit |
-| The wall | 200 to 675 | Terraces, spires, whips | Cobalt | Lancers that charge | Alloy |
-| The hollows | 210 to 550 | Caves and a great hall of columns; a door the large sub fits | Cobalt and silica, as thick in the caves as on the rock over them | Coilers, clampers, lights | Alloy, with nowhere to flee |
+| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies; a few snappers at its edge | The first contracts, by hand from the boat |
+| Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica, garnet | Snapper packs, skates, a clamper | The first base and suit |
+| Kelp forest | 105 to 180 | Stands of kelp 50 tall, green water | Kelp, copper, garnet | Snappers in packs, a coiler | Weave |
+| Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes; torn nets, beds of sea pens | Scrap in heaps, cobalt, jade | Clampers, lancers | Hulls and the first sub |
+| Blue hole | 35 to 330 | A round shaft in the reef, fans up its walls and a bed of sponges on its floor; its throat leads to the wall | Silica, cobalt, a little jade | Lights, a coiler | A short way down for a good suit |
+| The wall | 200 to 675 | Terraces, spires, whips; gardens of fans, black coral and pens on the ledges | Cobalt, jade, torn hulls low down | Lancers that charge | Alloy |
+| The hollows | 210 to 550 | Caves and a great hall of columns; a door the large sub fits | Cobalt and silica, as thick in the caves as on the rock over them; jade | Coilers, clampers, lights | Alloy, with nowhere to flee |
 | The vents | 480 to 670 | Smoke, tube worms, hot rock; the kiln under them | Sulfur, a little lumen | Cinders, emberwings | The thermal suit's tier |
 | The trench | 420 to 1090 | Black water, lit stalks, whale falls, an arch over the lane | Lumen | Maws, lancers in packs, and one warden | The last tier, in the large sub |
 
@@ -24,7 +24,9 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 
 ## Taking things
 
-A node of ore is cut, a shard at a time and loudly. A loose piece, scrap and kelp are taken by hand with `use`, and nothing hears it. `Mining` keeps only what has been touched. Kelp has grown again after 8 minutes and the rest after 48, where nobody is near.
+A node of ore is cut, a shard at a time and loudly. A loose piece, scrap and kelp are taken by hand with `use`, and nothing hears it. `Mining` keeps only what has been touched. A torn hull of the deep, `Stands::Hulk`, is cut like a node, and each of its four plates is three pieces of scrap. Kelp has grown again after 8 minutes and the rest after 48, where nobody is near.
+
+`seabed::spots` lays the even grids, and after them `src/gardens.rs` what comes in clumps: seams of garnet and jade, the torn hulls, and what grows round the cobalt, from the graveyard to the hollows. Sea pens, great fans, glass sponges, black coral and tube anemones stand in gardens, thicker on a ledge and by the cobalt; feather stars sit on the rocks, and soft coral hangs from the roofs of the caves. The blue hole, too steep and too small for these, has a bed of its own, and fans flat against its walls. All of that growth is soft: it stops nobody. A save names a spot by its place in the list, so a new grid goes at the end, and a test in `tests/seabed.rs` holds the first ones where they were.
 
 ## The earlier crew's boxes
 
@@ -64,7 +66,7 @@ Where they live is worked out from the sea, some 900 creatures in all. Only the 
 
 ## Light and color
 
-What gives light has a halo in its own color: crystals, lumen and ember, the lit plants, jellies and fish of the deep, the maw's lure, the heat of the emberwing and the cinder, hot vents, lamps, screens, fire, beams and blasts. Copper, cobalt, silica, sulfur and scrap have none. The halo is faint at noon by the surface, `GLOW_BY_DAY` in `src/water.rs`, whole at 320 down or at night, `GLOW_IN_DARK`, and fainter still in rooms, where the lamps are near: a little stronger in one with a window, `GLOW_WINDOWS`, than in one with none, `GLOW_WALLS`. Lights go out over the last 45% of the way to the murk's end.
+What gives light has a halo in its own color: crystals, lumen and ember, the lit plants, jellies and fish of the deep, the maw's lure, the heat of the emberwing and the cinder, hot vents, lamps, screens, fire, beams and blasts. Copper, garnet, jade, cobalt, silica, sulfur and scrap have none. The halo is faint at noon by the surface, `GLOW_BY_DAY` in `src/water.rs`, whole at 320 down or at night, `GLOW_IN_DARK`, and fainter still in rooms, where the lamps are near: a little stronger in one with a window, `GLOW_WINDOWS`, than in one with none, `GLOW_WALLS`. Lights go out over the last 45% of the way to the murk's end.
 
 Where it is dark most of these also light what is near them, though not the fish or the screens, and so do the lamps of divers, crafts and bases: `docs/lights.md`. By day down to 170 units none does but a flare or a blast. Below that, and at night, what no lamp lights sinks into a dark blue, and the far water is blacker than the rock before it.
 

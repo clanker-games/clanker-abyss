@@ -188,7 +188,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
         }
         Press::Buy(good) => {
             p.panel(rect, 4.0, back);
-            p.good(rect.x + 4.0, rect.y + 4.0, good);
+            p.good(rect.x + 4.0, line - 4.0, good);
             p.text(rect.x + 24.0, line, good.title(), ink);
             if w.live {
                 let price = supply.price(good);
@@ -196,7 +196,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
                 let color = if enough { GOLD } else { BAD };
                 p.ends(rect.right() - 5.0, line, &price.to_string(), color);
             } else {
-                p.icon(rect.right() - 20.0, rect.y + 4.0, LOCK);
+                p.icon(rect.right() - 20.0, line - 4.0, LOCK);
             }
         }
         Press::Unbuy(good) => {
@@ -220,7 +220,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
         }
         Press::Sell(good) => {
             p.panel(rect, 4.0, back);
-            p.good(rect.x + 4.0, rect.y + 4.0, good);
+            p.good(rect.x + 4.0, line - 4.0, good);
             let text = format!("{} {}", supply.stores.count(good), good.title());
             p.text(rect.x + 24.0, line, &text, ink);
             let worth = format!("+{}", good.about().worth);
@@ -244,7 +244,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
         Press::Parts(_) => button(p, "MAKE THE PARTS"),
         Press::Make(good) => {
             p.panel(rect, 4.0, back);
-            p.good(rect.x + 4.0, rect.y + 4.0, good);
+            p.good(rect.x + 4.0, line - 4.0, good);
             p.text(rect.x + 24.0, line, good.title(), ink);
             if supply.contracts.opened(good) {
                 let have = supply.stores.count(good) + view.kit.pack.count(good);
@@ -252,7 +252,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
                     p.ends(rect.right() - 5.0, line, &have.to_string(), DIM);
                 }
             } else {
-                p.icon(rect.right() - 20.0, rect.y + 4.0, LOCK);
+                p.icon(rect.right() - 20.0, line - 4.0, LOCK);
             }
         }
         Press::TakeOff(slot) => {
@@ -395,9 +395,10 @@ fn workshop(p: &mut Pencil, view: &View) {
     // The stores' raw goods and parts, down the left.
     let stock = if view.place.workshop { &view.supply.stores } else { &view.kit.pack };
     p.panel(LEFT, 4.0, CARD_OFF);
-    let shown = Good::all().filter(|good| matches!(good.class(), Class::Raw | Class::Part));
-    for (place, good) in shown.enumerate() {
-        let y = LEFT.y + 2.0 + place as f32 * 17.0;
+    let shown: Vec<Good> = Good::all().filter(|good| matches!(good.class(), Class::Raw | Class::Part)).collect();
+    let step = ((LEFT.h - 4.0) / shown.len() as f32).floor().min(17.0);
+    for (place, good) in shown.into_iter().enumerate() {
+        let y = LEFT.y + 2.0 + place as f32 * step;
         let count = stock.count(good);
         p.good(LEFT.x + 6.0, y, good);
         let color = if count > 0 { INK } else { FAINT };
@@ -504,7 +505,9 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
 fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: f32, y: f32) {
     let supply = view.supply;
     let making = matches!(press, Some(Press::Make(_)));
-    if let Some(id) = opened_by(good).filter(|_| !supply.contracts.opened(good)) {
+    // What is gathered is had without a contract: one opens its orders alone.
+    let ordered = good.class() != Class::Raw || matches!(press, Some(Press::Buy(_)));
+    if let Some(id) = opened_by(good).filter(|_| ordered && !supply.contracts.opened(good)) {
         let contract = id.contract();
         let tier = TIERS[contract.tier as usize - 1];
         p.text(x, y, &format!("Opened by {} ({tier})", contract.title), GOLD);

@@ -233,8 +233,15 @@ pub const RIGHT: Rect = Rect::new(482.0, 37.0, 148.0, 260.0);
 
 /// A good's card in a list of two columns.
 fn card(place: usize) -> Rect {
+    card_of(place, 0)
+}
+
+/// The same of a page with so many: where they are more than fill it, each is
+/// less high, down to the height of an icon.
+fn card_of(place: usize, count: usize) -> Rect {
     let (column, row) = (place % 2, place / 2);
-    Rect::new(106.0 + column as f32 * 187.0, 37.0 + row as f32 * 26.0, 184.0, 24.0)
+    let step = (LEFT.h / count.div_ceil(2).max(1) as f32).floor().clamp(18.0, 26.0);
+    Rect::new(106.0 + column as f32 * 187.0, 37.0 + row as f32 * step, 184.0, step - 2.0)
 }
 
 /// The cells of the pack and of the stores: how many across, and one's place.
@@ -264,7 +271,9 @@ pub fn shelf_goods(shelf: Shelf, supply: &Supply) -> Vec<Good> {
         Shelf::Of(class) => {
             let of = |open: bool| {
                 Good::all().filter(move |good| {
-                    good.class() == class && good.about().price > 0 && supply.sells(*good) == open
+                    // What is gathered and sold too is with what it makes.
+                    let on = if good.class() == Class::Raw { Class::Part } else { good.class() };
+                    on == class && good.about().price > 0 && supply.sells(*good) == open
                 })
             };
             of(true).chain(of(false)).collect()
@@ -330,10 +339,13 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                 let rect = Rect::new(LEFT.x, LEFT.y + place as f32 * 26.0, LEFT.w, 24.0);
                 put(rect, Press::Shelf(shelf), true);
             }
-            for (place, good) in shelf_goods(screen.shelf, supply).into_iter().enumerate() {
+            let goods = shelf_goods(screen.shelf, supply);
+            let count = goods.len();
+            for (place, good) in goods.into_iter().enumerate() {
+                let rect = card_of(place, count);
                 match screen.shelf {
-                    Shelf::Sell => put(card(place), Press::Sell(good), true),
-                    Shelf::Of(_) => put(card(place), Press::Buy(good), supply.sells(good)),
+                    Shelf::Sell => put(rect, Press::Sell(good), true),
+                    Shelf::Of(_) => put(rect, Press::Buy(good), supply.sells(good)),
                 }
             }
             for (place, (good, _)) in screen.basket.lines().take(BASKET_LINES).enumerate() {
@@ -346,9 +358,11 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
             put(rect, Press::Launch, live);
         }
         Page::Workshop => {
-            for (place, good) in listed_recipes(supply).into_iter().enumerate() {
+            let recipes = listed_recipes(supply);
+            let count = recipes.len();
+            for (place, good) in recipes.into_iter().enumerate() {
                 let live = supply.plan(good, kit, view.place).is_ok();
-                put(card(place), Press::Make(good), live);
+                put(card_of(place, count), Press::Make(good), live);
             }
         }
         Page::Pack => {

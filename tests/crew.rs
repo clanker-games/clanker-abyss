@@ -449,6 +449,15 @@ fn a_new_crew_is_shown_to_dive_to_cut_and_to_fill_a_contract() {
     wet.draw(&mut d);
     let tagged = d.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|t| t.kind == "lesson"));
     assert!(tagged.count() >= 3, "the line and the mark show");
+    // The mark is at what the first contract wants, though garnet lies nearer.
+    let boat = wet.crafts.home().pos.ground();
+    let garnet = (seabed::all_spots().iter().filter(|spot| spot.stands == Stands::Node(Ore::Garnet)))
+        .min_by(|a, b| (a.pos().ground() - boat).length().total_cmp(&(b.pos().ground() - boat).length()))
+        .expect("garnet");
+    wet.crew.get_mut(1).pos = garnet.pos() + vec3(0.0, 0.0, 20.0);
+    let at = abyss::lessons::line(&wet, 1).and_then(|(_, at, _)| at).expect("a mark");
+    let marked = wet.mining.near(at.ground(), 1.0).next().expect("a node there");
+    assert!(matches!(marked.ore(), Ore::Copper | Ore::Scrap), "the first cut is of {:?}", marked.ore());
     wet.mined = 1;
     let (cut, _) = played(wet, "wait:1");
     assert_eq!(asked(&cut), Some("first_fill"));

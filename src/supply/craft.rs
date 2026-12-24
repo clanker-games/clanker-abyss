@@ -61,6 +61,13 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::Satchel, 1, 120, &[(Good::Weave, 3)]),
     recipe(Good::Cutter, 1, 180, &[(Good::Plate, 2), (Good::Wire, 2), (Good::Glass, 1)]),
     recipe(Good::BoltGun, 1, 180, &[(Good::Plate, 3), (Good::Wire, 2)]),
+    // What the yard sells and the sea gives too: garnet grinds and jade holds.
+    recipe(Good::PlatedSuit, 1, 300, &[(Good::Jade, 6), (Good::Plate, 4), (Good::Weave, 4)]),
+    recipe(Good::ArcLamp, 1, 240, &[(Good::Garnet, 8), (Good::Glass, 4), (Good::Cell, 2)]),
+    recipe(Good::CargoHarness, 1, 240, &[(Good::Jade, 4), (Good::Weave, 5), (Good::Plate, 2)]),
+    recipe(Good::ShockLance, 1, 300, &[(Good::Jade, 4), (Good::Wire, 2), (Good::Cell, 3)]),
+    recipe(Good::Hatch, 1, 120, &[(Good::Garnet, 1), (Good::Plate, 2)]),
+    recipe(Good::Floodlights, 1, 240, &[(Good::Garnet, 6), (Good::Glass, 3), (Good::Wire, 3)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
 ];
 

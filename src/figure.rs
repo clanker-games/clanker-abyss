@@ -73,7 +73,7 @@ pub enum Pose {
 }
 
 impl Pose {
-    pub const ALL: [Pose; 10] = [
+    pub const ALL: [Pose; 11] = [
         Pose::Swim,
         Pose::Tread,
         Pose::Stand,

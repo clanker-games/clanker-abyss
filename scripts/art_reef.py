@@ -331,6 +331,198 @@ def lichen_cap():
     return s
 
 
+# What grows round the cobalt, where the light stops: tall, thin and pale, each
+# with an outline of its own, for an eye that has only its lamp.
+
+WINE_C = [("u", (6, -10)), ("u", (8, 2)), ("v", (10, 0)), ("x", (8, 0))]
+PLUM_C = [("1", (16, 4)), ("2", (18, 6)), ("3", (18, 6)), ("4", (14, 12))]
+AMBER_C = [("p", (-10, -4)), ("q", (-12, 0)), ("r", (-10, 4)), ("t", (-6, 0))]
+BONE_C = [("N", (-176, 4)), ("O", (-176, 6)), ("8", (0, -4)), "8"]
+
+
+def sea_pen(name, note, colors, tip=None):
+    """Quills on bare stalks: leaves in two rows up a stem that bends, a tall one
+    and two young ones by it."""
+    s = Solid(name, note)
+    for x, y, turn, size, pairs in ((0, 0, 0, 1.0, 8), (4.6, 3.4, 40, 0.62, 6), (-3.4, 4.2, -30, 0.46, 5)):
+        with s.at(x, y, 0, rz=turn, size=size):
+            path = [(0, 0, -1.5), (0.4, 0, 7), (0.2, 0, 16), (2.6, 0, 26)]
+            s.tube(path, [1.3, 0.95, 0.7, 0.0], 4, lambda span, _side: colors[1 if span else 2], ends=(False, None))
+            for k in range(pairs):
+                t = k / (pairs - 1)
+                z = 7.5 + 16.0 * t
+                back = 0.3 if z < 16 else 0.2 + 2.4 * ((z - 16) / 10) ** 1.6
+                long = 6.6 * math.sin(math.pi * (0.2 + 0.7 * t)) + 0.8
+                for side in (-1, 1):
+                    end = (back - 1.6, side * long, z + 3.4 + long * 0.22)
+                    low, high = (back, 0, z - 1.0), (back, 0, z + 1.4)
+                    mid = (back - 0.5, side * long * 0.62, z + 0.6)
+                    s.flat(low, mid, high, colors[1 if k % 2 else 0])
+                    s.flat(high, mid, end, tip if tip and k % 2 else colors[2 if k % 2 else 3])
+    return s
+
+
+def feather_star(name, note, colors):
+    """A star of ten feathered arms that curl up out of a hand of a foot: it sits
+    on the top of a rock."""
+    s = Solid(name, note)
+    s.gem((0, 0, 0.9), (1.7, 1.7, 1.3), colors[0])
+    for k in range(10):
+        a = TAU * k / 10 + (0.16 if k % 2 else 0)
+        c, n = math.cos(a), math.sin(a)
+        far, up = (9.8, 7.4) if k % 2 else (6.4, 12.4)
+        # Out, up, and the end curled back in, each stretch a barb to either side.
+        path = [(0.8, 0.9), (far * 0.52, up * 0.12), (far * 0.86, up * 0.4), (far, up * 0.76), (far * 0.78, up)]
+        at = lambda r, z, w: (c * r - n * w, n * r + c * w, z)
+        for step in range(4):
+            (r, z), (r2, z2) = path[step], path[step + 1]
+            wide = (1.5, 2.3, 2.1, 1.3)[step]
+            key = colors[1 + (step + k) % 2] if step < 3 else colors[3]
+            for side in (-1, 1):
+                s.flat(at(r, z, 0), at(r2, z2, 0), at(r2 * 0.72 + r * 0.28, z2 * 0.72 + z * 0.28 + 0.5, side * wide), key)
+    return s
+
+
+def gorgon(name, note, colors, seed):
+    """A great sea fan: one flat tree of forks, wide as it is high, that stands
+    across the current."""
+    s = Solid(name, note)
+    dice = random.Random(seed)
+    s.lathe([(-2, 3.6, 3.0), (1.6, 1.9, 1.5), (7, 1.2, 1.0, 0.3, 0)], 5, colors[0], axis="z", ends=(False, False))
+
+    bow = lambda x: 1.8 * math.sin(x * 0.12)
+
+    def grow(near, x, z, angle, long, wide, depth):
+        """One stretch in the fan's plane from the end of the last, `near`, and
+        the two it forks in."""
+        c, n = math.cos(angle), math.sin(angle)
+        x2, z2 = x + c * long, z + n * long
+        if depth == 0:
+            s.flat(near[0], near[1], (x2, bow(x2), z2), colors[3])
+            return
+        slim = wide * 0.78
+        end = [(x2 - n * slim, bow(x2), z2 + c * slim), (x2 + n * slim, bow(x2), z2 - c * slim)]
+        s.quad(near[0], near[1], end[1], end[0], colors[1 if depth > 2 else 2])
+        # The way out from the foot draws it, so the edge comes out round.
+        out = math.atan2(z2 - 4, x2)
+        for side in (-1, 1):
+            grow(end, x2, z2, angle * 0.6 + out * 0.4 + side * (0.3 + 0.06 * depth) * dice.uniform(0.8, 1.15), long * dice.uniform(0.76, 0.93), slim, depth - 1)
+
+    for angle, long in ((2.5, 7.6), (1.62, 8.6), (0.7, 7.4)):
+        c, n = math.cos(angle) * 1.1, math.sin(angle) * 1.1
+        grow([(0.3 - n, 0, 6.4 + c), (0.3 + n, 0, 6.4 - c)], 0.3, 6.4, angle, long, 1.1, 4)
+    return s
+
+
+def glass_sponge():
+    s = Solid("glass_sponge", "Glass sponges: tall pale cups with wide lips, 20 tall, in a stand of three.")
+    for x, y, high, wide, lx, ly, turn in ((0, 0, 20, 3.4, 1.6, 0.6, 0.0), (5.2, 3.0, 12.5, 2.8, 2.4, 1.4, 0.5), (-3.6, 4.4, 8.5, 2.3, -1.6, 1.6, 0.9)):
+        s.lathe(
+            [(-1.5, wide * 0.3, wide * 0.3, x, y), (high * 0.34, wide * 0.85, wide * 0.85, x + lx * 0.3, y + ly * 0.3), (high * 0.76, wide * 1.12, wide * 1.12, x + lx * 0.8, y + ly * 0.8), (high, wide * 1.7, wide * 1.7, x + lx, y + ly), (high * 0.66, wide * 0.7, wide * 0.7, x + lx * 0.7, y + ly * 0.7)],
+            6,
+            lambda span, side: [("N", (-10, 8)) if side % 2 else ("M", (-10, 6)), BONE_C[3] if side % 2 else ("N", (-10, 6)), BONE_C[3] if side % 2 else ("O", (-10, 4)), ("M", (-10, 2))][span],
+            axis="z",
+            phase=turn,
+            ends=(False, "K"),
+        )
+    s.rough(0.18, low=-1)
+    return s
+
+
+def black_coral():
+    s = Solid("black_coral", "A tree of black coral, 34 tall: a dark stem, and boughs like bottle brushes that hang.")
+    dark = ("K", (0, 4))
+    path = [(0, 0, -1.5), (1.4, 0.4, 11), (-0.6, -0.4, 21), (0.8, 0.2, 30)]
+    s.tube(path, [1.5, 1.05, 0.75, 0.3], 4, dark, ends=(False, None))
+    for k, (z, long) in enumerate(((10, 11.0), (13.5, 12.5), (17, 12.0), (20.5, 10.5), (24, 9.0), (27, 7.0), (29.5, 5.0))):
+        a = k * 2.4 + 0.3
+        c, n = math.cos(a), math.sin(a)
+        rise = 4.2 - k * 0.2
+        at = lambda r, h: (c * r, n * r, z + h)
+        s.tube([at(0.3, 0), at(long * 0.4, rise), at(long * 0.8, rise * 0.3), at(long * 1.02, -long * 0.62)], [0.3, 0.95, 1.2, 0.0], 3, lambda span, side: AMBER_C[1] if span == 0 else AMBER_C[3 if span == 2 and side else 2], ends=(False, None), phase=a)
+    s.tube([(0.8, 0.2, 29), (1.2, 0, 31.5), (0.8, 0, 35)], [0.3, 1.0, 0.0], 3, AMBER_C[3], ends=(False, None))
+    return s
+
+
+def tube_anemone(name, note, tube, arm, inner):
+    """A tube in the sand, a ring of long arms that fall and a tuft of short ones."""
+    s = Solid(name, note)
+    s.lathe([(-1.5, 2.0, 2.0), (6.6, 1.5, 1.5, 0.4, 0), (7.6, 2.1, 2.1, 0.5, 0)], 6, tube, axis="z", ends=(False, arm))
+    for k in range(13):
+        a = TAU * k / 13
+        c, n = math.cos(a), math.sin(a)
+        far = 9.8 if k % 2 else 7.6
+        high = 10.6 if k % 2 else 12.6
+        at = lambda r, z, w: (0.5 + c * r - n * w, n * r + c * w, z)
+        s.quad(at(1.5, 7.4, -0.45), at(1.5, 7.4, 0.45), at(far * 0.6, high, 0.4), at(far * 0.6, high, -0.4), arm)
+        s.flat(at(far * 0.6, high, -0.4), at(far * 0.6, high, 0.4), at(far, high - 6.4, 0), shifted(arm, 0, 8))
+    for k in range(7):
+        a = TAU * k / 7 + 0.2
+        c, n = math.cos(a), math.sin(a)
+        s.flat((0.5 + c * 0.7 - n * 0.5, n * 0.7 + c * 0.5, 7.5), (0.5 + c * 0.7 + n * 0.5, n * 0.7 - c * 0.5, 7.5), (0.5 + c * 1.9, n * 1.9, 12.2), inner)
+    return s
+
+
+def droop_coral(name, note, colors, seed):
+    """Soft coral that hangs: its foot is at the roof, its origin, and it reaches
+    down, a pale trunk that parts into boughs, each thick with small bunches from
+    halfway to its end."""
+    s = Solid(name, note)
+    dice = random.Random(seed)
+    s.lathe([(1.6, 1.4, 1.4), (-0.6, 3.6, 3.3), (-3.4, 1.9, 1.8), (-8.0, 1.5, 1.4, 0.3, 0.2)], 5, colors[0], axis="z", ends=(False, None))
+    for k, (long, out) in enumerate(((23.0, 1.6), (17.5, 5.6), (19.5, 5.2), (13.5, 6.4), (15.0, 4.6))):
+        a = TAU * k * 0.382 + 0.4
+        c, n = math.cos(a), math.sin(a)
+        high = -3.0 - 1.2 * (k % 3)
+        # Out from the trunk, then straight down with the weight of it.
+        at = lambda t: (0.3 + c * out * min(1.0, t * 1.7), 0.2 + n * out * min(1.0, t * 1.7), high - (long + high) * t * t ** 0.25)
+        s.tube([at(0.0), at(0.5), at(0.95)], [1.0, 0.7, 0.3], 3, colors[1], ends=(False, False), phase=a)
+        for j, t in enumerate((0.5, 0.76, 1.0)):
+            x, y, z = at(t)
+            wide = (2.4, 2.8, 2.1)[j] * dice.uniform(0.88, 1.15)
+            turn = a + 2.1 * j
+            off = (0.9, 0.8, 0.0)[j]
+            s.lathe(
+                [(z + wide * 0.75, 0, 0, x, y), (z + wide * 0.1, wide, wide, x + off * math.cos(turn), y + off * math.sin(turn)), (z - wide, wide * 0.3, wide * 0.3, x + off * math.cos(turn), y + off * math.sin(turn))],
+                5,
+                lambda span, side, j=j: colors[3] if (span + side + j) % 3 == 0 else colors[2],
+                axis="z",
+                phase=turn,
+                ends=(None, colors[2]),
+            )
+    return s
+
+
+def net():
+    s = Solid("net", "A torn trawl net, 40 wide and 18 high, hung from two bent stakes with floats on its line.")
+    for x, lean, high in ((-19, -3.0, 18), (18, 4.0, 14)):
+        s.tube([(x, 0, -2), (x + lean * 0.4, 0.6, high * 0.55), (x + lean, 0, high)], [0.9, 0.7, 0.45], 4, RUST, ends=(False, None))
+    across, down = 8, 4
+    cord = [("b", (-14, -4)), ("c", (6, -14))]
+
+    def knot(i, j):
+        """A knot of the net: it sags between the stakes and trails on the sand."""
+        t, d = i / across, j / down
+        top = 18 + (14 - 18) * t - 7.5 * math.sin(math.pi * t)
+        return (-22 + 44 * t + 1.2 * math.sin(j * 2.2 + i), 2.6 * math.sin(i * 1.3) * d + 5.0 * d * d, top * (1 - d * 0.98) + 0.2)
+
+    torn = {(2, 2), (3, 2), (3, 1), (5, 3), (6, 3), (6, 2), (0, 3)}
+    for j in range(down + 1):
+        for i in range(across + 1):
+            p = knot(i, j)
+            wide = 0.55 if j == 0 else 0.34
+            if i < across and not ((i, j) in torn and (i, j - 1) in torn):
+                q = knot(i + 1, j)
+                s.quad((p[0], p[1], p[2] - wide), (q[0], q[1], q[2] - wide), (q[0], q[1], q[2] + wide), (p[0], p[1], p[2] + wide), cord[0 if j == 0 else (i + j) % 2])
+            if j < down and (i, j) not in torn:
+                q = knot(i, j + 1)
+                s.quad((p[0] - wide, p[1], p[2]), (p[0] + wide, p[1], p[2]), (q[0] + wide, q[1], q[2]), (q[0] - wide, q[1], q[2]), cord[(i + j) % 2])
+    for i in (1, 3, 5, 7):
+        x, y, z = knot(i, 0)
+        s.gem((x, y, z + 0.8), (1.7, 1.2, 1.2), ORANGE if i % 4 == 1 else ("s", (-30, 0)))
+    return s
+
+
 # Shells.
 
 
@@ -554,6 +746,60 @@ def ore_base():
 def shard(name, note, dark, mid, light):
     s = Solid(name, note)
     s.lathe([(-1.5, 1.4, 1.4), (0.5, 1.9, 1.9), (6.4, 2.5, 2.5), (11, 0, 0, 0.6, 0)], 5, lambda span, side: light if span == 2 and side % 2 == 0 else (mid if side % 2 else dark), axis="z")
+    return s
+
+
+def round_shard(name, note, dark, mid, light):
+    """A crystal as broad as it is high, all facets, like a cut stone."""
+    s = Solid(name, note)
+    s.lathe([(-1.5, 1.5, 1.5), (1.4, 3.7, 3.7), (4.8, 4.0, 4.0), (7.6, 2.2, 2.2), (8.6, 0, 0)], 6, lambda span, side: light if (span, side % 3) in ((2, 0), (1, 2)) else (mid if (span + side) % 2 else dark), axis="z")
+    return s
+
+
+def banded_shard(name, note, dark, mid, light):
+    """Lumps grown one on another, in bands."""
+    s = Solid(name, note)
+    s.lathe([(-1.5, 2.4, 2.4), (1.6, 3.9, 3.7), (3.6, 3.3, 3.2, 0.3, 0), (5.8, 3.7, 3.5, 0.5, 0.2), (8.0, 2.4, 2.3, 0.6, 0.3), (9.2, 0, 0, 0.6, 0.3)], 6, lambda span, side: [dark, light, mid, light, dark][span], axis="z", phase=0.3)
+    return s
+
+
+def hulk():
+    """What is left of a hull's side: ribs that stand out of the floor over a keel,
+    and rust that hangs from them. Its plates are `shard_hull`, four of them."""
+    s = Solid("hulk", "A torn piece of a hull on the deep's floor, 46 long and 24 high: ribs on a keel, to cut up. Its plates are `shard_hull`.")
+    s.box((0, -9, 0.6), (46, 3.6, 4.8), HULL_R[1], top=RUST)
+    for k, x in enumerate((-20, -10, 0, 10, 20)):
+        high = (15, 21, 24, 19, 11)[k]
+        lean = (0, 1, 2, 0.6, -1)[k]
+        path = [(x, -9, 1.5), (x + 0.3, -1.5, 3.2), (x + 0.6, 4.4, high * 0.48), (x + 1.4, 5.0 - lean, high)]
+        s.tube(path, [2.0, 1.8, 1.5, 0.7], 4, (HULL_R[0], RUST, HULL_R[1])[k % 3], ends=(False, None))
+    # A stringer along them, broken at its end, and the bilge it holds yet.
+    s.tube([(-22, 4.2, 7.2), (0, 4.6, 10.6), (13, 4.4, 9.4), (18, 8.4, 6.0)], 1.0, 3, RUST_LIGHT)
+    for k in range(4):
+        x = -20 + 10 * k
+        s.quad((x, -7.2, 1.6), (x + 10, -7.2, 1.6), (x + 10.3, 0.4, 4.0), (x + 0.3, 0.4 + k % 2, 4.4), (HULL_R[2], HULL_R[0], ("M", (-20, 0)), HULL_R[1])[k])
+    for x, z, long in ((-15.6, 8.0, 5.0), (-5, 9.6, 7.4), (-2.0, 10.0, 4.6), (5, 9.9, 6.8), (8.4, 9.6, 4.0)):
+        s.flat((x - 1.2, 4.4, z), (x + 1.2, 4.4, z), (x, 4.8, z - long), ("q", (-26, -4)))
+        s.flat((x, 3.8, z), (x, 5.2, z), (x, 4.8, z - long * 0.8), ("p", (-20, 2)))
+    return s
+
+
+def shard_hull():
+    s = Solid("shard_hull", "A plate of a torn hull, 11 wide and 12 high, bent, its paint half gone.")
+    low = [(-5.4, 0.0, -1.4), (0.4, 0.9, -1.8), (5.6, -0.2, -1.2)]
+    mid = [(-5.8, 0.6, 4.6), (0.2, 1.9, 4.8), (5.4, 0.8, 4.4)]
+    top = [(-4.6, 0.0, 10.2), (0.8, 0.8, 11.6), (4.4, -0.8, 8.4)]
+    # Red lead under, a band of white, bare and rusted steel: a ship's, not a stone's.
+    keys = [[RED, ("u", (12, 4))], [CREAM_DARK, STEEL]]
+    back = lambda p: (p[0], p[1] - 0.9, p[2])
+    for row, (a, b) in enumerate(((low, mid), (mid, top))):
+        for k in range(2):
+            s.quad(a[k], a[k + 1], b[k + 1], b[k], keys[row][k])
+            s.quad(back(a[k]), back(a[k + 1]), back(b[k + 1]), back(b[k]), HULL_R[(row + k) % 2])
+    rim = [*low, mid[2], top[2], top[1], top[0], mid[0]]
+    for k in range(8):
+        p, q = rim[k], rim[(k + 1) % 8]
+        s.quad(p, q, back(q), back(p), RUST_LIGHT)
     return s
 
 
@@ -830,6 +1076,20 @@ SOLIDS = [
     glow_bulb(),
     lantern_stalk(),
     lichen_cap(),
+    sea_pen("sea_pen", "Sea pens, quills that stand in the sand, 27 tall, in amber.", AMBER_C),
+    sea_pen("sea_pen_v", "The sea pens in plum.", PLUM_C),
+    sea_pen("sea_pen_lit", "The sea pens with lit edges, pale.", [("5", (30, -20)), ("5", (30, -12)), ("5", (24, 2)), ("6", (20, -6))], lit(("6", (16, 4)))),
+    feather_star("feather_star", "A feather star, 20 wide and 11 high, on top of a rock, wine red.", WINE_C),
+    feather_star("feather_star_g", "The feather star in gold.", AMBER_C),
+    gorgon("gorgon", "A great sea fan, 40 wide and 38 high, wine red.", WINE_C, 3),
+    gorgon("gorgon_v", "The great sea fan in plum.", PLUM_C, 8),
+    glass_sponge(),
+    black_coral(),
+    tube_anemone("tube_anemone", "A tube anemone, 20 wide and 13 high: long plum arms and a pale tuft.", ("a", (-16, 0)), PLUM_C[2], ("i", (-20, 14))),
+    tube_anemone("tube_anemone_o", "The tube anemone in rust and white.", ("a", (-16, 0)), ("q", (-22, 2)), ("e", (0, -6))),
+    droop_coral("droop_coral", "Soft coral that hangs from a roof, its origin at its foot, 24 long, rose.", [("x", (-16, 0)), ("x", (-6, 4)), ("v", (-6, 0)), ("w", (-8, 2))], 4),
+    droop_coral("droop_coral_w", "The hanging soft coral in white and plum.", [BONE_C[0], BONE_C[1], PLUM_C[1], PLUM_C[2]], 9),
+    net(),
     clam_whole("clam", "A giant clam open, its pearl in it, 14 across, open to +x.", 38),
     clam_whole("clam_shut", "The clam shut.", 0),
     clam("clam_low", "The giant clam's lower shell with its pearl, 21 across, open to +x.", False),
@@ -864,6 +1124,10 @@ SOLIDS = [
     shard("shard_iron", "A shard of iron ore.", ("p", (-16, -6)), ("q", (-24, -4)), ("N", None)),
     shard("shard_quartz", "A shard of silica, for glass.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
     shard("shard_sulfur", "A shard of sulfur, from the vents.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
+    round_shard("shard_garnet", "A crystal of garnet, the shallows' red stone.", ("u", (16, -10)), ("u", (17, 0)), ("v", (15, 0))),
+    banded_shard("shard_jade", "Lumps of jade in bands, from round the cobalt.", ("g", (-6, -4)), ("h", (-14, 0)), ("i", (-22, 16))),
+    hulk(),
+    shard_hull(),
     shard("shard_ember", "A shard of ember, the vents' ore.", ("u", (16, -8)), ("r", (-30, 0)), lit(("s", (-20, 4)))),
     nugget("ore_copper", "A loose piece of copper ore.", ("q", (-18, -6)), ("r", (-18, 0)), ("s", (-18, 2))),
     nugget("ore_cobalt", "A loose piece of cobalt ore.", ("5", (46, -10)), ("5", (46, 2)), ("6", (46, 0))),
@@ -871,6 +1135,8 @@ SOLIDS = [
     nugget("ore_iron", "A loose piece of iron ore.", ("p", (-16, -6)), ("L", None), ("N", None)),
     nugget("ore_quartz", "A loose piece of silica.", ("O", (-20, 0)), ("O", (-10, 12)), "8"),
     nugget("ore_sulfur", "A loose piece of sulfur.", ("q", (10, 0)), ("s", (8, -6)), ("t", (10, 0))),
+    nugget("ore_garnet", "A loose piece of garnet.", ("u", (16, -10)), ("u", (17, 0)), ("v", (15, 0))),
+    nugget("ore_jade", "A loose piece of jade.", ("g", (-6, -4)), ("h", (-14, 0)), ("i", (-22, 16))),
     nugget("ore_ember", "A loose piece of ember.", ("u", (16, -8)), lit(("r", (-30, 0))), lit(("s", (-20, 4)))),
     *(light_bar(tone, width, key) for tone, key in LIGHTS for width in range(3)),
     cay_palm(),

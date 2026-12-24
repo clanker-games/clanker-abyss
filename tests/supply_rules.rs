@@ -112,8 +112,9 @@ fn every_good_can_be_had_and_is_opened_once() {
         let opens = CONTRACTS.iter().filter(|c| c.opens.contains(&good)).count();
         let open = OPEN.contains(&good);
         if good.class() == Class::Raw {
-            assert!(opens == 0 && !open, "{good:?} is gathered, and opened too");
-            assert!(good.about().price == 0 && recipe_of(good).is_none());
+            // Gathered from the start; a contract may open orders of it as well.
+            assert_eq!(opens, usize::from(good.about().price > 0), "{good:?} is sold and never opened, or opened and never sold");
+            assert!(!open && recipe_of(good).is_none());
             continue;
         }
         assert_eq!(opens + usize::from(open), 1, "{good:?} is opened {opens} times");
@@ -134,7 +135,8 @@ fn no_contract_wants_what_its_own_tier_cannot_give_yet() {
             if let Some(recipe) = recipe_of(good) {
                 goods.extend(recipe.from.iter().map(|(good, _)| *good));
             }
-            if let Some(by) = opened_by(good) {
+            // What is gathered waits on no contract, whatever opens its orders.
+            if let Some(by) = opened_by(good).filter(|_| good.class() != Class::Raw) {
                 assert!(by.contract().tier <= id.contract().tier, "{id:?} wants {good:?}");
                 depends(by, seen);
             }
@@ -167,6 +169,42 @@ fn making_is_never_a_loss_and_never_a_way_to_print_credits() {
         }
         let names: BTreeSet<Good> = recipe.from.iter().map(|(good, _)| *good).collect();
         assert_eq!(names.len(), recipe.from.len(), "{:?} names a good twice", recipe.makes);
+    }
+}
+
+/// The fewest credits a good can be had for from orbit, bought or made from
+/// what is bought: None where something of it has to be gathered.
+fn cost_from_orbit(good: Good) -> Option<f32> {
+    let price = Some(good.about().price).filter(|price| *price > 0).map(|price| price as f32);
+    let made = recipe_of(good).and_then(|recipe| {
+        let parts = recipe.from.iter().map(|&(part, n)| Some(cost_from_orbit(part)? * n as f32));
+        Some(parts.sum::<Option<f32>>()? / recipe.count as f32)
+    });
+    match (price, made) {
+        (Some(price), Some(made)) => Some(price.min(made)),
+        (price, made) => price.or(made),
+    }
+}
+
+#[test]
+fn nothing_made_from_scrap_out_of_orbit_sells_for_more_than_it_cost() {
+    assert_eq!(cost_from_orbit(Good::Scrap), Some(5.0));
+    assert_eq!(cost_from_orbit(Good::Garnet), None);
+    for good in Good::all() {
+        if let Some(cost) = cost_from_orbit(good) {
+            assert!(good.about().worth as f32 <= cost, "{good:?} costs {cost} and sells for {}", good.about().worth);
+        }
+    }
+}
+
+#[test]
+fn both_new_ores_go_into_more_than_one_thing() {
+    for ore in [Good::Garnet, Good::Jade] {
+        let uses = RECIPES.iter().filter(|recipe| recipe.from.iter().any(|(good, _)| *good == ore)).count();
+        assert!(uses >= 2, "{ore:?} goes into {uses}");
+        // Each is a way to what is sold already, so no crew needs it to go on.
+        assert!(RECIPES.iter().filter(|r| r.from.iter().any(|(good, _)| *good == ore)).all(|r| r.makes.about().price > 0));
+        assert!(CONTRACTS.iter().all(|c| c.wants.iter().all(|(good, _)| *good != ore)));
     }
 }
 
@@ -360,8 +398,20 @@ fn an_order_away_from_the_boat_or_unpaid_changes_nothing() {
     assert_eq!(crew.act(Command::Order(fins)), Err(Refusal::Credits));
     assert_eq!(crew.act(Command::Order(Stock::new())), Err(Refusal::Nothing));
     assert_eq!(crew.act(Command::Order(Stock::of(&[(Good::Pike, 1)]))), Err(Refusal::NotOpen));
-    assert_eq!(crew.act(Command::Order(Stock::of(&[(Good::Scrap, 1)]))), Err(Refusal::NotSold));
+    assert_eq!(crew.act(Command::Order(Stock::of(&[(Good::Copper, 1)]))), Err(Refusal::NotSold));
+    assert_eq!(crew.act(Command::Order(Stock::of(&[(Good::Scrap, 1)]))), Err(Refusal::NotOpen));
     assert_eq!(crew.supply, before);
+}
+
+#[test]
+fn a_refitted_fleet_orders_scrap_by_the_pod() {
+    let mut crew = Crew::new();
+    crew.supply.credits = 500;
+    let scrap = Stock::of(&[(Good::Scrap, 16)]);
+    assert_eq!(crew.act(Command::Order(scrap.clone())), Err(Refusal::NotOpen));
+    crew.supply.contracts.met.insert(ContractId::FleetRefit);
+    assert_eq!(crew.act(Command::Order(scrap)), Ok(()));
+    assert_eq!(crew.supply.credits, 500 - 16 * 5 - 20, "one pod holds sixteen");
 }
 
 #[test]

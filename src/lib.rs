@@ -25,6 +25,7 @@ pub mod dens;
 pub mod figure;
 pub mod finds;
 pub mod gait;
+pub mod gardens;
 pub mod ground;
 pub mod haul;
 pub mod heights;
@@ -540,6 +541,8 @@ impl World {
     /// The cutters' part of a step, and what hears them.
     fn cut(&mut self, here: &[u8], events: &mut Vec<Event>) {
         let mut cutters = Vec::new();
+        // How much more each can carry: a torn hull gives more than one piece a cut.
+        let rooms: Vec<(u8, u32)> = here.iter().map(|&member| (member, self.room(member))).collect();
         for &member in here {
             let mines = self.crew.get(member).holds(MINE);
             let cutter = self.cutter(member).filter(|_| mines);
@@ -568,13 +571,15 @@ impl World {
             };
             let good = Good::of_ore(ore);
             let diver = self.crew.get_mut(cut.by);
-            diver.kit.note_goods(good, 1);
-            match diver.helm().and_then(|id| self.crafts.get_mut(id)) {
-                Some(craft) => craft.hold.add(good, 1),
-                None => {
-                    diver.kit.gather(good, 1, &self.tuning.supply);
+            let took = match diver.helm().and_then(|id| self.crafts.get_mut(id)) {
+                Some(craft) => {
+                    let took = cut.pieces.min(rooms.iter().find(|(member, _)| *member == cut.by).map_or(1, |(_, room)| *room));
+                    craft.hold.add(good, took);
+                    took
                 }
-            }
+                None => diver.kit.gather(good, cut.pieces, &self.tuning.supply),
+            };
+            diver.kit.note_goods(good, took);
             self.mined += 1;
             // The deeper the cut, the likelier it calls one more from the dark.
             let body = self.body(cut.by);

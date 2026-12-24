@@ -8,7 +8,8 @@ use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
 use abyss::craft::Craft;
 use abyss::life::{Kind, Mood, Quarry};
-use abyss::seabed::{CEILING, LAND, Ore, floor_height};
+use abyss::seabed::{CEILING, LAND, Ore, Stands, blocked, floor_height};
+use abyss::ways::facing;
 use abyss::{Event, FIRE, Tuning, World, sub};
 use engine::prelude::*;
 
@@ -138,6 +139,38 @@ fn a_full_hold_cuts_no_more_and_says_so_once() {
         .count();
     assert_eq!(said, 1, "{events:?}");
     assert!(full.crew.get(1).full);
+}
+
+/// A sub at a torn hull of the deep, looking at it.
+fn at_hulk() -> World {
+    let mut world = empty_sea("trench");
+    let spots = abyss::seabed::all_spots().iter().filter(|spot| spot.stands == Stands::Hulk);
+    let (at, heading) = (spots.flat_map(|spot| (0..8).map(move |way| (spot, way as f32 * PI / 4.0))))
+        .map(|(spot, heading)| (spot.pos() - facing(heading, 0.0) * 48.0 + vec3(0.0, 0.0, 9.0), heading))
+        .find(|&(at, heading)| (0..5).all(|n| !blocked(at + facing(heading, 0.0) * (n as f32 * 9.0), 10.0)))
+        .expect("a hull with room before it");
+    let craft = my_sub_mut(&mut world);
+    (craft.pos, craft.heading, craft.tilt) = (at, heading, 0.0);
+    world
+}
+
+#[test]
+fn a_plate_cut_from_a_torn_hull_is_three_pieces_of_scrap() {
+    let mut world = at_hulk();
+    world.tuning.laser.shard_steps = 20;
+    let (cut, events) = played(world, "mine:25");
+    let mined = events.iter().filter(|(_, event)| matches!(event, Event::Mined { ore: Ore::Scrap, .. })).count();
+    assert_eq!(mined, 1, "{events:?}");
+    assert_eq!(my_sub(&cut).hold, Stock::of(&[(Good::Scrap, 3)]));
+}
+
+#[test]
+fn a_hold_takes_no_more_of_a_plate_than_it_has_room_for() {
+    let mut world = at_hulk();
+    world.tuning.laser.shard_steps = 20;
+    world.tuning.vessels.pike.hold = 4;
+    let (full, _) = played(world, "mine:100");
+    assert_eq!(my_sub(&full).hold, Stock::of(&[(Good::Scrap, 4)]));
 }
 
 #[test]

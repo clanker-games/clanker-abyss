@@ -24,13 +24,13 @@ CUT = [
     ("diver.mesh", ("diver_body", "diver_head")),
     ("vessels.mesh", ("grampus",)),
     ("base.mesh", ("base_",)),
-    ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container")),
+    ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container", "glass_sponge", "black_coral", "hulk", "net")),
 ]
 
 # What has a plainer twin for far off, `NAME_far`: every solid of the reef with
 # more triangles than this but those too big or too few to need one.
 PLAIN = 90
-WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light")
+WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light", "gorgon", "net", "droop")
 
 
 def solids(file):
