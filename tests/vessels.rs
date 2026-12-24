@@ -4,6 +4,8 @@
 
 use abyss::base::parts::Part;
 use abyss::base::plan::hatch_out;
+use abyss::craft::deck::Frame;
+use abyss::craft::drive::touching;
 use abyss::craft::fit::Fitting;
 use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::crew::{At, Prompt};
@@ -848,4 +850,36 @@ fn ore_does_not_glint_through_a_wall_of_a_room_or_a_hull() {
         }
     }
     assert!(glints(&started("dive")) > 0, "a diver in the water sees them");
+}
+
+/// Wherever a large sub may be sent down, she floats clear of rock and floor
+/// whichever way she lies: a thin stack once stood in her.
+#[test]
+fn a_large_sub_never_comes_down_in_a_rock() {
+    let world = World::new(1, Tuning::default());
+    let drive = &world.tuning.vessels.drive;
+    let (mut open, mut bad) = (0, Vec::new());
+    let across = (abyss::seabed::LAND / 32.0) as i32;
+    for place in 0..across * across {
+        let at = vec2((place % across) as f32, (place / across) as f32) * 32.0;
+        // Nor does the small one, nor a jetski, which come down in less water.
+        let small = !world.clear_water(at, 40.0) || !abyss::seabed::blocked(at.at_height(-16.0), world.tuning.sub.radius);
+        assert!(small, "a PIKE at {at:?}");
+        let rides = !world.clear_water(at, 20.0) || (0..16).all(|way| !abyss::jetski::aground(at.at_height(0.0), way as f32 * 0.4));
+        assert!(rides, "a jetski at {at:?}");
+        if !world.clear_water(at, 200.0) {
+            continue;
+        }
+        open += 1;
+        let hit = (0..16).any(|way| {
+            let frame = Frame::new(at.at_height(-drive.draught), way as f32 * std::f32::consts::PI / 8.0);
+            touching(&frame, &grampus::BALLS, drive).is_some()
+        });
+        if hit {
+            bad.push(at);
+        }
+    }
+    println!("{open} places, {} of them in a rock", bad.len());
+    assert!(open > 2000, "{open} places for her in all the sea");
+    assert!(bad.is_empty(), "{} of {open} places: {:?}", bad.len(), &bad[..bad.len().min(5)]);
 }

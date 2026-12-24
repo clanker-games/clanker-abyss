@@ -377,6 +377,10 @@ struct Hand<'a> {
     stuck: u32,
     climbs: u32,
     side: f32,
+    /// How often in a row it was held, each time going farther round, and the steps
+    /// since the last.
+    held: u32,
+    free: u32,
     /// Until when nothing that hunts is turned on.
     calm: u32,
     /// Spots given up as out of reach, and the steps spent on each.
@@ -484,8 +488,11 @@ impl Hand<'_> {
         let up = self.climbs > 0;
         // Straight under or over: rise or sink, which no view needs.
         let level = (to - was).ground().length() < 14.0;
+        // Out of a notch in the shore they go back first.
+        let back = up && self.held > 2 && self.free < 60 + self.held * 12;
         self.step(Input {
-            up: off < 1.0 && !level,
+            up: off < 1.0 && !level && !back,
+            down: back,
             a: up || (level && to.z > was.z + 3.0),
             b: !up && level && to.z < was.z - 3.0,
             left: up && self.side > 0.0,
@@ -496,8 +503,10 @@ impl Hand<'_> {
         self.climbs = self.climbs.saturating_sub(1);
         let made = self.far(was);
         self.stuck = if made < 0.25 { self.stuck + 1 } else { 0 };
+        self.free += 1;
         if self.stuck > 20 {
-            (self.stuck, self.climbs, self.side) = (0, 70, -self.side);
+            self.held = if self.free < 700 { (self.held + 1).min(8) } else { 0 };
+            (self.stuck, self.climbs, self.side, self.free) = (0, 70 + self.held * 45, -self.side, 0);
         }
         Ok(())
     }
@@ -815,7 +824,8 @@ impl Hand<'_> {
     /// that is open to her, and off the wheel again.
     fn sail(&mut self, to: Vec2, within: f32) -> Go {
         if (self.now().world.crafts.home().pos.ground() - to).length() < within {
-            return Ok(());
+            // Here already, too deep for the captain's own suit: a mate dives.
+            return self.rest(60);
         }
         // Everyone aboard first.
         self.note.call = true;
@@ -1487,6 +1497,8 @@ fn session(world: World, deeds: Deeds, players: usize, leaves: Option<(u8, u32)>
                     note: Note::default(),
                     stuck: 0,
                     climbs: 0,
+                    held: 0,
+                    free: 700,
                     side: 1.0,
                     calm: 0,
                     left: Vec::new(),

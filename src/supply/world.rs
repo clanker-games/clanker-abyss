@@ -36,12 +36,14 @@ pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
         let inside = Rect::new(edge, edge, seabed::LAND - edge * 2.0, seabed::LAND - edge * 2.0).contains(at);
         inside && seabed::floor_height(at.x, at.y) < -deep && !seabed::solid(at.at_height(-deep / 2.0), deep / 3.0)
     };
-    let round = [0.5, 1.0];
+    // Near enough to one another that no stack of rock stands between two.
+    let rings = if room > 100.0 { 5 } else { 2 };
     clear(at)
-        && round.iter().all(|share| {
-            (0..8).all(|way| {
-                let out = Vec2::from_angle(way as f32 * std::f32::consts::PI / 4.0);
-                clear(at + out * (room * share))
+        && (1..=rings).rev().all(|ring| {
+            let ways = if room > 100.0 { ring * 8 } else { 8 };
+            (0..ways).all(|way| {
+                let out = Vec2::from_angle(way as f32 * std::f32::consts::TAU / ways as f32);
+                clear(at + out * (room * ring as f32 / rings as f32))
             })
         })
         && (crafts.iter()).all(|craft| (craft.pos.ground() - at).length() > craft.kind.bound() + room)
