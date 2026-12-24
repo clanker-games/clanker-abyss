@@ -253,6 +253,11 @@ pub(crate) fn from_shore(x: f64, y: f64) -> f64 {
     edge - HEADLAND * wide.clamp(0.0, 1.0)
 }
 
+/// Whether a place is on the crater's rim: its shore and all that is behind it.
+pub(crate) fn on_the_rim(at: Vec2) -> bool {
+    from_shore(f64::from(at.x), f64::from(at.y)) < RIM
+}
+
 /// The ground's height at a place with no tunnel cut in it: the floor, and
 /// the roof of a tunnel.
 pub fn ground(x: f64, y: f64) -> f64 {

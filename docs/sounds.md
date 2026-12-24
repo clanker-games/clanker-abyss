@@ -25,6 +25,7 @@ is on the owner's machine.
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |
 | `wake` | a diver out cold is awake again, in a berth or by a friend |
 | `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck |
+| `slap`, `wade` | a fin comes down on the sand, and in the shallows, of one who walks ashore: `Event::Stepped`. Not yet heard by the owner |
 | `scanned` | the scanner has it |
 | `place`, `remove`, `power_down`, `power_up` | a base's part set down or taken away; its power goes and comes back |
 

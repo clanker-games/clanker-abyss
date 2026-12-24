@@ -331,7 +331,7 @@ impl Voyage {
                 self.hands[index].goal = Goal::Sail(0);
                 Input::NONE
             }
-            (Goal::Swim(left), At::Water) => {
+            (Goal::Swim(left), At::Water | At::Ashore) => {
                 if left > 0 {
                     self.hands[index].goal = Goal::Swim(left - 1);
                     return Input { up: true, b: left % 90 < 30, look: (4, 0), ..Input::NONE };
@@ -348,7 +348,7 @@ impl Voyage {
                 }
                 self.home(member).map_or(Input::NONE, |to| self.toward(member, to))
             }
-            (_, At::Water) => {
+            (_, At::Water | At::Ashore) => {
                 self.hands[index].goal = Goal::Swim(0);
                 Input::NONE
             }

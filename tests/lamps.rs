@@ -782,6 +782,43 @@ fn a_lamp_goes_out_as_its_diver_climbs_aboard() {
     assert!(climbs > 5 && was == Some(0.0), "{climbs} steps, and then {was:?}");
 }
 
+/// Nor as one wades out of the sea and back in: over the water their lamp lights the sand
+/// little by little as they stand up, and under it it stays.
+#[test]
+fn a_lamp_comes_ashore_with_its_diver() {
+    let mut world = staged("deck");
+    world.tick = DAY * 8 / 10;
+    world.tuning.lamps.night = 1.0;
+    world.life.creatures.clear();
+    let cay = abyss::heights::CAY;
+    let diver = &mut world.crew.divers[0];
+    (diver.at, diver.pos, diver.heading, diver.lamp) = (At::Water, (cay + vec2(-118.0, 20.0)).at_height(-3.0), 0.0, true);
+    diver.kit.worn.wear(Good::ArcLamp);
+    let run = Run::from_state(world, 0, Script::parse_for::<World>("up:180 down:180").expect("a script"));
+    let mut runner = run.runner();
+    let camera = Camera3::look(cay.at_height(80.0) + vec3(-90.0, 200.0, 0.0), cay.at_height(0.0) + vec3(-90.0, 0.0, 0.0));
+    let (mut was, mut ashore): ([Option<(f32, Vec3)>; 2], _) = ([None; 2], 0);
+    while runner.frame() < run.end() {
+        runner.step();
+        let world = runner.state();
+        ashore += u32::from(world.crew.divers[0].at == At::Ashore);
+        for (index, side) in [Side::Under, Side::Over].into_iter().enumerate() {
+            let now = of(&world.lamps(&camera, Some(side), 2000.0, Some(1)), "diver").map(|lamp| (lamp.strength, lamp.at)).next();
+            let (a, b) = (was[index].map_or(0.0, |was| was.0), now.map_or(0.0, |now| now.0));
+            assert!(runner.frame() < 3 || (a - b).abs() < 0.2, "step {}, {index}: from {a:.2} to {b:.2}", runner.frame());
+            if let (Some((_, from)), Some((_, to))) = (was[index], now) {
+                assert!((from - to).length() < 6.0, "step {}, {index}: it jumps {:.1}", runner.frame(), (from - to).length());
+            }
+            if runner.frame() == 180 {
+                assert!(b > 0.5, "{index}: {b:.2} ashore");
+            }
+            was[index] = now;
+        }
+    }
+    assert!(ashore > 100 && runner.state().crew.divers[0].at == At::Water, "{ashore} steps ashore");
+    assert!(was[1].is_none_or(|(strength, _)| strength < 0.05), "it lights the air from under the water");
+}
+
 /// What a base stands over is not drawn, and gives no light either.
 #[test]
 fn what_a_base_hides_gives_no_light() {

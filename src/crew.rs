@@ -26,6 +26,7 @@ use crate::figure;
 use crate::supply::Kit;
 use crate::vessels::hands::Open;
 use crate::water::Hides;
+use crate::shore::{self, Went};
 use crate::ways::{aside, between, facing, heading_tilt, mix, wrapped};
 use crate::{Event, Tuning, World, boat, sub};
 
@@ -68,6 +69,11 @@ pub struct DiverTuning {
     /// Units per second walking, the speed of a jump, and what a second of
     /// falling adds.
     pub walk: f32,
+    /// The same ashore, in fins: on the sand, and up to the neck in water.
+    #[serde(default = "waddle")]
+    pub waddle: f32,
+    #[serde(default = "wade")]
+    pub wade: f32,
     pub jump: f32,
     pub gravity: f32,
     /// Radians the view turns for one count of the mouse, and its most up or
@@ -96,6 +102,16 @@ pub struct DiverTuning {
     pub side: f32,
 }
 
+/// How fast one goes ashore in a world whose tuning is from before there was a
+/// way there.
+const fn waddle() -> f32 {
+    28.0
+}
+
+const fn wade() -> f32 {
+    17.0
+}
+
 /// What a diver can do with what they wear.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gear {
@@ -122,13 +138,16 @@ pub enum At {
     Helm { craft: u32 },
     /// At the large sub's guns, seeing by the periscope.
     Guns { craft: u32 },
+    /// On their feet on land, or in water too shallow to swim in: `pos` is the
+    /// feet, in the world. `shore.rs` is how they come there and go.
+    Ashore,
 }
 
 impl At {
     /// The craft or the base one is aboard.
     pub const fn aboard(self) -> Option<u32> {
         match self {
-            At::Water => None,
+            At::Water | At::Ashore => None,
             At::Deck { craft } | At::Helm { craft } | At::Guns { craft } => Some(craft),
         }
     }
@@ -426,6 +445,11 @@ impl Crew {
                     at.x, at.y, at.z
                 ));
             }
+            if diver.at == At::Ashore
+                && let Err(what) = shore::check(at)
+            {
+                return Err(format!("diver {member} at ({}, {}, {}) {what}", at.x, at.y, at.z));
+            }
             if let Some(id) = diver.aboard() {
                 let Some(aboard) = world.crafts.aboard(id) else {
                     return Err(format!("diver {member} is aboard {id}, which is gone"));
@@ -457,16 +481,19 @@ impl Crew {
 
 /// Whether a swimmer may not be at `at`: in the floor, a rock or the dock,
 /// out of the water or in a craft.
-fn stops(crafts: &Crafts, at: Vec3, tick: u32) -> bool {
+pub(crate) fn stops(crafts: &Crafts, at: Vec3, tick: u32) -> bool {
     at.z > SWIM_TOP || seabed::solid(at, FIGURE.radius) || crafts.hold(at, FIGURE.radius, tick)
 }
 
 /// How far from the boat the crew is still by it, to a friend who joins.
 const BY_THE_BOAT: f32 = 500.0;
 
+/// How much further back than in the water the eye is behind one ashore.
+const FAR_ASHORE: f32 = 1.3;
+
 /// How many whole pieces of `share` a step fall on step `tick`: 2.5 is 2 and
 /// 3 by turns, and 0.1 is one step in ten.
-fn often(share: f32, tick: u32) -> u32 {
+pub(crate) fn often(share: f32, tick: u32) -> u32 {
     let parts = u64::from((share.clamp(0.0, 1000.0) * 1000.0) as u32);
     let sum = |tick: u32| u64::from(tick) * parts / 1000;
     (sum(tick) - sum(tick.saturating_sub(1))) as u32
@@ -490,6 +517,7 @@ impl World {
     fn lifted(&self, member: u8, high: f32) -> Vec3 {
         let diver = self.crew.get(member);
         match diver.aboard().and_then(|id| self.crafts.aboard(id)) {
+            None if diver.at == At::Ashore => diver.pos + vec3(0.0, 0.0, high),
             None => diver.pos,
             Some(Aboard::Craft(craft)) if !craft.kind.walked() => craft.pos,
             Some(aboard) => aboard.pose(self.tick).to_world(diver.pos + vec3(0.0, 0.0, high)),
@@ -583,10 +611,13 @@ impl World {
         mates.peek().is_none() || mates.any(|mate| (self.body(mate) - home).length() < BY_THE_BOAT)
     }
 
-    /// The place in a craft or a base a diver was at when they left, if they
-    /// may stand there now: at a small sub's helm, or on a floor with air. A
-    /// post of the large sub is left to whoever took it since.
+    /// The place in a craft or a base, or ashore, a diver was at when they left,
+    /// if they may stand there now: at a small sub's helm, or on a floor with
+    /// air. A post of the large sub is left to whoever took it since.
     fn kept_place(&self, at: At, pos: Vec3) -> Option<At> {
+        if at == At::Ashore {
+            return shore::may_stand(&self.crafts, pos, self.tick).then_some(at);
+        }
         let (At::Deck { craft: id } | At::Helm { craft: id } | At::Guns { craft: id }) = at else {
             return None;
         };
@@ -647,7 +678,7 @@ impl World {
 
     /// One step of a diver's body: the view, then the walk or the swim. Who
     /// is at a helm moves with the craft.
-    pub(crate) fn move_diver(&mut self, member: u8) -> bool {
+    pub(crate) fn move_diver(&mut self, member: u8) -> Went {
         let tuning = &self.tuning.diver;
         let tick = self.tick;
         let crafts = &self.crafts;
@@ -663,7 +694,8 @@ impl World {
         }
         let (drive, slide) = (-input.axis_y(), input.axis_x());
         match diver.at {
-            At::Helm { .. } | At::Guns { .. } => false,
+            At::Helm { .. } | At::Guns { .. } => Went::On,
+            At::Ashore => shore::walk(diver, crafts, tuning, tick),
             At::Deck { craft } => {
                 let craft = match crafts.aboard(craft) {
                     // In rooms: along the floor and up and down the ladders.
@@ -676,12 +708,12 @@ impl World {
                         diver.pos = aboard.go(diver.pos, go, climb, drive);
                         diver.vel = ((diver.pos - was) * (1.0 / DT)).ground().at_height(0.0);
                         diver.stride = (diver.stride + (diver.vel.length() * 0.12) as u32) % 256;
-                        return false;
+                        return Went::On;
                     }
                     Some(Aboard::Craft(craft)) => craft,
                     _ => {
                         diver.at = At::Water;
-                        return false;
+                        return Went::On;
                     }
                 };
                 let ahead = facing(diver.heading, 0.0).ground();
@@ -693,23 +725,39 @@ impl World {
                 if input.a && !diver.prev.a && grounded {
                     fall = tuning.jump;
                 }
-                let walked = craft.walk(FIGURE, diver.pos, go * DT, fall);
+                let was = diver.pos;
+                let mut walked = craft.walk(FIGURE, diver.pos, go * DT, fall);
+                let pose = craft.pose(tick);
+                // A cliff beside the boat stops one who jumps at it.
+                if !walked.stands && shore::is_wall(pose.to_world(walked.at)) {
+                    walked.at = was.ground().at_height(walked.at.z);
+                }
                 diver.pos = walked.at;
                 diver.vel = go.at_height(walked.fall);
                 diver.stride = (diver.stride + (go.length() * 0.12) as u32) % 256;
                 // Off the deck and at the water: a dive.
-                let pose = craft.pose(tick);
                 let middle = pose.to_world(walked.at + vec3(0.0, 0.0, MIDDLE));
+                // Or by a beach at the sand, or water too shallow to swim in.
+                let beach = shore::stands_up(crafts, middle.ground(), tick);
+                let low = middle - vec3(0.0, 0.0, MIDDLE);
+                if let Some(feet) = beach.filter(|feet| !walked.stands && low.z <= feet.z && !shore::is_wall(low)) {
+                    let vel = pose.turn.apply(diver.vel);
+                    (diver.at, diver.pos) = (At::Ashore, feet);
+                    diver.vel = vel.ground().at_height(0.0);
+                    diver.heading = wrapped(diver.heading + craft.heading);
+                    return Went::Stepped;
+                }
                 if !walked.stands && middle.z <= SWIM_TOP + 1.0 {
                     let middle = vec3(middle.x, middle.y, middle.z.min(SWIM_TOP));
+                    let middle = shore::room_by(crafts, middle, tick);
                     let vel = pose.turn.apply(diver.vel);
                     diver.at = At::Water;
                     diver.pos = middle;
                     diver.vel = craft.vel + vel * 0.6;
                     diver.heading = wrapped(diver.heading + craft.heading);
-                    return true;
+                    return Went::Dived;
                 }
-                false
+                Went::On
             }
             At::Water => {
                 let gear = diver.gear(&self.tuning);
@@ -773,7 +821,10 @@ impl World {
                 if was && crafts.hold(pos, FIGURE.radius, tick) {
                     let over = crafts.list.iter().find(|craft| craft.holds(pos, FIGURE.radius, tick));
                     let away = over.map_or(Vec2::ZERO, |craft| (pos - craft.pos).ground().normalized());
-                    let mut ways = vec![vec3(0.0, 0.0, -1.2), away.at_height(0.0) * 2.0];
+                    // Or up a beach that rises beside them.
+                    let beside = pos.ground() + away * 2.0;
+                    let up = floor_height(beside.x, beside.y) + FIGURE.radius + 0.01 - pos.z;
+                    let mut ways = vec![vec3(0.0, 0.0, -1.2), away.at_height(0.0) * 2.0, (away * 2.0).at_height(up.clamp(0.0, 2.5))];
                     // The large sub's hull is round: out the shortest way, or
                     // along her side where that is into the floor.
                     if let Some(craft) = over.filter(|craft| craft.kind == CraftKind::Grampus) {
@@ -791,7 +842,13 @@ impl World {
                         }
                     }
                 }
-                false
+                // Too shallow to swim: up on their feet.
+                if !out && let Some(feet) = shore::stands_up(crafts, diver.pos.ground(), tick) {
+                    (diver.at, diver.pos) = (At::Ashore, feet);
+                    diver.vel = diver.vel.ground().at_height(0.0);
+                    diver.build = None;
+                }
+                Went::On
             }
         }
     }
@@ -822,22 +879,24 @@ impl World {
                     Does::Ladder => None,
                 }
             }
-            At::Water => {
-                let near = |at: Vec3| (at - diver.pos).length();
+            At::Water | At::Ashore => {
+                // The middle of them, on their feet or not.
+                let body = self.body(member);
+                let near = |at: Vec3| (at - body).length();
                 let mate = (self.crew.divers.iter())
-                    .filter(|mate| mate.here() && mate.out > 0 && mate.at == At::Water)
+                    .filter(|mate| mate.here() && mate.out > 0 && matches!(mate.at, At::Water | At::Ashore))
                     .find(|mate| near(mate.pos) < 26.0);
                 if let Some(mate) = mate {
                     return Some(Prompt::Revive { member: mate.member });
                 }
-                if self.supply.pod_near(diver.pos, self.tick, &self.tuning.supply).is_some() {
+                if self.supply.pod_near(body, self.tick, &self.tuning.supply).is_some() {
                     return Some(Prompt::Pod);
                 }
                 // What they look at within reach goes before a ladder over it:
                 // it is gone once they have it, and the ladder is still there.
                 let way = facing(diver.heading, diver.tilt);
                 let loose = || {
-                    let node = self.mining.in_hand(diver.pos, way).filter(|_| self.room(member) > 0)?;
+                    let node = self.mining.in_hand(body, way).filter(|_| self.room(member) > 0)?;
                     Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 };
                 let small = self.crafts.list.iter().find_map(|craft| {
@@ -849,10 +908,10 @@ impl World {
                         return (free && near(craft.pos) < craft.kind.bound() + 16.0)
                             .then_some(Prompt::Board { craft: craft.id });
                     }
-                    self.ladder(craft, diver.pos).map(|_| loose().unwrap_or(Prompt::Climb { craft: craft.id }))
+                    self.ladder(craft, body).map(|_| loose().unwrap_or(Prompt::Climb { craft: craft.id }))
                 });
-                small.or_else(|| self.hull_prompt(diver.pos)).or_else(|| {
-                    if let Some(find) = self.find_in_hand(diver.pos, way) {
+                small.or_else(|| self.hull_prompt(body)).or_else(|| {
+                    if let Some(find) = self.find_in_hand(body, way) {
                         return Some(Prompt::Find { find });
                     }
                     loose()
@@ -903,7 +962,7 @@ impl World {
                 let Some(craft) = self.crafts.get(id) else {
                     return;
                 };
-                let Some(to) = self.ladder(craft, self.crew.get(member).pos) else {
+                let Some(to) = self.ladder(craft, self.body(member)) else {
                     return;
                 };
                 let heading = craft.heading;
@@ -993,7 +1052,9 @@ impl World {
                 diver.health -= tuning.drown;
             }
         }
-        if breathes && diver.at != At::Water && tick.is_multiple_of(tuning.mend_every.max(1)) {
+        // On the bare sand it takes longer than by the camp or aboard.
+        let slower = if diver.at == At::Ashore && !shore::by_camp(diver.pos.ground()) { shore::MENDS } else { 1 };
+        if breathes && diver.at != At::Water && tick.is_multiple_of(tuning.mend_every.max(1) * slower) {
             diver.health = (diver.health + 1).min(gear.health);
         }
         if diver.health <= 0 {
@@ -1021,16 +1082,58 @@ impl World {
         free.last().map_or(0.0, |part| part as f32 / 12.0)
     }
 
-    /// How far back from the head of a swimmer who is by a hatch their eye may
-    /// stand now, as a share of the way.
-    pub(crate) fn free_by_hatch(&self, member: u8) -> f32 {
+    /// The same to a hair for one on their feet ashore: by a hull an eye that went
+    /// back by twelfths would jump. It is kept over the sand and the water, so
+    /// neither is in the way, nor a stone under them.
+    fn free_ashore(&self, from: Vec3, to: Vec3) -> f32 {
+        let sees = |part: f32| {
+            let at = between(from, to, part);
+            self.sees_from(self.over_shore(at, 1.0))
+        };
+        let free = (1..=12).take_while(|part| sees(*part as f32 / 12.0)).last();
+        let mut free = free.map_or(0.0, |part| part as f32 / 12.0);
+        let mut step = 1.0 / 24.0;
+        while free < 1.0 && step > 0.001 {
+            if sees(free + step) {
+                free += step;
+            }
+            step /= 2.0;
+        }
+        free
+    }
+
+    /// The place of an eye, over the sand and, by the share its diver is `up` on
+    /// their feet, over the water: they see by their head, which is out of it, and
+    /// one who looks up is seen from low over the ground.
+    fn over_shore(&self, eye: Vec3, up: f32) -> Vec3 {
+        if up == 0.0 {
+            return eye;
+        }
+        let dry = mix(eye.z, eye.z.max(swell(eye.ground(), self.tick) + 2.0), up);
+        eye.ground().at_height(dry.max(floor_height(eye.x, eye.y) + 3.0))
+    }
+
+    /// How far behind them a diver's eye is: further ashore, to see their fins.
+    fn back(&self, member: u8) -> f32 {
+        self.tuning.diver.back * mix(1.0, FAR_ASHORE, self.stands_ashore(member))
+    }
+
+    /// The line from the head of one in the world by themself to where their eye
+    /// would be, with nothing in the way.
+    pub(crate) fn eye_line(&self, member: u8) -> (Vec3, Vec3) {
         let tuning = &self.tuning.diver;
         let (heading, tilt) = self.view_of(member);
         let askew = self.passing(member).map_or((0.0, 0.0), |passing| passing.pass.askew());
         let (heading, tilt) = (heading + askew.0, tilt + askew.1);
         let head = self.eye_root(member);
-        let wanted = head - facing(heading, tilt) * tuning.back + aside(heading) * tuning.side + vec3(0.0, 0.0, tuning.up);
-        self.free_behind(head, wanted)
+        (head, head - facing(heading, tilt) * self.back(member) + aside(heading) * tuning.side + vec3(0.0, 0.0, tuning.up))
+    }
+
+    /// How far back from the head of a swimmer who is by a hatch their eye may
+    /// stand now, as a share of the way.
+    pub(crate) fn free_by_hatch(&self, member: u8) -> f32 {
+        let (head, wanted) = self.eye_line(member);
+        if self.crew.get(member).at == At::Ashore { self.free_ashore(head, wanted) } else { self.free_behind(head, wanted) }
     }
 
     /// Where a seat's camera stands, and the camera. A seat with no diver
@@ -1095,7 +1198,7 @@ impl World {
             Some(craft) => (craft.pos + vec3(0.0, 0.0, 40.0), 190.0, 34.0, 400.0),
             // One who comes aboard is on the deck at once, and is seen to come:
             // the eye goes with what is seen.
-            None => (self.eye_root(diver.member), tuning.back, tuning.up, sub::AIM_AHEAD),
+            None => (self.eye_root(diver.member), self.back(diver.member), tuning.up, sub::AIM_AHEAD),
         };
         // One who comes aboard with their back to the boat is seen from over
         // what stands on her deck.
@@ -1108,9 +1211,19 @@ impl World {
         let wanted = from - ahead * back + aside(heading) * side + vec3(0.0, 0.0, up);
         let (rise, wanted) = (from + vec3(0.0, 0.0, over), wanted + vec3(0.0, 0.0, over));
         let hatch = self.by_hatch(diver.member);
-        let far = if craft.is_some() { 1.0 } else { self.free_behind(rise, wanted) };
+        let ashore = self.stands_ashore(diver.member);
         // By a hatch it draws back little by little, and not at once.
-        let swims = passing.is_some() || diver.at == At::Water;
+        let swims = passing.is_some() || matches!(diver.at, At::Water | At::Ashore);
+        let far = if craft.is_some() {
+            1.0
+        } else if diver.at == At::Ashore {
+            self.free_ashore(rise, wanted)
+        } else if ashore > 0.0 && swims {
+            // They have just begun to swim, and it is still drawing nearer.
+            1.0
+        } else {
+            self.free_behind(rise, wanted)
+        };
         let drawn = if swims { self.drawn(diver.member).min(far) } else { far };
         let mut eye = between(rise, wanted, drawn);
         if craft.is_some() {
@@ -1126,6 +1239,7 @@ impl World {
         if off > 0.0 {
             eye.z = eye.z.max(sea + 2.0);
         }
+        eye = self.over_shore(eye, ashore);
         if (eye.z - sea).abs() < 2.0 {
             let over = from.z > sea - 1.0;
             eye.z = if over { sea + 2.0 } else { sea - 2.0 };

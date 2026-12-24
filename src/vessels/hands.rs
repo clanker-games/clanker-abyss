@@ -97,6 +97,9 @@ impl World {
     /// good air and its water below their chin.
     pub(crate) fn breathes(&self, member: u8) -> bool {
         let diver = self.crew.get(member);
+        if diver.at == At::Ashore {
+            return true;
+        }
         let Some(aboard) = diver.aboard().and_then(|id| self.crafts.aboard(id)) else {
             return diver.pos.z >= crate::crew::SWIM_TOP - 2.0;
         };
@@ -276,7 +279,7 @@ impl World {
             Prompt::Climb { craft: id }
                 if self.crafts.aboard(id).is_some_and(|aboard| aboard.roomy()) =>
             {
-                if let Some((feet, look)) = self.hatch_in(id, self.crew.get(member).pos) {
+                if let Some((feet, look)) = self.hatch_in(id, self.body(member)) {
                     let diver = self.crew.get_mut(member);
                     diver.at = At::Deck { craft: id };
                     diver.pos = feet;

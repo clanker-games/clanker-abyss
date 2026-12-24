@@ -183,7 +183,7 @@ impl World {
         let boat = diver.aboard() == Some(home.id);
         // The pilot of a small sub gathers too, with its cutter and its hold.
         let flies = self.pike().is_some_and(|craft| diver.helm() == Some(craft.id));
-        if !boat && !flies && diver.at != At::Water {
+        if !boat && !flies && !matches!(diver.at, At::Water | At::Ashore) {
             return None;
         }
         let say = |text: String, at: Option<Vec3>| Some(Next { text, at });

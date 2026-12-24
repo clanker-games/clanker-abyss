@@ -10,6 +10,8 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use abyss::boat::{DECK, PLATFORM};
 use abyss::craft::grampus;
 use abyss::crew::At;
+use abyss::heights::CAY;
+use abyss::seabed::floor_height;
 use abyss::{figure, gait};
 use abyss::life::Kind;
 use abyss::supply::goods::Good;
@@ -52,6 +54,8 @@ enum Set {
     /// A mate out cold beside them, revived at step 20. The mate is drawn.
     Mate,
     Friend,
+    /// Off the beach of the cay, so far from its middle, and facing it.
+    Beach(f32),
 }
 
 const fn sea(name: &'static str, weapon: Option<Good>, script: &'static str, from: u64, every: u64) -> Move {
@@ -62,7 +66,7 @@ const fn set(name: &'static str, script: &'static str, from: u64, every: u64, se
     Move { name, weapon: None, script, from, every, set }
 }
 
-const MOVES: [Move; 33] = [
+const MOVES: [Move; 39] = [
     sea("knife", None, "wait:30 fire:1 wait:60", 30, 2),
     sea("knife-swim", None, "up:40 up+fire:1 up:60", 40, 2),
     sea("bolt", Some(Good::BoltGun), "wait:30 fire:1 wait:60", 30, 1),
@@ -94,6 +98,12 @@ const MOVES: [Move; 33] = [
     set("aboard", "wait:4 use:1 wait:80", 4, 4, Set::Side(-20.0, -32.0)),
     set("aboard-on", "wait:4 up+use:1 up:80", 4, 4, Set::Side(-20.0, -32.0)),
     set("aboard-stern", "wait:4 use:1 wait:80", 4, 4, Set::Side(-88.0, 0.0)),
+    set("waddle", "up:400", 200, 3, Set::Beach(60.0)),
+    set("waddle-back", "down:400", 60, 3, Set::Beach(20.0)),
+    set("waddle-aside", "right:400", 60, 3, Set::Beach(20.0)),
+    set("ashore", "up:400", 40, 6, Set::Beach(110.0)),
+    set("ashore-still", "wait:400", 60, 18, Set::Beach(20.0)),
+    set("ashore-jump", "up:60 up+a:1 up:80", 58, 5, Set::Beach(40.0)),
     sea("swim", None, "up:200", 80, 4),
     sea("still", None, "wait:200", 40, 11),
 ];
@@ -132,7 +142,7 @@ fn main() {
 /// One row: the figure at each of its steps, side by side.
 fn film(d: &mut DrawList, shown: &Move, every: u64, way: f32, top: f32) {
     let start = match shown.set {
-        Set::Deck | Set::Side(..) => "deck",
+        Set::Deck | Set::Side(..) | Set::Beach(_) => "deck",
         Set::Ladder(_) => "grampus",
         _ => "dive",
     };
@@ -162,6 +172,12 @@ fn film(d: &mut DrawList, shown: &Move, every: u64, way: f32, top: f32) {
             (diver.at, diver.pos) = (At::Water, home.to_world(vec3(x, y, -5.0)));
             diver.heading = wrapped(world.crafts.home().heading + if y < 0.0 { FRAC_PI_2 } else { 0.0 });
         }
+        Set::Beach(off) => {
+            // From the west, where nothing stands in the way.
+            let at = CAY + vec2(-off, 22.0);
+            (diver.at, diver.pos) = (At::Water, at.at_height(-3.0));
+            diver.heading = 0.0;
+        }
         _ => {}
     }
     let mated = matches!(shown.set, Set::Mate | Set::Friend);
@@ -181,6 +197,17 @@ fn film(d: &mut DrawList, shown: &Move, every: u64, way: f32, top: f32) {
             let mut at = vec3(column as f32 * ACROSS, 0.0, top + lift);
             // One who goes up and down is drawn where they are, over the deck
             // or beside the rungs.
+            if let Set::Beach(_) = shown.set {
+                // The sand under them, and the water over it.
+                let floor = floor_height(place.x, place.y);
+                at = at + vec3(0.0, 0.0, if stance.wet { 0.0 } else { place.z - floor });
+                if stance.wet {
+                    at = at + vec3(0.0, 0.0, -7.0 - floor + place.z);
+                }
+                let sand = vec3(at.x, at.y, top - 7.0);
+                d.block(sand + vec3(0.0, 0.0, -0.3), vec3(18.0, 18.0, 0.6), Color::hex(0xe8_d8_a0));
+                d.block(sand + vec3(0.0, -9.0, -floor), vec3(18.0, 0.3, 0.3), Color::hex(0x9f_e8_ff));
+            }
             if let At::Deck { craft } = diver.at {
                 let pose = world.crafts.aboard(craft).expect("it is there").pose(world.tick);
                 let own = pose.to_local(place);

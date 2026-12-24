@@ -15,8 +15,9 @@ use crate::base::plan::{self, ROOM_HALF};
 use crate::craft::station::Post;
 use crate::craft::{Aboard, CraftKind, Pose, grampus};
 use crate::haul::Way;
-use crate::crew::MEMBERS;
+use crate::crew::{At, MEMBERS};
 use crate::motion::Side;
+use crate::shore;
 use crate::ways::{between, mix, smooth, unit};
 
 /// How far one swims in a step to a hatch's mouth, and the fewest and the most
@@ -217,6 +218,8 @@ pub(crate) struct Eyes([f32; MEMBERS]);
 
 /// The share of the way an eye goes back in a step.
 const DRAWS: f32 = 0.07;
+/// The same towards them, for a trunk between.
+const NEARS: f32 = 0.07;
 
 impl Default for Eyes {
     fn default() -> Eyes {
@@ -267,6 +270,20 @@ impl World {
         // One in rooms sees by their own eyes.
         if let Some(id) = self.figure_aboard(member) {
             return self.crafts.aboard(id).is_some_and(|aboard| aboard.roomy()).then_some(0.0);
+        }
+        if matches!(diver.at, At::Water | At::Ashore) {
+            // A trunk is thin and gone by at once, so the eye goes to the near
+            // side of one little by little, as it draws back.
+            let (head, wanted) = self.eye_line(member);
+            let clear = shore::clear(head, wanted);
+            // The land behind one who begins to swim is in its way at once, too.
+            if diver.at == At::Water && self.stands_ashore(member) > 0.0 {
+                return Some(self.free_by_hatch(member).min(clear).max(was - NEARS));
+            }
+            // Off the beach it is kept for when they stand up, and it can go back.
+            if was < 1.0 || clear < 1.0 || shore::by_the_cay(head) {
+                return Some(self.free_by_hatch(member).min(clear.max(was - NEARS)));
+            }
         }
         let kept = was < 1.0 || self.passing(member).is_some() || self.gates_near(diver.pos)[0].is_some();
         kept.then(|| self.free_by_hatch(member))

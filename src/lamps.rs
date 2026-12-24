@@ -425,10 +425,14 @@ impl World {
         for diver in self.crew.divers.iter().filter(|diver| diver.awake() && diver.lamp) {
             let member = diver.member;
             let reach = diver.kit.stats(&self.tuning.supply).lamp;
-            if reach <= 0.0 || side == Some(Side::Over) {
+            // One ashore lights the sand, and the shallows too; one who swims, the
+            // water alone.
+            let over = if side == Some(Side::Over) { self.stands_ashore(member) } else { 1.0 };
+            if reach <= 0.0 || over <= 0.0 {
                 continue;
             }
-            let Some(held) = self.lamp_held(member, own == Some(member)) else { continue };
+            let Some(mut held) = self.lamp_held(member, own == Some(member)) else { continue };
+            held.share *= over;
             let mut beam = if diver.kit.worn.level(Slot::Lamp) > 1 { tuning.arc_lamp } else { tuning.hand };
             // From behind them it would light a friend's own back, and wash out the
             // paint that tells who they are.

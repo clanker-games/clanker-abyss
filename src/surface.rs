@@ -304,15 +304,26 @@ pub fn surface_mesh() -> String {
     text
 }
 
+/// The solid of the old camp.
+pub(crate) const CAMP: &str = "cay_camp";
+
+type Stood = (&'static str, f32, f32, f32, f32);
+
 /// What stands on the sand cay, each its solid, its place off [`CAY`], its
-/// heading and its size: only to be seen, since nobody walks there.
-const ON_THE_CAY: [(&str, f32, f32, f32, f32); 5] = [
-    ("cay_camp", -2.0, -8.0, 0.4, 1.0),
+/// heading and its size. `shore::things` is what of them stops a walker.
+pub(crate) const ON_THE_CAY: [Stood; 5] = [
+    (CAMP, -2.0, -8.0, 0.4, 1.0),
     ("cay_palm", -14.0, -26.0, -2.2, 1.0),
     ("cay_palm", 17.0, 4.0, 0.5, 0.86),
     ("cay_palm", -24.0, 10.0, 2.6, 0.7),
     ("cay_palm", -18.0, -20.0, 1.9, 0.58),
 ];
+
+/// Where a thing of the cay stands, its heading and its size.
+pub(crate) fn on_the_cay(&(_, x, y, heading, size): &Stood) -> (Vec3, f32, f32) {
+    let at = CAY + vec2(x, y);
+    (at.at_height(floor_height(at.x, at.y)), heading, size)
+}
 
 /// The clouds' solids.
 const CLOUDS: [&str; 3] = ["cloud_0", "cloud_1", "cloud_2"];
@@ -490,9 +501,9 @@ pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
         }
     }
     if (CAY - eye.ground()).length() < SEEN_BELOW + 400.0 {
-        for (index, (name, x, y, heading, size)) in ON_THE_CAY.into_iter().enumerate() {
-            let at = CAY + vec2(x, y);
-            d.solid(name, at.at_height(floor_height(at.x, at.y)))
+        for (index, stood) in ON_THE_CAY.iter().enumerate() {
+            let (at, heading, size) = on_the_cay(stood);
+            d.solid(stood.0, at)
                 .turn(heading)
                 .scale(size)
                 .tag("cay", index as u32);

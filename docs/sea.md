@@ -19,6 +19,7 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 | The trench | 420 to 1090 | Black water, lit stalks, whale falls, an arch over the lane | Lumen | Maws, lancers in packs, and one warden | The last tier, in the large sub |
 
 - The large sub's lane, `heights::LANE`, runs from the base's ground to the trench, 300 wide and free of anything that stands.
+- The cay is the one place above the water to walk on, `src/shore.rs`: tanks fill there, one on the sand mends, by the camp as fast as aboard, and nothing hunts who has stood up in the shallows. The land round the crater is a wall.
 - Nothing that hunts lives within 480 units of where the boat starts, or 340 of the base's ground.
 
 ## Taking things

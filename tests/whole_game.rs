@@ -116,7 +116,7 @@ impl Now {
         for member in self.world.crew.here() {
             let diver = self.world.crew.get(member);
             let boat = diver.aboard() == Some(self.world.crafts.home().id) && diver.helm().is_none();
-            if !diver.free() || diver.build.is_some() || !(boat || diver.at == At::Water) {
+            if !diver.free() || diver.build.is_some() || !(boat || matches!(diver.at, At::Water | At::Ashore)) {
                 continue;
             }
             let Some((text, ..)) = abyss::lessons::line(&self.world, member) else {
@@ -451,7 +451,7 @@ impl Hand<'_> {
     fn wet(&self) -> bool {
         let now = self.now();
         let diver = now.world.crew.get(self.member);
-        diver.at == At::Water && diver.awake()
+        matches!(diver.at, At::Water | At::Ashore) && diver.awake()
     }
 
     fn prompt(&self) -> Option<Prompt> {
@@ -1354,7 +1354,7 @@ impl Hand<'_> {
                 At::Helm { .. } | At::Guns { .. } => self.tap(USE)?,
                 At::Deck { craft } if craft == home => self.on_deck()?,
                 At::Deck { .. } => self.leave_rooms()?,
-                At::Water => self.in_water()?,
+                At::Water | At::Ashore => self.in_water()?,
             }
         }
     }

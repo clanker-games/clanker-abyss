@@ -11,7 +11,7 @@ use crate::supply::gauges::{self, Vitals};
 use crate::supply::goods::Good;
 use crate::supply::turn::HEAL_HOLD;
 use crate::ways::{facing, wrapped};
-use crate::{CANVAS_SIZE, World};
+use crate::{CANVAS_SIZE, World, shore};
 
 const INK: Color = Color::hex(0xcf_f6_ee);
 const DIM: Color = Color::hex(0x7f_b8_c0);
@@ -66,7 +66,7 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         At::Helm { .. } if sub.is_none() => {
             hints.push(Hint::note("up and down: throttle, left and right: rudder"));
         }
-        At::Deck { .. } => hints.push(Hint::key(buttons::A, "jump")),
+        At::Deck { .. } | At::Ashore => hints.push(Hint::key(buttons::A, "jump")),
         _ => {
             hints.push(Hint::key("{fire}", if sub.is_some() { "torpedo" } else { "strike" }));
             let cutter = world.cutter(member);
@@ -91,7 +91,7 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     }
     if sub.is_none() {
         hints.push(Hint::key("{tablet}", "your pack"));
-        if diver.at == At::Water && diver.kit.stats(&world.tuning.supply).lamp > 0.0 {
+        if matches!(diver.at, At::Water | At::Ashore) && diver.kit.stats(&world.tuning.supply).lamp > 0.0 {
             hints.push(Hint::key("{lamp}", "lamp"));
         }
     }
@@ -103,7 +103,7 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
 fn no_room_for(world: &World, member: u8) -> bool {
     let diver = world.crew.get(member);
     let way = facing(diver.heading, diver.tilt);
-    world.room(member) == 0 && world.mining.in_hand(diver.pos, way).is_some()
+    world.room(member) == 0 && world.mining.in_hand(world.body(member), way).is_some()
 }
 
 /// Whether a diver has a wound worth a medgel.
@@ -263,7 +263,13 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let hunters = world.life.hunters();
     let high = if wet { 44.0 } else { 18.0 };
     d.round_rect(Rect::new(8.0, 6.0, 148.0, high), 5.0, BACK).tag("hud", 0);
-    let place = if wet { Zone::at(body.ground()).title() } else { "ABOARD" };
+    let place = match diver.at {
+        At::Ashore if shore::by_camp(diver.pos.ground()) => "THE OLD CAMP",
+        At::Ashore if diver.pos.z < -1.5 => "WADING",
+        At::Ashore => "ASHORE",
+        _ if wet => Zone::at(body.ground()).title(),
+        _ => "ABOARD",
+    };
     d.text(vec2(15.0, 12.0), place, INK).tag("hud", 0);
     if wet {
         d.text(vec2(15.0, 24.0), "NOISE", DIM).tag("hud", 0);
@@ -280,7 +286,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let supply = &tuning.supply;
     let stats = diver.kit.stats(supply);
     let vitals = Vitals {
-        air: (diver.at == At::Water).then_some(diver.air as f32),
+        // Ashore it shows until the tank is full again.
+        air: (diver.at == At::Water || (diver.at == At::Ashore && diver.air < stats.air)).then_some(diver.air as f32),
         health: diver.health as f32,
         health_most: tuning.diver.health as f32,
         depth,
@@ -327,7 +334,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Some(("BY THE BOAT: MENDING AND LOADING".into(), GOOD))
     } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {
         Some(("USING A MEDGEL".into(), GOOD))
-    } else if diver.full || (diver.at == At::Water && no_room_for(world, member)) {
+    } else if diver.full || (matches!(diver.at, At::Water | At::Ashore) && no_room_for(world, member)) {
         Some(("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER))
     } else {
         world.prompt(member).map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
