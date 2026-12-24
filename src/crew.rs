@@ -1123,9 +1123,13 @@ impl World {
     }
 
     /// How far back from a diver's head toward a place their eye may stand, as
-    /// a share of the way.
+    /// a share of the way. One who swims up against a stone has their face in it:
+    /// that is ahead of them, so what of it is no farther back than their own
+    /// body is not in the way.
     fn free_behind(&self, from: Vec3, to: Vec3) -> f32 {
-        let free = (1..=12).take_while(|part| self.sees_from(between(from, to, *part as f32 / 12.0)));
+        let sees = |part: i32| self.sees_from(between(from, to, part as f32 / 12.0));
+        let first = if sees(0) { 1 } else { (1..=3).find(|part| sees(*part)).unwrap_or(1) };
+        let free = (first..=12).take_while(|part| sees(*part));
         free.last().map_or(0.0, |part| part as f32 / 12.0)
     }
 

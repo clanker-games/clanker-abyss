@@ -33,6 +33,64 @@ fn the_waves_are_low_repeat_across_a_tile_and_never_jump() {
     assert!(turn.apply(vec3(0.0, 0.0, 1.0)).z > 0.98, "a long boat lies near level");
 }
 
+/// Near tiles of the waves are cut finer than far ones: where two of different kinds
+/// met, the dark of the night showed between their edges.
+#[test]
+fn seen_from_below_the_fine_waves_and_the_coarse_ones_meet_with_no_gap() {
+    let assets = Assets::load(World::ASSETS).expect("the assets load");
+    let edges = |name: &str| {
+        let mesh = assets.mesh(name).expect("a solid of the waves");
+        let mut sides: Vec<Vec<[i32; 3]>> = vec![Vec::new(); 4];
+        for facet in mesh.triangles() {
+            for n in 0..3 {
+                let [a, b] = [n, (n + 1) % 3].map(|n| {
+                    let at = &mesh.corners()[facet.corners[n]];
+                    [at.x, at.y, at.height].map(|v| (v * 100.0).round() as i32)
+                });
+                // Which side of the tile it lies along, with a nudge of a corner in
+                // or out of it: a side of one triangle only, more or less so.
+                for (side, (axis, at)) in [(0, 0.0), (0, TILE), (1, 0.0), (1, TILE)].into_iter().enumerate() {
+                    let near = |v: [i32; 3]| (v[axis] as f32 / 100.0 - at).abs() < 6.0;
+                    if near(a) && near(b) {
+                        sides[side].extend([a, b]);
+                    }
+                }
+            }
+        }
+        for side in &mut sides {
+            side.sort_unstable();
+            side.dedup();
+        }
+        sides
+    };
+    let (fine, coarse) = (edges("swell_under"), edges("swell_under_far"));
+    for (fine, coarse) in fine.iter().zip(&coarse) {
+        assert_eq!(fine.len(), 13, "a tile is 12 cells wide");
+        assert_eq!(fine, coarse, "a corner of one is none of the other");
+    }
+}
+
+/// A tile of the waves goes from mesh to mesh as the eye comes near it, many times a
+/// minute on a jetski: no more than so much of it may come or go at once.
+#[test]
+fn the_waves_ahead_of_a_fast_craft_thin_out_little_by_little() {
+    let assets = Assets::load(World::ASSETS).expect("the assets load");
+    let shares: Vec<f32> = (0..)
+        .map_while(|n| assets.mesh(&format!("swell_{n}")))
+        .map(|mesh| {
+            let areas = mesh.triangles().iter().map(|facet| {
+                let [a, b, c] = facet.corners.map(|n| vec2(mesh.corners()[n].x, mesh.corners()[n].y));
+                ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)).abs() * 0.5
+            });
+            areas.sum::<f32>() / (TILE * TILE)
+        })
+        .collect();
+    assert!(shares[0] < 0.05 && shares[shares.len() - 1] > 0.95, "{shares:?}");
+    for two in shares.windows(2) {
+        assert!(two[0] < two[1] && two[1] - two[0] < 0.2, "a jump of {two:?}");
+    }
+}
+
 #[test]
 fn a_game_starts_in_daylight_and_the_night_is_a_fifth_of_a_day() {
     assert_eq!(daylight(0).0, 1.0);
