@@ -378,14 +378,51 @@ fn heard(world: &World, seat: u32, name: &str) -> f32 {
 #[test]
 fn the_waves_are_heard_on_deck_and_the_breath_under_water() {
     let (deck, _) = played(started("deck"), "wait:5");
-    assert!(heard(&deck, 0, "waves") > 0.9);
+    assert!(heard(&deck, 0, "waves") > 0.9 && heard(&deck, 0, "laps") > 0.5);
+    assert_eq!(heard(&deck, 0, "vents") + heard(&deck, 0, "flare"), 0.0);
     assert_eq!(heard(&deck, 0, "breath") + heard(&deck, 0, "shallows"), 0.0);
     let (dive, _) = played(started("dive"), "wait:5 | up:5");
     assert!(heard(&dive, 0, "breath") > 0.9 && heard(&dive, 0, "shallows") > 0.0);
-    assert_eq!(heard(&dive, 0, "waves"), 0.0);
+    assert_eq!(heard(&dive, 0, "waves") + heard(&dive, 0, "laps"), 0.0);
     assert_eq!(heard(&dive, 0, "cutter"), 0.0);
     let (cuts, _) = played(started("dive"), "mine:30");
     assert!(heard(&cuts, 0, "cutter") > 0.9);
+}
+
+#[test]
+fn a_diver_with_little_air_gasps() {
+    let mut world = started("dive");
+    let heard_with = |world: &mut World, share: f32| {
+        let full = world.crew.get(1).gear(&world.tuning).air as f32;
+        world.crew.get_mut(1).air = (full * share) as u32;
+        (heard(world, 0, "breath"), heard(world, 0, "breath_short"))
+    };
+    let (calm, gasps) = heard_with(&mut world, 0.5);
+    assert!(calm > 0.9 && gasps == 0.0);
+    let (calm, gasps) = heard_with(&mut world, 0.02);
+    assert!(calm == 0.0 && gasps > 0.9);
+}
+
+#[test]
+fn the_trench_has_a_sound_of_its_own() {
+    let mut world = started("dive");
+    world.crew.get_mut(1).pos.z = -300.0;
+    assert!(heard(&world, 0, "deep") > 0.9 && heard(&world, 0, "trench") == 0.0);
+    world.crew.get_mut(1).pos.z = -700.0;
+    assert!(heard(&world, 0, "deep") == 0.0 && heard(&world, 0, "trench") > 0.9);
+}
+
+#[test]
+fn a_vent_and_a_flare_are_heard_by_who_is_near() {
+    use abyss::seabed::{Stands, all_spots};
+    let vent = all_spots().iter().find(|spot| spot.stands == Stands::Vent).expect("a vent");
+    let mut world = started("dive");
+    let from = world.head(1);
+    world.supply.hands.light(&mut Ids::default(), from, world.tick);
+    assert!(heard(&world, 0, "flare") > 0.9);
+    assert_eq!(heard(&world, 0, "vents"), 0.0);
+    world.crew.get_mut(1).pos = vent.pos() + vec3(0.0, 0.0, 60.0);
+    assert!(heard(&world, 0, "vents") > 0.4);
 }
 
 #[test]

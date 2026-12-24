@@ -817,6 +817,22 @@ impl Game for World {
     /// leaves out.
     const ASSETS: &'static [AssetFile<'static>] = &[
         AssetFile {
+            name: "breath.wav",
+            bytes: include_bytes!("../assets/breath.wav"),
+        },
+        AssetFile {
+            name: "breath_short.wav",
+            bytes: include_bytes!("../assets/breath_short.wav"),
+        },
+        AssetFile {
+            name: "deep.wav",
+            bytes: include_bytes!("../assets/deep.wav"),
+        },
+        AssetFile {
+            name: "trench.wav",
+            bytes: include_bytes!("../assets/trench.wav"),
+        },
+        AssetFile {
             name: "dress.mesh",
             bytes: include_bytes!("../assets/dress.mesh"),
         },

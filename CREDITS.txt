@@ -1,0 +1,10 @@
+# Credits
+
+Sounds of this game that are other people's recordings, each cut from the
+original, made to go round and converted to one channel. The game's own code,
+art and sounds are not listed here.
+
+assets/breath.wav: "Under water sounds while scuba diving" by timsc, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://freesound.org/people/timsc/sounds/274491/
+assets/breath_short.wav: "Gas mask breathing" by JoMungus, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://freesound.org/people/JoMungus/sounds/718626/
+assets/deep.wav: "Underwater Ambience.wav" by Tim_Verberne, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://freesound.org/people/Tim_Verberne/sounds/482167/
+assets/trench.wav: "Underwater [Loop] AMB.wav" by DCSFX, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://freesound.org/people/DCSFX/sounds/366159/

@@ -816,7 +816,11 @@ decay = 0.35
 level = 0.08
 
 # --- Voices: what goes on while the state says so. Pitch and level are the
-# game's to move, an engine's with its speed.
+# game's to move, an engine's with its speed. Grains with `pace` go from their
+# first pitch and level to their last over the whole sound, which in one that
+# goes round is a climb and a drop each time: give each layer one pitch.
+# `breath`, `breath_short`, `deep` and `trench` are recordings, WAV files beside
+# this one: CREDITS.txt.
 [boat_engine]        # the TENDER's diesel: a steady low drone and the wash of the screw
 loop = 2.0
 blend = 0.25
@@ -825,7 +829,7 @@ energy = -17.5
 [[boat_engine.layer]]
 kind = "modes"
 hz = 48
-modes = [[1, 0.2, 10], [2, 0.6, 10], [3, 0.7, 10], [4, 0.6, 10], [4.03, 0.4, 10], [6, 0.4, 10], [8, 0.2, 10]]
+modes = [[1, 0.2, 10], [2, 0.6, 10], [3, 0.7, 10], [4, 0.6, 10], [4.02083, 0.4, 10], [6, 0.4, 10], [8, 0.2, 10]]
 hold = 2.4
 level = 0.3
 
@@ -837,10 +841,10 @@ decay = 0.3
 hold = 2.4
 level = 1.4
 
-[sub_motor]          # the PIKE's screw: a smooth electric whine over a hum
+[sub_motor]          # the PIKE's screw: a smooth electric hum, and a little low water under it
 loop = 2.0
 blend = 0.25
-energy = -23.4
+energy = -25.0
 
 [[sub_motor.layer]]
 kind = "modes"
@@ -851,11 +855,11 @@ level = 0.4
 
 [[sub_motor.layer]]
 kind = "noise"
-filter = "band"
-hz = 420
+filter = "low"
+hz = 240
 decay = 0.3
 hold = 2.4
-level = 1.57
+level = 0.6
 
 [great_motor]        # the GRAMPUS under way: slow and very big
 loop = 4.0
@@ -901,43 +905,6 @@ modes = [[1, 0.5, 10], [2, 0.8, 10], [3, 0.4, 10], [6, 0.25, 10], [6.05, 0.2, 10
 hold = 1.3
 level = 0.4
 
-[breath]             # a diver breathes: in through the valve, out in bubbles
-loop = 4.0
-energy = -30.2
-
-[[breath.layer]]
-kind = "noise"
-filter = "band"
-hz = [900, 1500]
-sweep = 0.9
-glide = "line"
-rise = 0.5
-hold = 0.35
-decay = 0.06
-q = 1.6
-level = 0.8
-
-[[breath.layer]]
-kind = "noise"
-filter = "band"
-at = 1.6
-hz = 420
-rise = 0.1
-hold = 0.7
-decay = 0.25
-level = 0.5
-
-[[breath.layer]]
-kind = "grains"
-at = 1.65
-over = 1.5
-hz = [260, 760]
-count = 46
-decay = 0.022
-q = 10
-each = [0.3, 1.0]
-level = 4
-
 [bubbles]            # bubbles rising past: a stream, with the water it moves
 loop = 4.0
 blend = 0.5
@@ -946,11 +913,41 @@ energy = -38
 [[bubbles.layer]]
 kind = "grains"
 over = 4.6
-hz = [240, 620]
-pace = [16, 16]
+hz = [270, 270]
+pace = [4, 4]
 decay = 0.03
 q = 12
-each = [0.1, 1.0]
+each = [0.6, 0.6]
+level = 3.0
+
+[[bubbles.layer]]
+kind = "grains"
+over = 4.6
+hz = [370, 370]
+pace = [4, 4]
+decay = 0.03
+q = 12
+each = [0.6, 0.6]
+level = 3.0
+
+[[bubbles.layer]]
+kind = "grains"
+over = 4.6
+hz = [470, 470]
+pace = [4, 4]
+decay = 0.03
+q = 12
+each = [0.6, 0.6]
+level = 3.0
+
+[[bubbles.layer]]
+kind = "grains"
+over = 4.6
+hz = [580, 580]
+pace = [4, 4]
+decay = 0.03
+q = 12
+each = [0.6, 0.6]
 level = 3.0
 
 [[bubbles.layer]]
@@ -961,72 +958,258 @@ decay = 0.4
 hold = 4.7
 level = 0.3
 
-[waves]              # on deck: swell against the hull, and wind
-loop = 8.0
-blend = 1.0
-energy = -32.7
+[waves]              # on deck: the open sea, swells that run into one another. Each keeps its pitch: one that slides up is wind
+loop = 9.0
+blend = 0.6
+energy = -33.4
 
 [[waves.layer]]
-kind = "noise"
-filter = "low"
-hz = 420
-decay = 0.6
-hold = 9.2
-level = 0.35
+kind = "grains"
+over = 9.8
+pace = [9, 9]
+hz = [330, 330]
+decay = 0.06
+q = 1.5
+each = [1.0, 1.0]
+level = 0.2
+
+[[waves.layer]]
+kind = "grains"
+over = 9.8
+pace = [11, 11]
+hz = [520, 520]
+decay = 0.06
+q = 1.5
+each = [1.0, 1.0]
+level = 0.25
+
+[[waves.layer]]
+kind = "grains"
+over = 9.8
+pace = [8, 8]
+hz = [760, 760]
+decay = 0.06
+q = 1.5
+each = [1.0, 1.0]
+level = 0.2
+
+[[waves.layer]]
+kind = "grains"
+over = 9.8
+pace = [7, 7]
+hz = [1050, 1050]
+decay = 0.06
+q = 1.5
+each = [1.0, 1.0]
+level = 0.15
 
 [[waves.layer]]
 kind = "noise"
 filter = "band"
-at = 0.6
-hz = [380, 900]
-sweep = 1.2
-rise = 1.3
-decay = 0.7
-level = 0.9
+hz = 800
+q = 0.7
+rise = 0.8
+hold = 0.2
+decay = 0.9
+level = 0.6
+notes = [[0.0, 640, 0.6], [1.4, 820, 0.45], [2.7, 580, 0.8], [4.3, 760, 0.5], [5.6, 620, 0.7], [7.0, 840, 0.45], [8.0, 700, 0.4], [9.0, 640, 0.6]]
 
-[[waves.layer]]
+[laps]               # water on the boat's side: it slaps, breaks up and runs off
+loop = 6.7
+blend = 0.3
+energy = -39.4
+
+[[laps.layer]]
 kind = "noise"
 filter = "band"
-at = 4.4
-hz = [330, 760]
-sweep = 1.4
-rise = 1.6
-decay = 0.8
-level = 0.8
+at = 0.7
+hz = [620, 340]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.42
 
-[shallows]           # under the surface over the reef: soft water, and nothing that ticks
-loop = 6.0
+[[laps.layer]]
+kind = "grains"
+at = 0.8
+over = 1.0
+count = 18
+hz = [320, 900]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 1.12
+
+[[laps.layer]]
+kind = "noise"
+filter = "band"
+at = 1.25
+hz = [806, 442]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.21
+
+[[laps.layer]]
+kind = "grains"
+at = 1.35
+over = 1.0
+count = 12
+hz = [416, 1170]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 0.56
+
+[[laps.layer]]
+kind = "noise"
+filter = "band"
+at = 2.4
+hz = [527, 289]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.54
+
+[[laps.layer]]
+kind = "grains"
+at = 2.5
+over = 1.0
+count = 22
+hz = [272, 765]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 1.44
+
+[[laps.layer]]
+kind = "noise"
+filter = "band"
+at = 3.6
+hz = [744, 408]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.27
+
+[[laps.layer]]
+kind = "grains"
+at = 3.7
+over = 1.0
+count = 14
+hz = [384, 1080]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 0.72
+
+[[laps.layer]]
+kind = "noise"
+filter = "band"
+at = 4.1
+hz = [651, 357]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.45
+
+[[laps.layer]]
+kind = "grains"
+at = 4.2
+over = 1.0
+count = 19
+hz = [336, 945]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 1.2
+
+[[laps.layer]]
+kind = "noise"
+filter = "band"
+at = 5.3
+hz = [558, 306]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.57
+
+[[laps.layer]]
+kind = "grains"
+at = 5.4
+over = 1.0
+count = 23
+hz = [288, 810]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 1.52
+
+[[laps.layer]]
+kind = "noise"
+filter = "band"
+at = 5.95
+hz = [806, 442]
+sweep = 0.2
+rise = 0.14
+hold = 0.05
+decay = 0.3
+q = 0.9
+level = 0.24
+
+[[laps.layer]]
+kind = "grains"
+at = 6.05
+over = 1.0
+count = 13
+hz = [416, 1170]
+decay = 0.035
+q = 7
+each = [0.1, 1.0]
+fade = 0.4
+level = 0.64
+
+[shallows]           # under the surface over the reef: soft water that heaves slowly, and nothing that ticks
+loop = 8.7
 blend = 1.0
-energy = -25.5
+energy = -29.4
 
 [[shallows.layer]]
 kind = "noise"
 filter = "low"
-hz = 300
-decay = 0.6
-hold = 7.2
-level = 0.8
+hz = 260
+decay = 0.5
+hold = 9.8
+level = 0.25
 
-[deep]               # far down: a low drone that never settles
-loop = 8.0
-blend = 1.0
-energy = -8.2
-
-[[deep.layer]]
-kind = "modes"
-hz = 55
-modes = [[1, 0.6, 10], [1.5, 0.5, 10], [2, 0.6, 10], [2.00909, 0.5, 10], [3, 0.35, 10], [3.01364, 0.3, 10], [4.75, 0.12, 10]]
-attack = 0.4
-hold = 9.2
-level = 0.35
-
-[[deep.layer]]
+[[shallows.layer]]
 kind = "noise"
-filter = "low"
-hz = 170
-decay = 0.6
-hold = 9.2
-level = 1.75
+filter = "band"
+hz = 800
+q = 2.0
+rise = 1.6
+hold = 0.3
+decay = 1.3
+level = 0.6
+notes = [[0.0, 312, 0.7], [2.1, 396, 0.5], [4.0, 276, 0.9], [6.3, 360, 0.6], [8.7, 312, 0.7]]
 
 [vents]              # the vents: a boil and a rumble
 loop = 4.0
@@ -1044,11 +1227,41 @@ level = 1.0
 [[vents.layer]]
 kind = "grains"
 over = 5.0
-hz = [150, 480]
-pace = [26, 26]
+hz = [180, 180]
+pace = [6.5, 6.5]
 decay = 0.03
 q = 6
-each = [0.2, 1.0]
+each = [0.6, 0.6]
+level = 2.7
+
+[[vents.layer]]
+kind = "grains"
+over = 5.0
+hz = [260, 260]
+pace = [6.5, 6.5]
+decay = 0.03
+q = 6
+each = [0.6, 0.6]
+level = 2.7
+
+[[vents.layer]]
+kind = "grains"
+over = 5.0
+hz = [350, 350]
+pace = [6.5, 6.5]
+decay = 0.03
+q = 6
+each = [0.6, 0.6]
+level = 2.7
+
+[[vents.layer]]
+kind = "grains"
+over = 5.0
+hz = [450, 450]
+pace = [6.5, 6.5]
+decay = 0.03
+q = 6
+each = [0.6, 0.6]
 level = 2.7
 
 [base_hum]           # inside a base or the GRAMPUS: the power, low and far under everything
@@ -1079,11 +1292,41 @@ level = 1.0
 [[flooding.layer]]
 kind = "grains"
 over = 3.6
-hz = [300, 1100]
-pace = [30, 30]
+hz = [380, 380]
+pace = [7.5, 7.5]
 decay = 0.016
 q = 7
-each = [0.2, 1.0]
+each = [0.6, 0.6]
+level = 4.5
+
+[[flooding.layer]]
+kind = "grains"
+over = 3.6
+hz = [560, 560]
+pace = [7.5, 7.5]
+decay = 0.016
+q = 7
+each = [0.6, 0.6]
+level = 4.5
+
+[[flooding.layer]]
+kind = "grains"
+over = 3.6
+hz = [780, 780]
+pace = [7.5, 7.5]
+decay = 0.016
+q = 7
+each = [0.6, 0.6]
+level = 4.5
+
+[[flooding.layer]]
+kind = "grains"
+over = 3.6
+hz = [1000, 1000]
+pace = [7.5, 7.5]
+decay = 0.016
+q = 7
+each = [0.6, 0.6]
 level = 4.5
 
 [alarm]              # she is holed or too deep: two notes, over and over
@@ -1151,4 +1394,3 @@ sweep = 0.25
 rise = 0.24
 decay = 0.16
 level = 0.6
-

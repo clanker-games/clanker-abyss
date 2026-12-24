@@ -11,6 +11,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The sea sounds like water and not like wind: swells that run into one another, and laps on the boat's side that fade as you swim away.
+- Vents boil and flares rush when you are near them.
+- Your breath is a real diver's, and turns to gasps when your air is almost gone. Deep water and the trench each have a new sound, and the PIKE hums without a whirr.
+
 ## Interface
 
 ## Fixes

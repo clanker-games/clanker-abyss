@@ -163,6 +163,7 @@ fn the_sounds_are_listed() {
             Some(rest) => rest.split(']').next(),
             None => line.split_once(" = {").map(|(name, _)| name),
         })
+        .chain(World::ASSETS.iter().filter_map(|file| file.name.strip_suffix(".wav")))
         .collect();
     let list = std::fs::read_to_string("docs/sounds.md").expect("the list");
     let listed: std::collections::BTreeSet<&str> = list
@@ -172,6 +173,25 @@ fn the_sounds_are_listed() {
         .flat_map(|cell| cell.split('`').skip(1).step_by(2))
         .collect();
     assert_eq!(there, listed);
+}
+
+/// Each recording has its line in CREDITS.txt, which ships with the game, and
+/// goes round without a click: its last sample is no farther from its first
+/// than one is from the next.
+#[test]
+fn recordings_are_credited_and_go_round() {
+    let credits = std::fs::read_to_string("CREDITS.txt").expect("the credits");
+    let mut found = 0;
+    for file in World::ASSETS {
+        let Some(name) = file.name.strip_suffix(".wav") else { continue };
+        found += 1;
+        assert!(credits.contains(&format!("assets/{name}.wav: ")), "{name} has no credit");
+        let sound = assets().sound(name).unwrap_or_else(|| panic!("no sound {name}")).sound();
+        let steepest = sound.samples.windows(2).map(|two| (two[1] - two[0]).abs()).fold(0.0, f32::max);
+        let seam = sound.samples[0] - sound.samples[sound.samples.len() - 1];
+        assert!(seam.abs() <= steepest, "{name} clicks as it comes round");
+    }
+    assert_eq!(found, 4);
 }
 
 /// How many times a second a sound ticks: 3 ms of its part over 1.2 kHz that
@@ -206,7 +226,7 @@ fn ticks(name: &str) -> f32 {
 /// called nine ticks a second over the reef annoying.
 #[test]
 fn the_water_does_not_tick() {
-    for name in ["shallows", "deep", "waves", "breath", "base_hum"] {
+    for name in ["shallows", "deep", "trench", "waves", "laps", "base_hum"] {
         let ticks = ticks(name);
         assert!(ticks < 1.0, "{name} ticks {ticks} times a second");
     }
@@ -216,10 +236,45 @@ fn the_water_does_not_tick() {
 /// tapping, a rattle and a crackle.
 #[test]
 fn what_hums_does_not_rattle() {
-    for name in ["shallows", "boat_engine", "cutter", "base_hum", "flare"] {
+    for name in ["shallows", "boat_engine", "sub_motor", "cutter", "base_hum", "flare"] {
         let sound = assets().sound(name).unwrap_or_else(|| panic!("no sound {name}"));
         let grains = sound.layer_shares().iter().any(|(kind, _)| *kind == "grains");
         assert!(!grains, "{name} has grains");
+    }
+}
+
+/// Grains with `pace` go from their first pitch and level to their last, which
+/// in a sound that goes round is a climb and a drop every time it does.
+#[test]
+fn what_goes_round_does_not_climb() {
+    let sounds = std::fs::read_to_string("assets/sounds.toml").expect("the sounds");
+    let mut paced = 0;
+    for layer in sounds.replace('\r', "").split("\n\n").filter(|part| part.contains("\npace = ")) {
+        paced += 1;
+        for field in ["hz", "pace", "each"] {
+            let start = format!("{field} = [");
+            let pair = layer.lines().find_map(|line| line.strip_prefix(&start)).expect("a pair");
+            let (from, to) = pair.trim_end_matches(']').split_once(", ").expect("two numbers");
+            assert_eq!(from, to, "{field} moves in {layer}");
+        }
+    }
+    assert!(paced > 0, "no layer has `pace`");
+}
+
+/// The swells and the laps keep their pitch: noise that slides up as it swells
+/// was heard as wind.
+#[test]
+fn the_sea_is_no_wind() {
+    let sounds = std::fs::read_to_string("assets/sounds.toml").expect("the sounds");
+    let sounds = sounds.replace('\r', "");
+    for name in ["waves", "laps", "shallows"] {
+        let start = format!("[[{name}.layer]]\nkind = \"noise\"");
+        for layer in sounds.split("\n\n").filter(|part| part.starts_with(&start)) {
+            let Some(pair) = layer.lines().find_map(|line| line.strip_prefix("hz = [")) else { continue };
+            let (from, to) = pair.trim_end_matches(']').split_once(", ").expect("two numbers");
+            let (from, to): (f32, f32) = (from.parse().expect("a pitch"), to.parse().expect("a pitch"));
+            assert!(to <= from, "{name} slides up: {layer}");
+        }
     }
 }
 

@@ -9,6 +9,7 @@ use engine::prelude::*;
 use crate::World;
 use crate::craft::{Aboard, CraftKind};
 use crate::crew::At;
+use crate::seabed::{Stands, spots_near};
 
 /// How far down the waves are heard, how far the reef's life is heard whole
 /// and at all, and where the deep's drone is whole.
@@ -16,6 +17,16 @@ const SKIN: f32 = 10.0;
 const SHALLOW: f32 = 60.0;
 const GONE: f32 = 200.0;
 const DEEP: f32 = 260.0;
+/// Where the trench's own sound begins, and where it is all there is.
+const DARK: f32 = 420.0;
+const BLACK: f32 = 640.0;
+
+/// The most seconds of air left that a diver gasps for, whatever the tank.
+const GASPS: f32 = 30.0;
+
+/// How far off the water on the boat's side is heard, and a vent.
+const LAPS: f32 = 120.0;
+const BOILS: f32 = 160.0;
 
 /// Steps between the breaths of one diver and the next's, so a crew does not
 /// breathe as one.
@@ -31,7 +42,44 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
     let shallows = 1.0 - ((depth - SHALLOW) / (GONE - SHALLOW)).clamp(0.0, 1.0);
     voices.play("waves").level(air);
     voices.play("shallows").level((1.0 - air) * shallows);
-    voices.play("deep").level(deep);
+    let dark = ((depth - DARK) / (BLACK - DARK)).clamp(0.0, 1.0);
+    // Two recordings that have nothing to do with each other are as loud
+    // together as one when their squares make 1.
+    voices.play("deep").level(deep * (1.0 - dark).sqrt());
+    voices.play("trench").level(dark.sqrt());
+
+    // The water on the boat's side, which her own wash covers as she goes.
+    let boat = world.crafts.home();
+    let share = (boat.vel.length() / boat.stats(&world.tuning).speed.max(1.0)).clamp(0.0, 1.0);
+    let near = (1.0 - (boat.pos - ears).length() / LAPS).clamp(0.0, 1.0);
+    voices
+        .play("laps")
+        .level(air * near.sqrt() * (1.0 - 0.8 * share))
+        .place([boat.pos.x, boat.pos.y, boat.pos.z]);
+
+    // All the vents near are one voice, from the middle of them, the nearest
+    // weighed most: one each would trade places as a diver swims.
+    let (mut boil, mut middle) = (0.0, vec3(0.0, 0.0, 0.0));
+    for (_, spot) in spots_near(ears.ground(), BOILS) {
+        let size = match spot.stands {
+            Stands::Vent => 1.0,
+            Stands::SmallVent => 0.5,
+            _ => continue,
+        };
+        let near = (1.0 - (spot.pos() - ears).length() / BOILS).max(0.0);
+        let weight = size * near * near;
+        boil += weight;
+        middle = middle + spot.pos() * weight;
+    }
+    let from = if boil > 0.0 { middle * (1.0 / boil) } else { ears };
+    voices.play("vents").level(boil.sqrt().min(1.0)).place([from.x, from.y, from.z]);
+
+    // The nearest flare that burns.
+    let flares = world.supply.hands.flares.iter().map(|flare| flare.at);
+    let flare = flares.min_by(|a, b| (*a - ears).length().total_cmp(&(*b - ears).length()));
+    let at = flare.unwrap_or(ears);
+    let burns = if flare.is_some() { 1.0 } else { 0.0 };
+    voices.play("flare").level(burns).place([at.x, at.y, at.z]);
 
     for craft in &world.crafts.list {
         let tuning = &world.tuning;
@@ -76,19 +124,20 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
         let diver = world.crew.get(member);
         let at = world.head(member);
         let breathes = diver.at == At::Water && diver.awake() && at.z < -1.0;
-        let short = diver.air * 4 < diver.gear(&world.tuning).air;
+        // From the warning at a quarter of a tank, or later with a big one, the
+        // breath turns to gasps.
+        let brink = (diver.gear(&world.tuning).air as f32 / 4.0).min(GASPS * 60.0);
+        let gasps = ((1.0 - diver.air as f32 / brink.max(1.0)) * 5.0).clamp(0.0, 1.0);
         // Their own fills their ears; a friend's is only near.
         let level = match (breathes, diver.seat.map(u32::from) == Some(seat)) {
             (false, _) => 0.0,
             (true, true) => 1.0,
             (true, false) => 0.5,
         };
-        voices
-            .play("breath")
-            .level(level)
-            .pitch(if short { 1.2 } else { 1.0 })
-            .since(u64::from(world.tick) + u64::from(member) * APART)
-            .place([at.x, at.y, at.z]);
+        let since = u64::from(world.tick) + u64::from(member) * APART;
+        for (name, share) in [("breath", 1.0 - gasps), ("breath_short", gasps)] {
+            voices.play(name).level(level * share.sqrt()).since(since).place([at.x, at.y, at.z]);
+        }
         let beam = world.mining.beams.iter().find(|beam| beam.by == member);
         let from = beam.map_or(at, |beam| beam.from);
         voices

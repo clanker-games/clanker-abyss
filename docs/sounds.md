@@ -1,6 +1,6 @@
 # The sounds
 
-Every sound of `assets/sounds.toml`, where it belongs, and how a voice is
+Every sound of `assets/sounds.toml` and each `assets/*.wav`, where it belongs, and how a voice is
 moved. An event's sound is named by `Game::sound` and heard from where it
 happened; a voice's is named by `Game::voices` on every frame it goes on. A
 creature has no call: a call is a recording, and the engine's library of them
@@ -38,12 +38,16 @@ Levels are times the sound's own, which is already set for one that goes on.
 | `sub_motor` | the PIKE is driven | 0.3 to 1, 0.7 to 1.6 with her speed |
 | `great_motor` | the GRAMPUS is under way | 0.4 to 1, 0.8 to 1.25 with her speed |
 | `cutter` | a laser is on | 1; pitch 1.1 while it cuts |
-| `glider`, `flare` | not named by the game yet: a diver holds one that runs | 1 |
-| `breath` | the player's own diver is under water | 1; pitch 1.2 when air is low |
+| `flare` | a flare burns: the nearest | 1, by its place |
+| `glider` | not named by the game yet: a diver holds one that runs | 1 |
+| `breath` | a diver is under water | 1 for their own, 0.5 for a friend's |
+| `breath_short` | the same, with little air | takes the place of `breath` over the last quarter of a tank, or the last 30 s of a big one |
 | `bubbles` | not named by the game yet: a pod sinks, a hull leaks, a vent is near | by its place |
 | `waves` | the ear is in the air | 1, falling to 0 in the first 10 units down |
+| `laps` | the same, by the TENDER's side | less the farther, gone at 120 units; a fifth of it at her full speed |
 | `shallows`, `deep` | the ear is under water | crossed by depth: `shallows` whole to 60 down and gone by 200, `deep` whole from 260 |
-| `vents` | not named by the game yet: near the vents | by its place |
+| `trench` | far down | takes the place of `deep` from 420 down to 640 |
+| `vents` | a vent is within 160 units: all of them near, as one | by how near and how many, from the middle of them |
 | `base_hum` | in a base or aboard the GRAMPUS, with power | 1 |
 | `flooding` | water comes into the room, or next to it | by how fast |
 | `alarm` | a hull is holed, or too deep | 0.8 |
@@ -80,8 +84,59 @@ nine bad.
 Heard again the same day: "all good now".
 
 So a machine's hum, or a room's, has no `grains` over it. They are good in
-water: `breath`, `vents` and `flooding` have grains of 16 to 30 ms, a quarter
-of the sound or less, under a rush of noise. A band of noise over a hum is good
-in `sub_motor` and was static in `base_hum`, which is heard for as long as one
-is indoors. `flooding` was tried with more gurgle, and the engine's ear put
+water: `vents` and `flooding` have grains of 16 to 30 ms, a quarter
+of the sound or less, under a rush of noise. A band of noise over a hum
+was static in `base_hum`, and in `sub_motor`, first called good, a whirr that was
+"off and too loud". `flooding` was tried with more gurgle, and the engine's ear put
 that far under it.
+
+On 2026-12-23, in play: "ocean sounds very "windy" and has a weird clunky roll
+sound in it". Which of the sea's sounds was not said. What was done, not yet
+heard by the owner:
+
+| Sound | Was | Is |
+|---|---|---|
+| `waves` | two gusts in 8 s, 20 dB up and down, their pitch sliding up; between them nothing but low noise, a rumble | eight swells in 9 s that run into one another, each at one pitch, over water that tumbles; no low noise; 4.5 dB down |
+| `laps` | not there | water on the boat's side, seven laps in 6.7 s, so it and `waves` do not come round together |
+| `shallows` | steady low noise | half of it, under slow swells at one pitch each; as loud |
+| `flooding`, `vents`, `bubbles` | grains that climbed in pitch and level through the whole sound and dropped back each time round | the same grains at four pitches that stay, as much of the sound or a little less |
+| `boat_engine` | a partial that did not fit its loop | one that does |
+
+A layer of grains with `pace` goes from the first of its `hz` and `each` to the
+last over the whole sound. In a sound that goes round both numbers of each are
+the same: `tests/art.rs` holds that, and that the sea's noise never slides up.
+
+Heard the same day: "above water is good, just a little loud", so `waves` and
+`laps` went 3 dB down, which the table counts. Something under the water, heard
+while floating still, is "annoying"; so each of the sounds was put on a page alone,
+and its layers one by one. What was said of them, and what was done, the new
+ones not yet heard:
+
+| Sound | The owner's words | Is |
+|---|---|---|
+| `breath`, its grains | "bubbles are terrible" | gone: 46 grains of 22 ms, a quarter of the sound, which had been called good on the page of all the sounds |
+| `breath`, in and out | "too loud both ways" | the same two breaths, each 9 dB down |
+| `sub_motor`, its band of noise at 420 Hz | "Motor idle whirr is off and too loud" | gone; the hum as it was, over a little low noise, 2% of the sound |
+
+Then, of those: "deep water sounds too loud, breathing (especially in) sounds to
+loud as well". `deep` went 7 dB down, `loud` -46 for -39, and of the breath the
+way in 10 dB more and the way out 5. Not yet heard.
+
+So what a player hears for as long as they are in a place has no grains, in
+water either, and no band of noise over a hum.
+
+Then: "shallow sounds good, deep sounds bad and breath sounds bad", and free
+recordings were asked for. Of nine from Freesound, heard on a page as they
+were: "b2, d1, d2 are all good sets. b1 could be good for almost out of air".
+So four sounds are recordings, all CC0, named in `CREDITS.txt` and cut from
+Freesound's MP3 previews to 22,050 samples a second and one channel. Not yet
+heard as cut, nor at these levels:
+
+| Sound | Of | Cut | Joined over | `loud` |
+|---|---|---|---|---|
+| `breath` | B2, a diver with a regulator, bubbles and all | 21.28 to 48.96 s, away from a boat at 66 s | 0.25 s, in a pause | -46 |
+| `breath_short` | B1, a man in a gas mask | 0.66 to 7.06 s | 0.12 s | -44 |
+| `deep` | D2, a hydrophone and soft noise | 20 to 64 s | 4 s | -48 |
+| `trench` | D1, dives with all but the low taken out | 60 to 104 s | 4 s | -50 |
+
+The bubbles that were "terrible" were grains of noise; a diver's own were good.
