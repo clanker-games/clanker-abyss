@@ -328,6 +328,10 @@ pub fn grade(eye: Vec3, round: Round) -> Grade {
 /// How far ahead of the eye the middle of the shadows is.
 const SHADES_AT: f32 = 75.0;
 
+/// How far round it they are cast over the water at most: past what stands on a deck,
+/// whose shadows are the finer for it.
+const SHADES_OVER: f32 = 280.0;
+
 /// How deep the sun still casts shadows.
 const SUNLESS: f32 = 420.0;
 
@@ -454,6 +458,7 @@ pub fn draw_scene(
             .baked(STEPS)
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW);
+        surface::draw_dark(d, eye, sky.water);
         seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
         shoals::draw(d, eye, SEEN_BELOW, tick, hidden.unseen);
         things(d, Side::Under, SEEN_BELOW);
@@ -465,7 +470,7 @@ pub fn draw_scene(
             .tint(lit_over, shade_over)
             .haze(mix(sky.sea, sky.horizon, 0.35), 300.0, 2600.0);
         if tuning.shadow_steps > 0 {
-            scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+            scene.shadows(tuning.shadow_reach.min(SHADES_OVER)).shadow_steps(tuning.shadow_steps);
         }
         surface::draw_over(d, eye, tick);
         things(d, Side::Over, 2600.0);

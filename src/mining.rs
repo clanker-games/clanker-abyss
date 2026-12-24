@@ -223,7 +223,7 @@ impl Mining {
             let wait = if node.ore() == Ore::Kelp { laser.kelp_back } else { laser.ore_back };
             node.left > 0
                 || played.saturating_sub(node.gone) < wait
-                || eyes.iter().any(|eye| (*eye - node.pos()).length() < UNSEEN)
+                || eyes.iter().any(|eye| (*eye - node.pos()).length() < UNSEEN * water::closes_in(-eye.z))
         });
     }
 
@@ -383,7 +383,7 @@ impl Mining {
 }
 
 /// How far a hand reaches, and how far off a thing grows again unseen: past the
-/// clearest water.
+/// clearest water, for one at the surface.
 const HAND: f32 = 19.0;
 const UNSEEN: f32 = 1000.0;
 

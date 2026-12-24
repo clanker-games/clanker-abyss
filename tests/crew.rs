@@ -319,6 +319,11 @@ fn a_diver_takes_what_lies_loose_by_hand_until_the_pack_is_full() {
     assert_eq!(back(&world, &far, laser.kelp_back), 1);
     assert_eq!(back(&world, &[kelp.pos()], laser.kelp_back), 2);
     assert_eq!(back(&world, &far, laser.ore_back), 0);
+    // Near is as far as one sees, which is less for one who is deep.
+    let aside = |far: f32, z: f32| [(kelp.pos().ground() + vec2(far, 0.0)).at_height(z)];
+    assert_eq!(back(&world, &aside(950.0, -10.0), laser.kelp_back), 2, "in sight by the surface");
+    assert_eq!(back(&world, &aside(1050.0, -10.0), laser.kelp_back), 1);
+    assert_eq!(back(&world, &aside(700.0, -1000.0), laser.kelp_back), 1, "out of sight of the deep");
 
     // A full pack takes nothing more.
     let more = near(&world, Ore::Scrap);

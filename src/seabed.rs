@@ -2282,6 +2282,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         let (middle, round) = ball_of(name);
         (hidden.unseen)(at + middle, round)
     };
+    let over = water::over_water(eye, tick);
     for piece in sea().pieces_near(eye.x, eye.y, reach) {
         let side = piece.cells.0 as f32 * CELL as f32;
         let middle = piece.at + vec3(side * 0.5, side * 0.5, 0.0);
@@ -2289,7 +2290,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         // The edges of its patches are cut, and it is drawn whole, as far as there
         // is anything to see: nearer in, the change showed through the murk.
         let name = if off < reach + side { piece.name } else { piece.coarse[0] };
-        if unseen(name, piece.at) {
+        if unseen(name, piece.at) || (over && surface::dry(&piece)) {
             continue;
         }
         d.solid(name, piece.at).no_shadow().tag("sea", piece.index);
