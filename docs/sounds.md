@@ -12,13 +12,13 @@ is on the owner's machine.
 |---|---|
 | `fire`, `dry`, `blast` | a torpedo leaves, none is left, it bursts |
 | `find` | a box of the earlier crew is opened |
-| `mined`, `gather`, `banked` | a shard is cut loose, a thing is picked up, goods go into the stores |
+| `mined`, `gather`, `banked` | a shard is cut loose, a thing is picked up, sold or sent up, goods go into the stores |
 | `alerted`, `bitten`, `killed` | a creature heard that, a hull is bitten, a creature is done for |
 | `lost`, `breach`, `weld`, `creak` | a hull gives way, is holed, is mended; deep water leans on it, now and then past nine tenths of what it bears |
 | `ping`, `arc`, `decoy` | the sonar, the arc ring, a decoy |
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |
 | `horn` | the boat's horn: a friend has come aboard |
-| `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; goods sent up |
+| `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; the lifter leaves with what was sold and sent up |
 | `contract`, `tier`, `made`, `wear`, `use` | a contract or a request met, a tier opened, a thing made, put on, used up |
 | `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |

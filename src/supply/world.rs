@@ -147,6 +147,9 @@ impl World {
         let mut said = Vec::new();
         let boat = self.crafts.home().pos.ground();
         self.supply.step(self.tick, &[boat], &self.tuning.supply, &mut said);
+        for diver in &mut self.crew.divers {
+            self.supply.send_off(&mut diver.kit, boat, self.tick, &mut said);
+        }
         self.supply.hands.step(&mut Fight {
             life: &mut self.life,
             breeds: &self.tuning.life,

@@ -86,6 +86,9 @@ pub enum SupplyEvent {
     Sold { by: u32, credits: u32 },
     /// Goods were sent up for a contract.
     Sent { by: u32, contract: ContractId, pieces: u32 },
+    /// A lifter leaves the deck with all that a diver sold and sent up while
+    /// their page was open.
+    LiftedOff,
     ContractMet { contract: ContractId, credits: u32 },
     TierOpened { tier: u32 },
     /// Orbit asks for something; it was met, and the crew's new rank if it
@@ -116,6 +119,7 @@ impl SupplyEvent {
             | SupplyEvent::PodOpened { by, .. }
             | SupplyEvent::Took { by, .. }
             | SupplyEvent::Sold { by, .. }
+            | SupplyEvent::Sent { by, .. }
             | SupplyEvent::Made { by, .. }
             | SupplyEvent::Wore { by, .. }
             | SupplyEvent::Used { by, .. }
@@ -128,7 +132,7 @@ impl SupplyEvent {
 
     /// Whether it is heard from a place, and not by the whole crew.
     pub fn placed(&self) -> bool {
-        let dropped = matches!(self, SupplyEvent::DropLanded { .. } | SupplyEvent::PodHauled { .. });
+        let dropped = matches!(self, SupplyEvent::DropLanded { .. } | SupplyEvent::PodHauled { .. } | SupplyEvent::LiftedOff);
         dropped || self.by().is_some() || matches!(self, SupplyEvent::Stroke { .. } | SupplyEvent::Slain { .. })
     }
 
@@ -139,9 +143,9 @@ impl SupplyEvent {
             SupplyEvent::DropSeen { .. } => "drop_seen",
             SupplyEvent::DropLanded { .. } => "splash",
             SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } => "pod_open",
-            SupplyEvent::Took { .. } => "gather",
+            SupplyEvent::Took { .. } | SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "gather",
             SupplyEvent::Arrived { .. } | SupplyEvent::RequestCame { .. } | SupplyEvent::LetGo { .. } => return None,
-            SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "send_up",
+            SupplyEvent::LiftedOff => "send_up",
             SupplyEvent::ContractMet { .. } | SupplyEvent::RequestMet { .. } => "contract",
             SupplyEvent::TierOpened { .. } => "tier",
             SupplyEvent::Made { .. } => "made",
@@ -283,6 +287,10 @@ pub struct Kit {
     /// with nothing near.
     pub strike_wait: u32,
     pub heal_held: u32,
+    /// Whether goods they sold or sent up lie in the lifter, which leaves when
+    /// they close their page.
+    #[serde(default)]
+    pub loaded: bool,
 }
 
 impl Kit {
@@ -426,13 +434,17 @@ impl Supply {
         self.earned = self.earned.saturating_add(credits);
     }
 
-    fn lift(&mut self, at: Vec2, tick: u32) {
-        // One a second is enough to see.
-        if self.lifts.last().is_none_or(|lift| tick.wrapping_sub(lift.born) >= 60) {
+    /// Send off what a diver has sold and sent up, all in one lifter, once
+    /// their page is closed, however it was closed. Two leave a second apart.
+    pub fn send_off(&mut self, kit: &mut Kit, boat: Vec2, tick: u32, events: &mut Vec<SupplyEvent>) {
+        let clear = self.lifts.last().is_none_or(|lift| tick.wrapping_sub(lift.born) >= 60);
+        if kit.loaded && !kit.screen.is_open() && clear {
+            kit.loaded = false;
             self.lifts.push(Lift {
-                at: at.at_height(12.0),
+                at: boat.at_height(12.0),
                 born: tick,
             });
+            events.push(SupplyEvent::LiftedOff);
         }
     }
 
@@ -455,7 +467,9 @@ impl Supply {
             }
             Command::Send(id) => {
                 need(place.uplink)?;
-                self.send(by, *id, place.boat, asked)
+                self.send(by, *id, asked)?;
+                kit.loaded = true;
+                Ok(())
             }
             Command::Sell(good, count) => {
                 need(place.uplink)?;
@@ -468,7 +482,7 @@ impl Supply {
                     return Err(Refusal::Goods);
                 }
                 self.earn(credits);
-                self.lift(place.boat, asked.tick);
+                kit.loaded = true;
                 asked.events.push(SupplyEvent::Sold { by, credits });
                 Ok(())
             }
@@ -493,7 +507,7 @@ impl Supply {
                 if !self.stores.take_all(goods) {
                     return Err(Refusal::Goods);
                 }
-                self.lift(place.boat, asked.tick);
+                kit.loaded = true;
                 self.meet_request(*id, asked.tuning, asked.events);
                 Ok(())
             }
@@ -648,7 +662,6 @@ impl Supply {
         &mut self,
         by: u32,
         contract: ContractId,
-        boat: Vec2,
         asked: &mut Asked,
     ) -> Result<(), Refusal> {
         if !self.contracts.is_open(contract) {
@@ -659,7 +672,6 @@ impl Supply {
         if pieces == 0 {
             return Err(Refusal::Goods);
         }
-        self.lift(boat, asked.tick);
         asked.events.push(SupplyEvent::Sent { by, contract, pieces });
         if met {
             let credits = contract.contract().pays;

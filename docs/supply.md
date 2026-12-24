@@ -67,7 +67,7 @@ A PIKE or a jetski that is lost is replaced for a quarter of her price, `Supply:
 - A pod lands 110 to 230 units from the boat, off other pods, where the water is clear. It floats till it is emptied; nothing on the water is ever lost.
 - A diver takes what fits their pack. Aboard, gear in a pack that is no better than what its diver wears goes to the stores, so a friend can put it on. Base parts and fittings are too big to carry: a diver puts a line on the pod with `use`, and the boat hauls it in from up to 52 m off, or it lies beside the pod for a second and a half. So a pod that came down among corals is never out of reach.
 - A vessel comes down alone in a cradle, which lets it go on the water and is gone. `SupplyEvent::Arrived` says where, and the vessel's own code puts it there.
-- Goods sent up go in a lifter from the deck.
+- Goods sold or sent up are paid for at once, and go in one lifter from the deck when the diver who sent them closes their page, `Supply::send_off`.
 
 ## Gear
 
