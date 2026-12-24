@@ -44,6 +44,8 @@ v0.3, dated today, and commits nothing. -->
 - The boat's ladder can be seen from under the water, and a rope ladder hangs at each side.
 - What a contract still needs, the workshop's stock and the counts in the pack no longer run into one another or into the words beside them.
 - From the boat the sea floor fades into dark water, with no hard edge, and no hill on the shore shows blue panels.
+- Swimming up against a rock no longer puts the camera inside your own suit.
+- At night no dark gaps show in the water's surface seen from below.
 - The GRAMPUS never comes down from orbit onto a stack of rock.
 - A sub that comes down on a swimmer by a beach no longer pins them.
 - Jumping off the boat right beside a cliff puts you in the water next to it, never inside the rock.
