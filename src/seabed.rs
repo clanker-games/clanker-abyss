@@ -2301,6 +2301,24 @@ pub fn draw_spot(d: &mut DrawList, id: u32, spot: &Spot, (eye, reach): (Vec3, f3
     }
 }
 
+/// Where the light of a thing is that stands on the floor and shines, as
+/// [`draw_spot`] has it, and how much of it is unfolded. A vent's is over its
+/// mouth, and an ember rock's over its top: inside them it would light nothing.
+pub(crate) fn light_of(id: u32, spot: &Spot, eye: Vec3, tick: u32) -> Option<(Vec3, f32)> {
+    let light = match spot.stands {
+        Stands::Vent => vec3(1.0, 1.0, 47.0),
+        Stands::SmallVent => vec3(1.0, 1.0, 21.0),
+        Stands::Ember => vec3(0.0, 0.0, 14.0),
+        _ => pieces::light(spot.name())?,
+    };
+    let (lean, sunk) = spots().seats[id as usize];
+    let pos = spot.pos() + vec3(0.0, 0.0, -sunk);
+    let whole = unfolded(spot, eye);
+    let turn = lean * Turn3::about_z(spot.angle());
+    let turn = if spot.stands.sways() { sway(tick, spot.x) * turn } else { turn };
+    Some((pos + turn.apply(light) * (spot.scale() * whole), whole))
+}
+
 /// Whether the ground at a place is hot enough for a tap: by a vent.
 pub fn hot(at: Vec2) -> bool {
     Zone::at(at) == Zone::Vents

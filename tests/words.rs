@@ -86,3 +86,9 @@ fn a_lesson_is_said_only_where_it_can_be_done() {
     assert!(matches!(world.crew.get(2).at, At::Deck { .. }));
     assert_eq!(lesson(&world, 1).as_deref(), Some("Dive off the side of the boat"));
 }
+
+/// The owner's word: it is for computers, so no phone is offered the game.
+#[test]
+fn the_game_says_it_is_not_for_phones() {
+    assert_eq!(World::TOUCH, Touch::NoPhones);
+}

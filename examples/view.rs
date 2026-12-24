@@ -3,7 +3,8 @@
 //! `cargo run -q --release --example view -- NAME X Y Z HEADING TILT [TICK]`,
 //! the heading and the tilt in degrees, a tilt over 0 looking down. More than
 //! one view may follow, each its own NAME; with `list` in place of a view it
-//! draws the kept ones of the places worth a look.
+//! draws the kept ones of the places worth a look. What grows and lives there
+//! lights what is near it, and no diver's lamp does.
 
 // A clock is read here and nowhere in the game: this only times a frame.
 #[allow(clippy::disallowed_types)]
@@ -11,6 +12,7 @@ use std::time::Instant;
 
 use abyss::seabed::floor_height;
 use abyss::sub::facing;
+use abyss::lamps;
 use abyss::life::{Around, Life};
 use abyss::mining::Mining;
 use abyss::water::{Hidden, Round, Side, draw_scene, finish};
@@ -81,10 +83,12 @@ fn main() {
             life.step(Around { prey: &[], walls: &|_, _| false }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
         }
         let mut list = DrawList::new();
+        let mining = Mining::default();
         draw_scene(&mut list, camera, eye, tick as u32, &tuning.water, Hidden::NOTHING, 0.0, &|d, side, reach| {
             if side == Side::Under {
-                Mining::default().draw(d, eye, reach, tick as u32, &|_, _| false);
+                mining.draw(d, eye, reach, tick as u32, &|_, _| false);
                 life.draw(d, eye, reach, tick as u32, &|_, _| false);
+                lamps::of_the_sea(d, &camera, reach, tick as u32, &tuning.lamps, &mining, &life);
             }
         });
         finish(&mut list, eye, tick as u32, Round::Open);

@@ -68,7 +68,7 @@ pub struct Node {
 }
 
 /// How much a spot has when nobody has touched it.
-const fn most(stands: Stands) -> u32 {
+pub(crate) const fn most(stands: Stands) -> u32 {
     match stands {
         Stands::Node(_) => SHARDS,
         Stands::Loose(_) | Stands::Kelp => 1,

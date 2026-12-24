@@ -298,16 +298,33 @@ impl World {
             if Some(diver.member) != own && !rooms.as_ref().is_none_or(shows) {
                 continue;
             }
-            let (at, turn, stance) = self.figure(diver.member);
-            let Grip { at: to, share, tip } = stance.grips[0];
-            if !tip || share < 0.75 || stance.tool != Some(Tool::Welder) {
-                continue;
-            }
-            let Some(tip) = figure::tool_tip(at, turn, &stance) else { continue };
+            let Some((feet, tip, to)) = self.torch(diver.member) else { continue };
             let shine = if roomy { 1.0 } else { water::shine(tip, eye, reach) };
-            let floor = if roomy { at.z } else { f32::NEG_INFINITY };
-            draw_arc(d, tip, at + turn.apply(to), floor, self.tick, shine, u32::from(diver.member));
+            let floor = if roomy { feet.z } else { f32::NEG_INFINITY };
+            draw_arc(d, tip, to, floor, self.tick, shine, u32::from(diver.member));
         }
+    }
+
+    /// Where a member at a weld stands, the tip of their torch and where it burns.
+    fn torch(&self, member: u8) -> Option<(Vec3, Vec3, Vec3)> {
+        let (at, turn, stance) = self.figure(member);
+        let Grip { at: to, share, tip } = stance.grips[0];
+        if !tip || share < 0.75 || stance.tool != Some(Tool::Welder) {
+            return None;
+        }
+        let tip = figure::tool_tip(at, turn, &stance)?;
+        Some((at, tip, at + turn.apply(to)))
+    }
+
+    /// The torches at work in the water, by member, and the place of their light:
+    /// a little off what they weld.
+    pub(crate) fn torches(&self) -> Vec<(u8, Vec3)> {
+        (self.crew.divers.iter().filter(|diver| diver.here() && diver.at == At::Water))
+            .filter_map(|diver| {
+                let (_, tip, to) = self.torch(diver.member)?;
+                Some((diver.member, to + crate::ways::unit(tip - to) * 3.0))
+            })
+            .collect()
     }
 }
 

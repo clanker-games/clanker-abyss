@@ -300,3 +300,39 @@ fn any_order_of_building_gives_a_base_that_holds() {
         }
     }
 }
+
+/// An eye by a wall is in the sea: it once was in a passage where nothing was
+/// joined, and the lamps of the sea went out and on as a diver turned there. In the
+/// rooms and on the way between them an eye is within.
+#[test]
+fn an_eye_is_within_the_rooms_and_the_ways_between_them_and_nowhere_else() {
+    let world = abyss::World::new(1, Tuning { start: "base".into(), ..Tuning::default() });
+    let base = &world.crafts.bases[0];
+    let within = |at: Vec3| base.within(base.frame.to_world(at));
+    let inside = plan::inside(base);
+    for room in &inside.rooms {
+        for (i, j) in (0..=8).flat_map(|i| (0..=8).map(move |j| (i as f32 / 8.0, j as f32 / 8.0))) {
+            let at = vec3(room.x.0 + (room.x.1 - room.x.0) * i, room.y.0 + (room.y.1 - room.y.0) * j, room.floor + 12.0);
+            assert!(within(at), "{at:?} in the {} is out of it", room.title);
+        }
+    }
+    for door in &inside.doors {
+        let floor = inside.rooms[door.rooms.0].floor;
+        assert!(within(vec3(door.at.x, door.at.y, floor + 12.0)), "the way at {:?} is out of the base", door.at);
+    }
+    let mut walls = 0;
+    for piece in base.airy().filter(|piece| piece.part.across() == 1) {
+        for side in (0..4).filter(|side| !base.joined(piece, *side)) {
+            let (_, way) = plan::SIDES[side];
+            let out = vec3(f32::from(way[0]), f32::from(way[1]), 0.0);
+            let from = plan::half(piece.part) + 1.5;
+            for step in 0..20 {
+                let at = plan::middle(piece.part, piece.cell) + out * (from + step as f32) + vec3(0.0, 0.0, 12.0);
+                assert!(!within(at), "{step} units out from side {side} of the {} is in it", piece.part.title());
+            }
+            walls += 1;
+        }
+    }
+    println!("{} rooms, {} doors, {walls} walls", inside.rooms.len(), inside.doors.len());
+    assert!(inside.rooms.len() >= 3 && inside.doors.len() >= 2 && walls >= 4);
+}

@@ -173,6 +173,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         d.rect_outline(Rect::new(at.x - 14.0, at.y - 14.0, 28.0, 28.0), color)
             .tag("target", node.spot);
         let label = format!("{} x{}", node.ore().title(), node.left);
+        // On a dark back: over ore that shines, or that a lamp lights, it cannot be read.
+        d.round_rect(Rect::new(at.x - 18.0, at.y - 28.0, label.len() as f32 * 8.0 + 7.0, 13.0), 3.0, BACK)
+            .tag("target", node.spot);
         d.text(vec2(at.x - 14.0, at.y - 25.0), &label, color)
             .tag("target", node.spot);
         if cutting {

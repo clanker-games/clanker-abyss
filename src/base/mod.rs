@@ -147,7 +147,8 @@ impl Base {
         self.at(beside).is_some_and(Piece::airy)
     }
 
-    /// Whether an eye is in one of its rooms or passages.
+    /// Whether an eye is in one of its rooms or passages. Where nothing is joined there
+    /// is no passage but the sea, and an eye there has the lamps of the sea.
     pub fn within(&self, eye: Vec3) -> bool {
         let at = self.frame.to_local(eye);
         self.airy().any(|piece| {
@@ -160,8 +161,8 @@ impl Base {
             let across = plan::TUBE_HALF;
             level
                 && ((x < inner && y < inner)
-                    || (x <= half && y < across)
-                    || (y <= half && x < across)
+                    || (x <= half && y < across && self.joined(piece, if off.x > 0.0 { 0 } else { 2 }))
+                    || (y <= half && x < across && self.joined(piece, if off.y > 0.0 { 1 } else { 3 }))
                     || (piece.part == Part::DockPool && x <= half && y <= half))
         })
     }

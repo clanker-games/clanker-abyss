@@ -115,6 +115,8 @@ const EASE_LOOK: f32 = 0.18;
 const EASE_HANDS: f32 = 0.14;
 /// How far, in radians, from the way to their work one may face and take hold.
 const FACING: f32 = 0.9;
+/// The share of the way the lamp of a friend goes in a step to where they look.
+const EASE_LAMP: f32 = 0.2;
 /// The most, in radians, one turns to their work in a step.
 const TO_WORK: f32 = 0.14;
 const TAKES: u32 = 14;
@@ -343,6 +345,14 @@ impl Strike {
     }
 }
 
+/// A lamp as it is seen in the hands of its diver: where their head is, the heading
+/// and the tilt it points by, and how much of it is there, 0 to 1.
+pub(crate) struct Held {
+    pub head: Vec3,
+    pub look: (f32, f32),
+    pub share: f32,
+}
+
 /// What one figure remembers.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Motion {
@@ -380,6 +390,10 @@ pub(crate) struct Motion {
     speed: [f32; 4],
     /// How far one who is out cold has turned from where they faced.
     spin: f32,
+    /// The heading and the tilt their lamp points by in the water, a little after
+    /// their look: a friend's look may be put right at once in a late match. One who
+    /// leaves the water keeps the last they had in it.
+    lamp: (f32, f32),
     strike: Option<Strike>,
     /// The steps left to hold a hand out and the way to whom, in the world;
     /// and how far out it is, 0 to 1, and which way.
@@ -440,6 +454,7 @@ impl Motion {
             knock: [0.0; 4],
             speed: [0.0; 4],
             spin: spun(cue),
+            lamp: (cue.heading, cue.tilt),
             strike: Strike::of(cue),
             reaches: 0,
             reaches_to: Vec3::ZERO,
@@ -832,6 +847,14 @@ impl Motion {
             *self = Motion::settled(cue);
             return;
         }
+        self.lamp = match (last.wet(), cue.wet()) {
+            (true, true) => (
+                wrapped(self.lamp.0 + wrapped(cue.heading - self.lamp.0) * EASE_LAMP),
+                mix(self.lamp.1, cue.tilt, EASE_LAMP),
+            ),
+            (false, true) => (cue.heading, cue.tilt),
+            (_, false) => self.lamp,
+        };
 
         let ease = if cue.out.is_some() || self.shares[Pose::Limp as usize] > 0.3 { EASE_LIMP } else { EASE };
         // From here on it is what they are seen to do that counts, which is late
@@ -1250,6 +1273,35 @@ impl World {
                 pass.gate.pose.to_world(pass.from) + facing(heading, tilt) * 4.0 + vec3(0.0, 0.0, 2.0)
             }
             _ => self.figure_head(member),
+        }
+    }
+
+    /// The lamp of a member as it is seen in the water, or None for one who is out of
+    /// it. The game has one who goes through a hatch or over a rail on the other side at
+    /// once: their lamp stays with the figure, and goes out in the dark of the wall or as
+    /// they climb. For the frame alone. `own` is for the one whose eye it is, who sees
+    /// it point where they look at once.
+    pub(crate) fn lamp_held(&self, member: u8, own: bool) -> Option<Held> {
+        let diver = self.crew.get(member);
+        let look = self.view_of(member);
+        let share = 1.0 - self.dark(member);
+        if let Some(Passing { pass, pos, .. }) = self.passing(member) {
+            // They swim in by the way they looked, which the game has turned.
+            let look = (look.0 + pass.turned.0, look.1 + pass.turned.1);
+            let head = pos + facing(look.0, look.1) * 4.0 + vec3(0.0, 0.0, 2.0);
+            return (!pass.leaves).then_some(Held { head, look, share });
+        }
+        let (mut eased, mut climbs) = (look, 1.0);
+        self.motions.show(&mut (&mut eased, &mut climbs), |motions, (eased, climbs)| {
+            if let Some(motion) = motions.0[usize::from(member) - 1].as_ref().filter(|motion| motion.last.at == diver.at) {
+                **eased = motion.lamp;
+                **climbs = if motion.haul.is_some() { motion.going.haul.part } else { 1.0 };
+            }
+        });
+        let head = self.figure_head(member);
+        match diver.at {
+            At::Water => Some(Held { head, look: if own { look } else { eased }, share }),
+            _ => (climbs < 1.0).then_some(Held { head, look: eased, share: 1.0 - climbs }),
         }
     }
 

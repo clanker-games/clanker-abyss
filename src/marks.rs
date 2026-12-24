@@ -10,6 +10,10 @@ use crate::seabed::floor_height;
 use crate::ways::facing;
 use crate::{CANVAS_SIZE, World};
 
+/// What a mark's words stand on, darker than the HUD's own back: they have the
+/// color of whose mark it is, which is lost on ore that a lamp lights.
+pub const WORDS_ON: Color = Color::rgba(4, 14, 24, 225);
+
 /// Steps a mark stands, how far one reaches, and how near two are the same.
 const LASTS: u32 = 60 * 25;
 const REACH: f32 = 700.0;
@@ -156,6 +160,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
         };
         let far = ((mark.at - body).length() / 8.0) as i32;
         let said = format!("{what} {far}m");
+        let long = said.len() as f32 * 8.0 + 6.0;
+        d.round_rect(Rect::new(at.x - long * 0.5, at.y - wide - 14.0, long, 13.0), 3.0, WORDS_ON)
+            .tag("mark", tag);
         d.text(vec2(at.x - said.len() as f32 * 4.0, at.y - wide - 11.0), said, color)
             .tag("mark", tag);
     }

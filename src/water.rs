@@ -31,12 +31,62 @@ pub struct WaterTuning {
     /// its shafts in the water, each of 1 and none at 0, how wide a mesh of the
     /// one and a shaft of the other are, how deep either is seen, and how far
     /// from the eye.
+    #[serde(default = "since::net")]
     pub net: f32,
+    #[serde(default = "since::net_size")]
     pub net_size: f32,
+    #[serde(default = "since::shafts")]
     pub shafts: f32,
+    #[serde(default = "since::shafts_size")]
     pub shafts_size: f32,
+    #[serde(default = "since::light_deep")]
     pub light_deep: f32,
+    #[serde(default = "since::light_far")]
     pub light_far: f32,
+    /// How dark it is where no day comes down, in the sea and for an eye in rooms.
+    #[serde(default = "since::dark")]
+    pub dark: DarkTuning,
+    #[serde(default = "since::rooms")]
+    pub rooms: DarkTuning,
+}
+
+/// Today's numbers for what a shared world made before v0.3 or v0.4 lacks.
+mod since {
+    use super::DarkTuning;
+    use crate::Tuning;
+
+    macro_rules! today {
+        ($($field:ident: $of:ty),*) => {
+            $(pub fn $field() -> $of { Tuning::default().water.$field })*
+        };
+    }
+    // v0.3, the light of the waves.
+    today!(net: f32, net_size: f32, shafts: f32, shafts_size: f32, light_deep: f32, light_far: f32);
+    // v0.4, the dark between lamps.
+    today!(dark: DarkTuning, rooms: DarkTuning);
+}
+
+/// How dark it is where the gloom is whole.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DarkTuning {
+    /// The share of the dark that shows with no lamp, and what of it a lamp that
+    /// reaches [`LAMP_WHOLE`] takes off everything in sight. What a lamp lights is
+    /// lit by [`crate::lamps`]; rooms have none of those, so there this is large. At
+    /// night near the surface it is `night`: the pale sand would burn out in lamps as
+    /// strong as the deep's, so they are weak there and this does the more.
+    pub most: f32,
+    pub lift: f32,
+    pub night: f32,
+    /// The color the light and the shade sink to, and how strongly each is laid on.
+    pub color: [u8; 3],
+    pub lit: f32,
+    pub shade: f32,
+    /// The share of the way to the murk's end that is clear water: the more, the
+    /// better what is far off stands out from the murk behind it.
+    pub clear: f32,
+    /// How much darker the water itself is than by day, of 1.
+    pub water: f32,
 }
 
 /// What the waves' light adds to the floor, and the color of a shaft of it.
@@ -156,6 +206,15 @@ pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
 const GLOOM_FROM: f32 = 170.0;
 const GLOOM_OVER: f32 = 280.0;
 const LAMP_WHOLE: f32 = 260.0;
+
+/// How dark it is at a place, from 0 where the day is whole to 1: by the hour, and
+/// by the depth. Night is only near the surface, for the deep has none of the day
+/// either way.
+pub fn gloom(at: Vec3, tick: u32) -> (f32, f32) {
+    let (day, _) = daylight(tick);
+    let night = (1.0 - day) * (1.0 + at.z / 420.0).clamp(0.0, 1.0);
+    (night, ((-at.z - GLOOM_FROM) / GLOOM_OVER).clamp(0.0, 1.0))
+}
 
 /// How strongly a thing at `at` that gives light shines for an eye that sees
 /// `reach`: whole near by, and less over the last part of the way, since the
@@ -282,15 +341,19 @@ pub struct Hidden<'a> {
     /// Whether the growth right by the eye folds out of its way
     /// ([`seabed::unfolded`]): not for one that looks out of a window.
     pub folds: bool,
+    /// Whether the eye is in rooms, where no lamp of the sea shines and the dark is
+    /// [`WaterTuning::rooms`]: what [`crate::World::lamps`] asks too. `stands` says yes
+    /// under a base as well, which is the sea.
+    pub rooms: bool,
 }
 
 impl Hidden<'_> {
-    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false, folds: false };
+    pub const NOTHING: Hidden<'static> = Hidden { unseen: &|_, _| false, stands: &|_, _| false, folds: false, rooms: false };
 }
 
 /// What stands or drifts where `hidden` says is left out: under a base's floor
 /// and in dry rooms. `lamp` is how far the light the eye's diver or vessel has
-/// lit reaches, 0 for none: where it is dark it is what shows the way.
+/// lit reaches, 0 for none: where it is dark it pushes the murk back.
 #[allow(clippy::too_many_arguments)]
 pub fn draw_scene(
     d: &mut DrawList,
@@ -313,8 +376,8 @@ pub fn draw_scene(
     if over_water(eye, tick) {
         let sky = sky_at(tick);
         let light = LIGHT * (0.45 + 0.55 * day);
-        let (lit, shade) = tints(LIT, SHADE, 1.0 - day);
-        let (lit_over, shade_over) = tints(LIT_OVER, SHADE_OVER, 1.0 - day);
+        let (lit, shade) = tints(LIT, SHADE, 1.0 - day, &tuning.rooms);
+        let (lit_over, shade_over) = tints(LIT_OVER, SHADE_OVER, 1.0 - day, &tuning.rooms);
         surface::sky(d, camera, eye, &sky, light, (lit_over, shade_over), tick);
         d.scene(camera)
             .light(light)
@@ -341,13 +404,17 @@ pub fn draw_scene(
         return;
     }
     let mut look = look(eye, tick, tuning);
-    // Night is only near the surface: the deep has none of the day either way.
-    let night = (1.0 - day) * (1.0 + eye.z / 420.0).clamp(0.0, 1.0);
-    let gloom = night.max(((-eye.z - GLOOM_FROM) / GLOOM_OVER).clamp(0.0, 1.0));
+    let (night, deep) = gloom(eye, tick);
+    let gloom = night.max(deep);
     let lit_up = (lamp / LAMP_WHOLE).clamp(0.0, 1.0);
+    let dark = if hidden.rooms { &tuning.rooms } else { &tuning.dark };
     look.full += lamp * 0.55 * gloom;
     look.from += lamp * 0.14 * gloom;
-    let (lit, shade) = tints(LIT, SHADE, gloom * (0.85 - 0.7 * lit_up));
+    look.from += (look.full * dark.clear - look.from).max(0.0) * gloom;
+    look.far = mix(look.far, Color::BLACK, dark.water * gloom);
+    look.up = mix(look.up, Color::BLACK, dark.water * gloom);
+    let lift = dark.lift + (dark.night - dark.lift) * (night / (night + deep).max(f32::MIN_POSITIVE));
+    let (lit, shade) = tints(LIT, SHADE, gloom * (dark.most - lift * lit_up), dark);
     d.clear(look.far);
     let mut scene = d
         .scene(camera)
@@ -384,13 +451,14 @@ pub fn draw_dry(d: &mut DrawList, camera: Camera3, things: &dyn Fn(&mut DrawList
 
 /// A light's two tints as they are by day, sunk toward the night's blue by
 /// `night`, from 0 to 1: the only thing that dims what is near.
-fn tints(lit: Color, shade: Color, night: f32) -> (Color, Color) {
+fn tints(lit: Color, shade: Color, night: f32, dark: &DarkTuning) -> (Color, Color) {
+    let [r, g, b] = dark.color;
     let sunk = |by_day: Color, most: f32| {
-        let color = mix(by_day, Color::rgb(8, 22, 56), night);
+        let color = mix(by_day, Color::rgb(r, g, b), night);
         let alpha = f32::from(by_day.a) + (most - f32::from(by_day.a)) * night;
         Color::rgba(color.r, color.g, color.b, alpha as u8)
     };
-    (sunk(lit, 176.0), sunk(shade, 196.0))
+    (sunk(lit, dark.lit), sunk(shade, dark.shade))
 }
 
 /// Whether an eye is over the water, on the waves of a step.

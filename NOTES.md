@@ -11,15 +11,20 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Lamps, crystals, vents and flares light the sea floor and the rock near them, and the deep is darker where nothing shines.
 - The sea sounds like water and not like wind: swells that run into one another, and laps on the boat's side that fade as you swim away.
 - Vents boil and flares rush when you are near them.
 - Your breath is a real diver's, and turns to gasps when your air is almost gone. Deep water and the trench each have a new sound, and the PIKE hums without a whirr.
 
 ## Interface
 
+- The game is for computers: on a phone or a tablet its page says so and does not start it.
+- The name of the ore you aim at and the words of a mark stand on a dark plate, so they can be read over bright ore and sand.
+
 ## Fixes
 
 - Plants, ore and fish come into sight little by little through the water. Many used to appear all at once as you swam up.
+- Shared worlds made in v0.1 and v0.2 open again.
 
 # v0.3 · 2026-12-23
 

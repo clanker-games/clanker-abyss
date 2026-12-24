@@ -119,9 +119,7 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, shine: f32, tick: u32, tuning: &
             pieces::solid(d, "pod", at, shine).turn(slow * 6.0).no_shadow().tag("drop", drop.id);
         }
         Phase::Gliding => {
-            let open = ((tick - drop.seen) as f32 / (drop.lands - drop.seen) as f32
-                - tuning.chute_at)
-                / 0.06;
+            let open = opened(drop, tick, tuning);
             let scale = open.clamp(0.15, 1.0) * 1.7;
             let (swing, _) = trig::sin_cos(tick as f32 * 0.04 + 1.2);
             let turn = Turn3::about(vec3(0.0, 1.0, 0.0), swing * 0.14) * Turn3::about_z(slow);
@@ -152,13 +150,26 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, shine: f32, tick: u32, tuning: &
     }
 }
 
+/// How high a cradle climbs before it is gone.
+pub(crate) const CLIMBS: f32 = 700.0;
+
+/// How high the cradle has climbed that has let its vessel go.
+pub(crate) fn climbed(drop: &Drop, tick: u32) -> f32 {
+    let off = tick.saturating_sub(drop.lands) as f32 / CRADLE_STEPS as f32;
+    CLIMBS * off * off
+}
+
+/// How far a pod's chute is open: 1 for wholly, and more after that.
+pub(crate) fn opened(drop: &Drop, tick: u32, tuning: &DropTuning) -> f32 {
+    ((tick - drop.seen) as f32 / (drop.lands - drop.seen) as f32 - tuning.chute_at) / 0.06
+}
+
 fn cradle(d: &mut DrawList, drop: &Drop, vessel: Good, at: Vec3, shine: f32, tick: u32, tuning: &DropTuning) {
     let (scale, class) = cradle_of(vessel);
     let down = drop.phase(tick, tuning) == Phase::Down;
     let age = tick.saturating_sub(drop.lands);
     // Once it has let go, it climbs away.
-    let off = age as f32 / CRADLE_STEPS as f32;
-    let up = if down { 700.0 * off * off } else { 0.0 };
+    let up = if down { climbed(drop, tick) } else { 0.0 };
     let place = if down { drop.at.at_height(up) } else { at };
     let turn = Turn3::about_z(drop.heading());
     pieces::solid(d, "cradle", place, shine)

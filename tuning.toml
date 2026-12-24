@@ -55,6 +55,72 @@ shafts_size = 18.0        # units across one
 light_deep = 240.0        # units under the surface where both are gone
 light_far = 300.0         # units from the eye where the net is gone and the shafts end
 
+[water.dark]              # how dark the deep and the night are, for an eye in the sea
+most = 0.9                # the share of the dark that shows with no lamp
+lift = 0.12               # what of it a lamp of 260 units takes off all that is in sight
+night = 0.4               # the same at night near the surface, where lamps are weak
+color = [6, 17, 44]       # what the light and the shade sink to
+lit = 185.0               # and how strongly each is laid on, of 255
+shade = 203.0
+clear = 0.3               # share of the way to the murk's end that is clear water
+water = 0.35              # how much darker the water itself is than by day, of 1
+
+[water.rooms]             # the same for an eye in rooms with a window, which lamps do not light
+most = 0.85
+lift = 0.7
+night = 0.7
+color = [8, 22, 56]
+lit = 176.0
+shade = 196.0
+clear = 0.0
+water = 0.0
+
+[lamps]                   # what lights the floor and the walls near it where it is dark
+most = 28                 # lamps in one picture, the nearest, and 4 more that are soon over: the engine shows 32
+fades = 80.0              # units over which the last of them fade
+first = 200.0             # units nearer than they are that what divers and crafts carry counts, and flares
+night = 0.15              # how strong lamps are at night over the pale sand, of what they are in the deep
+least = 0.3               # how strong flares and blasts are by day, of what they are in the dark
+warm = [255, 216, 156]    # the color of what divers and crafts carry
+# A carried lamp: how strong it is, of 1, how far it lights, of the reach that is
+# worn or fitted, the degrees from its middle to which it is whole and at which it
+# is gone, the units it is held over its bearer and behind them, and how many
+# degrees under a level look it points, for a pool on the floor.
+hand = { strength = 0.78, reach = 1.0, whole = 14.0, gone = 45.0, over = 14.0, back = 16.0, tip = 14.0 }
+arc_lamp = { strength = 0.82, reach = 1.0, whole = 18.0, gone = 45.0, over = 14.0, back = 16.0, tip = 14.0 }
+tender = { strength = 0.9, reach = 1.0, whole = 22.0, gone = 46.0, over = 0.0, back = 0.0, tip = 31.5 }
+pike = { strength = 1.0, reach = 1.3, whole = 26.0, gone = 56.0, over = 26.0, back = 26.0, tip = 18.0 }
+grampus = { strength = 1.0, reach = 1.3, whole = 24.0, gone = 60.0, over = 30.0, back = 30.0, tip = 24.0 }
+shared = 60.0             # units within which lamps share their light, so that no place burns out
+whole_at = 1.0            # and the strength one place takes whole
+sides = { reach = 90.0, strength = 0.4 }        # along the GRAMPUS
+keel = { reach = 140.0, strength = 0.6 }        # under her
+deck = { reach = 90.0, strength = 0.5 }         # over the boat's deck
+post = { reach = 120.0, strength = 0.9 }        # a base's lamp
+pool = { reach = 90.0, strength = 0.6 }         # under its dock pool
+window = { reach = 60.0, strength = 0.35 }      # before its windows and hatches
+lumen = { reach = 56.0, strength = 0.8 }        # a node of it, less as it is cut
+nugget = { reach = 24.0, strength = 0.5 }
+crystal = { reach = 56.0, strength = 1.0 }
+stalk = { reach = 56.0, strength = 0.8 }        # lantern stalks, bulbs and glow caps
+weed = { reach = 34.0, strength = 0.5 }
+vent = { reach = 90.0, strength = 1.0 }
+small_vent = { reach = 50.0, strength = 0.7 }
+ember_rock = { reach = 36.0, strength = 0.5 }
+jelly = { reach = 50.0, strength = 0.7 }
+maw = { reach = 60.0, strength = 0.9 }          # its lure
+cinder = { reach = 44.0, strength = 0.7 }       # and the emberwing, over the nose: their backs show in it
+warden = { reach = 110.0, strength = 1.0 }
+flare = { reach = 200.0, strength = 0.9 }
+blast = { reach = 160.0, strength = 1.0 }
+arc = { reach = 110.0, strength = 0.9 }
+spark = { reach = 80.0, strength = 0.6 }        # where a lance or a spear strikes
+beam = { reach = 50.0, strength = 0.7 }         # where a cutter cuts
+weld = { reach = 50.0, strength = 0.8 }
+ember = { reach = 50.0, strength = 0.9 }        # what a cinder spits
+beacon = { reach = 50.0, strength = 0.6 }       # decoys and the buoys of pods
+rocket = { reach = 160.0, strength = 1.0 }      # what comes down from orbit
+
 [laser]
 range = 78.0              # how far the laser reaches
 aim = 0.9                 # how squarely the sub must face a node: the least cosine

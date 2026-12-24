@@ -29,6 +29,7 @@ pub mod ground;
 pub mod haul;
 pub mod heights;
 pub mod hud;
+pub mod lamps;
 pub mod landmarks;
 pub mod lessons;
 pub mod life;
@@ -85,6 +86,10 @@ pub const START: &str = "boat";
 ///
 /// `tuning.toml` is the only place the values live. It is embedded here as the
 /// default, `play` watches it on disk, and `sim` replaces or overrides it per run.
+///
+/// A shared world is opened with the tuning it was made with, which has nothing of
+/// what came after it. So a field that is new since a release takes today's number
+/// where it is missing, by `serde(default)`: without that the world never opens.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
@@ -95,6 +100,8 @@ pub struct Tuning {
     pub sub: SubTuning,
     pub camera: CameraTuning,
     pub water: WaterTuning,
+    #[serde(default = "lamps::since_v0_4")]
+    pub lamps: lamps::LampTuning,
     pub laser: LaserTuning,
     pub torpedo: TorpedoTuning,
     pub life: LifeTuning,
@@ -705,7 +712,7 @@ impl World {
     }
 
     /// How far the light of a diver reaches, or of what they are in: 0 for
-    /// none lit.
+    /// none lit. It pushes the murk back; what it lights is in [`lamps`].
     fn lamp(&self, member: u8) -> f32 {
         let diver = self.crew.get(member);
         let aboard = diver.aboard().and_then(|id| self.crafts.get(id));
@@ -742,7 +749,7 @@ impl World {
             (sight.as_ref()).is_some_and(|(frame, sight)| !sight.sees(frame.to_local(at), round))
         };
         let hides = |at: Vec3, round: f32| unseen(at, round) || self.crafts.hides(at);
-        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none() };
+        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), rooms: self.crafts.within(eye).is_some() };
         water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, hidden, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
@@ -752,11 +759,13 @@ impl World {
                         self.draw_drops(d, eye, reach);
                     }
                     self.draw_crew(d, eye, reach, own, &unseen);
+                    self.light(d, &camera, over.then_some(side), reach, own);
                 }
                 (Side::Over, true) => {
                     self.draw_crafts(d, Part::Over, eye, reach, &unseen);
                     self.draw_drops(d, eye, reach);
                     self.draw_crew(d, eye, reach, own, &unseen);
+                    self.light(d, &camera, Some(side), reach, own);
                 }
                 (Side::Over, false) => {}
             }
@@ -795,6 +804,10 @@ impl Game for World {
     /// Mouse look: the window holds the mouse, and each step's input has how
     /// far it moved.
     const LOOK: bool = true;
+
+    /// It is for computers: its page does not start on a phone or a tablet (the
+    /// engine's A200).
+    const TOUCH: Touch = Touch::NoPhones;
 
     /// How far a sound carries.
     const HEARING: f32 = 520.0;
