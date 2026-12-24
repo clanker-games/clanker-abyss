@@ -82,11 +82,13 @@ Look 1 alone took a third of what tells far rock from the water. `clear` and `wa
 | four divers and a fight | 30 | 28 |
 | reef at night | 34 | 42 |
 
+With the murk pushed back on 2026-12-24 the edge is elsewhere and what stands there is other rock. At the places `tests/lamps.rs` looks from now, before and after: over the deep's open floor with an arc lamp 14 and 23, with none 24 and 15, a PIKE in the trench 27 and 22, the foot of the wall 40 and 26.
+
 **At night on the reef and the flats** lamps are weak, `night` 0.15 of the deep's, and the lift is most of what a lamp does. The sand is pale: a pool on it strong enough to see as one burned out before the engine's rule, and no stronger one was tried since. So a better lamp makes the whole view lighter there, as before, and has no crisp pool.
 
 ## What a better lamp buys
 
-How far something still stands out from the water, in the deep: **none 260, hand lamp 340, arc lamp 400**. Before it was 240, 340 and 400.
+How far something still stands out from the water, in the deep: **none 260, hand lamp 340, arc lamp 400**. Before it was 240, 340 and 400. On 2026-12-24 the murk was pushed back everywhere, in the deep by about a fifth: over its open floor it is now 340, 420 and 520, where it was 280, 340 and 400.
 
 The light on the frame, of 255, at 24 places in the deep, 24 units over the floor:
 
@@ -147,7 +149,7 @@ On an RTX 3070 frames take 1 to 9 ms at 1920x1080 with 4 samples, first frames a
 
 ## The tests
 
-`tests/lamps.rs`, 27 of them, and one in `tests/marks.rs` for the plates. They hold: the frame by day and in rooms as it was; nothing lit by what is off, out cold, docked or without power; no lamp that changes by 0.2 or more in a step in swims through the crowded places, nor at a hatch, over the rail, beside a base's wall, or as a pod lands; 28 and 4 at most; the edge of sight at 0.8 of what it was; the burn; the tiers by tilt and at night; the pools; ores, paints and hunters apart. Eighteen things were broken on purpose, one at a time, and each made a test fail.
+`tests/lamps.rs`, 28 of them, and one in `tests/marks.rs` for the plates. They hold: the frame by day and in rooms as it was; nothing lit by what is off, out cold, docked or without power; no lamp that changes by 0.2 or more in a step in swims through the crowded places, nor at a hatch, over the rail, beside a base's wall, or as a pod lands; 28 and 4 at most; the edge of sight at 0.8 of what it was; the burn; the tiers by tilt and at night; the pools; ores, paints and hunters apart. Eighteen things were broken on purpose, one at a time, and each made a test fail.
 
 ## Still open
 

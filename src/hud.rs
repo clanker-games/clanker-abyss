@@ -11,6 +11,7 @@ use crate::supply::gauges::{self, Vitals};
 use crate::supply::goods::Good;
 use crate::supply::turn::HEAL_HOLD;
 use crate::ways::{facing, wrapped};
+use crate::water;
 use crate::{CANVAS_SIZE, World, shore};
 
 const INK: Color = Color::hex(0xcf_f6_ee);
@@ -20,9 +21,9 @@ const AMBER: Color = Color::hex(0xff_c8_5a);
 const GOOD: Color = Color::hex(0x6a_e0_a0);
 pub const BACK: Color = Color::rgba(4, 14, 24, 150);
 
-/// How far off an ore glints through the water, and how far round the
+/// How far off an ore glints through the water, near the surface, and how far round the
 /// middle of the picture the hunters' marks stand.
-const GLINT_REACH: f32 = 300.0;
+const GLINT_REACH: f32 = 420.0;
 const RING: f32 = 64.0;
 
 /// The line of what the buttons do, along the bottom.
@@ -139,21 +140,24 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let wet = diver.at == At::Water || sub.is_some() || rides.is_some();
 
     // Ore glints through the water, so it is found from a way off.
-    let glints = if eye.z < 0.0 { GLINT_REACH } else { 0.0 };
+    let glints = if eye.z < 0.0 { GLINT_REACH * water::closes_in(-eye.z) } else { 0.0 };
     for node in world.mining.near(eye.ground(), glints).filter(|node| node.ore() != Ore::Kelp) {
         let heart = node.heart();
         let far = (heart - eye).length();
-        if far > GLINT_REACH || floor_between(eye, heart) {
+        if far > glints {
             continue;
         }
         let Some(at) = camera.project(heart, CANVAS_SIZE).filter(|at| on_canvas(*at)) else {
             continue;
         };
+        if floor_between(eye, heart) {
+            continue;
+        }
         // Not through the walls of a room or a hull.
         if world.crafts.between(eye, heart, world.tick) {
             continue;
         }
-        let near = 1.0 - far / GLINT_REACH;
+        let near = 1.0 - far / glints;
         let pulse = if (world.tick / 8 + node.spot).is_multiple_of(4) { 1.5 } else { 0.0 };
         let glint = node.ore().glint();
         let size = 1.5 + 3.0 * near + pulse;

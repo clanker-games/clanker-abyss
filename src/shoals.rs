@@ -92,7 +92,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
             for shoal in &shoals()[(j * SQUARES + i) as usize] {
                 let away = shoal.middle - eye;
                 let far = away.length();
-                if far > reach + shoal.wide {
+                if far > reach + shoal.wide || hides(shoal.middle, shoal.wide * 1.25 + 80.0) {
                     continue;
                 }
                 let give = (70.0 - far).max(0.0) * 0.8 / far.max(1.0);

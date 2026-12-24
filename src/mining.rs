@@ -20,10 +20,9 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::Event;
-use crate::hulls::Hull;
-use crate::seabed::{CASTS, Ore, Spot, Stands, all_spots, draw_spot, spots_near};
+use crate::seabed::{CASTS, Ore, Spot, Stands, all_spots, draw_spot, spots_near, spots_seen};
 use crate::pieces;
-use crate::water::{self, Hides};
+use crate::water::{self, Hidden};
 use crate::ways::{heading_tilt, pointing, unit};
 
 /// The shards a node starts with.
@@ -307,7 +306,7 @@ impl Mining {
 
     /// The nodes' part of the scene: each stone and the shards it has left,
     /// none farther than `reach` from `eye` along the ground.
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides, hulls: &[Hull]) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) {
         // Where each shard stands on its stone: off the middle, and leaning.
         const SHARD_AT: [(f32, f32, f32, f32); SHARDS as usize] = [
             (0.0, 0.0, 0.0, 1.25),
@@ -322,13 +321,11 @@ impl Mining {
             (vec3(-15.2, 5.4, 4.0), -0.2, 1.0),
             (vec3(16.0, 6.8, 1.0), -0.42, 0.92),
         ];
-        for node in self.near(eye.ground(), reach) {
-            let (pos, spot) = (node.pos(), node.stands());
-            if hides(pos, spot.round()) {
-                continue;
-            }
+        for (id, spot) in spots_seen(eye, reach, hidden).filter(|(_, spot)| spot.stands.gives().is_some()) {
+            let node = self.at(id);
+            let pos = node.pos();
             if !node.is_cut() {
-                draw_spot(d, node.spot, spot, (eye, reach), (false, hulls), tick);
+                draw_spot(d, id, spot, (eye, reach), (false, hidden.hulls), tick);
                 continue;
             }
             let stone = spot.name();
@@ -385,9 +382,10 @@ impl Mining {
     }
 }
 
-/// How far a hand reaches, and how far off a thing grows again unseen.
+/// How far a hand reaches, and how far off a thing grows again unseen: past the
+/// clearest water.
 const HAND: f32 = 19.0;
-const UNSEEN: f32 = 600.0;
+const UNSEEN: f32 = 1000.0;
 
 /// The beam's color, the palette's brightest glow.
 pub const BEAM: Color = Color::hex(0xb8_ff_f2);

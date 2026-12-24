@@ -17,10 +17,10 @@ use crate::water::{self, Hides};
 use crate::ways::facing;
 use crate::{CANVAS_SIZE, Event, World, pieces};
 
-/// How near a diver opens a box, how far off its lamp is seen, and how long
+/// How near a diver opens a box, how far off its lamp is seen near the surface, and how long
 /// the lines in its lid show, in steps.
 const HAND: f32 = 22.0;
-const SEEN: f32 = 420.0;
+const SEEN: f32 = 640.0;
 const SHOWS: u32 = 60 * 9;
 
 /// The lamp on a box nobody has opened.
@@ -325,15 +325,16 @@ impl World {
         if eye.z >= 0.0 {
             return;
         }
+        let seen = SEEN * water::closes_in(-eye.z);
         for index in (0..FINDS.len()).filter(|&find| !self.opened(find)) {
             let at = heart(index) + vec3(0.0, 0.0, 6.0);
             let far = (at - eye).length();
             let beat = (self.tick + index as u32 * 31) % 120;
-            if far > SEEN || !(beat < 14 || (24..38).contains(&beat)) || floor_between(eye, at) || self.crafts.between(eye, at, self.tick) {
+            if far > seen || !(beat < 14 || (24..38).contains(&beat)) || floor_between(eye, at) || self.crafts.between(eye, at, self.tick) {
                 continue;
             }
             if let Some(on) = camera.project(at, CANVAS_SIZE) {
-                let size = 2.0 + 4.0 * (1.0 - far / SEEN);
+                let size = 2.0 + 4.0 * (1.0 - far / seen);
                 d.ellipse(on, size * 2.6, size * 2.6, LAMP.with_alpha(50)).tag("find_lamp", index as u32);
                 d.ellipse(on, size, size, LAMP.with_alpha(220)).tag("find_lamp", index as u32);
             }

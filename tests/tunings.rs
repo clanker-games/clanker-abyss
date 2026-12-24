@@ -33,7 +33,7 @@ fn what_an_old_world_lacks_is_as_it_is_today() {
     let light = |of: &Tuning| [of.water.net, of.water.net_size, of.water.shafts, of.water.shafts_size, of.water.light_deep, of.water.light_far];
     assert_eq!(light(&old), light(&now));
     assert_eq!((old.diver.waddle, old.diver.wade), (now.diver.waddle, now.diver.wade));
-    assert_eq!((old.water.shadow_reach, now.water.shadow_reach), (80.0, 280.0));
+    assert_eq!((old.water.shadow_reach, now.water.shadow_reach), (80.0, 420.0));
 }
 
 /// A world of an older release is played by today's numbers, and one of today's

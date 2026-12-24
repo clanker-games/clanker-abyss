@@ -708,8 +708,9 @@ impl World {
 
     /// What is under the water but the sea itself, for a camera at `eye` that
     /// sees `reach`.
-    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32, own: Option<u8>, hides: water::Hides) {
-        self.mining.draw(d, eye, reach, self.tick, &|at, round| hides(at, round) || self.crafts.hides(at), &self.crafts.hulls(self.tick));
+    fn draw_deep(&self, d: &mut DrawList, eye: Vec3, reach: f32, own: Option<u8>, hidden: water::Hidden) {
+        let hides = hidden.unseen;
+        self.mining.draw(d, eye, reach, self.tick, hidden);
         self.draw_finds(d, eye, reach, hides);
         self.life.draw(d, eye, reach, self.tick, hides);
         self.arms.draw(d, eye, reach, self.tick);
@@ -781,16 +782,25 @@ impl World {
         };
         let hides = |at: Vec3, round: f32| unseen(at, round) || self.crafts.hides(at);
         let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), hulls: &self.crafts.hulls(self.tick), rooms: self.crafts.within(eye).is_some() };
+        // The rest of the sea is before the eye only, but crafts and divers are few and
+        // some are long.
+        let cone = water::Cone::of(&camera);
+        let past = |at: Vec3, round: f32| cone.is_some_and(|cone| cone.past(at, round));
+        let ahead = water::Hidden {
+            unseen: &|at, round| past(at, round) || unseen(at, round),
+            stands: &|at, round| past(at, round) || hides(at, round),
+            ..hidden
+        };
         water::draw_scene(d, camera, eye, self.tick, &self.tuning.water, hidden, lamp, &|d, side, reach| {
             match (side, over) {
                 (Side::Under, _) => {
-                    self.draw_deep(d, eye, reach, own, &unseen);
+                    self.draw_deep(d, eye, reach, own, ahead);
                     self.draw_crafts(d, Part::Under, eye, reach, &unseen);
                     if !over {
                         self.draw_drops(d, eye, reach);
                     }
                     self.draw_crew(d, eye, reach, own, &unseen);
-                    self.light(d, &camera, over.then_some(side), reach, own);
+                    self.light(d, &camera, over.then_some(side), if over { reach.min(lamps::FROM_ABOVE) } else { reach }, own);
                 }
                 (Side::Over, true) => {
                     self.draw_crafts(d, Part::Over, eye, reach, &unseen);

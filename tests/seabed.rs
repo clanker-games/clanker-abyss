@@ -4,11 +4,12 @@
 use abyss::crew::At;
 use abyss::seabed::{
     BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, CELLS, LAND, LANE, MARGIN, Ore,
-    LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, from_lane, in_cave,
-    in_rock, roof, solid, spots_near,
+    LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, floor_under,
+    from_lane, in_cave, in_rock, roof, solid, spots_near,
 };
+use abyss::water::{Cone, Hidden};
 use abyss::wreck::in_hold;
-use abyss::{Tuning, World, pieces};
+use abyss::{CANVAS_SIZE, Tuning, World, pieces};
 use engine::prelude::*;
 
 fn depth(at: Vec2) -> f32 {
@@ -555,13 +556,14 @@ fn the_edges_of_patches_are_cut_as_far_as_they_can_be_told_from_the_murk() {
         let world = abyss::World::new(1, abyss::Tuning { start: start.into(), ..abyss::Tuning::default() });
         let mut list = DrawList::new();
         world.draw_seat(0, &mut list);
-        let (eye, haze) = (list.commands().iter())
+        let (camera, haze) = (list.commands().iter())
             .find_map(|command| match &command.op {
-                Op::Scene { camera, mood, .. } => Some((camera.from, mood.haze.expect("a murk"))),
+                Op::Scene { camera, mood, .. } => Some((*camera, mood.haze.expect("a murk"))),
                 _ => None,
             })
             .expect("a scene");
-        let reach = haze.full.min(480.0) * 0.8;
+        let (eye, cone) = (camera.from, Cone::of(&camera).expect("a camera with perspective"));
+        let reach = haze.full * 0.9;
         let drawn: Vec<&str> = (list.tagged("trim"))
             .filter_map(|command| match command.op {
                 Op::Solid { name, .. } => Some(name),
@@ -576,6 +578,10 @@ fn the_edges_of_patches_are_cut_as_far_as_they_can_be_told_from_the_murk() {
             };
             let [x, y] = [column, row].map(|n| (n.parse::<i32>().expect("a number") as f32 + 0.5) * side);
             let near = (vec2(x, y) - eye.ground()).length() < reach;
+            // What is laid of it, and not all of its square, is before the eye or not.
+            let ([a, b, c], [k, l, m]) = mesh.bounds();
+            let corner = floor_under(vec2(x, y) - vec2(side, side) * 0.5);
+            let near = near && !cone.past(corner + vec3(a + k, b + l, c + m) * 0.5, 0.0);
             assert!(!near || drawn.contains(&mesh.name()), "{start}: {} is left out", mesh.name());
         }
     }
@@ -614,8 +620,9 @@ fn all_that_stands_on_the_floor_is_drawn_to_the_end_of_the_murk() {
     let mut zones = std::collections::BTreeSet::new();
     let mut far = 0;
     let mut fish: f32 = 0.0;
-    for (i, j) in (0..9).flat_map(|j| (0..9).map(move |i| (i, j))) {
-        let ground = vec2(500.0 + i as f32 * 640.0, 500.0 + j as f32 * 640.0);
+    // Each place looks another way, since only what is before the eye is drawn.
+    for (i, j) in (0..12).flat_map(|j| (0..12).map(move |i| (i, j))) {
+        let ground = vec2(450.0 + i as f32 * 476.0, 450.0 + j as f32 * 476.0);
         let eye = vec3(ground.x, ground.y, floor_height(ground.x, ground.y) + 24.0);
         if eye.z > -12.0 || blocked(eye, 6.0) {
             continue;
@@ -623,13 +630,15 @@ fn all_that_stands_on_the_floor_is_drawn_to_the_end_of_the_murk() {
         let mut world = World::new(1, Tuning { start: "deep".into(), ..Tuning::default() });
         let diver = &mut world.crew.divers[0];
         (diver.at, diver.pos) = (At::Water, eye);
+        diver.heading = (i * 5 + j * 3) as f32 * 0.785;
         let mut d = DrawList::new();
         world.draw_seat(0, &mut d);
         let mut murk = d.commands().iter().filter_map(|command| match &command.op {
-            Op::Scene { camera, mood, .. } => Some((camera.from, mood.haze.expect("murk").full)),
+            Op::Scene { camera, mood, .. } => Some((*camera, mood.haze.expect("murk").full)),
             _ => None,
         });
-        let (eye, full) = murk.next_back().expect("a scene");
+        let (camera, full) = murk.next_back().expect("a scene");
+        let eye = camera.from;
         // An eye in the air sees the floor through the waves, to an end of its own.
         if eye.z > -8.0 {
             continue;
@@ -639,6 +648,10 @@ fn all_that_stands_on_the_floor_is_drawn_to_the_end_of_the_murk() {
             let off = (spot.pos() - eye).length();
             // What is right by the eye folds out of its way.
             if off > full - 4.0 || off < 90.0 {
+                continue;
+            }
+            let on = |at: Vec2| (0.0..=CANVAS_SIZE.0 as f32).contains(&at.x) && (0.0..=CANVAS_SIZE.1 as f32).contains(&at.y);
+            if !camera.project(spot.pos(), CANVAS_SIZE).is_some_and(on) {
                 continue;
             }
             // By its own name, its plainer twin's far off, or as ore that is cut.
@@ -658,6 +671,64 @@ fn all_that_stands_on_the_floor_is_drawn_to_the_end_of_the_murk() {
     assert!(fish > 0.9, "the farthest fish is at {fish:.2} of the murk's end");
     println!("{} solids in {} zones, {far} things past 300 units", met.len(), zones.len());
     assert!(met.len() >= 40 && zones.len() >= 7 && far > 2000, "{} solids, {} zones, {far} far", met.len(), zones.len());
+}
+
+/// What is out of view is not in the list, which is most of the sea round an eye; but
+/// none of what is left out would have shown, nor its shadow.
+#[test]
+fn what_is_left_out_for_being_out_of_view_is_out_of_view() {
+    let assets = engine::assets::Assets::of::<World>().expect("the assets load");
+    let on = |at: Vec2| (0.0..=CANVAS_SIZE.0 as f32).contains(&at.x) && (0.0..=CANVAS_SIZE.1 as f32).contains(&at.y);
+    let (mut left_out, mut all) = (0, 0);
+    let places = [(2300.0, 3500.0, 40.0), (3900.0, 4300.0, 30.0), (1400.0, 4100.0, 60.0), (3000.0, 3060.0, 60.0), (1500.0, 2350.0, 40.0), (4500.0, 2500.0, 40.0), (3750.0, 4447.0, 30.0)];
+    for (n, (x, y, up)) in places.into_iter().enumerate() {
+        for (tilt, turn) in [(0.0, 0.0), (1.1, 1.0), (-0.9, 2.0), (0.05, 3.0), (0.3, 4.0), (-0.2, 5.0)] {
+            let mut world = World::new(1, Tuning { start: "deep".into(), ..Tuning::default() });
+            let diver = &mut world.crew.divers[0];
+            (diver.at, diver.pos) = (At::Water, vec3(x, y, floor_height(x, y) + up));
+            (diver.heading, diver.tilt) = (n as f32 * 1.3 + turn, tilt);
+            let mut drawn = DrawList::new();
+            world.draw_seat(0, &mut drawn);
+            let (camera, full) = (drawn.commands().iter())
+                .find_map(|command| match &command.op {
+                    Op::Scene { camera, mood, .. } => Some((*camera, mood.haze.expect("murk").full)),
+                    _ => None,
+                })
+                .expect("a scene");
+            let key = |name: &'static str, at: Vec3| (name, [at.x, at.y, at.z].map(f32::to_bits));
+            let solid = |command: &Command| match command.op {
+                Op::Solid { name, pos, .. } => Some(key(name, pos)),
+                _ => None,
+            };
+            let drawn: std::collections::BTreeSet<_> = drawn.commands().iter().filter_map(solid).collect();
+            let mut whole = DrawList::new();
+            abyss::seabed::draw(&mut whole, camera.from, full, world.tick, Hidden { folds: true, ..Hidden::NOTHING });
+            for command in whole.commands() {
+                let Op::Solid { name, pos, angle, orient, scale, dress, .. } = &command.op else { continue };
+                all += 1;
+                if drawn.contains(&key(name, *pos)) {
+                    continue;
+                }
+                left_out += 1;
+                let turn = orient.unwrap_or(Turn3::about_z(*angle));
+                for corner in assets.mesh(name).expect("a mesh").corners() {
+                    let at = *pos + turn.apply(vec3(corner.x, corner.y, corner.height)) * *scale;
+                    // Down the way the light goes, as far as a shadow falls.
+                    let falls = if dress.no_shadow { 0 } else { 6 };
+                    for down in 0..=falls {
+                        let at = at - abyss::water::LIGHT * (down as f32 * 12.0);
+                        if down > 0 && at.z < floor_height(at.x, at.y) - 6.0 {
+                            break;
+                        }
+                        let shows = camera.project(at, CANVAS_SIZE).is_some_and(on);
+                        assert!(!shows, "{name} at {pos:?} is left out of a view from {:?}", camera.from);
+                    }
+                }
+            }
+        }
+    }
+    println!("{left_out} of {all} left out");
+    assert!(left_out * 2 > all, "{left_out} of {all} left out");
 }
 
 /// One who stands ashore cannot cut, so no ore that must be cut is where one would stand to it.

@@ -270,7 +270,8 @@ pub struct LifeTuning {
     pub ember_speed: f32,
     pub ember_wait: u32,
     /// A den wakes when somebody is nearer than `wake`, which is past what is
-    /// seen, and sleeps when nobody is nearer than `sleep`.
+    /// seen, and sleeps when nobody is nearer than `sleep`: both as they are for
+    /// one at the surface, and less for one who is deep.
     pub wake: f32,
     pub sleep: f32,
     /// The steps between looks at which dens are awake; the steps a thinned
@@ -479,10 +480,10 @@ fn newborn(id: u32, kind: Kind, breed: &Breed, at: Vec3, heading: f32) -> Creatu
 }
 
 /// How far a place is from the nearest of some, and more than any sea where
-/// there are none.
+/// there are none: for one who is deep, where less far is seen, as if it were farther.
 fn nearest(at: Vec3, eyes: &[Vec3]) -> f32 {
     (eyes.iter())
-        .map(|&eye| (eye - at).length())
+        .map(|&eye| (eye - at).length() / water::closes_in(-eye.z))
         .fold(LAND * 4.0, f32::min)
 }
 
@@ -553,7 +554,7 @@ impl Life {
             let (first, last) = match (asleep, filled) {
                 (true, true) => (0, home.count),
                 (true, false) => (lost, home.count),
-                (false, true) if far > tuning.wake * 0.7 => (0, lost),
+                (false, true) if far > tuning.wake * 0.9 => (0, lost),
                 _ => continue,
             };
             if self.creatures.len() + (last - first) as usize > tuning.most {

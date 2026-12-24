@@ -441,7 +441,7 @@ const WAVES_WHOLE: f32 = 430.0;
 const WAVES_REACH: f32 = 760.0;
 
 /// How far under the surface is looked down into from over it.
-pub const SEEN_BELOW: f32 = 400.0;
+pub const SEEN_BELOW: f32 = 600.0;
 
 /// What is far from an eye over the water: the sky, the crater's rim and the
 /// open sea, a scene of its own.
