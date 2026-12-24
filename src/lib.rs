@@ -67,6 +67,7 @@ use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
 use passage::Eyes;
+use jetski::Wakes;
 use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
@@ -224,6 +225,9 @@ pub struct World {
     /// How the doors between rooms slide: only drawn.
     #[serde(skip)]
     pub(crate) slides: Decor<Slides>,
+    /// The foam behind the jetskis, `src/jetski.rs`, the same.
+    #[serde(skip)]
+    pub(crate) wakes: Decor<Wakes>,
     /// How far back the eyes of those by a hatch are: only drawn.
     #[serde(skip)]
     pub(crate) eyes: Decor<Eyes>,
@@ -713,6 +717,7 @@ impl World {
         if part != Part::Under {
             let boat = self.crafts.home();
             jetski::draw_hook(boat, self.crafts.docked_in(boat.id), d, self.tick);
+            self.wakes.show(d, |wakes, d| wakes.draw(d, self.tick));
         }
     }
 
@@ -988,6 +993,7 @@ impl Game for World {
             finds: 0,
             motions: Decor::new(),
             slides: Decor::new(),
+            wakes: Decor::new(),
             eyes: Decor::new(),
         };
         if start != START {
@@ -1097,6 +1103,7 @@ impl Game for World {
         Lessons::step_in(self, lessons::LESSONS, |world| &mut world.lessons);
         self.motions.step(self.tick, Motions::default, |motions| motions.follow(&self.cues()));
         self.slides.step(self.tick, Slides::default, |slides| slides.follow(&self.all_door_wants()));
+        self.wakes.step(self.tick, Wakes::default, |wakes| wakes.follow(&self.crafts.list, self.tick));
         self.eyes.step(self.tick, Eyes::default, |eyes| eyes.follow(|member, was| self.free_eye(member, was)));
     }
 

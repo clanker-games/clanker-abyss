@@ -203,13 +203,17 @@ fn steer(
     // One the crane has let go of falls on the water first.
     if craft.pos.z > 0.0 {
         craft.vel.z -= FALLS * DT;
+        // On with the boat that lets her go, her nose down.
+        let on = craft.vel.ground().at_height(0.0) * DT;
+        if !stops(craft.pos + on, craft.heading) {
+            craft.pos = craft.pos + on;
+        }
+        craft.lean.y += (-0.12 - craft.lean.y) * 0.08;
         craft.pos.z += craft.vel.z * DT;
         if craft.pos.z > 0.0 {
             return None;
         }
         craft.pos.z = 0.0;
-        // Her nose dips as she lands.
-        craft.lean.y = -0.12;
     }
     craft.vel.z = 0.0;
     let ahead = facing(craft.heading, 0.0);
@@ -360,7 +364,6 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, steer: Vec2,
     }
     pieces::draw(d, "jetski_bars", pose.to_world(BARS), pose.turn * bars(steer), 1.0, shine, tag);
     if part != Part::Under && craft.docked.is_none() && craft.sinking == 0 {
-        draw_wake(craft, d, tick);
         draw_spray(craft, d, &pose, tick);
     }
 }
@@ -383,36 +386,57 @@ fn thrown(a: u32, b: u32) -> f32 {
 const ROW: u32 = 3;
 const ROWS: u32 = 26;
 
-/// The foam she leaves: a white road from her jet that breaks up, and an arm on
-/// each side that spreads. It is worked back along the way she came, by her
-/// speed and her turn now, so it is in no state.
-fn draw_wake(craft: &Craft, d: &mut DrawList, tick: u32) {
-    let going = going(craft);
-    if going < 0.08 {
-        return;
+/// A row of the foam a jetski has left on the water: where, which way she went
+/// and how fast.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Row {
+    laid: u32,
+    at: Vec2,
+    heading: f32,
+    going: f32,
+}
+
+/// The foam behind every jetski: a white road from her jet that breaks up, and
+/// an arm on each side that spreads. It stays where it was laid as she turns
+/// and stops. Only drawn, a `Decor` as `motion.rs` is.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Wakes(Vec<Row>);
+
+impl Wakes {
+    /// One step on: what is spent is gone, and each one under way lays a row.
+    pub(crate) fn follow(&mut self, crafts: &[Craft], tick: u32) {
+        self.0.retain(|row| tick.wrapping_sub(row.laid) < ROWS * ROW);
+        if !tick.is_multiple_of(ROW) {
+            return;
+        }
+        let afloat = |craft: &&Craft| craft.docked.is_none() && craft.sinking == 0 && craft.pos.z <= 0.0;
+        for craft in crafts.iter().filter(|craft| craft.kind == CraftKind::Jetski).filter(afloat) {
+            let going = going(craft);
+            if going >= 0.08 {
+                let at = craft.pos.ground() - facing(craft.heading, 0.0).ground() * 11.0;
+                self.0.push(Row { laid: tick, at, heading: trig::atan2(craft.vel.y, craft.vel.x), going });
+            }
+        }
     }
-    let speed = craft.vel.ground().length();
-    let mut at = craft.pos.ground() - facing(craft.heading, 0.0).ground() * 11.0;
-    let mut heading = trig::atan2(craft.vel.y, craft.vel.x);
-    // Each row stays where it was laid as she goes on: the first is as far back
-    // as she has come since.
-    let since = tick % ROW;
-    for row in 0..ROWS {
-        let steps = if row == 0 { since } else { ROW };
-        let back = steps as f32 * DT;
-        heading -= craft.turn * back * 0.5;
-        at -= Vec2::from_angle(heading) * (speed * back);
-        heading -= craft.turn * back * 0.5;
-        let age = (row * ROW + since) as f32 / (ROWS * ROW) as f32;
-        let left = (1.0 - age) * going.min(1.0);
-        let id = tick / ROW - row.min(tick / ROW);
-        let side = vec2(-trig::sin(heading), trig::cos(heading));
+
+    pub(crate) fn draw(&self, d: &mut DrawList, tick: u32) {
+        for row in &self.0 {
+            row.draw(d, tick);
+        }
+    }
+}
+
+impl Row {
+    fn draw(&self, d: &mut DrawList, tick: u32) {
+        let age = tick.wrapping_sub(self.laid).min(ROWS * ROW) as f32 / (ROWS * ROW) as f32;
+        let (left, id) = ((1.0 - age) * self.going.min(1.0), self.laid / ROW);
+        let side = vec2(-trig::sin(self.heading), trig::cos(self.heading));
         let mut lay = |off: f32, long: f32, wide: f32, salt: u32| {
-            let place = at + side * off;
-            let turn = heading + (thrown(id, salt) - 0.5) * 0.35 + off.signum() * if salt > 20 { 0.2 } else { 0.0 };
+            let place = self.at + side * off;
+            let turn = self.heading + (thrown(id, salt) - 0.5) * 0.35 + off.signum() * if salt > 20 { 0.2 } else { 0.0 };
             // Thin on the water, and sunk in it as it goes.
             let high = swell(place, tick) + 0.1 - 0.35 * age;
-            foam(d, place.at_height(high), vec3(long, wide, 0.7), turn, age * 0.9, craft.id);
+            foam(d, place.at_height(high), vec3(long, wide, 0.7), turn, age * 0.9, id);
         };
         for piece in 0..2 {
             let off = (thrown(id, piece) - 0.5) * (4.0 + 9.0 * age);

@@ -108,7 +108,8 @@ fn one_is_ridden_from_the_water_and_slipped_off_into_it() {
     let mut world = started("jetski");
     let (id, pos) = (ski(&world).id, ski(&world).pos);
     let diver = world.crew.get_mut(1);
-    (diver.at, diver.pos) = (At::Water, pos + vec3(14.0, 0.0, -4.0));
+    // Facing her: the boat's ladder is in reach too.
+    (diver.at, diver.pos, diver.heading) = (At::Water, pos + vec3(14.0, 0.0, -4.0), PI);
     assert_eq!(world.prompt(1), Some(Prompt::Ride { craft: id }));
     assert!(Prompt::Ride { craft: id }.words().contains("jetski"));
     let (rides, events) = played(world, "use wait:20");
@@ -352,4 +353,80 @@ fn a_rider_is_seen_astride_her_by_themselves_and_by_a_friend() {
     // Their hips are on the saddle.
     let (at, ..) = world.figure(1);
     assert!((at - ski(&world).pos).length() < 8.0);
+}
+
+/// The foam of a frame as seat 0 sees it, each piece's place.
+fn foam(world: &World) -> Vec<Vec3> {
+    let mut d = DrawList::new();
+    world.draw_seat(0, &mut d);
+    let places = d.tagged("foam").filter_map(|command| match command.op {
+        Op::Block { center, .. } => Some(center),
+        _ => None,
+    });
+    places.collect()
+}
+
+#[test]
+fn her_wake_stays_where_she_left_it_as_she_stops() {
+    let (world, _) = played(started("jetski"), "up:200");
+    let from = ski(&world).pos;
+    let laid = |world: &World| foam(world).into_iter().filter(|at| (*at - from).ground().length() < 30.0).count();
+    assert!(laid(&world) > 8, "no foam behind her");
+    let (world, _) = played(world, "wait:50");
+    assert!((ski(&world).pos - from).length() > 70.0);
+    assert!(laid(&world) > 8, "her wake went with her");
+    let (world, _) = played(world, "wait:120");
+    assert_eq!(laid(&world), 0, "it never went");
+}
+
+#[test]
+fn let_go_under_way_she_goes_on_with_the_boat() {
+    let (mut world, _) = played(beside(vec3(-30.0, -58.0, 0.0)), "use wait:200");
+    let boat = world.crafts.home().id;
+    let stands = world.crew.get(1).pos;
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Helm { craft: boat }, vec3(31.0, 0.0, 9.0));
+    let mut world = played(world, "up:200").0;
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Deck { craft: boat }, stands);
+    world = played(world, "use").0;
+    for _ in 0..40 {
+        let was = ski(&world).pos;
+        world = played(world, "up").0;
+        let far = (ski(&world).pos - was).ground().length();
+        assert!(far > 1.0, "she stood still in the air: {far}");
+    }
+    assert_eq!(ski(&world).pos.z, 0.0);
+}
+
+#[test]
+fn a_swimmer_between_her_and_the_ladder_has_the_one_they_face() {
+    let mut world = beside(vec3(-20.0, -52.0, 0.0));
+    let (id, boat) = (ski(&world).id, world.crafts.home().clone());
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos, diver.tilt) = (At::Water, boat.frame().to_world(vec3(-20.0, -37.0, -4.0)), 0.0);
+    diver.heading = abyss::ways::wrapped(boat.heading + PI / 2.0);
+    assert_eq!(world.prompt(1), Some(Prompt::Climb { craft: boat.id }));
+    let diver = world.crew.get_mut(1);
+    diver.heading = abyss::ways::wrapped(boat.heading - PI / 2.0);
+    assert_eq!(world.prompt(1), Some(Prompt::Ride { craft: id }));
+}
+
+#[test]
+fn one_who_dives_from_her_sees_where_she_waits() {
+    let mut world = started("jetski");
+    let ski = ski(&world).clone();
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Water, ski.pos + abyss::ways::facing(ski.heading, 0.0) * -100.0 + vec3(0.0, 0.0, -12.0));
+    (diver.heading, diver.tilt) = (ski.heading, 0.0);
+    let marked = |world: &World| {
+        let mut d = DrawList::new();
+        world.draw_seat(0, &mut d);
+        d.tagged("way").any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains("JETSKI")))
+    };
+    assert!(marked(&world));
+    // Not while a friend rides her.
+    let mate = world.crew.get_mut(2);
+    (mate.at, mate.pos, mate.seat, mate.known) = (At::Helm { craft: ski.id }, jetski::SEAT, Some(1), true);
+    assert!(!marked(&world));
 }

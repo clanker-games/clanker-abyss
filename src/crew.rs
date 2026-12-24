@@ -857,10 +857,6 @@ impl World {
                     let node = self.mining.in_hand(diver.pos, way).filter(|_| self.room(member) > 0)?;
                     Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 };
-                // A jetski beside them, which may lie by the boat's ladder.
-                if let Some(craft) = self.ride_near(diver.pos) {
-                    return Some(loose().unwrap_or(Prompt::Ride { craft }));
-                }
                 let small = self.crafts.list.iter().find_map(|craft| {
                     if !craft.whole() || craft.docked.is_some() || craft.kind == CraftKind::Jetski {
                         return None;
@@ -872,7 +868,15 @@ impl World {
                     }
                     self.ladder(craft, diver.pos).map(|_| loose().unwrap_or(Prompt::Climb { craft: craft.id }))
                 });
-                small.or_else(|| self.hull_prompt(diver.pos)).or_else(|| {
+                let way_in = small.or_else(|| self.hull_prompt(diver.pos));
+                // A jetski may lie by the boat's ladder: it is the one of the
+                // two that they face.
+                if let Some(craft) = self.ride_near(diver.pos)
+                    && (way_in.is_none() || self.faces(craft, diver.pos, way))
+                {
+                    return Some(loose().unwrap_or(Prompt::Ride { craft }));
+                }
+                way_in.or_else(|| {
                     if let Some(find) = self.find_in_hand(diver.pos, way) {
                         return Some(Prompt::Find { find });
                     }
@@ -880,6 +884,11 @@ impl World {
                 })
             }
         }
+    }
+
+    /// Whether one at `at` who looks along `way` has a craft before them.
+    fn faces(&self, craft: u32, at: Vec3, way: Vec3) -> bool {
+        self.crafts.get(craft).is_some_and(|craft| (craft.pos - at).ground().dot(way.ground()) > 0.0)
     }
 
     /// Where a swimmer at `at` stands who climbs a craft's nearest ladder.

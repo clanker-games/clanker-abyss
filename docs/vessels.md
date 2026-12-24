@@ -50,7 +50,7 @@ A refit console works on the craft it stands in and on whatever is docked or moo
 
 - She moves after every other craft, in `World::step_vessels`, and gives way: she stops at or slides along the ground, rocks, hulls and bases, and what comes over her shoves her to the nearest free water. So nothing else asks where she is, but the large sub, who keeps clear of one on the hook.
 - Her keel's places reach deeper than she does, so there is always water for one who gets off her. She may not go where a swimmer has no room.
-- `Craft::vel`, `turn` and `lean` tell all that is drawn: the bars, her lean, and her wake, which is worked back along the way she came and is in no state.
+- `Craft::vel`, `turn` and `lean` tell all that is drawn: the bars, her lean and her spray. Her wake, `jetski::Wakes`, is a `Decor`: foam that stays where it was laid.
 - The boat's crane has a hook for one: `jetski::hook` is a `Berth` like a bay's, but it takes jetskis alone, `Berth::takes`. A rider within reach of it hooks her with `use` and stands on the deck by the crane; from there, `Does::Crane`, or from the water under her, `use` rides her again and she falls to the water. She hangs clear of the boat's ladders, which are found first by a swimmer who is not right under her. `Craft::swing` is what is left of her way up to it: the picture's ease, but in the state, since her place follows from it.
 - `CraftKind::closed` is whether a pilot is shut up inside, as in the PIKE; `walked` whether there is a deck. She is neither.
 

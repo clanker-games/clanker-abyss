@@ -29,7 +29,7 @@ impl World {
     }
 
     /// Whether nobody is astride a jetski, and she is whole.
-    fn may_ride(&self, craft: &Craft) -> bool {
+    pub(super) fn may_ride(&self, craft: &Craft) -> bool {
         craft.kind == CraftKind::Jetski && craft.whole() && self.crew.pilot(craft.id).is_none()
     }
 
