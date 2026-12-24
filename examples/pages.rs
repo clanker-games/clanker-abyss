@@ -116,6 +116,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     shot("pack-aboard", &supply, &kit, &aboard)?;
     kit.screen.open(Page::Pack, &supply);
     shot("pack-away", &supply, &kit, &Place::default())?;
+    // The last tiers with nothing in the stores, which have the most to find.
+    for tier in 4..=5 {
+        let mut bare = Supply::new(&tuning);
+        bare.contracts.met.extend(ContractId::all().filter(|id| id.contract().tier < tier));
+        kit.screen.open(Page::Contracts, &bare);
+        kit.screen.tier = tier;
+        shot(&format!("contracts-bare-{tier}"), &bare, &kit, &aboard)?;
+    }
+    // Stores with something of everything.
+    let mut full = supply.clone();
+    for (place, good) in Good::all().enumerate() {
+        full.stores.add(good, [3, 36, 480, 1200][place % 4]);
+    }
+    for page in [Page::Workshop, Page::Pack] {
+        kit.screen.open(page, &full);
+        shot(&format!("{}-full", page.title().to_lowercase()), &full, &kit, &aboard)?;
+    }
     // A diver at work, and one in trouble.
     kit.notes.clear();
     kit.note_goods(Good::Copper, 2);

@@ -378,3 +378,55 @@ fn every_page_draws_with_no_text_off_the_canvas() {
         assert!(count > 10);
     }
 }
+
+/// The pages at both ends of the game: a crew that has everything, and one with
+/// nothing on each tier, which has the most still to find.
+fn full_and_empty_pages() -> Vec<Player> {
+    let mut all = every_page();
+    for tier in 1..=5 {
+        let mut player = Player::at(Page::Contracts);
+        let before = ContractId::all().filter(|id| id.contract().tier < tier);
+        player.supply.contracts.met.extend(before);
+        player.kit.screen.open(Page::Contracts, &player.supply);
+        player.kit.screen.tier = tier;
+        all.push(player);
+    }
+    all
+}
+
+#[test]
+fn no_icon_lies_over_another_or_over_a_word() {
+    for player in full_and_empty_pages() {
+        let screen = &player.kit.screen;
+        let page = format!("{:?} {:?} {}", screen.page, screen.shelf, screen.tier);
+        let mut list = DrawList::new();
+        let view = View {
+            supply: &player.supply,
+            kit: &player.kit,
+            place: &player.place,
+            tuning: &player.tuning,
+        };
+        abyss::supply::pages::draw(&view, 1, &mut list);
+        let (mut icons, mut words) = (Vec::new(), Vec::new());
+        for command in list.commands() {
+            match &command.op {
+                Op::Sprite { name: "icon", pos, frame, .. } => {
+                    icons.push((Rect::new(pos.x, pos.y, 16.0, 16.0), icon_name(*frame as usize)));
+                }
+                Op::Text { pos, text, .. } => {
+                    words.push((Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0), text));
+                }
+                _ => {}
+            }
+        }
+        for (place, (icon, name)) in icons.iter().enumerate() {
+            for (other, over) in &icons[..place] {
+                assert!(!icon.overlaps(*other), "{page}: {name} over {over}");
+            }
+            // The count of a cell of the pack stands on its icon, with an edge.
+            for (word, text) in words.iter().filter(|_| screen.page != Some(Page::Pack)) {
+                assert!(!icon.overlaps(*word), "{page}: {name} and \"{text}\"");
+            }
+        }
+    }
+}
