@@ -65,6 +65,9 @@ pub struct KeptDiver {
     pub place: Option<KeptPlace>,
     #[serde(default)]
     pub quarters: Option<KeptHome>,
+    /// Where their feet were on land, and the way they looked.
+    #[serde(default)]
+    pub ashore: Option<(Vec3, f32)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -99,6 +102,7 @@ impl World {
                         .and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases))
                         .map(|home| KeptPlace { home, pos: diver.pos, heading: diver.heading }),
                     quarters: diver.quarters.and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases)),
+                    ashore: (diver.at == At::Ashore).then_some((diver.pos, diver.heading)),
                 })
                 .collect(),
             crafts: (whole.iter())
@@ -144,6 +148,9 @@ impl World {
             let mine = world.crew.get_mut(diver.member);
             mine.known = true;
             homes.push((diver.member, diver.place, diver.quarters));
+            if let Some((feet, heading)) = diver.ashore {
+                (mine.at, mine.pos, mine.heading) = (At::Ashore, feet, heading);
+            }
             mine.kit = diver.kit;
             mine.air = mine.gear(&world.tuning).air;
             mine.bunk = diver.bunk.and_then(|at| kept::piece_id(&world.crafts.bases, at));

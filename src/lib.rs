@@ -42,6 +42,7 @@ pub mod pieces;
 pub mod save;
 pub mod seabed;
 pub mod shoals;
+pub mod shore;
 pub mod sub;
 pub mod supply;
 pub mod surface;
@@ -66,6 +67,7 @@ use life::{Around, Bite, Kind, Life, LifeTuning, Prey, Quarry};
 use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
 use passage::Eyes;
+use shore::Went;
 use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
@@ -138,6 +140,8 @@ pub enum Event {
     /// A diver went from a deck into the water, or came out of it.
     Dived { member: u8, at: Place3 },
     Boarded { member: u8, craft: u32, at: Place3 },
+    /// One who walks ashore put a fin down: on the sand, or in the water.
+    Stepped { member: u8, deep: bool, at: Place3 },
     /// A diver marked a thing for the crew.
     Marked { member: u8, at: Place3 },
     /// A shot left.
@@ -270,7 +274,7 @@ impl World {
                     power: 10,
                 })
             }
-            At::Deck { .. } | At::Guns { .. } => None,
+            At::Deck { .. } | At::Guns { .. } | At::Ashore => None,
         }
     }
 
@@ -305,8 +309,8 @@ impl World {
         (at - self.crafts.home().pos).length() <= self.tuning.boat.safe
     }
 
-    /// What the creatures may hunt now: divers in the water, and subs with
-    /// someone in them.
+    /// What the creatures may hunt now: divers who swim, and subs with
+    /// someone in them. Nothing comes for one who wades.
     fn prey(&self) -> Vec<Prey> {
         let divers = (self.crew.divers.iter())
             .filter(|diver| diver.awake() && diver.at == At::Water)
@@ -773,6 +777,9 @@ impl World {
     }
 }
 
+/// How deep a fin that is put down splashes.
+const WADES: f32 = 1.5;
+
 /// How far lights are seen in a room with no window, where there is no murk.
 const INDOORS: f32 = 1200.0;
 
@@ -1009,9 +1016,12 @@ impl Game for World {
         self.crafts.step(helm, &self.tuning);
         self.step_vessels(events);
         for &member in &here {
-            if self.move_diver(member) {
-                let at = self.body(member).into();
-                events.push(Event::Dived { member, at });
+            let went = self.move_diver(member);
+            let (at, deep) = (self.body(member).into(), self.crew.get(member).pos.z < -WADES);
+            match went {
+                Went::Dived => events.push(Event::Dived { member, at }),
+                Went::Stepped => events.push(Event::Stepped { member, deep, at }),
+                Went::On | Went::Swam => {}
             }
         }
 
@@ -1198,6 +1208,8 @@ impl Game for World {
             Event::Joined { .. } => Some("horn"),
             Event::Dived { .. } => Some("splash_in"),
             Event::Boarded { .. } => Some("board"),
+            Event::Stepped { deep: false, .. } => Some("slap"),
+            Event::Stepped { deep: true, .. } => Some("wade"),
             Event::Hit { .. } => Some("struck"),
                         Event::AirLow { .. } => Some("air_low"),
             Event::Woke { .. } | Event::Revived { .. } => Some("wake"),
@@ -1210,6 +1222,7 @@ impl Game for World {
         match *event {
             Event::Dived { at, .. }
             | Event::Boarded { at, .. }
+            | Event::Stepped { at, .. }
             | Event::Fired { at, .. }
             | Event::Dry { at, .. }
             | Event::Exploded { at }

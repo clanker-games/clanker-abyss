@@ -74,7 +74,7 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             let on = hand.look.0.abs() < 40 && hand.look.1.abs() < 40;
             return if press && on { hand.holding(FIRE) } else { hand };
         }
-        At::Water if full || short || hurt => {
+        At::Water | At::Ashore if full || short || hurt => {
             // Home along the surface, and up the ladder.
             if matches!(world.prompt(member), Some(Prompt::Climb { .. })) {
                 return if press { hand.holding(USE) } else { hand };
@@ -85,7 +85,7 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             hand.up = true;
             hand.a = world.body(member).z < -4.0;
         }
-        At::Water => {
+        At::Water | At::Ashore => {
             let body = world.body(member);
             let near = |node: &Node| (node.heart() - body).length();
             let Some(node) = (world.mining.near(body.ground(), 900.0))

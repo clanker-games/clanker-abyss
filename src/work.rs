@@ -238,7 +238,7 @@ impl World {
                 let station = post(Some(Post::Guns))?;
                 return Some(Work::Console { feet: diver.pos, faces: station.facing, taps: false });
             }
-            At::Deck { .. } | At::Water => {}
+            At::Deck { .. } | At::Water | At::Ashore => {}
         }
         if diver.panel.is_some() {
             // From further off than its keys can be reached, on a tablet.

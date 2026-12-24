@@ -97,7 +97,9 @@ impl World {
         };
         let most = self.crew.get(member).gear(&self.tuning);
         let diver = self.crew.get_mut(member);
-        let in_water = diver.at == At::Water;
+        let swims = diver.at == At::Water;
+        // What floats by a beach is taken from it too.
+        let in_water = swims || diver.at == At::Ashore;
         // Their hands are full of a base's part while they build.
         let builds = diver.build.is_some();
         let turn = Turn {
@@ -108,7 +110,7 @@ impl World {
             hand: hand + aim * 6.0,
             aim,
             in_water,
-            free: in_water && !builds,
+            free: swims && !builds,
             claimed: builds || prompt.is_some_and(|prompt| !prompt.supplies()),
             air: diver.air as f32,
             health: diver.health as f32,

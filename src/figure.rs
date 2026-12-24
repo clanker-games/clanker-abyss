@@ -27,7 +27,7 @@ pub struct Gear {
     pub suit: usize,
     /// One small bottle to a rebreather, 0 to 4.
     pub tank: usize,
-    /// 0 to 2. Fins show only in the water.
+    /// 0 to 2. Fins show only in the water and ashore.
     pub fins: usize,
     /// 0 to 2.
     pub lamp: usize,
@@ -66,10 +66,12 @@ pub enum Pose {
     Leap,
     /// Over the side of a boat, out of the water.
     Haul,
+    /// Ashore in fins, by the pace of its [`Going`]: still with none.
+    Waddle,
 }
 
 impl Pose {
-    pub const ALL: [Pose; 9] = [
+    pub const ALL: [Pose; 10] = [
         Pose::Swim,
         Pose::Tread,
         Pose::Stand,
@@ -79,6 +81,7 @@ impl Pose {
         Pose::Limp,
         Pose::Leap,
         Pose::Haul,
+        Pose::Waddle,
     ];
 
     /// Whether a figure in it is in the water, its place its hips.
@@ -268,8 +271,10 @@ pub struct Knock {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stance {
     pub shares: Shares,
-    /// Whether it is in the water: its place is its hips, and its fins show.
+    /// Whether it is in the water: its place is its hips.
     pub wet: bool,
+    /// Whether it has its fins on: in the water, and ashore.
+    pub fins: bool,
     /// Where it is in its strokes, its steps and its breath.
     pub going: Going,
     /// What the right hand holds, and how far the arm is raised to hold it
@@ -322,6 +327,7 @@ impl Stance {
         Stance {
             shares: wholly(pose),
             wet: pose.wet(),
+            fins: pose.wet() || matches!(pose, Pose::Waddle),
             going: Going::at(phase),
             tool: None,
             hold: 0.0,
@@ -442,7 +448,7 @@ pub(crate) const STOOD: f32 = THIGH + SHIN - SOLE;
 /// The joints on the trunk, from the hips.
 pub(crate) const SHOULDER: Vec3 = vec3(0.0, 2.1, 4.5);
 const NECK: Vec3 = vec3(0.0, 0.0, 5.1);
-const HIP: Vec3 = vec3(0.0, 0.9, 0.0);
+pub(crate) const HIP: Vec3 = vec3(0.0, 0.9, 0.0);
 /// How long an upper arm, a forearm to its grip, a thigh and a shin are.
 pub(crate) const ARM: f32 = 2.7;
 pub(crate) const FORE: f32 = 2.9;
@@ -516,8 +522,10 @@ fn joints(stance: &Stance) -> Joints {
         j.hip[side] += limbs * if side == 0 { 0.7 } else { 0.4 };
         j.knee[side] = (j.knee[side] + limbs * 0.9).max(0.0);
     }
-    if !stance.wet && stance.going.sink > 0.0 {
-        j.sink(stance.going.sink);
+    // One who waddles gives at the knees by the same step.
+    let sink = stance.going.sink * (1.0 - stance.share(Pose::Waddle));
+    if !stance.wet && sink > 0.0 {
+        j.sink(sink);
     }
     j
 }
@@ -553,6 +561,8 @@ struct Rig {
     level: Turn3,
     chest: Turn3,
     legs: Turn3,
+    /// The way the legs step, level: what a fin on the ground lies along.
+    along: Turn3,
     /// How far the head is turned back on the shoulders to look ahead.
     looks: f32,
     /// How far the arm that holds a thing is turned back, to stay on its mark.
@@ -598,16 +608,20 @@ impl Rig {
     fn new(at: Vec3, turn: Turn3, stance: &Stance) -> Rig {
         let j = joints(stance);
         // On the ground the lower foot is on it, or over it in a run.
-        let lift = if stance.wet { j.bob } else { (STOOD + j.bob).max(j.stands()) };
+        let stood = STOOD + j.bob;
+        let lift = if stance.wet { j.bob } else { mix(stood.max(j.stands()), stood, stance.share(Pose::Waddle)) };
+        // One out cold ashore lies on the ground.
+        let lift = if stance.wet { lift } else { lift * (1.0 - 0.8 * stance.share(Pose::Limp)) };
         // A swimmer's place is the middle of them, not their hips.
         let slide = -2.0 * stance.share(Pose::Swim) - stance.blow.back - gait::HANGS * stance.share(Pose::Climb);
         let Knock { lean, roll, twist, .. } = stance.knock;
         // What throws a body turns it and carries it a little.
-        let hips = at + turn.apply(vec3(slide + lean * 3.0, -roll * 3.0, lift));
         let level = turn * Turn3::about(vec3(1.0, 0.0, 0.0), roll);
-        let way = stance.going.way * (stance.share(Pose::Walk) + stance.share(Pose::Leap));
+        let way = stance.going.way * (stance.share(Pose::Walk) + stance.share(Pose::Leap) + stance.share(Pose::Waddle));
+        let along = level * Turn3::about_z(way);
+        let hips = at + turn.apply(vec3(slide + lean * 3.0, -roll * 3.0, lift)) + along.apply(vec3(0.0, j.sway, 0.0));
         let hung = level * Turn3::about_z(way * TURNS);
-        let body = hung * swing(-j.lean);
+        let body = hung * outward(j.roll) * swing(-j.lean);
         let afloat: f32 = Pose::ALL.into_iter().filter(|pose| pose.wet()).map(|pose| stance.share(pose)).sum();
         let held = stance.both * TURNED_IN;
         let turns = stance.blow.twist + j.twist + held;
@@ -616,7 +630,8 @@ impl Rig {
             hips,
             level,
             chest: body * Turn3::about_z(turns + twist),
-            legs: turned(level * Turn3::about_z(way), body, afloat),
+            legs: turned(along, body, afloat),
+            along,
             looks: turns + way * TURNS - stance.look,
             steady: stance.blow.twist + held + j.twist * stance.hold,
             blow: stance.blow,
@@ -702,7 +717,12 @@ impl Rig {
         let knee = hip + thigh.apply(vec3(0.0, 0.0, -THIGH));
         let shin = thigh * swing(-j.knee[side]);
         let ankle = knee + shin.apply(vec3(0.0, 0.0, -SHIN));
-        Leg { hip, thigh, knee, shin, ankle, foot: shin * swing(-j.toe[side]) }
+        let mut foot = shin * swing(-j.toe[side]);
+        if j.flat[side] > 0.0 {
+            let own = self.along * Turn3::about_z(j.turnout * sign) * outward(j.edge[side]) * swing(j.pitch[side]);
+            foot = turned(foot, own, j.flat[side]);
+        }
+        Leg { hip, thigh, knee, shin, ankle, foot }
     }
 }
 
@@ -745,6 +765,16 @@ pub fn fins(at: Vec3, turn: Turn3, stance: &Stance) -> [Vec3; 2] {
     })
 }
 
+/// Where the undersides of a figure's fins are, the right one's and the left's:
+/// under the heel and near the tip of each.
+pub fn webs(at: Vec3, turn: Turn3, stance: &Stance) -> [[Vec3; 2]; 2] {
+    let rig = Rig::new(at, turn, stance);
+    [0, 1].map(|side| {
+        let Leg { foot, ankle, .. } = rig.leg(side);
+        [vec3(0.0, 0.0, SOLE), vec3(5.0, 0.0, -0.55)].map(|end| ankle + foot.apply(end))
+    })
+}
+
 /// Draw a diver, tagged `kind` and `id`. `turn` is the way they face and are
 /// tipped: `Turn3::about_z(heading)` for one on their feet, the way they swim
 /// for one in the water. `shine` is how strongly their lamp shines, and what
@@ -783,7 +813,7 @@ pub fn draw(
         HELMETS[suit]
     };
     // The eyes stay on what is ahead as the shoulders turn.
-    let looks = chest * Turn3::about_z(-rig.looks) * swing(-rig.j.nod);
+    let looks = chest * Turn3::about_z(-rig.looks) * outward(-rig.j.roll * 0.8) * swing(-rig.j.nod);
     part(head, hips + chest.apply(NECK), looks, 1.0);
 
     draw_limbs(d, &rig, gear, stance, shine.1, (kind, id));
@@ -803,7 +833,7 @@ pub fn draw(
             shin,
             1.0,
         );
-        if stance.wet {
+        if stance.fins {
             part(FINS[gear.fins.min(2)], ankle, foot, 1.0);
         }
     }

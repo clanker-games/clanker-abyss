@@ -289,7 +289,7 @@ impl Evening {
         }
         hand.open = false;
         match diver.at {
-            At::Water => self.water(member, hand, tap),
+            At::Water | At::Ashore => self.water(member, hand, tap),
             At::Helm { .. } => (self.helm(hand, tap), Doing::Sail),
             _ => self.deck(member, hand, tap),
         }

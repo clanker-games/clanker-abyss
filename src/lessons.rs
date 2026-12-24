@@ -213,7 +213,7 @@ fn said_to(world: &World, member: u8, step: &Step) -> Option<&'static str> {
     let aboard = diver.aboard();
     let base = aboard.is_some_and(|id| world.crafts.base(id).is_some());
     let large = aboard.is_some_and(|id| large(world).is_some_and(|craft| craft.id == id));
-    let wet = diver.at == At::Water || diver.helm().is_some_and(|id| {
+    let wet = matches!(diver.at, At::Water | At::Ashore) || diver.helm().is_some_and(|id| {
         world.crafts.get(id).is_some_and(|craft| !craft.kind.walked())
     });
     match step.name {

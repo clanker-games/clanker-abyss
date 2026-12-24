@@ -13,7 +13,7 @@ use std::f32::consts::TAU;
 
 use engine::prelude::*;
 
-use crate::figure::{ARM, FORE, Pose, SHIN, SHOULDER, SOLE, STOOD, THIGH};
+use crate::figure::{ARM, FORE, HIP, Pose, SHIN, SHOULDER, SOLE, STOOD, THIGH};
 use crate::haul::{self, Haul, Way};
 use crate::ways::{mix, smooth};
 
@@ -43,6 +43,10 @@ pub struct Going {
     pub lead: f32,
     /// How far one is on their way aboard a boat.
     pub haul: Haul,
+    /// How the ground rises under one ashore, ahead and to the right of the way
+    /// their legs are turned, and how deep they wade, 1 being up to the neck.
+    pub ground: Vec2,
+    pub wades: f32,
 }
 
 /// Where one on a ladder is.
@@ -70,6 +74,8 @@ impl Going {
             climb: Climb::on(12.0 + phase * CLIMBS, 60.0, false),
             lead: 1.0,
             haul: Haul { way: Way::Rail { out: 11.1, high: 5.5 }, part: phase },
+            ground: Vec2::ZERO,
+            wades: 0.0,
         }
     }
 }
@@ -102,8 +108,19 @@ pub(crate) struct Joints {
     /// How far each toe points: 0 is a foot flat, a quarter turn a foot in
     /// line with its leg.
     pub toe: [f32; 2],
-    /// The hips' rise over where they are at rest.
+    /// The hips' rise over where they are at rest, and how far to the right
+    /// they are over the feet.
     pub bob: f32,
+    pub sway: f32,
+    /// The trunk, tipped to the left on the hips.
+    pub roll: f32,
+    /// How far each foot is turned by itself and not with its shin, 0 to 1, as
+    /// one in a fin is that lies on the ground: its toe up and its outer edge
+    /// up, in radians, and both turned out.
+    pub flat: [f32; 2],
+    pub pitch: [f32; 2],
+    pub edge: [f32; 2],
+    pub turnout: f32,
 }
 
 impl Joints {
@@ -112,7 +129,13 @@ impl Joints {
         self.twist += other.twist * share;
         self.nod += other.nod * share;
         self.bob += other.bob * share;
+        self.sway += other.sway * share;
+        self.roll += other.roll * share;
+        self.turnout += other.turnout * share;
         for side in 0..2 {
+            self.flat[side] += other.flat[side] * share;
+            self.pitch[side] += other.pitch[side] * share;
+            self.edge[side] += other.edge[side] * share;
             self.shoulder[side] += other.shoulder[side] * share;
             self.out[side] += other.out[side] * share;
             self.elbow[side] += other.elbow[side] * share;
@@ -179,6 +202,7 @@ pub(crate) fn posed(pose: Pose, going: &Going) -> Joints {
         Pose::Climb => climb(&going.climb),
         Pose::Leap => leap(going),
         Pose::Haul => haul::posed(&going.haul),
+        Pose::Waddle => waddle(going),
         // Face up; what hangs from the trunk floats up from it.
         Pose::Limp => Joints {
             lean: -1.2 + sin * 0.04,
@@ -388,6 +412,109 @@ fn walk(going: &Going) -> Joints {
         bob: hips - STOOD,
         ..Joints::default()
     }
+}
+
+/// The speeds of the shortest steps in fins and of the longest.
+const PADS: f32 = 6.0;
+const WADDLES: f32 = 28.0;
+/// How long a leg is with the knee hardly bent, how far from the middle a fin
+/// is put down, and how far out its toe is turned.
+const LEG: f32 = 6.0;
+const APART: f32 = 1.6;
+const OUT: f32 = 0.36;
+/// How far a fin reaches from its ankle, and how thick it is under it.
+const WEB: f32 = 7.4;
+
+fn waddling(pace: f32) -> f32 {
+    ((pace.abs() - PADS) / (WADDLES - PADS)).clamp(0.0, 1.0)
+}
+
+/// The units one who waddles at `pace` makes in a round of their steps.
+pub fn waddled(pace: f32) -> f32 {
+    mix(8.5, 15.0, waddling(pace))
+}
+
+/// Where in a round the right fin of one who goes at `pace` comes down.
+pub fn lands(pace: f32) -> f32 {
+    if pace < 0.0 { mix(4.4, 6.4, waddling(pace)) / waddled(pace) } else { 0.0 }
+}
+
+/// On land in fins, or on their feet in shallow water. A fin is too long to roll
+/// over, so it is put down flat, turned out, and picked up knee first with its
+/// tip trailing; the whole diver tips from the one to the other. A foot that is
+/// down stays where it is, as in a walk: its leg is worked from it and the hips.
+fn waddle(going: &Going) -> Joints {
+    let full = waddling(going.pace);
+    // One who has stopped stands with both down.
+    let goes = smooth(going.pace.abs() / 4.0);
+    let (long, under) = (waddled(going.pace), mix(4.4, 6.4, full));
+    let down = under / long;
+    let hop = mix(0.0, 0.3, full);
+    let lift = mix(1.2, 2.7, full) * if going.pace < 0.0 { 0.7 } else { 1.0 };
+    // 1 as they stand on the right foot, and -1 on the left.
+    let tips = trig::cos((going.phase - down / 2.0) * TAU) * goes;
+    let (sway, breath) = (tips * 0.8, trig::sin(going.breath * TAU));
+    // Over a foot that is down for a part of its time, the hips rise and sink.
+    let over = |part: f32| {
+        let ahead = under * (0.5 - part) * goes;
+        (LEG * LEG - ahead * ahead - 0.6).sqrt() - SOLE
+    };
+    let half = going.phase.rem_euclid(0.5);
+    let hips = if half < down {
+        over(half / down)
+    } else {
+        let part = (half - down) / (0.5 - down);
+        over(0.0) + hop * goes * 4.0 * part * (1.0 - part)
+    };
+    // Lower on a slope, or the leg downhill would not reach.
+    let hips = hips - going.sink - (going.ground.x.abs() * 1.6 + going.ground.y.abs() * 0.8).min(1.6) - breath.max(0.0) * 0.05;
+
+    let base = mix(0.3, mix(0.55, 0.75, full), goes) + going.wades * 0.55;
+    let swing = trig::cos(going.phase * TAU) * goes * 0.22;
+    let mut j = Joints {
+        lean: mix(0.03 - breath * 0.028, if going.pace < 0.0 { -0.05 } else { 0.13 }, goes),
+        nod: breath * 0.03 * (1.0 - goes) - 0.06 * goes,
+        twist: trig::cos(going.phase * TAU) * goes * 0.16,
+        // Each arm goes up as they tip to the other side.
+        shoulder: [0.12 - swing, 0.12 + swing],
+        out: [base - tips * 0.24 + breath * 0.04, base + tips * 0.24 + breath * 0.04],
+        elbow: [0.45 + swing * 0.4, 0.45 - swing * 0.4],
+        bob: hips - STOOD,
+        sway,
+        roll: -tips * mix(0.13, 0.21, full),
+        flat: [1.0; 2],
+        turnout: OUT,
+        ..Joints::default()
+    };
+    let (sin_out, cos_out) = trig::sin_cos(OUT);
+    for side in 0..2 {
+        let sign = if side == 0 { 1.0 } else { -1.0 };
+        let phase = (going.phase + side as f32 * 0.5).rem_euclid(1.0);
+        let (ahead, up, wide, pitch) = if phase < down {
+            let part = phase / down;
+            // The tip slaps down just after the heel.
+            (under * (0.5 - part), 0.0, 0.0, 0.32 * (1.0 - part / 0.16).max(0.0))
+        } else {
+            let part = (phase - down) / (1.0 - down);
+            let trails = -0.25 * long * (1.0 - down);
+            let ahead = mix(-under / 2.0, under / 2.0, smooth(part))
+                + trails * part * (1.0 - part) * (1.0 - 2.0 * part);
+            let round = trig::sin(part * TAU / 2.0);
+            let up = round * lift;
+            // The tip trails on the ground until the fin is well up.
+            let droops = trig::atan2(up, WEB) * (1.0 - smooth(part / 0.6));
+            (ahead, up, round * 0.8, 0.32 * smooth((part - 0.45) / 0.45) - droops)
+        };
+        let (ahead, up, wide) = (ahead * goes, up * goes, APART + wide * goes);
+        let rises = going.ground.x * ahead + going.ground.y * wide * sign;
+        // The ankle beside the hip and under it, and the leg swung out to it.
+        let (beside, under) = (wide - HIP.y - sway * sign, up + rises - SOLE - hips);
+        j.splay[side] = trig::atan2(beside, -under);
+        (j.hip[side], j.knee[side]) = bent(ahead, -(beside * beside + under * under).sqrt());
+        j.pitch[side] = pitch * goes + trig::atan2(going.ground.x * cos_out + going.ground.y * sin_out * sign, 1.0);
+        j.edge[side] = trig::atan2(going.ground.y * cos_out - going.ground.x * sin_out * sign, 1.0);
+    }
+    j
 }
 
 /// Off the ground: one leg flung ahead by a runner, both drawn up by one who
