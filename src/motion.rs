@@ -1470,7 +1470,10 @@ impl World {
                 stance.reach_to = turn.inverse().apply(motion.reach_to);
                 let at = diver.pos + motion.behind;
                 motion.puts_hands(&mut stance, (at, turn, 0.0), self.tick);
-                (at, turn, stance)
+                // One who stands up is still tipped the way they swam: their hips
+                // are over their feet all the same.
+                let over = vec3(0.0, 0.0, if diver.at == At::Ashore { figure::STOOD } else { 0.0 });
+                (at + over - turn.apply(over), turn, stance)
             }
         }
     }

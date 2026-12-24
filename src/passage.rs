@@ -219,7 +219,7 @@ pub(crate) struct Eyes([f32; MEMBERS]);
 /// The share of the way an eye goes back in a step.
 const DRAWS: f32 = 0.07;
 /// The same towards them, for a trunk between.
-const NEARS: f32 = 0.09;
+const NEARS: f32 = 0.07;
 
 impl Default for Eyes {
     fn default() -> Eyes {
@@ -276,7 +276,12 @@ impl World {
             // side of one little by little, as it draws back.
             let (head, wanted) = self.eye_line(member);
             let clear = shore::clear(head, wanted);
-            if was < 1.0 || clear < 1.0 {
+            // The land behind one who begins to swim is in its way at once, too.
+            if diver.at == At::Water && self.stands_ashore(member) > 0.0 {
+                return Some(self.free_by_hatch(member).min(clear).max(was - NEARS));
+            }
+            // Off the beach it is kept for when they stand up, and it can go back.
+            if was < 1.0 || clear < 1.0 || shore::by_the_cay(head) {
                 return Some(self.free_by_hatch(member).min(clear.max(was - NEARS)));
             }
         }

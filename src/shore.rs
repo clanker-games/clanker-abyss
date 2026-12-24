@@ -42,6 +42,9 @@ const ROUND: f32 = 2.6;
 const COLUMN: [f32; 3] = [3.2, 7.0, 11.0];
 /// The share of the way to the speed asked for that a walker gains in a step.
 const GAINS: f32 = 0.22;
+/// How much higher than their feet the land is that stops one who jumps off a
+/// deck.
+const LEDGE: f32 = 4.0;
 /// How fast one falls in the water at the most, and how much of a jump is left
 /// neck deep.
 const SINKS: f32 = 26.0;
@@ -119,10 +122,15 @@ pub fn in_thing(at: Vec3, near: f32) -> bool {
     at.z > 0.0 && things().iter().any(|thing| at.z < thing.top + near && thing.off(at.ground()) < thing.round + near)
 }
 
+/// Whether a place is by the cay, on it or off its beach.
+pub(crate) fn by_the_cay(at: Vec3) -> bool {
+    (at.ground() - CAY).length() < 160.0
+}
+
 /// How far back from `from` to `to` an eye may be for what stands on the cay, as
 /// a share of the way.
 pub(crate) fn clear(from: Vec3, to: Vec3) -> f32 {
-    if (from.ground() - CAY).length() > 160.0 {
+    if !by_the_cay(from) {
         return 1.0;
     }
     let free = (1..=24).take_while(|part| !in_thing(between(from, to, *part as f32 / 24.0), 1.5));
@@ -201,6 +209,23 @@ pub(crate) fn stands_up(crafts: &Crafts, at: Vec2, tick: u32) -> Option<Vec3> {
     let feet = at.at_height(floor_height(at.x, at.y));
     let shallow = feet.z > -STANDS && footing(at).is_some();
     (shallow && !stopped(feet) && !held(crafts, feet, tick)).then_some(feet)
+}
+
+/// Whether the land at a place is a wall to one who jumps there off a deck:
+/// higher over their feet than a beach they could come down on.
+pub(crate) fn is_wall(feet: Vec3) -> bool {
+    floor_height(feet.x, feet.y) - feet.z.max(-STANDS) > LEDGE
+}
+
+/// The place nearest `at` with room for one who dives there: between a hull and
+/// a cliff there may be none right under them.
+pub(crate) fn room_by(crafts: &Crafts, at: Vec3, tick: u32) -> Vec3 {
+    if !stops(crafts, at, tick) {
+        return at;
+    }
+    let ring = |far: u32| (0..16).map(move |way| Vec2::from_angle(way as f32 * std::f32::consts::TAU / 16.0) * (far as f32 * 2.0));
+    let near = (1..=60).flat_map(ring).map(|off| at + off.at_height(0.0));
+    near.into_iter().find(|near| !stops(crafts, *near, tick)).unwrap_or(at)
 }
 
 /// Whether one may be on their feet at a place they were at before.

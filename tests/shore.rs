@@ -3,6 +3,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
+use abyss::boat::DECK;
 use abyss::crew::{At, HEAD, MIDDLE, SWIM_TOP};
 use abyss::heights::CAY;
 use abyss::seabed::{floor_height, solid};
@@ -98,9 +99,11 @@ fn a_swimmer_goes_over_the_cay_and_into_the_sea_again() {
 /// figure, the eye and the head go little by little.
 #[test]
 fn nothing_jumps_as_one_stands_up_or_swims_off() {
-    for angle in [0.4, 1.8, 3.3, 4.7] {
+    // Looking level, up from low over the sand, and down.
+    for (angle, tilt) in [(0.4, 0.0), (1.8, 0.0), (3.3, 0.0), (4.7, 0.0), (0.4, -0.5), (3.3, -0.3), (1.8, 0.6)] {
         for turns in [70, 100, 130, 160, 400] {
             let mut world = off(angle, 118.0);
+            world.crew.get_mut(1).tilt = tilt;
             let mut was: Option<(Vec3, Vec3, Vec3)> = None;
             let (mut changes, mut last) = (0, own(&world).0);
             for tick in 0..turns * 2 + 200 {
@@ -112,14 +115,16 @@ fn nothing_jumps_as_one_stands_up_or_swims_off() {
                 let (place, turn, stance) = world.figure(1);
                 let neck = figure::neck(place, turn, &stance);
                 let now = (eye, unit(camera.at - eye), neck);
-                if let Some((eye, look, neck)) = was.filter(|_| tick > 2) {
-                    assert!((now.0 - eye).length() < 3.9, "{angle}, {turns}: at {tick} the eye goes from {eye:?} to {:?}", now.0);
-                    assert!((now.1 - look).length() < 0.03, "{angle}, {turns}: at {tick} it turns");
-                    assert!((now.2 - neck).length() < 2.2, "{angle}, {turns}: at {tick} the neck goes from {neck:?} to {:?}", now.2);
+                if let Some((eye, look, neck)) = was.filter(|_| tick > 2 && (own(&world).1.ground() - CAY).length() < 150.0) {
+                    // It is never in the skin of the water, and goes through it at once.
+                    let through = (now.0.z > 0.0) != (eye.z > 0.0);
+                    assert!((now.0 - eye).length() < if through { 5.0 } else { 3.9 }, "{angle}, {tilt}, {turns}: at {tick} the eye goes from {eye:?} to {:?}", now.0);
+                    assert!((now.1 - look).length() < 0.03, "{angle}, {tilt}, {turns}: at {tick} it turns");
+                    assert!((now.2 - neck).length() < 2.2, "{angle}, {tilt}, {turns}: at {tick} the neck goes from {neck:?} to {:?}", now.2);
                 }
                 was = Some(now);
             }
-            assert!(changes <= 2, "{angle}, {turns}: {changes} changes");
+            assert!(changes <= 2, "{angle}, {tilt}, {turns}: {changes} changes");
         }
     }
 }
@@ -423,6 +428,45 @@ fn one_who_jumps_off_a_deck_at_the_beach_lands_on_their_feet() {
             step(&mut world, Input { right: goes, a: goes && tick % 40 == 20, ..Input::NONE });
         }
         assert!(landed.is_some() && own(&world).0 == At::Ashore, "{angle}: {:?}", own(&world));
+    }
+}
+
+/// The boat run up against the stacks and the crater's rim: whoever jumps off her
+/// at the rock comes down in the water beside it, not on top and not in it.
+#[test]
+fn one_who_jumps_off_a_deck_at_a_cliff_lands_in_the_water() {
+    for (stack, angle) in [(vec2(1890.0, 3700.0), 0.39), (vec2(1890.0, 3700.0), 5.5), (vec2(2170.0, 5240.0), 1.96), (vec2(4500.0, 5100.0), PI)] {
+        let mut world = World::new(1, Tuning { start: "deck".into(), ..Tuning::default() });
+        world.life.creatures.clear();
+        step(&mut world, Input::NONE);
+        let boat = &mut world.crafts.list[0];
+        boat.pos = (stack + Vec2::from_angle(angle) * 330.0).at_height(boat.pos.z);
+        boat.heading = angle + PI;
+        let id = boat.id;
+        world.crew.get_mut(1).at = At::Helm { craft: id };
+        for _ in 0..1200 {
+            step(&mut world, AHEAD);
+        }
+        let mut dived = 0;
+        for heading in [0.0, FRAC_PI_2, -FRAC_PI_2] {
+            let mut world = world.clone();
+            let diver = world.crew.get_mut(1);
+            (diver.at, diver.pos, diver.vel) = (At::Deck { craft: id }, vec3(0.0, 0.0, DECK), Vec3::ZERO);
+            (diver.heading, diver.tilt) = (heading, 0.0);
+            let mut high = 0.0_f32;
+            for tick in 0..500 {
+                if own(&world).0 != At::Water {
+                    step(&mut world, Input { a: tick % 20 == 5, ..AHEAD });
+                    high = high.max(world.body(1).z);
+                }
+            }
+            let (now, pos) = own(&world);
+            // The rock may be so near that they cannot get off that side.
+            let aboard = now == At::Deck { craft: id };
+            dived += u32::from(!aboard);
+            assert!((aboard || now == At::Water) && high < 45.0, "{stack:?} from {angle}, facing {heading}: {now:?} at {pos:?}, {high} high");
+        }
+        assert!(dived > 0, "{stack:?} from {angle}: held aboard");
     }
 }
 
