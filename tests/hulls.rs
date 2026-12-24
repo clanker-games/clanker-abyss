@@ -4,9 +4,12 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use abyss::base::parts::Part;
+use abyss::base::{Base, cell_at};
 use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::hulls::{Growing, Hull, given};
 use abyss::seabed::{self, Spot, Stands};
+use abyss::water::Hidden;
 use abyss::{Tuning, World, boat};
 use engine::assets::Assets;
 use engine::prelude::*;
@@ -110,6 +113,46 @@ fn nothing_soft_grows_through_a_hull() {
         assert!(before > 100, "{kind:?}: only {before} corners would be in the hull");
         assert_eq!(through, 0, "{kind:?}: corners in the hull, of {before}");
     }
+}
+
+/// The great fans of the gardens are as wide as a room: none beside a base comes in
+/// through its walls.
+#[test]
+fn no_garden_grows_into_the_rooms_of_a_base() {
+    let world = World::new(1, Tuning { start: "base".into(), ..Tuning::default() });
+    let base = &world.crafts.bases[0];
+    let room = base.pieces.iter().find(|piece| piece.part == Part::Room).expect("a room");
+    let middle = cell_at(room.cell);
+    let inside = |base: &Base, eye: Vec3, bases: &[Base]| {
+        let mut list = DrawList::new();
+        seabed::draw(&mut list, eye, 90.0, 0, Hidden { bases, ..Hidden::NOTHING });
+        let solids = list.commands().iter().filter_map(|command| match (&command.tag, &command.op) {
+            (Some(tag), &Op::Solid { name, pos, angle, orient, scale, .. }) => {
+                let spot = seabed::all_spots().get(tag.id as usize).filter(|spot| spot.name() == tag.kind)?;
+                let garden = matches!(spot.stands, Stands::Gorgon | Stands::BlackCoral | Stands::GlassSponge);
+                garden.then_some((name, pos, orient.unwrap_or(Turn3::about_z(angle)), scale))
+            }
+            _ => None,
+        });
+        let corners = solids.flat_map(|(name, pos, turn, scale)| {
+            let solid = assets().mesh(name).expect("a known solid");
+            solid.corners().iter().map(move |corner| pos + turn.apply(vec3(corner.x, corner.y, corner.height) * scale))
+        });
+        corners.filter(|at| (base.frame.to_local(*at) - middle).ground().length() < 20.0 && base.within(*at)).count()
+    };
+    let (mut before, mut after) = (0, 0);
+    let fans = seabed::all_spots().iter().filter(|spot| spot.stands == Stands::Gorgon).step_by(7).take(60);
+    for (n, fan) in fans.enumerate() {
+        // The room beside it, its floor by its foot.
+        let mut base = base.clone();
+        let beside = Vec2::from_angle(n as f32) * 38.0;
+        base.frame.pos = base.frame.pos + (fan.pos() + beside.at_height(4.0) - base.frame.to_world(middle));
+        let eye = fan.pos() + vec3(0.0, 0.0, 30.0);
+        before += inside(&base, eye, &[]);
+        after += inside(&base, eye, std::slice::from_ref(&base));
+    }
+    assert!(before > 50, "only {before} corners would be in the rooms");
+    assert_eq!(after, 0, "corners in the rooms, of {before}");
 }
 
 /// Where the top of a stalk is drawn.

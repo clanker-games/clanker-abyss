@@ -78,11 +78,17 @@ const KEEL_ROUND: f32 = 3.3;
 /// The balls of her hull that other hulls stop.
 const BALLS: [Vec3; 3] = [vec3(9.5, 0.0, 1.0), vec3(0.0, 0.0, 1.0), vec3(-9.0, 0.0, 1.0)];
 const BALL: f32 = 5.0;
+/// How much lower they are to a small sub, which lies awash with only its canopy
+/// at the surface: higher ones would let the two go through one another.
+const AWASH: f32 = 3.5;
 
 /// The speed over which a stop is a knock that is heard.
 const KNOCK: f32 = 45.0;
 /// How far she gives way in a step in which she could not turn where she is.
 const GIVES: f32 = 0.5;
+/// How far she is shoved in a step by what comes over her: faster than any hull
+/// goes, and no jump where one comes up right under her.
+const SHOVED: f32 = 3.0;
 /// How fast one let go of by the crane falls the more each second.
 const FALLS: f32 = 70.0;
 /// How fast she sinks once her hull is gone.
@@ -157,7 +163,8 @@ fn stopped(crafts: &Crafts, own: u32, pos: Vec3, heading: f32, tick: u32) -> boo
     aground(pos, heading) || {
         let turn = Turn3::about_z(heading);
         BALLS.iter().map(|at| pos + turn.apply(*at)).any(|at| {
-            crafts.list.iter().any(|craft| craft.id != own && craft.holds(at, BALL, tick))
+            let to = |craft: &Craft| if craft.kind == CraftKind::Pike { at - vec3(0.0, 0.0, AWASH) } else { at };
+            crafts.list.iter().any(|craft| craft.id != own && craft.holds(to(craft), BALL, tick))
                 || crafts.bases.iter().any(|base| base.holds(at, BALL))
         })
     }
@@ -186,9 +193,16 @@ pub fn step(crafts: &mut Crafts, index: usize, input: &Input, tuning: &crate::Tu
     knock
 }
 
-/// The nearest place to her where nothing is in the way, and where she is with
-/// none in reach.
+/// Where she is a step on the way to the nearest place where nothing is in the
+/// way, and where she is with none in reach. Over the ground she is there at once.
 fn shoved(crafts: &Crafts, craft: &Craft, tick: u32) -> Vec3 {
+    let free = free_by(crafts, craft, tick);
+    let way = free - craft.pos;
+    let part = craft.pos + way * (SHOVED / way.length().max(SHOVED));
+    if aground(part, craft.heading) { free } else { part }
+}
+
+fn free_by(crafts: &Crafts, craft: &Craft, tick: u32) -> Vec3 {
     let far = (1..=24).chain((26..=60).step_by(2)).chain((65..=200).step_by(5));
     far.flat_map(|far| (0..16).map(move |way| Vec2::from_angle(way as f32 * TAU / 16.0) * far as f32))
         .map(|off| craft.pos + off.at_height(0.0))

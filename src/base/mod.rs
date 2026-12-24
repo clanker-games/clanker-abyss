@@ -181,6 +181,17 @@ impl Base {
         })
     }
 
+    /// Whether what grows at `at`, so wide and so high, would come through the walls
+    /// of its rooms.
+    pub fn reached(&self, at: Vec3, wide: f32, high: f32) -> bool {
+        let at = self.frame.to_local(at);
+        self.airy().any(|piece| {
+            let off = at - plan::middle(piece.part, piece.cell);
+            let half = f32::from(piece.part.across()) * CELL / 2.0 - (CELL / 2.0 - plan::ROOM_HALF) + wide;
+            off.x.abs() < half && off.y.abs() < half && off.z > -high && off.z < LEVEL
+        })
+    }
+
     /// Whether a ball at `at`, in the sea, is in one of its shells.
     pub fn holds(&self, at: Vec3, radius: f32) -> bool {
         let at = self.frame.to_local(at);
