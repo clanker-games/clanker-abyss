@@ -131,11 +131,16 @@ pub fn sky_at(tick: u32) -> Sky {
 
 // The mesh file.
 
-/// The shares of the pattern's facets that each of its meshes has, few to all.
-const SHARES: [i32; 7] = [7, 13, 19, 25, 46, 72, 100];
+/// The shares of the pattern's facets that each of its meshes has, few to all: so
+/// many that a tile that goes on to the next as one rides by is not seen to jump.
+const SHARES: [i32; 18] = [7, 10, 13, 16, 19, 22, 25, 29, 33, 37, 41, 46, 52, 58, 65, 73, 85, 100];
 const SWELLS: [&str; SHARES.len()] = [
-    "swell_0", "swell_1", "swell_2", "swell_3", "swell_4", "swell_5", "swell_6",
+    "swell_0", "swell_1", "swell_2", "swell_3", "swell_4", "swell_5", "swell_6", "swell_7", "swell_8",
+    "swell_9", "swell_10", "swell_11", "swell_12", "swell_13", "swell_14", "swell_15", "swell_16", "swell_17",
 ];
+/// The share seen at a look as flat as each of these steps of [`level`], and between
+/// two of them what lies between.
+const BY_LOOK: [f32; 7] = [7.0, 13.0, 19.0, 25.0, 46.0, 72.0, 100.0];
 
 /// The cells of the sea's land a side of one solid of the land over water.
 const ISLE_CELLS: i32 = 12;
@@ -198,7 +203,9 @@ pub fn surface_mesh() -> String {
         if share > 28 {
             return corners;
         }
-        let (long, wide) = (0.4 + share as f32 * 0.019, 0.1 + share as f32 * 0.023);
+        // It widens faster toward the whole ones, so none grows at a jump.
+        let more = (share - 19).max(0) as f32;
+        let (long, wide) = (0.4 + share as f32 * 0.019 + more * 0.008, 0.1 + share as f32 * 0.023 + more * 0.022);
         let mid = |of: &dyn Fn(Corner) -> i32| corners.iter().map(|c| of(*c)).sum::<i32>() / 3;
         let (mx, my, mz) = (mid(&|c| c.0), mid(&|c| c.1), mid(&|c| c.2));
         corners.map(|(x, y, z)| {
@@ -567,10 +574,18 @@ pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
     for (at, far) in tiles(eye, tick, WAVES_REACH) {
         // The flatter the look at the water, the more of it shows.
         let near = (far / (eye.z.max(12.0) * 2.4 + 100.0)).min(far / WAVES_WHOLE * 2.0);
-        let level = ((near * near * 1.7) as usize).min(SWELLS.len() - 1);
+        let level = level(near);
         let name = if far > WAVES_WHOLE { "swell_far" } else { SWELLS[level] };
         d.solid(name, at).no_shadow().tag("wave", level as u32);
     }
+}
+
+/// Which of [`SWELLS`] a tile is drawn as, by how flat the look at it is, `near`.
+fn level(near: f32) -> usize {
+    let flat = (near * near * 1.7 - 0.5).clamp(0.0, (BY_LOOK.len() - 1) as f32);
+    let step = (flat as usize).min(BY_LOOK.len() - 2);
+    let share = BY_LOOK[step] + (BY_LOOK[step + 1] - BY_LOOK[step]) * (flat - step as f32);
+    SHARES.iter().rposition(|&has| has as f32 <= share).unwrap_or(0)
 }
 
 /// The surface over an eye under the water, for its scene: nothing from
