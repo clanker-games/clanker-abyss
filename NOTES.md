@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.6 · 2026-12-25
+
+## Gameplay
+
 - One rocket takes up all you sold and sent, when you close the menu, and not one for every press.
 
 ## Interface
