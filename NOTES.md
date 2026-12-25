@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.7 · 2026-12-25
+
+## Gameplay
+
 - The chart table in the boat's wheelhouse shows the sea from above. It fills in where the crew has been, and you set pins on it that all of you see. The GRAMPUS has one too.
 - A pin stands in the sea as a flag on the floor and a float on a rope, with a sign you see from any distance. It is a place, ore, danger, salvage or a camp. There can be 24 at once, they are saved, and anyone in the crew may take one off.
 - The PIKE comes up: rise to the surface and her top half stands out of the water, she rides the waves, and you see over them. Look well down and go ahead, or sink, to dive again.
