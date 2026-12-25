@@ -82,3 +82,26 @@ fn the_tablet_in_the_menu_is_looked_at_and_changes_nothing() {
     assert_eq!(open.step(close), PageStep::Close);
     assert!(!world.crew.get(1).kit.screen.is_open());
 }
+
+/// The tablet of the menu opened over the boat's chart is the pack, and the
+/// chart is still open when the game goes on.
+#[test]
+fn the_tablet_in_the_menu_leaves_the_chart_open() {
+    let world = World::new(1, Tuning { start: "deck".into(), ..Tuning::default() });
+    let script = Script::parse_for::<World>("up:60 wait:5 use:1 wait:1").unwrap();
+    let run = Run::from_state(world, 0, script);
+    let mut runner = run.runner();
+    while runner.frame() < run.end() {
+        runner.step();
+    }
+    let world = runner.into_state();
+    let chart = |world: &World| world.crew.get(1).panel.map(|open| open.page);
+    assert_eq!(chart(&world), Some(abyss::vessels::hands::Page::Chart));
+
+    let mut open = OpenPage::new(&world, 0, World::PAGES[0]);
+    assert_eq!(open.state().crew.get(1).kit.screen.page, Some(Page::Pack));
+    assert_eq!(chart(open.state()), None);
+    assert_eq!(open.step(Input { b: true, ..Input::NONE }), PageStep::Close);
+    assert_eq!(chart(&world), Some(abyss::vessels::hands::Page::Chart));
+    assert!(!world.crew.get(1).kit.screen.is_open());
+}
