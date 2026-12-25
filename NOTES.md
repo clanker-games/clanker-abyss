@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The menu Esc opens is a line down into the deep, with your air, depth limit, pack and contract beside it. Tablet opens from it to look at while the game is paused, and sound, effects and controls are under Settings. Tab still opens the tablet to use it.
+
 ## Fixes
 
 # v0.7 · 2026-12-25
