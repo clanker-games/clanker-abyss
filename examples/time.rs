@@ -44,7 +44,7 @@ fn seats(world: &World) -> [Input; 4] {
 #[allow(clippy::disallowed_types)]
 fn main() {
     let assets = Assets::load(World::ASSETS).expect("the assets load");
-    for start in ["deck", "dive", "ore", "trench", "grampus", "base", "grampus x4", "base x4"] {
+    for start in ["deck", "dive", "ore", "trench", "afloat", "grampus", "base", "grampus x4", "base x4"] {
         let tuning = Tuning {
             start: start.trim_end_matches(" x4").into(),
             ..Tuning::default()

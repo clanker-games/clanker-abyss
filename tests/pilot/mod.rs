@@ -24,7 +24,7 @@ pub fn boat_sea() -> &'static Vec<bool> {
         for (place, open) in open.iter_mut().enumerate() {
             let at = middle(place);
             *open = (0..16).all(|way| {
-                let out = at + Vec2::from_angle(way as f32 * FRAC_PI_8) * if way % 2 == 0 { 95.0 } else { 55.0 };
+                let out = at + Vec2::from_angle(way as f32 * FRAC_PI_8) * if way % 2 == 0 { 110.0 } else { 58.0 };
                 let inside = out.x > 100.0 && out.y > 100.0 && out.x < LAND - 100.0 && out.y < LAND - 100.0;
                 inside && floor_height(out.x, out.y) < -26.0 && !solid(out.at_height(-12.0), 8.0)
             });

@@ -1,5 +1,5 @@
-start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, ore, slope, trench, hunt
-edition = 5               # count it up in a release that changes numbers: worlds of an older one are opened with these
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat
+edition = 6               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -316,7 +316,7 @@ fall = 540                # steps it falls for
 height = 1500.0           # how high over the water it is first seen
 chute_at = 0.45           # the share of the fall after which its chute opens
 chute_height = 230.0      # the height it opens at
-near = 110.0              # how near the boat a drop lands, and how far
+near = 130.0              # how near the boat a drop lands, and how far
 far = 230.0
 reach = 26.0              # how near a diver opens a pod
 haul_reach = 70.0         # how near the boat hauls one in

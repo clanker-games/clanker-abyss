@@ -137,6 +137,14 @@ impl World {
     pub(crate) fn vessel_hints(&self, member: u8) -> Option<Vec<Hint>> {
         let diver = self.crew.get(member);
         let mut hints = Vec::new();
+        if diver.panel.is_some_and(|open| open.page == Page::Chart) {
+            return Some(vec![
+                Hint::note("mouse or arrows point"),
+                Hint::key("{fire}", "pin on or off"),
+                Hint::key("{mine}", "next sign"),
+                Hint::key("{use}", "leave"),
+            ]);
+        }
         if let Some(open) = diver.panel {
             hints.push(Hint::note("arrows choose"));
             hints.push(Hint::key(buttons::A, "do it"));
@@ -236,7 +244,7 @@ impl World {
             let _ = aboard.rooms(|_, _, hull| {
                 for breach in &hull.breaches {
                     let place = camera.project(pose.to_world(breach.at), CANVAS_SIZE);
-                    let Some(at) = place.filter(|at| at.y > 24.0 && at.y < 280.0) else {
+                    let Some(at) = place.filter(|at| at.y > 54.0 && at.y < 280.0) else {
                         continue;
                     };
                     let shown = if self.tick % 40 < 28 { WARN } else { AMBER };
@@ -339,9 +347,9 @@ impl World {
             }
             let waits = |craft: &&Craft| craft.docked.is_none() && self.may_ride(craft);
             ways.extend(self.crafts.list.iter().filter(waits).map(|craft| (craft.pos, "JETSKI")));
-        } else if diver.helm().and_then(|id| self.crafts.get(id)).is_some_and(|c| c.kind == CraftKind::Pike) {
+        } else if diver.helm().and_then(|id| self.crafts.get(id)).is_some_and(|c| c.kind == CraftKind::Pike && c.docked.is_none()) {
             let taken = self.crafts.taken();
-            let free = self.crafts.berths(self.tick).into_iter().filter(|berth| berth.takes == CraftKind::Pike && !taken.contains(&berth.host));
+            let free = self.crafts.berths(self.tick).into_iter().filter(|berth| berth.takes == CraftKind::Pike && !taken.contains(&(berth.host, berth.takes)));
             ways.extend(free.map(|berth| (berth.drop, "DOCK")));
         } else if let Some(at) = self.free_hook(member) {
             ways.push((at, "HOOK"));
@@ -351,7 +359,7 @@ impl World {
             if !(20.0..MARKED).contains(&far) || seabed::floor_between(eye, at) {
                 continue;
             }
-            let on = |at: &Vec2| at.x > 20.0 && at.y > 30.0 && at.x < 620.0 && at.y < 280.0;
+            let on = |at: &Vec2| at.x > 20.0 && at.y > 54.0 && at.x < 620.0 && at.y < 280.0;
             if let Some(at) = camera.project(at, CANVAS_SIZE).filter(on) {
                 let id = index as u32;
                 d.rect_outline(Rect::centered(at, 9.0, 9.0), GOOD).tag("way", id);
@@ -402,6 +410,7 @@ impl World {
             return;
         };
         match open.page {
+            Page::Chart => self.draw_chart(member, d),
             Page::Refit => {
                 let Some(craft) = self.crafts.get(open.on) else {
                     return;

@@ -80,7 +80,7 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
                 return if press { hand.holding(USE) } else { hand };
             }
             // By the stern, where the ladder is.
-            let home = world.crafts.home().pose(world.tick).to_world(vec3(-95.0, 0.0, -6.0));
+            let home = world.crafts.home().pose(world.tick).to_world(vec3(-119.0, 0.0, -6.0));
             hand.look = look(world, member, home);
             hand.up = true;
             hand.a = world.body(member).z < -4.0;

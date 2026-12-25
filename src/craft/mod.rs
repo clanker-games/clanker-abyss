@@ -124,8 +124,12 @@ pub enum Does {
     Bench,
     /// Fit out and paint the craft here.
     Refit,
+    /// Read the chart of the sea and set pins on it.
+    Chart,
     /// Hook a jetski by her to the crane, or ride the one that hangs there.
     Crane,
+    /// Lift a PIKE by her out of the water, or board the one that hangs there.
+    Davit,
 }
 
 /// A place on a craft where `use` does something.
@@ -213,7 +217,7 @@ impl CraftKind {
     /// The reach of the ball that holds all of it, from its middle.
     pub const fn bound(self) -> f32 {
         match self {
-            CraftKind::Tender => 95.0,
+            CraftKind::Tender => 112.0,
             CraftKind::Jetski => 18.0,
             CraftKind::Pike => 22.0,
             CraftKind::Grampus => 190.0,
@@ -257,8 +261,8 @@ pub struct Craft {
     pub order: u8,
     /// What it is docked in.
     pub docked: Option<Host>,
-    /// How far a jetski just hooked still is from her place under the crane, in
-    /// the boat's frame, and how far her nose is from the boat's.
+    /// How far what a crane of the boat has just taken still is from its place under
+    /// it, in the boat's frame, and how far its nose is from the boat's.
     pub swing: (Vec3, f32),
     /// Whether it lies wrecked, till divers patch it enough to live.
     pub dead: bool,
@@ -339,12 +343,13 @@ impl Craft {
         self.hold.bulk()
     }
 
-    /// Where it is at a step: a boat rides the swell.
+    /// Where it is at a step: what floats rides the swell.
     pub fn pose(&self, tick: u32) -> Pose {
         match self.kind {
             CraftKind::Tender => boat::pose(self, tick),
             CraftKind::Jetski => jetski::pose(self, tick),
-            CraftKind::Pike | CraftKind::Grampus => Pose {
+            CraftKind::Pike => sub::pose(self, tick),
+            CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
             },
@@ -396,10 +401,10 @@ impl Craft {
                 boat::draw(self, d, part, tick, inside, boat_wheel(steer), (lamps(self.pos), screens));
             }
             CraftKind::Jetski => jetski::draw(self, d, part, tick, steer, lamps(self.pos)),
-            CraftKind::Pike => sub::draw(self, d, &lamps),
+            CraftKind::Pike => sub::draw(self, d, part, tick, &lamps),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
-                outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id);
+                outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id, None);
                 if let Some(born) = self.gear.arc {
                     gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick, water::shine(self.pos, eye, reach));
                 }
@@ -630,7 +635,9 @@ impl Crafts {
     /// What of the crafts presses on what grows, as they lie at a step.
     pub fn hulls(&self, tick: u32) -> Vec<Bottom> {
         let mut hulls = Vec::new();
-        for craft in self.list.iter().filter(|craft| !matches!(craft.docked, Some(Host::Craft(_)))) {
+        // Not what is in a large sub's bay. What hangs from the boat's crane is over
+        // the water, and growth gives way to it little by little as it is let down.
+        for craft in self.list.iter().filter(|craft| !matches!(craft.docked, Some(Host::Craft(_))) || self.on_crane(craft).is_some()) {
             let pose = craft.pose(tick);
             hulls.extend(craft.kind.bottoms().iter().map(|&(a, b, round)| Bottom {
                 ends: (pose.to_world(a), pose.to_world(b)),
@@ -676,6 +683,10 @@ impl Crafts {
     /// docked, and the jetskis, who keep clear of all the rest, move in
     /// `World::step_vessels`.
     pub fn step(&mut self, helm: impl Fn(u32) -> Input, tuning: &Tuning) {
+        let hung: Vec<(Vec3, f32)> = (self.list.iter())
+            .filter(|craft| self.on_crane(craft).is_some())
+            .flat_map(|craft| dock::hung(craft.kind))
+            .collect();
         for craft in &mut self.list {
             craft.fire_wait = craft.fire_wait.saturating_sub(1);
             if craft.sinking > 0 {
@@ -692,7 +703,7 @@ impl Crafts {
             let input = helm(craft.id);
             let stats = craft.stats(tuning);
             match craft.kind {
-                CraftKind::Tender => boat::steer(craft, &input, &stats, &tuning.boat),
+                CraftKind::Tender => boat::steer(craft, &input, &stats, &tuning.boat, &hung),
                 _ => sub::steer(craft, &input, &stats, &tuning.sub),
             }
         }
@@ -728,9 +739,10 @@ impl Crafts {
             if craft.kind == CraftKind::Jetski && craft.whole() && jetski::aground(at, craft.heading) {
                 return Err(format!("craft {} at ({}, {}, {}) is on the ground or in a rock", craft.id, at.x, at.y, at.z));
             }
-            if craft.kind == CraftKind::Pike && seabed::blocked(at, tuning.sub.radius) {
+            // One let go of over the water is in the air for a moment.
+            if craft.kind == CraftKind::Pike && (at.z > sub::HIGHEST || seabed::solid(at, tuning.sub.radius)) {
                 return Err(format!(
-                    "craft {} at ({}, {}, {}) is in the floor, a rock or the dock, above the surface or out of the basin",
+                    "craft {} at ({}, {}, {}) is in the floor, a rock or the dock, up in the air or out of the basin",
                     craft.id, at.x, at.y, at.z
                 ));
             }

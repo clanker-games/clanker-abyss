@@ -26,11 +26,11 @@ use std::sync::OnceLock;
 
 use engine::prelude::*;
 
-use crate::World;
+use crate::{World, sub};
 use crate::craft::CraftKind;
 use crate::crew::{At, stops};
 use crate::life::{Around, Breed, Creature, Kind, Mood, body, held, in_way, left, steer, sways};
-use crate::seabed::{CEILING, blocked, ground_height, mixed, solid};
+use crate::seabed::{CEILING, ground_height, mixed, solid};
 use crate::ways::{facing, heading_tilt, unit, wrapped};
 
 /// A ball of something the crew has in the water: a diver, or a part of a hull.
@@ -439,7 +439,7 @@ impl World {
                 continue;
             }
             if let Some(out) = way_out(&giant, craft.pos, radius) {
-                let shut = |at: Vec3| blocked(at, radius) || self.crafts.walls(at, radius, self.tick);
+                let shut = |at: Vec3| sub::stopped(at, radius) || self.crafts.walls(at, radius, self.tick);
                 let (pos, vel) = put_out(out, craft.pos, craft.vel, giant.vel, shut);
                 let craft = &mut self.crafts.list[index];
                 (craft.pos, craft.vel) = (pos, vel);

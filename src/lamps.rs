@@ -141,6 +141,8 @@ const LAST: usize = 8;
 
 /// The steps a flare takes to burn up, and to burn out.
 const FLARES: f32 = 20.0;
+/// How high over the water the lamp of a small sub lights nothing in it any more.
+const DRIES: f32 = 15.0;
 
 /// The tilt in radians, up or down, at which a carried lamp points along the look
 /// and no longer under it: on the level it is tipped to the floor.
@@ -436,7 +438,7 @@ impl World {
             let head = held.head + aside(held.look.0) * 7.0;
             lamps.beam(head, held.look, &beam, reach, held.share, ("diver", u32::from(member)));
         }
-        for craft in self.crafts.list.iter().filter(|craft| craft.lit() && craft.docked.is_none()) {
+        for craft in self.crafts.list.iter().filter(|craft| craft.lit() && (craft.docked.is_none() || self.crafts.hangs(craft))) {
             let reach = craft.stats(&self.tuning).lamp;
             let look = (craft.heading, craft.tilt);
             let pose = craft.pose(self.tick);
@@ -447,6 +449,8 @@ impl World {
                     lamps.beam(floods, (craft.heading, 0.0), &tuning.tender, reach, 1.0, ("boat", craft.id));
                     if side != Some(Side::Under) {
                         lamps.glow(pose.to_world(vec3(0.0, 0.0, 52.0)), PALE, tuning.deck, 1.0, ("boat", craft.id));
+                        // And the davit's own, over the aft deck and what hangs by it.
+                        lamps.glow(pose.to_world(vec3(-67.0, 18.0, 44.0)), PALE, tuning.deck, 1.0, ("davit", craft.id));
                     }
                 }
                 CraftKind::Jetski => {
@@ -456,8 +460,13 @@ impl World {
                 }
                 _ if side == Some(Side::Over) => {}
                 CraftKind::Pike => {
-                    let at = craft.pos + pointing(craft.heading, craft.tilt).apply(vec3(16.0, 0.0, -1.3));
-                    lamps.beam(at, look, &tuning.pike, reach, 1.0, ("sub", craft.id));
+                    // Out of the water, on the boat's crane, it lights nothing in it: it
+                    // comes little by little as it is let down.
+                    let share = (1.0 - craft.pos.z / DRIES).clamp(0.0, 1.0);
+                    if share > 0.0 {
+                        let at = pose.to_world(vec3(16.0, 0.0, -1.3));
+                        lamps.beam(at, look, &tuning.pike, reach, share, ("sub", craft.id));
+                    }
                 }
                 CraftKind::Grampus => {
                     lamps.beam(pose.to_world(vec3(171.0, 0.0, -27.0)), look, &tuning.grampus, reach, 1.0, ("grampus", craft.id));

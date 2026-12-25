@@ -32,6 +32,8 @@ pub enum Page {
     Refit,
     /// Rooms, doors, pumps and breaches.
     Damage,
+    /// The chart of the sea, `chart.rs`.
+    Chart,
 }
 
 /// A console a diver works at.
@@ -135,6 +137,7 @@ impl World {
             Post::Guns => free(At::Guns { craft: id }).then_some(Prompt::Guns { craft: id }),
             Post::Refit => (!self.yard(id).is_empty()).then_some(Prompt::Refit { hull: id }),
             Post::Damage | Post::Control => Some(Prompt::Damage { hull: id }),
+            Post::Chart => Some(Prompt::Chart { hull: id }),
             Post::Stores => Some(Prompt::Store),
             Post::Bench => Some(Prompt::Bench),
             // The page of the stores is where gear is put on.
@@ -144,21 +147,16 @@ impl World {
                 (diver.health < whole).then_some(Prompt::Heal { hull: id })
             }
             Post::Bay => {
-                let sub = self.crafts.docked_in(id)?.id;
-                self.berth_of(sub)
+                let sub = self.crafts.docked_in(id)?;
+                (self.crafts.berth_of(sub, self.tick))
                     .filter(|berth| !seabed::blocked(berth.drop, self.tuning.sub.radius))
-                    .map(|_| Prompt::Board { craft: sub })
+                    .map(|_| Prompt::Board { craft: sub.id })
             }
             Post::Bunk => {
                 let piece = self.bunk_near(id, diver.pos)?;
                 (diver.bunk != Some(piece)).then_some(Prompt::Bunk { piece })
             }
         }
-    }
-
-    fn berth_of(&self, sub: u32) -> Option<Berth> {
-        let host = self.crafts.get(sub)?.docked?;
-        self.crafts.berths(self.tick).into_iter().find(|berth| berth.host == host)
     }
 
     /// What `use` would do for a swimmer by a large sub or a base.
@@ -245,8 +243,8 @@ impl World {
 
     /// The berth a sub at its pilot's hand can take now.
     pub(crate) fn dock_near(&self, sub: u32) -> Option<Berth> {
-        let craft = self.crafts.get(sub).filter(|c| c.kind == CraftKind::Pike && c.whole())?;
-        let berths = self.crafts.berths(self.tick).into_iter();
+        let craft = self.crafts.get(sub).filter(|c| c.kind == CraftKind::Pike && c.whole() && c.docked.is_none())?;
+        let berths = self.crafts.berths(self.tick).into_iter().filter(|berth| self.has_room(berth));
         dock::berth_near(berths, craft.pos, &self.crafts.taken())
     }
 
@@ -273,10 +271,16 @@ impl World {
                 let page = if matches!(prompt, Prompt::Refit { .. }) { Page::Refit } else { Page::Damage };
                 let on = match page {
                     Page::Refit => self.yard(hull).first().copied().unwrap_or(hull),
-                    Page::Damage => hull,
+                    Page::Damage | Page::Chart => hull,
                 };
                 let open = Open { page, at: hull, on, panel: Panel::default() };
                 self.crew.get_mut(member).panel = Some(open);
+            }
+            Prompt::Chart { hull } => {
+                let at = self.crafts.aboard(hull).map(|aboard| aboard.pose(self.tick).pos.ground());
+                let diver = self.crew.get_mut(member);
+                diver.panel = Some(Open { page: Page::Chart, at: hull, on: hull, panel: Panel::default() });
+                diver.chart.point_at(at.unwrap_or(Vec2::ZERO));
             }
             Prompt::Climb { craft: id }
                 if self.crafts.aboard(id).is_some_and(|aboard| aboard.roomy()) =>
@@ -325,6 +329,10 @@ impl World {
                 let Some(berth) = self.dock_near(craft) else {
                     return true;
                 };
+                if berth.crane {
+                    self.lift(member, craft, &berth, events);
+                    return true;
+                }
                 let host = match berth.host {
                     dock::Host::Craft(id) => Some(id),
                     dock::Host::Pool(piece) => (self.crafts.bases.iter())
@@ -341,9 +349,15 @@ impl World {
                     tell(VesselEvent::Docked { member, craft, at }, events);
                 }
             }
-            // One that hangs in a berth is let go under it.
-            Prompt::Board { craft } if self.berth_of(craft).is_some() => {
-                let drop = self.berth_of(craft).map(|berth| berth.drop);
+            Prompt::Lift { craft } => {
+                if let Some(berth) = self.dock_near(craft) {
+                    self.lift(member, craft, &berth, events);
+                }
+            }
+            // One that hangs in a berth is let go under it, but the boat's crane lets
+            // it down with its pilot, `World::step_vessels`.
+            Prompt::Board { craft } if self.crafts.get(craft).is_some_and(|sub| sub.docked.is_some() && !self.crafts.hangs(sub)) => {
+                let drop = self.crafts.get(craft).and_then(|sub| self.crafts.berth_of(sub, self.tick)).map(|berth| berth.drop);
                 if let (Some(sub), Some(drop)) = (self.crafts.get_mut(craft), drop) {
                     sub.docked = None;
                     sub.pos = drop;
@@ -465,6 +479,10 @@ impl World {
         if diver.presses(LAMP) {
             craft.lamps = !craft.lamps;
         }
+        // On the boat's crane there is no water to ping in or to drop a decoy in.
+        if craft.docked.is_some() {
+            return;
+        }
         if diver.presses(VIEW) && large && helm {
             self.crew.get_mut(member).outside = !diver.outside;
         }
@@ -481,7 +499,11 @@ impl World {
                 CraftKind::Grampus => vec3(-196.0, 0.0, 0.0),
                 _ => vec3(-26.0, 0.0, 0.0),
             };
-            let from = craft.frame().to_world(out);
+            let mut from = craft.frame().to_world(out);
+            if !large {
+                // From one on the water it is let go under it.
+                from.z = from.z.min(seabed::CEILING - gear::DECOY_RADIUS);
+            }
             let let_go = craft.fits.has(Fitting::Decoys)
                 && !seabed::blocked(from, gear::DECOY_RADIUS)
                 && gear::drop_decoy(&mut crafts.decoys, &mut craft.gear, from, ids, numbers).is_some();
@@ -568,6 +590,7 @@ impl World {
             return;
         }
         let order = match open.page {
+            Page::Chart => return self.work_chart(member, events),
             Page::Refit => {
                 let yard = self.yard(open.at);
                 let place = yard.iter().position(|id| *id == open.on);

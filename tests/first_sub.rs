@@ -444,7 +444,7 @@ impl Evening {
         if !pod && !sub && !self.work(member) {
             return (Input::NONE, Doing::Deck);
         }
-        let to = if diver.pos.y.abs() > 4.0 && diver.pos.x > -70.0 { vec2(-60.0, 0.0) } else { vec2(-140.0, 0.0) };
+        let to = if diver.pos.y.abs() > 4.0 && diver.pos.x > -94.0 { vec2(-84.0, 0.0) } else { vec2(-140.0, 0.0) };
         (self.walk(member, to), Doing::Deck)
     }
 
@@ -562,7 +562,7 @@ impl Evening {
             if matches!(world.prompt(member), Some(Prompt::Climb { .. })) {
                 return (press(USE), Doing::Home);
             }
-            let stern = world.crafts.home().pose(world.tick).to_world(vec3(-95.0, 0.0, -5.0));
+            let stern = world.crafts.home().pose(world.tick).to_world(vec3(-119.0, 0.0, -5.0));
             return (self.swim(member, hand, stern), Doing::Home);
         }
         let Some(node) = self.node(member, hand) else {

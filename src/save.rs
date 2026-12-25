@@ -20,7 +20,7 @@ use crate::seabed::all_spots;
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
-use crate::{Tuning, World};
+use crate::{Tuning, World, boat};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
@@ -49,6 +49,13 @@ pub struct Kept {
     /// Which of `finds::FINDS` are open, a bit a box.
     #[serde(default)]
     pub finds: u32,
+    /// The places the crew has pinned.
+    #[serde(default)]
+    pub pins: Vec<crate::pins::Pin>,
+    /// What of the sea is on the chart. A save from before there was one has
+    /// none, and its chart is worked from the rest of it.
+    #[serde(default)]
+    pub explored: crate::chart::Explored,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -127,6 +134,8 @@ impl World {
             deepest: self.deepest,
             lessons: self.lessons.clone(),
             finds: self.finds,
+            pins: self.pins.clone(),
+            explored: self.explored.clone(),
         }
     }
 
@@ -166,7 +175,11 @@ impl World {
         let mut docked = Vec::new();
         for craft in kept.crafts {
             let id = world.ids.next_id();
-            let mut made = Craft::new(id, craft.kind, craft.pos, craft.heading, &world.tuning);
+            let (pos, heading) = match craft.kind {
+                CraftKind::Tender => boat::floats_by(craft.pos, craft.heading),
+                _ => (craft.pos, craft.heading),
+            };
+            let mut made = Craft::new(id, craft.kind, pos, heading, &world.tuning);
             made.tilt = craft.tilt;
             made.torpedoes = craft.torpedoes;
             docked.push(craft.vessel.docked);
@@ -197,6 +210,8 @@ impl World {
         world.deepest = kept.deepest;
         world.lessons = kept.lessons;
         world.finds = kept.finds;
+        world.pins = crate::pins::mended(kept.pins);
+        world.explored = if kept.explored.is_whole() { kept.explored } else { world.charted_by_what_is_kept() };
         Ok(world)
     }
 }

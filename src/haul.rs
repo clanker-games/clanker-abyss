@@ -18,7 +18,7 @@ use crate::ways::{mix, smooth};
 pub enum Way {
     /// A rail so far out, and so high.
     Rail { out: f32, high: f32 },
-    /// The ladder at the TENDER's stern, as `boat_ladder` of `boat.mesh` has it.
+    /// The ladder at the TENDER's stern, as `boat_ladder` and `boat_ladder_top` of `boat.mesh` have it.
     Rungs,
     /// No climb: a door so far out, by which one walks in.
     Door { out: f32 },

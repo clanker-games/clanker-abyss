@@ -1,4 +1,4 @@
-//! The scenarios that start in the large sub and in a base.
+//! The scenarios that start in the large sub, in a base and in a small sub afloat.
 
 use engine::prelude::*;
 
@@ -6,11 +6,11 @@ use crate::World;
 use crate::base::build::{self, Sight};
 use crate::base::parts::Part;
 use crate::craft::deck::Frame;
-use crate::craft::dock::Host;
+use crate::craft::dock::{self, Host};
 use crate::craft::fit::Fitting;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::crew::At;
-use crate::seabed;
+use crate::{seabed, sub};
 use crate::supply::goods::Good;
 
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
@@ -38,6 +38,36 @@ impl World {
             });
             clear.then_some(pos)
         })
+    }
+
+    /// Member 1 in a small sub that floats: at the nearest deep water that is out of
+    /// the boat's way, with nothing ahead of it.
+    pub(crate) fn stage_afloat(&mut self) {
+        let boat = self.crafts.home().pos.ground();
+        let radius = self.tuning.sub.radius;
+        let found = rings(boat).map(|at| (at, (at - boat).normalized())).find(|&(at, away)| {
+            (at - boat).length() >= 200.0
+                && seabed::floor_height(at.x, at.y) < -60.0
+                && (0..=6).all(|part| !sub::stopped((at + away * (part as f32 * 10.0)).at_height(sub::AFLOAT), radius))
+        });
+        let (at, away) = found.expect("the sea has deep water near the boat");
+        let id = self.add_craft(CraftKind::Pike, at.at_height(sub::AFLOAT), trig::atan2(away.y, away.x));
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Helm { craft: id };
+        diver.pos = Vec3::ZERO;
+    }
+
+    /// Member 1 on the boat's deck by the davit, a small sub hanging from it and a
+    /// jetski from the crane on the other side.
+    pub(crate) fn stage_davit(&mut self) {
+        for (kind, crane) in [(CraftKind::Pike, &dock::PIKE), (CraftKind::Jetski, &dock::JETSKI)] {
+            let berth = dock::crane_berth(self.crafts.home(), crane, self.tick);
+            let id = self.add_craft(kind, berth.hang, berth.heading);
+            if let Some(craft) = self.crafts.get_mut(id) {
+                craft.docked = Some(berth.host);
+            }
+        }
+        self.stand_by_the_davit(1);
     }
 
     /// Member 1 at the helm of a large sub fitted for work, a small sub in her

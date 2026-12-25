@@ -253,6 +253,12 @@ fn she_and_a_sub_at_the_surface_do_not_go_through_one_another() {
     let (near, fast) = meet(place - vec2(90.0, 0.0), 0.0, -10.0, PI, [stay, go]);
     assert!(near > 11.0 && near < 40.0, "its middle came to {near} from hers");
     assert!(fast < 3.1, "she was moved {fast} in a step");
+    // The same on the water, where both float.
+    let (near, _) = meet(place - vec2(130.0, 0.0), 0.0, 0.0, PI / 2.0, [go, stay]);
+    assert!(near > 15.0 && near < 40.0, "her middle came to {near} from its");
+    let (near, fast) = meet(place - vec2(90.0, 0.0), 0.0, 0.0, PI, [stay, go]);
+    assert!(near > 11.0 && near < 40.0, "its middle came to {near} from hers");
+    assert!(fast < 3.1, "she was moved {fast} in a step");
     // It comes up right under her: she is off it soon, and not thrown.
     let (_, fast) = meet(place + vec2(4.0, 2.0), 0.6, -40.0, 0.0, [stay, Input { a: true, ..Input::NONE }]);
     assert!(fast > 0.5 && fast < 3.1, "she was moved {fast} in a step");
@@ -339,7 +345,7 @@ fn one_hangs_from_the_hook_and_no_more() {
 fn the_ladder_is_still_found_with_her_on_the_hook() {
     let (mut world, _) = played(beside(vec3(-30.0, -58.0, 0.0)), "use wait:200");
     let boat = world.crafts.home().clone();
-    for at in [vec3(-20.0, -34.0, -4.0), vec3(0.0, -36.0, -4.0), vec3(-90.0, 0.0, -4.0)] {
+    for at in [vec3(-20.0, -34.0, -4.0), vec3(0.0, -36.0, -4.0), vec3(-114.0, 0.0, -4.0)] {
         let diver = world.crew.get_mut(1);
         (diver.at, diver.pos) = (At::Water, boat.frame().to_world(at));
         diver.tilt = -0.3;

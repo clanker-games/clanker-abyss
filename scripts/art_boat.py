@@ -10,8 +10,8 @@ import math
 
 # (x, half its beam, the keel, the rail's top, the deck)
 STATIONS = [
-    (-72, 24.0, -10, 14, 9),
-    (-40, 26.0, -13, 14, 9),
+    (-96, 24.0, -10, 14, 9),
+    (-64, 26.0, -13, 14, 9),
     (0, 26.0, -14, 14.5, 9),
     (42, 24.0, -14, 17, 9),
     (42.1, 24.0, -14, 17, 15),
@@ -71,15 +71,15 @@ def hull():
     for side in (-1, 1):
         s.box((x + 0.9, side * 15.2, (deck + top) / 2), (1.8, 17.2, top - deck), CREAM_DARK, top=STEEL)
     # The swim platform and the two steps up to the deck.
-    s.box((-78, 0, 1.3), (12.5, 33, 1.8), DECK, bottom=IRON)
+    s.box((-102, 0, 1.3), (12.5, 33, 1.8), DECK, bottom=IRON)
     for side in (-1, 1):
-        s.box((-83.6, side * 10.5, 2.5), (1.2, 12, 0.7), HAZARD)
-        s.box((-77, side * 11, -1.2), (9, 1.5, 3.4), IRON, taper=(1.3, 1.0))
-    s.box((-73.6, 0, 3.9), (4.2, 12, 3.4), CREAM_DARK, top=STEEL)
-    s.box((-72.7, 0, 7.0), (2.4, 12, 2.8), CREAM_DARK, top=STEEL)
+        s.box((-107.6, side * 10.5, 2.5), (1.2, 12, 0.7), HAZARD)
+        s.box((-101, side * 11, -1.2), (9, 1.5, 3.4), IRON, taper=(1.3, 1.0))
+    s.box((-97.6, 0, 3.9), (4.2, 12, 3.4), CREAM_DARK, top=STEEL)
+    s.box((-96.7, 0, 7.0), (2.4, 12, 2.8), CREAM_DARK, top=STEEL)
     # Rubbing strake.
     for side in (-1, 1):
-        s.tube([(-72, side * 24.4, 4.2), (-40, side * 26.3, 4.2), (0, side * 26.3, 4.2), (42, side * 24, 5.0), (58, side * 16.4, 6.5), (70, side * 8.4, 8.2)], 0.9, 4, RUBBER, phase=TAU / 8)
+        s.tube([(-96, side * 24.4, 4.2), (-64, side * 26.3, 4.2), (0, side * 26.3, 4.2), (42, side * 24, 5.0), (58, side * 16.4, 6.5), (70, side * 8.4, 8.2)], 0.9, 4, RUBBER, phase=TAU / 8)
     return s
 
 
@@ -106,7 +106,7 @@ HOUSE = (4.0, 42.0, 16.0, 9.0, 31.0)
 
 
 def house():
-    s = Solid("boat_house", "The wheelhouse, open inside: walls with their windows cut, the roof, and the helm's desk.")
+    s = Solid("boat_house", "The wheelhouse, open inside: walls with their windows cut, and the roof.")
     x0, x1, w, z0, z1 = HOUSE
     sill, head = 18.0, 27.0
     wall = CREAM
@@ -131,14 +131,28 @@ def house():
     # Floor and roof.
     s.box(((x0 + x1) / 2, 0, z0 + 0.1), (x1 - x0 - 2.4, 2 * w - 2.4, 0.4), IRON)
     s.soft_box((23, 0, 32), (45, 38, 1.8), CREAM_DARK, cut=3, axis="z")
-    # The helm: a desk, a sloped panel, two screens and a chart table.
+    return s
+
+
+def desks():
+    s = Solid("boat_desks", "What stands in the wheelhouse: the helm's desk, the chart table with its chart, a seat, and the refit console under the starboard window.")
+    # The helm: a desk, a sloped panel and two screens; then the chart table and a seat.
     s.box((38.4, 0, 13.4), (4.8, 22, 8.8), IRON)
     s.prism([(35.4, 17.6), (41, 17.6), (41, 20.2)], -11, 11, STEEL_DARK)
     for y in (-7.4, 7.4):
         s.quad((36.2, y - 2.6, 18.2), (36.2, y + 2.6, 18.2), (39.6, y + 2.6, 19.8), (39.6, y - 2.6, 19.8), lit(("6", (0, 12))))
     s.box((9.5, -12, 12.5), (8, 5, 7), WOOD, top=("c", (-10, 0)))
+    # The chart on it: a pale sheet, the sea in three blues from the shallows to the deep.
+    s.box((9.5, -12, 16.1), (7, 4, 0.3), "8")
+    for (x, y, wide, long), key in (((9.6, -11.1, 4.4, 1.5), "6"), ((8.6, -12.2, 3.6, 1.1), "5"), ((10.4, -13.1, 3.8, 1.0), ("5", (18, -16)))):
+        s.box((x, y, 16.3), (wide, long, 0.25), key)
     s.box((9.5, 12.6, 11), (9, 4, 4), ("h", (40, -8)))
     s.box((9.5, 14.3, 14.6), (9, 0.9, 4), ("h", (40, -8)))
+    # The refit console under the starboard window, sloped to the aisle.
+    s.prism([(11.9, 9), (14.8, 9), (14.8, 17), (11.2, 15.4), (11.2, 14.2)], 18, 26, IRON, axis="x", ends=(STEEL_DARK, STEEL_DARK))
+    s.quad((23.4, 11.8, 15.85), (18.8, 11.8, 15.85), (18.8, 14.4, 17.0), (23.4, 14.4, 17.0), lit(("6", (0, 12))))
+    for y in (12.3, 13.9):
+        s.box((24.7, y, 15.4 + (y - 11.2) * 0.444 + 0.1), (1.0, 0.9, 0.5), RED if y < 13 else HAZARD)
     return s
 
 
@@ -169,7 +183,7 @@ def rails():
     s.tube([(75, 0, 24), (75, 0, 30.6)], r, 3, STEEL_LIGHT)
     # The stern's rail, either side of the opening.
     for side in (-1, 1):
-        s.tube([(-71.2, side * 7, 9), (-71.2, side * 7, 19), (-71.2, side * 22.6, 19), (-71.2, side * 22.6, 14)], r, 3, STEEL_LIGHT)
+        s.tube([(-95.2, side * 7, 9), (-95.2, side * 7, 19), (-95.2, side * 22.6, 19), (-95.2, side * 22.6, 14)], r, 3, STEEL_LIGHT)
     # The rungs up the wheelhouse's aft wall to its roof.
     for k in range(6):
         s.box((2.6, 11.5, 13 + k * 3.6), (0.9, 5, 0.8), STEEL_LIGHT)
@@ -178,21 +192,30 @@ def rails():
     return s
 
 
-def ladder():
-    s = Solid("boat_ladder", "The ladder at the TENDER's stern, hung on the platform and down into the water. It is a solid of its own so that a swimmer under the water sees it.")
+# Where her ladders are cut in two: what is under it is seen through the water alone, as
+# her keel is, or it would be drawn over a sub that floats before it.
+WATERLINE = -1
+
+
+def ladder(top):
+    s = Solid("boat_ladder_top", "What of the TENDER's stern ladder is out of the water, hung on her platform.") if top else Solid("boat_ladder", "The ladder at the TENDER's stern, what of it is in the water. It is a solid of its own so that a swimmer under the water sees it.")
     for side in (-1, 1):
-        s.tube([(-82, side * 3.6, 2), (-82, side * 3.6, 9), (-84.6, side * 3.6, 9), (-84.6, side * 3.6, -20)], 0.7, 3, HAZARD)
-    for k in range(-1, 5):
-        s.box((-84.6, 0, -14 + k * 3.8), (1.2, 7.2, 0.9), STEEL_LIGHT)
+        over = [(-106, side * 3.6, 2), (-106, side * 3.6, 9), (-108.6, side * 3.6, 9), (-108.6, side * 3.6, WATERLINE)]
+        s.tube(over if top else [over[-1], (-108.6, side * 3.6, -20)], 0.7, 3, HAZARD)
+    for z in (-14 + k * 3.8 for k in range(-1, 5)):
+        if (z > WATERLINE) == top:
+            s.box((-108.6, 0, z), (1.2, 7.2, 0.9), STEEL_LIGHT)
     return s
 
 
-def rope():
-    s = Solid("boat_rope", "A ladder of rope over the TENDER's side at +y, from her bulwark down into the water, where one climbs aboard. The other side's is this one turned half round.")
+def rope(top):
+    s = Solid("boat_rope_top", "What of a ladder of rope is out of the water, over the TENDER's side at +y from her bulwark. The other side's is this one turned half round.") if top else Solid("boat_rope", "A ladder of rope at the TENDER's side at +y, where one climbs aboard: what of it is in the water. The other side's is this one turned half round.")
     for off in (-3.6, 3.6):
-        s.tube([(off, 24.4, 12.4), (off, 24.4, 14.9), (off, 26.8, 14.9), (off, 27.7, 4.2), (off, 27.7, -19)], 0.6, 3, HAZARD)
-    for k in range(8):
-        s.box((0, 27.7, -17.6 + k * 3.8), (8.6, 1.2, 1.0), CREAM, bottom=STEEL_LIGHT)
+        over = [(off, 24.4, 12.4), (off, 24.4, 14.9), (off, 26.8, 14.9), (off, 27.7, 4.2), (off, 27.7, WATERLINE)]
+        s.tube(over if top else [over[-1], (off, 27.7, -19)], 0.6, 3, HAZARD)
+    for z in (-17.6 + k * 3.8 for k in range(8)):
+        if (z > WATERLINE) == top:
+            s.box((0, 27.7, z), (8.6, 1.2, 1.0), CREAM, bottom=STEEL_LIGHT)
     return s
 
 
@@ -222,7 +245,7 @@ def gear():
 
 def stores():
     s = Solid("boat_stores", "What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land.")
-    for x, y, z in ((-66, 21, 9), (-66, -21, 9), (47, 17, 15), (47, -17, 15)):
+    for x, y, z in ((-90, 21, 9), (-90, -21, 9), (47, 17, 15), (47, -17, 15)):
         s.lathe([(z, 1.2, 1.2, x, y), (z + 2.4, 1.2, 1.2, x, y), (z + 2.6, 1.9, 1.9, x, y), (z + 3.6, 1.7, 1.7, x, y)], 5, BLACK, axis="z")
     # Air bottles racked against the port bulwark, and stores.
     for k in range(4):
@@ -235,6 +258,8 @@ def stores():
     # Lines painted on the aft deck where drops are landed.
     for a, b in (((-56, -9), (-20, -9)), ((-56, 9), (-20, 9))):
         s.box(((a[0] + b[0]) / 2, a[1], 9.1), (36, 1.2, 0.3), HAZARD)
+    # Where one stands by the PIKE that hangs over the starboard side, and boards her.
+    s.box((-80, 21.8, 9.1), (13, 2.0, 0.3), HAZARD)
     for x in (-56, -20):
         s.box((x, 0, 9.1), (1.2, 19.2, 0.3), HAZARD)
     return s
@@ -247,7 +272,7 @@ def ring():
 
 
 def screw():
-    s = Solid("boat_screw", "The TENDER's screw, which the game spins about x, at (-66, 0, -8).")
+    s = Solid("boat_screw", "The TENDER's screw, which the game spins about x, at (-90, 0, -8).")
     s.lathe([(-2.4, 0, 0), (-1, 1.2, 1.2), (1.6, 1.2, 1.2)], 5, RUST_LIGHT)
     for blade in range(4):
         with s.at(rx=90 * blade):
@@ -284,11 +309,28 @@ def crane():
     return s
 
 
+def davit():
+    s = Solid("boat_davit", "The davit that a PIKE hangs from, its foot on the aft deck, its arm along +x to a sheave 28 out and 33 up, with a lamp on its head: the game turns it over the starboard side.")
+    s.lathe([(0, 3.0, 3.0), (1.6, 2.8, 2.8), (1.6, 2.6, 2.6), (24, 2.2, 2.2)], 6, HAZARD, axis="z", ends=(None, HAZARD))
+    s.box((0, 0, 7), (6, 6, 6), IRON, top=STEEL_DARK)
+    s.box((0, 0, 22), (5.4, 5.4, 3.4), STEEL_DARK)
+    # The arm and the brace under it. Nothing of it reaches over the deck behind the
+    # column: the eye of one who stands amidships is there.
+    s.prism([(-2.4, 19.6), (0, 19.6), (28, 32.0), (28, 34.0), (-1, 25.4), (-2.4, 24.6)], -1.5, 1.5, HAZARD)
+    s.tube([(2.2, 0, 11), (15, 0, 26)], 0.9, 4, STEEL_LIGHT)
+    with s.at(27.6, 0, 32.6):
+        s.lathe([(-2.0, 2.0, 2.0), (2.0, 2.0, 2.0)], 6, IRON, axis="y")
+    # Its lamp, over the deck and what hangs there.
+    s.box((0, 0, 27), (1.0, 1.0, 12), STEEL)
+    s.gem((0, 0, 35), 1.7, LAMP)
+    return s
+
+
 def hook():
-    s = Solid("boat_hook", "The crane's hook, its origin where the line holds it.")
+    s = Solid("boat_hook", "A crane's hook, its origin where the line holds it.")
     s.box((0, 0, -1.6), (2, 1.6, 2.6), HAZARD)
     s.tube([(0, 0, -2.6), (0, 0, -4.4), (1.4, 0, -5.8), (2.6, 0, -4.6)], [0.5, 0.6, 0.5, 0.15], 4, STEEL)
     return s
 
 
-SOLIDS = [hull(), keel(), *paints("boat_paint", "The TENDER's painted sides and roof.", paint), house(), glass(), rails(), ladder(), rope(), gear(), stores(), ring(), screw(), radar(), wheel(), crane(), hook()]
+SOLIDS = [hull(), keel(), *paints("boat_paint", "The TENDER's painted sides and roof.", paint), house(), desks(), glass(), rails(), ladder(False), ladder(True), rope(False), rope(True), gear(), stores(), ring(), screw(), radar(), wheel(), crane(), davit(), hook()]

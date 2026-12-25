@@ -7,6 +7,7 @@ use abyss::arms::Blast;
 use abyss::crew::At;
 use abyss::life::Kind;
 use abyss::pieces;
+use abyss::pins::PinKind;
 use abyss::seabed::{DEEPEST, Ore};
 use abyss::supply::drops::Drop;
 use abyss::supply::goods::Good;
@@ -18,8 +19,8 @@ use engine::Haze;
 use engine::assets::Assets;
 use engine::prelude::*;
 
-const STARTS: [&str; 13] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "ore", "slope", "trench", "hunt", "grampus", "base"];
+const STARTS: [&str; 15] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
 
 fn assets() -> &'static Assets {
     Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"))
@@ -56,8 +57,8 @@ fn murk(d: &DrawList) -> (Option<Haze>, Vec3) {
 
 #[test]
 fn each_frame_is_finished_once_after_its_scenes_and_before_its_glints() {
-    const MARKS: [&str; 4] = ["glint", "find_lamp", "ping", "mark"];
-    let mut found = [false; 4];
+    const MARKS: [&str; 5] = ["glint", "find_lamp", "ping", "mark", "pin"];
+    let mut found = [false; 5];
     let mut worlds: Vec<_> = STARTS.into_iter().map(|start| (start, staged(start))).collect();
     // Sonar from the helm, with something ahead for it to find.
     let mut world = staged("grampus");
@@ -68,6 +69,7 @@ fn each_frame_is_finished_once_after_its_scenes_and_before_its_glints() {
     }
     worlds.push(("a ping", played(world, "ping:1 wait:90")));
     worlds.push(("a mark", played(staged("deep"), "mark:2 wait:20")));
+    worlds.push(("a pin", pinned()));
     for (start, world) in worlds {
         let d = seen(&world);
         d.check_finish().unwrap_or_else(|why| panic!("{start}: {why}"));
@@ -81,7 +83,7 @@ fn each_frame_is_finished_once_after_its_scenes_and_before_its_glints() {
             }
         }
     }
-    assert_eq!(found, [true; 4], "a scene for each of {MARKS:?}");
+    assert_eq!(found, [true; 5], "a scene for each of {MARKS:?}");
 }
 
 /// The table the game goes by is what the mesh files hold, no solid for rooms
@@ -138,6 +140,14 @@ fn the_waves_throw_their_light_by_day_and_near_the_surface() {
     assert_eq!(waves(&staged("base")), None, "none in a room");
 }
 
+/// A diver on the reef with a pin ahead of them.
+fn pinned() -> World {
+    let mut world = swimming(staged("dive"), vec3(3072.0, 4500.0, -40.0));
+    (world.crew.divers[0].heading, world.crew.divers[0].tilt) = (0.0, 0.0);
+    world.set_pin(1, vec2(3172.0, 4510.0), PinKind::Ore, &mut Vec::new()).expect("a pin");
+    world
+}
+
 /// Every start, and what no start shows: a blast, pods and a cradle on their
 /// way down and on the water, a cutter's beam, and the vents.
 fn scenes() -> Vec<(&'static str, World)> {
@@ -170,6 +180,7 @@ fn scenes() -> Vec<(&'static str, World)> {
     all.push(("drops", drops));
     all.push(("vents", swimming(staged("deep"), vec3(1500.0, 2350.0, -500.0))));
     all.push(("beam", played(staged("deep"), "mine:40")));
+    all.push(("pin", pinned()));
     all
 }
 

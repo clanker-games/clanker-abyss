@@ -195,7 +195,7 @@ impl Bot {
                 continue;
             }
             // By the stern, just under the surface.
-            let stern = self.world.crafts.home().pose(self.world.tick).to_world(vec3(-95.0, 0.0, -5.0));
+            let stern = self.world.crafts.home().pose(self.world.tick).to_world(vec3(-119.0, 0.0, -5.0));
             self.swim(stern);
         }
     }

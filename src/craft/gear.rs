@@ -10,6 +10,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::deck::Frame;
+use crate::compass::clear_of;
 use crate::life::Life;
 use crate::seabed;
 use crate::sub::unit;
@@ -268,7 +269,12 @@ pub fn draw_ping(
         if bright <= 0.0 {
             return;
         }
-        if let Some(place) = camera.project(at, canvas).filter(|place| on(*place)) {
+        // It is drawn after the HUD, and what is under the compass is not shown.
+        let clear = |place: &Vec2| {
+            let mark = Rect::centered(*place, size, size);
+            clear_of(mark) == mark
+        };
+        if let Some(place) = camera.project(at, canvas).filter(|place| on(*place) && clear(place)) {
             let color = Color::rgba(color.r, color.g, color.b, (bright * 230.0) as u8);
             d.rect_outline(Rect::centered(place, size, size), color).tag("ping", id);
             d.rect(Rect::centered(place, 2.0, 2.0), color).tag("ping", id);

@@ -13,11 +13,11 @@ use crate::World;
 use crate::base::parts::Part;
 use crate::base::plan::{self, ROOM_HALF};
 use crate::craft::station::Post;
-use crate::craft::{Aboard, CraftKind, Pose, grampus};
+use crate::craft::{Aboard, Craft, CraftKind, Pose, grampus};
 use crate::haul::Way;
 use crate::crew::{At, MEMBERS};
 use crate::motion::Side;
-use crate::shore;
+use crate::{shore, sub};
 use crate::ways::{between, mix, smooth, unit};
 
 /// How far one swims in a step to a hatch's mouth, and the fewest and the most
@@ -212,28 +212,59 @@ impl Doors {
 
 /// How far back from each member's head the eye behind them is drawn, as a share
 /// of the way: at once nearer, where something is in the way, and by little
-/// and little out again. It is only kept by a hatch, where a hull often is.
+/// and little out again. It is only kept where something often is: by a hatch, on a
+/// deck, by the cay and for one in a sub.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Eyes([f32; MEMBERS]);
+pub(crate) struct Eyes {
+    drawn: [f32; MEMBERS],
+    /// How far the floor lifts the eye of one in a sub, [`sub::lift`].
+    lifts: [Option<f32>; MEMBERS],
+}
 
 /// The share of the way an eye goes back in a step.
 const DRAWS: f32 = 0.07;
 /// The same towards them, for a trunk between.
 const NEARS: f32 = 0.07;
+/// And both behind a sub, which goes by one rock after another: slow, so that the eye
+/// does not swing to and fro between them.
+const SUB_DRAWS: f32 = 0.025;
+const SUB_NEARS: f32 = 0.04;
 
 impl Default for Eyes {
     fn default() -> Eyes {
-        Eyes([1.0; MEMBERS])
+        Eyes { drawn: [1.0; MEMBERS], lifts: [None; MEMBERS] }
     }
 }
 
 impl Eyes {
-    /// One step on: `free` is how far back each may be, or None where that is
-    /// nothing to keep.
-    pub(crate) fn follow(&mut self, free: impl Fn(u8, f32) -> Option<f32>) {
-        for (index, eye) in self.0.iter_mut().enumerate() {
-            *eye = free(index as u8 + 1, *eye).map_or(1.0, |free| free.min(*eye + DRAWS));
+    /// One step on: `lift` is how far the floor lifts each one's eye, if they are in a
+    /// sub, and `free` how far back it may be, or None where that is nothing to keep, by
+    /// where it is and how it is lifted now: little by little, where it draws back.
+    pub(crate) fn follow(&mut self, lift: impl Fn(u8) -> Option<f32>, free: impl Fn(u8, f32, Option<f32>) -> Option<f32>) {
+        for (index, (eye, up)) in self.drawn.iter_mut().zip(&mut self.lifts).enumerate() {
+            let member = index as u8 + 1;
+            *up = lift(member).map(|to| up.map_or(to, |was| to.clamp(was - sub::LIFTS_BY, was + sub::LIFTS_BY)));
+            *eye = free(member, *eye, *up).unwrap_or(1.0);
         }
+    }
+}
+
+/// Whose own eye is so near them that they are left out of what they see,
+/// [`World::too_near`]: only drawn, as the eyes are, and worked after them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Close([bool; MEMBERS]);
+
+impl Close {
+    /// One step on: `off` is how far each one's eye is from them, and how near is too
+    /// near and how far is not.
+    pub(crate) fn follow(&mut self, off: impl Fn(u8) -> Option<(f32, (f32, f32))>) {
+        for (index, close) in self.0.iter_mut().enumerate() {
+            *close = off(index as u8 + 1).is_some_and(|(off, (near, far))| off < if *close { far } else { near });
+        }
+    }
+
+    pub(crate) fn is(&self, member: u8) -> bool {
+        self.0[usize::from(member) - 1]
     }
 }
 
@@ -262,12 +293,23 @@ impl Side {
 
 impl World {
     /// How far back a member's eye may be, by a hatch: `was` is where it is.
-    pub(crate) fn free_eye(&self, member: u8, was: f32) -> Option<f32> {
+    pub(crate) fn free_eye(&self, member: u8, was: f32, lift: Option<f32>) -> Option<f32> {
         let diver = self.crew.get(member);
         if !diver.here() {
             return None;
         }
-        // One in rooms sees by their own eyes.
+        // One in rooms sees by their own eyes, and one in a sub has the rocks to look
+        // past, and the boat.
+        if let Some(craft) = self.piloted(member) {
+            let (hard, soft) = self.free_sub(craft, self.sub_line(craft, lift));
+            return Some(soft.clamp(was - SUB_NEARS, was + SUB_DRAWS).min(hard));
+        }
+        if matches!(diver.at, At::Deck { .. }) && self.figure_aboard(member) == Some(self.crafts.home().id) {
+            let free = self.free_on_deck(member);
+            // One who is still on their way aboard is seen all of it: no crate that goes
+            // by behind them holds the eye near them after it.
+            return Some(if self.boards(member) { free } else { free.min(was + DRAWS) });
+        }
         if let Some(id) = self.figure_aboard(member) {
             return self.crafts.aboard(id).is_some_and(|aboard| aboard.roomy()).then_some(0.0);
         }
@@ -278,21 +320,38 @@ impl World {
             let clear = shore::clear(head, wanted).min(self.clear_of_the_giant(head, wanted));
             // The land behind one who begins to swim is in its way at once, too.
             if diver.at == At::Water && self.stands_ashore(member) > 0.0 {
-                return Some(self.free_by_hatch(member).min(clear).max(was - NEARS));
+                return Some(self.free_by_hatch(member).min(clear).clamp(was - NEARS, was + DRAWS));
             }
             // Off the beach it is kept for when they stand up, and it can go back.
             if was < 1.0 || clear < 1.0 || shore::by_the_cay(head) {
-                return Some(self.free_by_hatch(member).min(clear.max(was - NEARS)));
+                return Some(self.free_by_hatch(member).min(clear.max(was - NEARS)).min(was + DRAWS));
             }
         }
         let kept = was < 1.0 || self.passing(member).is_some() || self.gates_near(diver.pos)[0].is_some();
-        kept.then(|| self.free_by_hatch(member))
+        kept.then(|| self.free_by_hatch(member).min(was + DRAWS))
+    }
+
+    /// The sub a member is shut up in.
+    fn piloted(&self, member: u8) -> Option<&Craft> {
+        self.crew.get(member).helm().and_then(|id| self.crafts.get(id)).filter(|craft| craft.kind.closed())
+    }
+
+    /// How far the floor lifts the eye of a member who is in a sub.
+    pub(crate) fn lifts(&self, member: u8) -> Option<f32> {
+        self.piloted(member).map(|craft| sub::lift(craft, &self.tuning.camera))
+    }
+
+    /// The same as it is drawn, if it is.
+    pub(crate) fn drawn_up(&self, member: u8) -> Option<f32> {
+        let mut lift = None;
+        self.eyes.show(&mut lift, |eyes, lift| *lift = eyes.lifts[usize::from(member) - 1]);
+        lift
     }
 
     /// How far back a member's eye is drawn, as a share of the way.
     pub(crate) fn drawn(&self, member: u8) -> f32 {
         let mut drawn = 1.0;
-        self.eyes.show(&mut drawn, |eyes, drawn| *drawn = eyes.0[usize::from(member) - 1]);
+        self.eyes.show(&mut drawn, |eyes, drawn| *drawn = eyes.drawn[usize::from(member) - 1]);
         drawn
     }
 

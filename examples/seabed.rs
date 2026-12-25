@@ -1,7 +1,7 @@
 //! Writes `assets/sea.land`, the floor, `assets/caves.mesh`, the rock over the
 //! tunnels, `assets/trim.mesh`, the cut corners of the floor's patches,
-//! `assets/surface.mesh`, the waves and the land over them, and
-//! `assets/ship.mesh`. Run it after any change to the shape of
+//! `assets/surface.mesh`, the waves and the land over them,
+//! `assets/ship.mesh`, and `assets/chart.png`, the picture of the chart. Run it after any change to the shape of
 //! the sea: `cargo run -q --release --example seabed`.
 
 use std::path::Path;
@@ -26,4 +26,12 @@ fn main() {
         }
         println!("{}: {} lines, {} bytes", path.display(), text.lines().count(), text.len());
     }
+    let side = abyss::chart::SIDE as u32;
+    let picture = engine::rgba_png_bytes(side, side, &abyss::chart::picture());
+    let path = folder.join("chart.png");
+    if let Err(error) = std::fs::write(&path, &picture) {
+        eprintln!("{}: {error}", path.display());
+        std::process::exit(1);
+    }
+    println!("{}: {} bytes", path.display(), picture.len());
 }

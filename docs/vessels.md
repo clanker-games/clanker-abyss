@@ -40,9 +40,34 @@ Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` wor
 
 `src/vessels/hands.rs`. The helm of the large sub rings orders, astern to full, that stand with nobody there, so one diver alone can set her going and walk aft. With nobody of the crew aboard she stops. The rudder and the ballast are held. Her torpedoes and her shock are the gunner's while one is at the guns, by a periscope over the hull, and the pilot's while none is. `ping`, `decoy` and `lamp` work at the helm of any craft fitted for them, and `view` shows her from outside.
 
-A small sub docks from below, in the large one's bay or a base's pool, with `use` at its helm within reach of the berth. Docked it is fed, mended, loaded and refitted, goes where its host goes, and is boarded from inside. A large sub lying still by a pool room is moored, which feeds and mends her too. What feeds it all is the base's own power.
+A small sub docks from below, in the large one's bay or a base's pool, with `use` at its helm within reach of the berth. Docked it is fed, mended, loaded and refitted, goes where its host goes, and is boarded from inside. The boat has a berth for one too, under her davit: "The boat's cranes" below. A large sub lying still by a pool room is moored, which feeds and mends her too. What feeds it all is the base's own power.
 
-A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, in the wheelhouse, works on every craft beside her.
+A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, under the starboard window of the wheelhouse, `Does::Refit`, works on every craft beside her.
+
+The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
+
+## The PIKE on the water
+
+`src/sub.rs`. She has no state for it: how far she is up follows from `pos.z` alone, so a late input, a late friend and a save need nothing more.
+
+- Under `SKIN`, 10 deep, she hangs where she is left. Over it she floats up by herself, with nobody in her and with no power too, to `AFLOAT`, where she rides the swell, more of it the higher she is, and lies nearly level however her pilot looks. She drives level there. A look more than `DIVES` down on the way she drives, or `b`, takes her under; a tap of `b` only dips her.
+- The eye is on the side of the water her canopy is, `sub::up`: it hops through the waves' skin once each way, about 11 units, and is eased up or down on both sides of that. Where rock or the boat's hull stands behind her, or on the water any hull with decks or a PIKE on the davit, it comes nearer at once and goes back little by little, `World::free_sub`, on the line `sub::eye_line`. With a little more room than it needs it begins before that, slowly, so it does not swing from rock to rock. Nearer than 21 units she is not drawn for her own pilot.
+- An eye over the water sees her whole through the water, and in the clear only what is out of it: her solids are cut at three heights by `scripts/pieces.py`, `pieces::DRY`. So whatever is drawn in the scene over the water lies on her lower half. The boat's ladders are cut at the waterline too, `boat_ladder_top` and `boat_rope_top`, and a diver's parts in the water are left out of that scene while she stands before them, `sub::covers`.
+- What holds her over the water lets her fall, `pos.z` over 0: she drops on the water and keeps her way. `sub::HIGHEST` is as high as the checks let her be.
+- The boat's hull is solid to her wherever either goes. After all have moved, `out_of_the_boat` puts her out by the nearest of three ways, her side, under the keel or past an end, 5 units a step at the most and never through a rock, and takes off only the speed she has into the hull, so she slides along it. Where the nearest is more than a step off, as over a floor with no room under the keel, she goes back to where she was before the step if that is clear of the boat; and where all three are shut by rocks, out by any way round about. It asks `boat::BLOCKS`, those that begin under the water. She passes under the keel from about 25 deep.
+- A large sub or a base she is in at the surface shoves her out by the same 5 a step, `pushed_out`. Between one and the boat she is never put back to where she was if that is in the other, or the two would hold her: she goes on out of both, by 10 in a step at the most.
+- Her torpedoes, and the large sub's, run level under the waves at `arms::RUNS` and do not leave the water. What hunts bites her on the water too.
+
+## The boat's cranes
+
+`src/craft/dock.rs`, `Crane`: `JETSKI` over her port side and `PIKE`, the davit, over the starboard quarter. `src/vessels/davit.rs` and `ride.rs` are what hands do by them. `tests/davit.rs` and `tests/jetski.rs` hold it all, and `examples/afloat.rs` draws the davit: `hoist`, `hung`, `dusk`, `lower`.
+
+- Each is a `Berth` with `crane` set, and both have the boat for their `Host`: `Berth::takes` tells them apart, so ask for the host and the kind together, as `Crafts::taken` gives them. `docked_in` is the PIKE of a host and `hooked` the jetski.
+- What is taken goes up by itself. `Craft::swing` is what is left of the way, in the boat's frame, and the only state there is: with nobody at her helm a PIKE is drawn up, `dock::hang`, and with a pilot let down, `dock::lower`, so a pilot who leaves half way, by the key or the match, has her drawn up again. A save does not keep the swing: she hangs at the top.
+- A PIKE comes out from the boat's side first, turns as far as her nose and tail have room, and goes up then, or she would be hoisted into the hull. She is let go of `LETS_GO` over the water, with the boat's speed, and falls the rest: only where the water right under her is free too, and she goes along no farther than it is, for in the air nobody can steer her.
+- Her pilot docks with `use` within `HOOK_REACH` of the place under the davit, but not from under the keel, and stands on the deck at `Does::Davit`. From there `use` boards her once she is drawn up, `DRAWN_UP`, so of two who press to lift her neither is put in her, and where there is no water under her the line under the cross says so, `kept_up_for`; or it lifts one that lies by the boat with nobody in it, `Prompt::Lift`.
+- She is let down only where there is water for her, `dock::is_clear`, which goes by the boat as she lies level, for a wave would change its mind. Over a shoal nobody boards her, and one on the way down goes up again.
+- While the crane has her she neither shoots, cuts, pings nor is bitten, and she is neither in the water nor a wall to anybody: what the land stops of her is `dock::hung`, which `boat::steer` counts as keel, unless it is in the land already.
 
 ## The jetski
 
@@ -51,7 +76,7 @@ A refit console works on the craft it stands in and on whatever is docked or moo
 - She moves after every other craft, in `World::step_vessels`, and gives way: she stops at or slides along the ground, rocks, hulls and bases, and what comes over her shoves her to the nearest free water. So nothing else asks where she is, but the large sub, who keeps clear of one on the hook.
 - Her keel's places reach deeper than she does, so there is always water for one who gets off her. She may not go where a swimmer has no room.
 - `Craft::vel`, `turn` and `lean` tell all that is drawn: the bars, her lean and her spray. Her wake, `jetski::Wakes`, is a `Decor`: foam that stays where it was laid.
-- The boat's crane has a hook for one: `jetski::hook` is a `Berth` like a bay's, but it takes jetskis alone, `Berth::takes`. A rider within reach of it hooks her with `use` and stands on the deck by the crane; from there, `Does::Crane`, or from the water under her, `use` rides her again and she falls to the water. She hangs clear of the boat's ladders, which are found first by a swimmer who is not right under her. `Craft::swing` is what is left of her way up to it: the picture's ease, but in the state, since her place follows from it.
+- The boat's port crane has a hook for one, `dock::JETSKI`. A rider within reach of it hooks her with `use` and stands on the deck by the crane; from there, `Does::Crane`, or from the water under her, `use` rides her again and she falls to the water. She hangs clear of the boat's ladders, which are found first by a swimmer who is not right under her. `Craft::swing` is what is left of her way up to it: the picture's ease, but in the state, since her place follows from it.
 - `CraftKind::closed` is whether a pilot is shut up inside, as in the PIKE; `walked` whether there is a deck. She is neither.
 
 ## Bases

@@ -4,6 +4,7 @@
 //! one world, the one `sim` gives for the inputs they held, also when a
 //! friend leaves, another member takes the seat, or one comes in late.
 
+use abyss::pins::PinKind;
 use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
 use abyss::{Tuning, World};
@@ -280,6 +281,21 @@ fn a_friend_comes_in_late_to_a_seat_no_one_took() {
     assert_eq!(played.given.len(), 1);
 }
 
+/// The crew's pins are in the state a late friend is sent, and stay when the one
+/// who set them leaves.
+#[test]
+fn a_friend_who_comes_in_late_has_the_pins() {
+    let mut world = at("boat");
+    let mut pin = |member, at, kind| world.set_pin(member, at, kind, &mut Vec::new()).expect("a pin");
+    pin(2, vec2(3300.0, 4600.0), PinKind::Ore);
+    pin(1, vec2(2700.0, 4900.0), PinKind::Danger);
+    let happens = [(150, Happens::Leaves(1)), (300, Happens::Comes(2, 5))];
+    let played = played(&world, [1, 2, 0, 0], 600, 4, &happens);
+    let late = played.clients[2].as_ref().expect("it came in").link.state();
+    assert_eq!(late.crew.here(), [1, 5]);
+    assert_eq!(late.pins, world.pins);
+}
+
 /// Members of a shared world come and go: 2 leaves, 6 takes the seat, then 2
 /// comes back to another. What is member 2's waits for them.
 #[test]
@@ -347,6 +363,39 @@ fn a_ride_on_the_jetski_settles_on_one_world() {
     assert!((ski.pos - at("jetski").body(1)).length() > 40.0, "nobody rode her");
 }
 
+/// One in a sub comes up through the skin of the water and goes down again, by the
+/// boat's side and into it, while another rides the jetski round it: it lies as high
+/// on every machine, and has no state of its own that a late input could upset.
+#[test]
+fn a_sub_that_surfaces_and_dives_settles_on_one_world() {
+    use abyss::craft::CraftKind;
+    use abyss::crew::At;
+    let mut world = at("jetski");
+    world.step_players(&[1, 2, 3, 0].map(|member| Input { member, away: member == 0, ..Input::NONE }), &mut Vec::new());
+    let boat = world.crafts.home().clone();
+    let place = boat.frame().to_world(vec3(0.0, 90.0, -20.0));
+    let id = world.add_craft(CraftKind::Pike, place, abyss::ways::wrapped(boat.heading - 1.5));
+    let diver = world.crew.get_mut(2);
+    (diver.at, diver.pos) = (At::Helm { craft: id }, Vec3::ZERO);
+    let tracks = [
+        (0, "up+right:90 up:40 up+left:50"),
+        (1, "a:70 up:60 b:14 wait:20 up+b:50 a:30 ~3,2:20 up+right:40 ~-2,-2:20"),
+    ];
+    let happens = [(180, Happens::Leaves(2)), (260, Happens::Comes(2, 6))];
+    let played = played_as(&world, [1, 2, 3, 0], 600, 6, &happens, &tracks);
+    let (mut up, mut down) = (0, 0);
+    let mut again = world;
+    for inputs in &played.settled {
+        let mut events = Vec::new();
+        again.step_players(inputs, &mut events);
+        for event in &events {
+            up += u32::from(matches!(event, abyss::Event::Vessel(abyss::vessels::VesselEvent::Surfaced { .. })));
+            down += u32::from(matches!(event, abyss::Event::Vessel(abyss::vessels::VesselEvent::Submerged { .. })));
+        }
+    }
+    assert!(up >= 1 && down >= 1, "up {up} times and down {down}");
+}
+
 /// Two on deck and two in the sea want the jetski at once, on the hook and off
 /// it, while the boat is under way: she has one rider on every machine.
 #[test]
@@ -387,4 +436,39 @@ fn a_crew_that_wants_the_hook_at_once_settles_on_one_world() {
         }
     }
     assert!(hooked >= 3 && rode >= 3, "hooked {hooked} times, boarded {rode}");
+}
+
+/// Two at the davit want the PIKE at once as the third turns the boat under them: she
+/// has one pilot on every machine, on the way down and up again.
+#[test]
+fn a_crew_that_wants_the_davit_at_once_settles_on_one_world() {
+    use abyss::craft::{CraftKind, Does};
+    use abyss::crew::At;
+    let mut world = at("davit");
+    world.step_players(&[1, 2, 3, 4].map(|member| Input { member, ..Input::NONE }), &mut Vec::new());
+    let boat = world.crafts.home().clone();
+    let stands = |does: Does| abyss::boat::STATIONS.iter().find(|station| station.does == does).expect("a station").to;
+    for (member, does) in [(1, Does::Davit), (2, Does::Davit), (3, Does::Helm), (4, Does::Crane)] {
+        let diver = world.crew.get_mut(member);
+        (diver.at, diver.pos) = (At::Deck { craft: boat.id }, stands(does));
+    }
+    let tracks = [
+        (0, "use:1 wait:30 use:1 wait:55 use:1 wait:200 use:1 wait:40"),
+        (1, "use:1 wait:33 use:1 wait:21 use:1 wait:130 use:1 wait:64"),
+        (2, "use:1 wait:9 up+right:90 up:120 down+left:60"),
+        (3, "wait:40 use:1 wait:90 use:1 wait:50"),
+    ];
+    let happens = [(200, Happens::Leaves(1)), (300, Happens::Comes(1, 7))];
+    let played = played_as(&world, [1, 2, 3, 4], 700, 6, &happens, &tracks);
+    let (mut let_go, mut boarded, mut again) = (0, 0, world);
+    for inputs in &played.settled {
+        let mut events = Vec::new();
+        again.step_players(inputs, &mut events);
+        for event in &events {
+            let sub = again.crafts.list.iter().find(|craft| craft.kind == CraftKind::Pike).map(|craft| craft.id);
+            boarded += u32::from(matches!(event, abyss::Event::Boarded { craft, .. } if Some(*craft) == sub));
+            let_go += u32::from(matches!(event, abyss::Event::Vessel(abyss::vessels::VesselEvent::Undocked { craft, .. }) if Some(*craft) == sub));
+        }
+    }
+    assert!(boarded >= 2 && let_go >= 1, "boarded {boarded} times, let go {let_go}");
 }

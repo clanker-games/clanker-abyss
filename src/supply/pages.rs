@@ -143,7 +143,7 @@ pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
         draw_widget(&mut p, view, screen, page, widget, lit);
     }
     foot(&mut p, view, hovered.as_ref());
-    pointer(&mut p, screen.cursor);
+    pointer(d, screen.cursor, Color::hex(0xff_ff_ff), ("page", 1));
 }
 
 fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Widget, lit: bool) {
@@ -695,11 +695,11 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
 }
 
 /// The pointer: an arrow with a dark edge.
-fn pointer(p: &mut Pencil, at: Vec2) {
+pub(crate) fn pointer(d: &mut DrawList, at: Vec2, color: Color, (tag, id): (&'static str, u32)) {
     let shape = [(0.0, 0.0), (0.0, 13.0), (3.4, 10.0), (5.6, 15.0), (8.2, 13.8), (6.0, 9.0), (10.0, 9.0)];
     let points = shape.map(|(x, y)| at + vec2(x, y));
-    p.d.stroke(&points, 2.0, EDGE).closed().tag("page", 1);
-    p.d.polygon(&points, Color::hex(0xff_ff_ff)).tag("page", 1);
+    d.stroke(&points, 2.0, EDGE).closed().tag(tag, id);
+    d.polygon(&points, color).tag(tag, id);
 }
 
 

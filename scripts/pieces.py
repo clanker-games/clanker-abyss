@@ -27,6 +27,12 @@ CUT = [
     ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container", "glass_sponge", "black_coral", "hulk", "net")),
 ]
 
+# The heights a small sub's solids are cut at, in its own frame, and which they are:
+# afloat it is drawn whole under the water and only its slabs over these out of it.
+SLABS = [-1.0, 2.0, 5.0]
+FLOATS = ("sub",)
+SPINS = ("sub_prop",)
+
 # What has a plainer twin for far off, `NAME_far`: every solid of the reef with
 # more triangles than this but those too big or too few to need one.
 PLAIN = 90
@@ -59,6 +65,71 @@ def cut(places, faces):
     order = sorted(range(len(faces)), key=lambda n: (middles[n][way], n))
     half = len(order) // 2
     return cut(places, [faces[n] for n in order[:half]]) + cut(places, [faces[n] for n in order[half:]])
+
+
+def between(places, faces, low, high):
+    """What of the faces lies between two heights, those that reach over either cut
+    there: its corners and its triangles."""
+    spots, left = {}, []
+
+    def corner(at):
+        return spots.setdefault(tuple(at), f"k{len(spots)}")
+
+    def clip(shape, height, side):
+        out = []
+        for a, b in zip(shape, shape[1:] + shape[:1]):
+            over = [(at[2] - height) * side for at in (a, b)]
+            if over[0] >= 0:
+                out.append(a)
+            if over[0] * over[1] < 0:
+                share = over[0] / (over[0] - over[1])
+                out.append([a[k] + (b[k] - a[k]) * share for k in range(2)] + [height])
+        return out
+
+    for face in faces:
+        shape = clip([[float(v) for v in places[c]] for c in face[:3]], low, 1)
+        shape = clip(shape, high, -1) if shape and high is not None else shape
+        shape = [[round(v, 2) + 0.0 for v in at] for at in shape]
+        shape = [at for n, at in enumerate(shape) if at != shape[n - 1]]
+        for b, c in zip(shape[1:], shape[2:]):
+            a = shape[0]
+            one, two = ([p[k] - a[k] for k in range(3)] for p in (b, c))
+            wide = [one[1] * two[2] - one[2] * two[1], one[2] * two[0] - one[0] * two[2], one[0] * two[1] - one[1] * two[0]]
+            if sum(v * v for v in wide) > 1e-4:
+                left.append([corner(a), corner(b), corner(c), *face[3:]])
+    return {name: [f"{v:g}" for v in at] for at, name in spots.items()}, left
+
+
+def write(out, name, places, faces):
+    """Adds a solid of these faces to the lines of a mesh file."""
+    used = {}
+    for face in faces:
+        for corner in face[:3]:
+            used.setdefault(corner, f"c{len(used)}")
+    out.append(f"solid {name}")
+    out += [f"corner {new} {' '.join(places[old])}" for old, new in used.items()]
+    out += [" ".join(["triangle", *(used[c] for c in face[:3]), *face[3:]]) for face in faces]
+    out.append("")
+
+
+def dry(out):
+    """Adds the slabs of the small sub's solids to the mesh file, and gives their
+    rows of the table."""
+    rows = []
+    for name, places, faces in solids("models.mesh"):
+        if not name.startswith(FLOATS) or name in SPINS:
+            continue
+        slabs = []
+        for low, high in zip(SLABS, SLABS[1:] + [None]):
+            spots, left = between(places, faces, low, high)
+            names = []
+            for number, piece in enumerate(cut(spots, left), 1) if left else []:
+                names.append(f"{name}__over{len(slabs) + 1}_{number}")
+                write(out, names[-1], spots, piece)
+            slabs.append((low, names))
+        slabs = ", ".join(f"({low}, &[{', '.join(chr(34) + n + chr(34) for n in names)}])" for low, names in slabs if names)
+        rows.append(f'    ("{name}", &[{slabs}]),\n')
+    return "".join(sorted(rows))
 
 
 def plainer(places, faces):
@@ -143,15 +214,9 @@ def main():
             names = []
             for number, piece in enumerate(cut(places, faces), 1):
                 names.append(f"{name}__{number}")
-                used = {}
-                for face in piece:
-                    for corner in face[:3]:
-                        used.setdefault(corner, f"c{len(used)}")
-                out.append(f"solid {names[-1]}")
-                out += [f"corner {new} {' '.join(places[old])}" for old, new in used.items()]
-                out += [" ".join(["triangle", *(used[c] for c in face[:3]), *face[3:]]) for face in piece]
-                out.append("")
+                write(out, names[-1], places, piece)
             table.append((name, names))
+    slabs = dry(out)
     with open(os.path.join(ASSETS, "pieces.mesh"), "w", newline="\n", encoding="utf-8") as mesh:
         mesh.write("# Solids cut into small pieces, written by `python scripts/pieces.py`.\n# Change that script, not this file.\n\n")
         mesh.write("\n".join(out))
@@ -160,11 +225,12 @@ def main():
     with open(path, encoding="utf-8") as source:
         text = source.read()
     text = re.sub(r"(const PIECES: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + rows + m[2], text, flags=re.S)
+    text = re.sub(r"(const DRY: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + slabs + m[2], text, flags=re.S)
     text = re.sub(r"(const FAR: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + far() + m[2], text, flags=re.S)
     text = re.sub(r"(const LIT: [^\n]*= &\[\n).*?(\];\n)", lambda m: m[1] + lit() + m[2], text, flags=re.S)
     with open(path, "w", newline="\n", encoding="utf-8") as source:
         source.write(text)
-    print(f"assets/pieces.mesh: {len(table)} solids in {sum(len(names) for _, names in table)} pieces")
+    print(f"assets/pieces.mesh: {len(table)} solids in {sum(len(names) for _, names in table)} pieces, {slabs.count('__over')} of slabs")
 
 
 if __name__ == "__main__":

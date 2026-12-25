@@ -11,9 +11,25 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The chart table in the boat's wheelhouse shows the sea from above. It fills in where the crew has been, and you set pins on it that all of you see. The GRAMPUS has one too.
+- A pin stands in the sea as a flag on the floor and a float on a rope, with a sign you see from any distance. It is a place, ore, danger, salvage or a camp. There can be 24 at once, they are saved, and anyone in the crew may take one off.
+- The PIKE comes up: rise to the surface and her top half stands out of the water, she rides the waves, and you see over them. Look well down and go ahead, or sink, to dive again.
+- The TENDER is three metres longer, with room on her aft deck. If yours lay close by a rock, she may lie a few metres off it when you come back.
+- A PIKE docks on the TENDER: bring her under the crane on the starboard side and press E. She is mended, charged and loaded there, goes where the boat goes, and is boarded from the deck. The crane lifts one that floats by the boat with nobody in it, too.
+- Refit and paint moved to a console of its own, across the wheelhouse from the chart.
+
 ## Interface
 
+- A compass along the top of the screen shows north, the boat and how far it is, your crew in their colors, your bases and your pins. The wedge in its middle is straight ahead, and what lies there has its name and distance under it.
+- In the boat's wheelhouse you see by your own eyes, as in the rooms of the GRAMPUS and of a base.
+
 ## Fixes
+
+- The PIKE no longer goes through the boat's hull.
+- From a PIKE you no longer look out from inside a rock or an arch you have just passed, or the boat's hull beside you: the view comes nearer to her and draws back slowly.
+- The ladder on the far side of the boat no longer shows through her hull.
+- Your own head no longer fills the picture when there is no room behind you: you see past yourself.
+- Kelp, loose pieces and cut-out ore are gone from the sea floor once you take them. They stayed in sight, with nothing left to take.
 
 # v0.6 · 2026-12-25
 

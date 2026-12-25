@@ -294,7 +294,7 @@ fn alongside(x: f32, y: f32) -> World {
     let diver = world.crew.get_mut(1);
     (diver.at, diver.pos) = (At::Water, at);
     // Facing her.
-    diver.heading = wrapped(heading + if x < -80.0 { 0.0 } else { -FRAC_PI_2 * y.signum() });
+    diver.heading = wrapped(heading + if x < -104.0 { 0.0 } else { -FRAC_PI_2 * y.signum() });
     for _ in 0..6 {
         step(&mut world, Input::NONE);
     }
@@ -412,20 +412,20 @@ fn one_who_climbs_aboard_goes_over_the_rail() {
 #[test]
 fn one_who_climbs_aboard_at_the_stern_goes_up_her_ladder() {
     for (name, after) in AFTER {
-        let seen = comes_aboard(-90.0, 0.0, name, after);
+        let seen = comes_aboard(-114.0, 0.0, name, after);
         // In 17 steps one in haste is up it, and no one is before.
         let climbs = seen[..17].iter().filter(|body| body[0].z < 7.5).collect::<Vec<_>>();
         assert!(climbs.len() > 8, "{name}: {} steps on the ladder", climbs.len());
         let mut on = [0; 4];
         for body in &climbs {
-            // Behind the rungs, which are at -84.6 and 1.2 deep.
-            assert!(body[0].x < -86.4 && body[1].x < -85.4, "{name}: {body:?}");
+            // Behind the rungs, which are at -108.6 and 1.2 deep.
+            assert!(body[0].x < -110.4 && body[1].x < -109.4, "{name}: {body:?}");
             for (index, hand) in body[2..4].iter().enumerate() {
-                on[index] += i32::from((hand.x + 84.6).abs() < 0.7 && (hand.y.abs() - 3.6).abs() < 0.7);
+                on[index] += i32::from((hand.x + 108.6).abs() < 0.7 && (hand.y.abs() - 3.6).abs() < 0.7);
             }
             for (index, foot) in body[4..].iter().enumerate() {
                 let rung = (0..4).any(|k| (foot.z - (-14.0 + k as f32 * 3.8 + 0.45)).abs() < 0.35);
-                on[2 + index] += i32::from(rung && (foot.x + 84.6).abs() < 0.9);
+                on[2 + index] += i32::from(rung && (foot.x + 108.6).abs() < 0.9);
             }
         }
         assert!(on.iter().all(|on| *on >= 5), "{name}: hands on her rails, feet on her rungs: {on:?} of {}", climbs.len());
@@ -561,7 +561,7 @@ fn one_who_jumps_on_their_way_aboard_lands_as_they_flew() {
 #[test]
 fn one_who_comes_aboard_is_in_their_own_picture() {
     let assets = engine::assets::Assets::of::<World>().expect("the assets load");
-    for (x, y) in [(-90.0, 0.0), (-20.0, -34.0), (-20.0, 34.0)] {
+    for (x, y) in [(-114.0, 0.0), (-20.0, -34.0), (-20.0, 34.0)] {
         for tilt in [0.0, -0.3, 0.3] {
             for (name, after) in &AFTER[..2] {
                 let mut world = alongside(x, y);
@@ -678,14 +678,14 @@ fn the_rail_holds_from_wherever_one_is_put() {
         assert!(held.is_none(), "{at:?} is in {held:?}");
     }
     places.push(vec3(-24.0, 14.0, DECK));
-    for at in places.into_iter().filter(|at| at.x > -70.0) {
+    for at in places.into_iter().filter(|at| at.x > -94.0) {
         for way in [-1.0, 1.0] {
             for slant in [-0.6, -0.2, 0.0, 0.2, 0.6] {
                 let mut now = at;
                 for _ in 0..120 {
                     now = abyss::craft::walk(BLOCKS, FIGURE, now, vec2(slant, way) * 0.7, 0.0).at;
                     // Over the stern's rail, which is lower, one may step.
-                    assert!(now.y.abs() < 24.3 || now.x < -66.0, "from {at:?} by {slant}, {way}: over the side at {now:?}");
+                    assert!(now.y.abs() < 24.3 || now.x < -90.0, "from {at:?} by {slant}, {way}: over the side at {now:?}");
                 }
             }
         }
@@ -699,7 +699,7 @@ fn the_rail_holds_from_wherever_one_is_put() {
 fn one_who_comes_aboard_backwards_is_seen_from_over_the_deck() {
     let assets = engine::assets::Assets::of::<World>().expect("the assets load");
     let mut told = Vec::new();
-    for (x, y) in [(-90.0, 0.0), (-20.0, -34.0), (-34.0, -34.0), (-20.0, 34.0), (-34.0, 34.0)] {
+    for (x, y) in [(-114.0, 0.0), (-20.0, -34.0), (-34.0, -34.0), (-20.0, 34.0), (-34.0, 34.0)] {
         for turn in [-0.5, 0.0, 0.5] {
             for (name, after) in &AFTER[..2] {
                 let mut world = alongside(x, y);
@@ -769,7 +769,7 @@ fn the_rail_holds_after_a_jump_beside_it() {
 fn no_one_is_stuck_on_the_deck() {
     use abyss::boat::BLOCKS;
     use abyss::crew::FIGURE;
-    for x in -30..=14 {
+    for x in -47..=14 {
         for y in -11..=11 {
             let at = vec3(x as f32 * 2.0, y as f32 * 2.0, DECK);
             let far = (0..16).map(|way| {
@@ -835,6 +835,31 @@ fn the_eye_is_never_in_the_wheelhouse_roof() {
     assert!(in_house > 40, "{in_house} looks in the wheelhouse");
 }
 
+/// Nor one who jumps on a desk in it, whose head is in the roof.
+#[test]
+fn one_on_the_helm_s_desk_sees_the_wheelhouse_and_not_its_roof() {
+    for (y, tilt) in [(3.0, 0.0), (8.0, -0.4), (-6.0, 0.4)] {
+        let mut world = World::new(1, Tuning { start: "deck".into(), ..Tuning::default() });
+        step(&mut world, Input::NONE);
+        let diver = world.crew.get_mut(1);
+        (diver.pos, diver.heading, diver.tilt) = (vec3(29.0, y, DECK), 0.0, tilt);
+        let mut was = None;
+        for part in 0..160 {
+            // Up on it, and off it again backward.
+            step(&mut world, Input { up: part < 90, down: part >= 90, a: part == 5, ..Input::NONE });
+            let eye = world.crafts.home().pose(world.tick).to_local(world.view(0).0);
+            assert!(eye.z < 30.0, "from {y}, at {part}: the eye is at {eye:?}");
+            if let Some(was) = was.replace(eye) {
+                assert!((eye - was).length() < 2.5, "from {y}, at {part}: it leaps from {was:?} to {eye:?}");
+            }
+            if part == 89 {
+                assert_eq!(world.crew.get(1).pos.z, 19.0, "they are on the desk");
+            }
+        }
+        assert!((world.crew.get(1).pos.z - DECK).abs() < 0.1);
+    }
+}
+
 /// Once her ladder was of the rails, which are drawn over the water alone, so a
 /// swimmer under it saw no way up.
 #[test]
@@ -867,7 +892,7 @@ fn a_swimmer_under_the_water_sees_a_ladder_wherever_one_climbs_aboard() {
             // It hangs right outside of where one comes to stand.
             let stern = station.at.y == 0.0;
             let by = |at: Vec3| {
-                if stern { at.y.abs() < 5.0 && at.x < -80.0 } else { (at.x - station.to.x).abs() < 5.0 && at.y * station.at.y > 24.0 * 24.0 }
+                if stern { at.y.abs() < 5.0 && at.x < -104.0 } else { (at.x - station.to.x).abs() < 5.0 && at.y * station.at.y > 24.0 * 24.0 }
             };
             let heights = || corners.iter().filter(|at| by(**at)).map(|at| at.z);
             let (low, high) = (heights().fold(f32::MAX, f32::min), heights().fold(f32::MIN, f32::max));

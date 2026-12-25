@@ -17,7 +17,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 
 use engine::prelude::*;
 
-use crate::World;
+use crate::{World, boat};
 use crate::craft::{Aboard, Craft, Does};
 use crate::crew::{At, Diver, HEAD, MEMBERS, MIDDLE};
 use crate::figure::{self, Grip, Knock, Pose, Shares, Stance, Tool, wholly};
@@ -1359,8 +1359,20 @@ impl World {
                 let (heading, tilt) = (heading + pass.turned.0, tilt + pass.turned.1);
                 pass.gate.pose.to_world(pass.from) + facing(heading, tilt) * 4.0 + vec3(0.0, 0.0, 2.0)
             }
-            _ => self.figure_head(member),
+            _ => self.under_the_roof(member, self.figure_head(member)),
         }
+    }
+
+    /// The head of one in the boat's wheelhouse, under its roof: up on a desk there it
+    /// is in it.
+    fn under_the_roof(&self, member: u8, head: Vec3) -> Vec3 {
+        let home = self.crafts.home();
+        if self.figure_aboard(member) != Some(home.id) || boat::in_the_house(self.figure_feet(member)) == 0.0 {
+            return head;
+        }
+        let pose = home.pose(self.tick);
+        let at = pose.to_local(head);
+        if at.z <= boat::EYE_IN_HOUSE { head } else { pose.to_world(at.ground().at_height(boat::EYE_IN_HOUSE)) }
     }
 
     /// The lamp of a member as it is seen in the water, or None for one who is out of

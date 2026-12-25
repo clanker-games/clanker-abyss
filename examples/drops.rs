@@ -63,7 +63,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .haze(Color::hex(0xbf_e3_ee), 300.0, 2200.0)
                 .sky(Color::hex(0x5a_b4_e4), Color::hex(0xbf_e3_ee));
             d.block(vec3(0.0, 0.0, -4.0), vec3(5000.0, 5000.0, 8.0), Color::hex(0x2f_8f_b4));
-            for part in ["boat_hull", "boat_house", "boat_rails", "boat_gear", "boat_stores"] {
+            for part in ["boat_hull", "boat_house", "boat_desks", "boat_rails", "boat_gear", "boat_stores"] {
                 d.solid(part, BOAT);
             }
             show::draw(&mut d, &supply, &[BOAT + vec3(-52.0, 20.0, 34.0)], eye, 900.0, tick, &tuning.drop);

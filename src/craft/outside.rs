@@ -47,9 +47,22 @@ const PIKE_PAINT: [&str; 8] = [
     "sub_paint_7",
 ];
 
+/// How high the least of a slab of a small sub is that is out of the water, over
+/// where the water lies on its hull.
+const AWASH: f32 = -1.0;
+
+/// The solids of a small sub but its propeller.
+fn pike(fits: &Fits, look: &Look) -> impl Iterator<Item = &'static str> {
+    let plate = fits.has(Fitting::PikePlating) || fits.has(Fitting::PikeRibs);
+    let more = [plate.then_some("sub_plate"), fits.has(Fitting::PikeHold).then_some("sub_hold")];
+    ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"].into_iter().chain(more.into_iter().flatten())
+}
+
 /// A sub's hull at `pos`, turned by `turn`, its screws turned by `prop`
 /// 256ths of a turn, its lamps as strong as `shine` says
-/// of where each is. The boat draws itself.
+/// of where each is. The boat draws itself. A small sub `afloat` with its middle
+/// at that height is only what of it is out of the water.
+#[allow(clippy::too_many_arguments)]
 pub fn draw(
     d: &mut DrawList,
     fits: &Fits,
@@ -58,7 +71,18 @@ pub fn draw(
     prop: u32,
     shine: &dyn Fn(Vec3) -> f32,
     tag: u32,
+    afloat: Option<f32>,
 ) {
+    if let (Class::Pike, Some(high)) = (fits.class, afloat) {
+        for solid in pike(fits, look) {
+            for (_, pieces) in pieces::dry(solid).filter(|(from, _)| high + from >= AWASH) {
+                for piece in pieces {
+                    pieces::draw_long(d, piece, pos, turn, shine, ("sub", tag));
+                }
+            }
+        }
+        return;
+    }
     let mut part = |solid: &'static str, at: Vec3, spin: f32, name: &'static str| {
         let spun = Turn3::about(vec3(1.0, 0.0, 0.0), spin * prop as f32 / 256.0 * TAU);
         pieces::draw_long(d, solid, pos + turn.apply(at), turn * spun, shine, (name, tag));
@@ -74,14 +98,8 @@ pub fn draw(
             part("jetski_bars", jetski::BARS, 0.0, "jetski");
         }
         Class::Pike => {
-            for solid in ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"] {
+            for solid in pike(fits, look) {
                 part(solid, middle, 0.0, "sub");
-            }
-            if fits.has(Fitting::PikePlating) || fits.has(Fitting::PikeRibs) {
-                part("sub_plate", middle, 0.0, "sub");
-            }
-            if fits.has(Fitting::PikeHold) {
-                part("sub_hold", middle, 0.0, "sub");
             }
             part("sub_prop", vec3(-17.2, 0.0, 0.4), 1.0, "sub");
         }

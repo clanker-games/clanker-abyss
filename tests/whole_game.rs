@@ -813,7 +813,7 @@ impl Hand<'_> {
         let (stern, body) = {
             let now = self.now();
             let pose = now.world.crafts.home().pose(now.world.tick);
-            (pose.to_world(vec3(-95.0, 0.0, -5.0)), now.world.body(self.member))
+            (pose.to_world(vec3(-119.0, 0.0, -5.0)), now.world.body(self.member))
         };
         // Up first from the deep, then along under the surface.
         let far = (stern - body).ground().length();
@@ -1146,7 +1146,24 @@ impl Hand<'_> {
     /// The first flight of the small sub: to it, in, out to some ore, and
     /// back beside the boat, which empties its hold.
     fn fly(&mut self) -> Go {
-        self.dive()?;
+        // She hangs from the boat's crane, once she has flown: aboard from the deck,
+        // and down to the water with her.
+        let hangs = {
+            let now = self.now();
+            now.world.crafts.docked_in(now.world.crafts.home().id).is_some()
+        };
+        if hangs {
+            self.station(Does::Davit)?;
+            for _ in 0..600 {
+                let docked = craft(&self.now().world, CraftKind::Pike).is_some_and(|craft| craft.docked.is_some());
+                if !docked || !matches!(self.at(), At::Helm { .. }) {
+                    break;
+                }
+                self.rest(1)?;
+            }
+        } else {
+            self.dive()?;
+        }
         for _ in 0..60 * 90 {
             if !self.wet() {
                 break;

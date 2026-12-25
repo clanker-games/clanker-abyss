@@ -18,9 +18,9 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 
 - A diver: `figure::draw(d, at, turn, &gear, &stance, (lamp, rest), tag)`, the two how strongly the lamp and the rest shine. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
 - A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
-- The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted.
+- The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted. Afloat its water comes to its middle, z = 0: `scripts/pieces.py` cuts what is over -1, 2 and 5, which is what is drawn out of the water.
 - The JETSKI: `jetski` and `jetski_paint_N` at one place, on the water, and `jetski_bars` at (4, 0, 8.3), turned about z as she steers.
-- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-66, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, -20, 9) with `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
+- The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_desks` (what stands in it), `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-90, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, -20, 9) and `boat_davit` at (-67, 18, 9), turned a quarter to starboard, each with a `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
 - The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
 
 ## models.mesh
@@ -81,29 +81,33 @@ Abyss Miner's boat, the TENDER.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `boat_hull` | 162 x 54 x 27 | -3 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
-| `boat_keel` | 150 x 48 x 18 | -14 | The TENDER's hull under the water. |
-| `boat_paint_0` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In amber. |
-| `boat_paint_1` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In coral. |
-| `boat_paint_2` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In rose. |
-| `boat_paint_3` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In violet. |
-| `boat_paint_4` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In blue. |
-| `boat_paint_5` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In teal. |
-| `boat_paint_6` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In green. |
-| `boat_paint_7` | 150 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
-| `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, the roof, and the helm's desk. |
+| `boat_hull` | 186 x 54 x 27 | -3 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
+| `boat_keel` | 174 x 48 x 18 | -14 | The TENDER's hull under the water. |
+| `boat_paint_0` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In amber. |
+| `boat_paint_1` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In coral. |
+| `boat_paint_2` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In rose. |
+| `boat_paint_3` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In violet. |
+| `boat_paint_4` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In blue. |
+| `boat_paint_5` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In teal. |
+| `boat_paint_6` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In green. |
+| `boat_paint_7` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
+| `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, and the roof. |
+| `boat_desks` | 36 x 29 x 11 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, a seat, and the refit console under the starboard window. |
 | `boat_glass` | 31 x 31 x 9 | 18 | The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass. |
-| `boat_rails` | 147 x 47 x 28 | 9 | The TENDER's rails: round the bow, along the stern, and the ladder to the roof. |
-| `boat_ladder` | 4 x 8 x 29 | -20 | The ladder at the TENDER's stern, hung on the platform and down into the water. It is a solid of its own so that a swimmer under the water sees it. |
-| `boat_rope` | 9 x 4 x 34 | -19 | A ladder of rope over the TENDER's side at +y, from her bulwark down into the water, where one climbs aboard. The other side's is this one turned half round. |
+| `boat_rails` | 171 x 47 x 28 | 9 | The TENDER's rails: round the bow, along the stern, and the ladder to the roof. |
+| `boat_ladder` | 1 x 8 x 19 | -20 | The ladder at the TENDER's stern, what of it is in the water. It is a solid of its own so that a swimmer under the water sees it. |
+| `boat_ladder_top` | 4 x 8 x 10 | -1 | What of the TENDER's stern ladder is out of the water, hung on her platform. |
+| `boat_rope` | 9 x 1 x 18 | -19 | A ladder of rope at the TENDER's side at +y, where one climbs aboard: what of it is in the water. The other side's is this one turned half round. |
+| `boat_rope_top` | 9 x 4 x 16 | -1 | What of a ladder of rope is out of the water, over the TENDER's side at +y from her bulwark. The other side's is this one turned half round. |
 | `boat_gear` | 61 x 31 x 46 | 15 | What is fixed to the TENDER's roof and foredeck: mast, lamps, panels, hatch and winch. |
-| `boat_stores` | 116 x 46 x 11 | 9 | What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land. |
+| `boat_stores` | 140 x 46 x 11 | 9 | What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land. |
 | `life_ring` | 7 x 2 x 7 | -3 | A life ring, flat to y: two hang on the wheelhouse, at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5). |
-| `boat_screw` | 4 x 12 x 12 | -6 | The TENDER's screw, which the game spins about x, at (-66, 0, -8). |
+| `boat_screw` | 4 x 12 x 12 | -6 | The TENDER's screw, which the game spins about x, at (-90, 0, -8). |
 | `boat_radar` | 2 x 13 x 3 | -1 | The mast's radar bar, which the game turns about z, at (13.4, 0, 53.5). |
 | `boat_wheel` | 1 x 6 x 6 | -3 | The helm's wheel, which the game turns about x, at (35, 0, 19). |
 | `boat_crane` | 38 x 6 x 27 | 0 | The aft deck's crane, its foot on the deck, its arm along +x: the game turns it about z. |
-| `boat_hook` | 4 x 2 x 6 | -6 | The crane's hook, its origin where the line holds it. |
+| `boat_davit` | 33 x 6 x 37 | 0 | The davit that a PIKE hangs from, its foot on the aft deck, its arm along +x to a sheave 28 out and 33 up, with a lamp on its head: the game turns it over the starboard side. |
+| `boat_hook` | 4 x 2 x 6 | -6 | A crane's hook, its origin where the line holds it. |
 
 ## jetski.mesh
 

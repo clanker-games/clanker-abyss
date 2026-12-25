@@ -4,16 +4,19 @@
 //! What a craft or a base is, with no crew and no sea of creatures round it,
 //! is `src/craft/` and `src/base/`; here they are joined to the [`World`].
 //! [`hands`] is what a diver does aboard, [`build`] how a base is built,
-//! [`ride`] the jetski and the boat's hook for her, [`show`] what is drawn, and
-//! [`kept`] what a save keeps.
+//! [`ride`] the jetski and the boat's hook for her, [`davit`] the boat's crane for a
+//! small sub, [`show`] what is drawn, and [`kept`] what a save keeps.
 
 pub mod build;
+mod davit;
 pub mod doors;
 pub mod hands;
 pub mod kept;
 mod ride;
 pub mod show;
 mod stage;
+
+use std::f32::consts::TAU;
 
 use engine::prelude::*;
 use serde::Serialize;
@@ -28,8 +31,8 @@ use crate::craft::hull::{Load, Of, Woe};
 use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
-use crate::ways::unit;
-use crate::{Event, Place3, Tuning, World, jetski, seabed};
+use crate::ways::{between, unit};
+use crate::{Event, Place3, Tuning, World, boat, jetski, seabed, sub};
 
 /// What happens to a craft or a base. `hull` is the id of either.
 ///
@@ -62,6 +65,9 @@ pub enum VesselEvent {
     Healed { member: u8, at: Place3 },
     /// A member asked for what cannot be done.
     Refused { member: u8, at: Place3 },
+    /// A small sub's canopy came out of the water, or went under it.
+    Surfaced { craft: u32, at: Place3 },
+    Submerged { craft: u32, at: Place3 },
 }
 
 impl VesselEvent {
@@ -86,7 +92,9 @@ impl VesselEvent {
             | E::Built { at, .. }
             | E::Taken { at, .. }
             | E::Healed { at, .. }
-            | E::Refused { at, .. } => at,
+            | E::Refused { at, .. }
+            | E::Surfaced { at, .. }
+            | E::Submerged { at, .. } => at,
         }
     }
 
@@ -109,6 +117,7 @@ impl VesselEvent {
             E::Healed { .. } => "wake",
             E::Rang { .. } | E::Doors { .. } => "page_tick",
             E::Refused { .. } => "page_deny",
+            E::Surfaced { .. } | E::Submerged { .. } => "splash_in",
         }
     }
 }
@@ -143,9 +152,10 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
         match craft.kind {
             // One on the hook is out of the water, and would be driven under.
             CraftKind::Jetski if craft.docked.is_some() => balls.push((frame.pos, 10.0)),
+            CraftKind::Pike if crafts.on_crane(craft).is_some() => balls.push((frame.pos, 14.0)),
             CraftKind::Pike | CraftKind::Jetski => {}
             CraftKind::Tender => balls.extend(
-                [-60.0, -30.0, 0.0, 30.0, 60.0].map(|x| (frame.to_world(vec3(x, 0.0, 4.0)), 22.0)),
+                [-84.0, -55.0, -26.0, 3.0, 32.0, 60.0].map(|x| (frame.to_world(vec3(x, 0.0, 4.0)), 22.0)),
             ),
             CraftKind::Grampus => {
                 balls.extend(grampus::BALLS.map(|(x, r)| (frame.to_world(vec3(x, 0.0, 0.0)), r)));
@@ -163,31 +173,54 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
 }
 
 impl Crafts {
-    /// Every place a small sub docks, and the hook a jetski hangs from, at a
-    /// step.
+    /// Every place a small sub docks, and the cranes of the boat, at a step.
     pub fn berths(&self, tick: u32) -> Vec<Berth> {
         let bays = (self.list.iter())
             .filter(|craft| craft.kind == CraftKind::Grampus && craft.whole())
             .filter_map(|craft| dock::bay(craft.id, &craft.frame(), &craft.fits));
         let hooks = (self.list.iter())
             .filter(|craft| craft.kind == CraftKind::Tender)
-            .map(|craft| jetski::hook(craft, tick));
+            .flat_map(|craft| dock::CRANES.map(|crane| dock::crane_berth(craft, crane, tick)));
         bays.chain(self.bases.iter().flat_map(dock::pools)).chain(hooks).collect()
     }
 
-    /// The berths with a craft in them.
-    pub fn taken(&self) -> Vec<Host> {
-        self.list.iter().filter_map(|craft| craft.docked).collect()
+    /// The berths with a craft in them: whose each is, and the kind it takes.
+    pub fn taken(&self) -> Vec<(Host, CraftKind)> {
+        self.list.iter().filter_map(|craft| Some((craft.docked?, craft.kind))).collect()
     }
 
-    /// The sub docked in a craft's bay, or in a base's pool.
-    pub fn docked_in(&self, id: u32) -> Option<&Craft> {
+    /// The berth a craft is docked in, at a step.
+    pub fn berth_of(&self, craft: &Craft, tick: u32) -> Option<Berth> {
+        let host = craft.docked?;
+        self.berths(tick).into_iter().find(|berth| berth.host == host && berth.takes == craft.kind)
+    }
+
+    /// Every craft docked in a craft, or in a base's pools.
+    fn all_docked_in(&self, id: u32) -> impl Iterator<Item = &Craft> {
         let pools: Vec<Host> = (self.base(id).into_iter())
             .flat_map(|base| dock::pools(base).map(|berth| berth.host).collect::<Vec<_>>())
             .collect();
-        (self.list.iter()).find(|craft| {
+        (self.list.iter()).filter(move |craft| {
             craft.docked.is_some_and(|host| host == Host::Craft(id) || pools.contains(&host))
         })
+    }
+
+    /// The small sub docked in a craft's bay, on the boat's crane, or in a base's pool.
+    pub fn docked_in(&self, id: u32) -> Option<&Craft> {
+        self.all_docked_in(id).find(|craft| craft.kind == CraftKind::Pike)
+    }
+
+    /// The jetski that hangs from a boat's crane.
+    pub fn hooked(&self, id: u32) -> Option<&Craft> {
+        self.all_docked_in(id).find(|craft| craft.kind == CraftKind::Jetski)
+    }
+
+    /// The boat a craft hangs from the crane of, if it does.
+    pub fn on_crane(&self, craft: &Craft) -> Option<&Craft> {
+        let Some(Host::Craft(id)) = craft.docked else {
+            return None;
+        };
+        self.get(id).filter(|host| host.kind == CraftKind::Tender)
     }
 
     /// Whether a large sub lies moored by a base's pool, and which base.
@@ -262,7 +295,16 @@ fn sail(
     bump
 }
 
-/// Push a small sub at `pos` out of the hulls it is in, if it is in any.
+/// How far a small sub is moved in a step at the most by a hull that is in its way
+/// at the surface: faster than the boat and it can meet, and no jump.
+const SHOVED: f32 = 5.0;
+/// How far out of the boat's hull a small sub is looked for a place, and how far when
+/// there is none right by her.
+const OUT_OF_HER: f32 = 48.0;
+const FAR_OUT: f32 = 96.0;
+
+/// Push a small sub at `pos` out of the bases and the large subs it is in, if it is
+/// in any.
 fn pushed_out(crafts: &Crafts, craft: &Craft, tuning: &Tuning) -> Option<Vec3> {
     let radius = tuning.sub.radius;
     let holds = |at: Vec3| {
@@ -274,25 +316,106 @@ fn pushed_out(crafts: &Crafts, craft: &Craft, tuning: &Tuning) -> Option<Vec3> {
     if !holds(craft.pos) {
         return None;
     }
+    // At the surface there is no way up and out: there it goes off her side.
+    let skin = craft.pos.z > sub::SKIN;
     let mut ways = vec![vec3(0.0, 0.0, 1.0), vec3(0.0, 0.0, -1.0), unit(craft.vel) * -1.0];
     for other in crafts.list.iter().filter(|other| other.kind == CraftKind::Grampus) {
         let at = other.frame().to_local(craft.pos);
         let axis = vec3(at.x.clamp(-150.0, 152.0), 0.0, 0.0);
         ways.insert(0, other.frame().way_out(unit(at - axis)));
+        if skin {
+            ways.extend([1.0, -1.0].map(|side| other.frame().way_out(vec3(0.0, side, 0.0))));
+        }
     }
     for base in &crafts.bases {
         let away = (craft.pos - base.frame.pos).ground();
         ways.push(unit(away.at_height(0.0)));
     }
-    let tries = (1..=24).flat_map(|far| ways.iter().map(move |way| *way * far as f32));
-    (tries.map(|off| craft.pos + off)).find(|at| !holds(*at) && !seabed::blocked(*at, radius))
+    let tries = (1..=if skin { 64 } else { 24 }).flat_map(|far| ways.iter().map(move |way| *way * far as f32));
+    let out = (tries.map(|off| craft.pos + off)).find(|at| !holds(*at) && !sub::stopped(*at, radius))?;
+    Some(if skin { toward(craft.pos, out, radius) } else { out })
+}
+
+/// Where a small sub is after a step on the way to a free place: there, or as far as
+/// it is shoved in one, unless that is where it may not be.
+fn toward(from: Vec3, to: Vec3, radius: f32) -> Vec3 {
+    let part = between(from, to, SHOVED / (to - from).length().max(SHOVED));
+    if sub::stopped(part, radius) { to } else { part }
+}
+
+/// Where a small sub is a step on the way out of the boat's hull, if it is in it,
+/// and the way out: to the side of her it is on, under her keel or past the nearer
+/// end of her, whichever is shortest. Where that is more than a step's way, as over a
+/// floor with no room under her, it is rather where it `was` before the step, if that
+/// is out of her and of a large sub or a base, or the two would keep it for good; and with no such way it is any other round about. It never goes more
+/// than [`SHOVED`], nor through a rock. By [`boat::BLOCKS`], what of them is in the
+/// water, so a boat of another shape stops it by that. Both lie level here, as in
+/// all the rules, and the waves move neither to a side.
+fn out_of_the_boat(crafts: &Crafts, craft: &Craft, was: Vec3, radius: f32) -> Option<(Vec3, Vec3)> {
+    let home = crafts.home();
+    if (craft.pos - home.pos).length() > home.kind.bound() + craft.kind.bound() + 5.0 {
+        return None;
+    }
+    let frame = home.frame();
+    let balls = sub::balls(craft).map(|(at, round)| (frame.to_local(at), round));
+    let held = |off: Vec3| {
+        let mut wet = boat::BLOCKS.iter().filter(|block| block.min.z < 0.0);
+        wet.any(|block| {
+            balls.iter().any(|&(at, round)| {
+                let at = at + off;
+                let near = vec3(
+                    at.x.clamp(block.min.x, block.max.x),
+                    at.y.clamp(block.min.y, block.max.y),
+                    at.z.clamp(block.min.z, block.max.z),
+                );
+                (at - near).length() < round
+            })
+        })
+    };
+    if !held(Vec3::ZERO) {
+        return None;
+    }
+    let at = frame.to_local(craft.pos);
+    let ways = [
+        vec3(0.0, if at.y < 0.0 { -1.0 } else { 1.0 }, 0.0),
+        vec3(0.0, 0.0, -1.0),
+        vec3(if at.x < 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0),
+    ];
+    let free = |way: Vec3, far: f32| {
+        let to = frame.to_world(at + way * far);
+        !held(way * far) && !sub::stopped(to, radius) && !crafts.walls(to, radius, 0)
+    };
+    let step = |way: Vec3, far: f32| frame.to_world(at + way * far.min(SHOVED));
+    let nearest = |ways: &[Vec3], far: f32, by: f32| {
+        let ways: Vec<Vec3> = ways.iter().copied().filter(|way| !sub::stopped(step(*way, 0.5), radius)).collect();
+        let mut tries = (1..=(far / by) as u32).flat_map(|far| ways.iter().map(move |way| (*way, far as f32 * by)));
+        tries.find(|&(way, far)| free(way, far) && !sub::stopped(step(way, far), radius)).map(|(way, far)| (way, far, by))
+    };
+    let by_her = nearest(&ways, OUT_OF_HER, 0.5);
+    let back = frame.to_local(was) - at;
+    if by_her.is_none_or(|(_, far, _)| far > SHOVED) && !held(back) && !sub::stopped(was, radius) && !crafts.walls(was, radius, 0) {
+        return Some((was, frame.way_out(unit(back))));
+    }
+    let (way, far, by) = by_her.or_else(|| {
+        let round = (0..16).map(|n| Vec2::from_angle(n as f32 * TAU / 16.0));
+        let round: Vec<Vec3> = round.flat_map(|way| [0.0, -0.7].map(|down| unit(way.at_height(down)))).collect();
+        nearest(&round, FAR_OUT, 2.0)
+    })?;
+    // To a hair, or it would shake as it slides along her side.
+    let (mut in_her, mut out) = (far - by, far);
+    while out - in_her > 0.01 {
+        let middle = (in_her + out) * 0.5;
+        if free(way, middle) { out = middle } else { in_her = middle }
+    }
+    Some((step(way, out), frame.way_out(way)))
 }
 
 impl World {
     /// One step of every craft past its own moving: the large sub's way, each
     /// one's power, water and waits, the docked subs, the bases and the
-    /// decoys. It comes after `Crafts::step` and before the divers move.
-    pub(crate) fn step_vessels(&mut self, events: &mut Vec<Event>) {
+    /// decoys. It comes after `Crafts::step`, before which the crafts `were` where that
+    /// says, and before the divers move.
+    pub(crate) fn step_vessels(&mut self, were: &[(u32, Vec3)], events: &mut Vec<Event>) {
         let World { tuning, crafts, crew, life, ids, tick, kills, supply, .. } = self;
         let tick = *tick;
         let home = crafts.home().pos;
@@ -304,24 +427,39 @@ impl World {
                 continue;
             }
             // A docked sub goes where its berth does.
-            let berth = crafts.list[index].docked.map(|host| {
-                crafts.berths(tick).into_iter().find(|berth| berth.host == host)
-            });
+            let berth = (crafts.list[index].docked).map(|_| crafts.berth_of(&crafts.list[index], tick));
+            let pilot = crew.pilot(id);
             if let Some(berth) = berth {
-                let craft = &mut crafts.list[index];
+                let radius = tuning.sub.radius;
+                let free = |at: Vec3| !seabed::solid(at, radius) && !crafts.walls(at, radius, tick);
+                // With a pilot in it a small sub is let down from the boat's crane, if
+                // there is water for it.
+                let lets = pilot.filter(|_| {
+                    kind == CraftKind::Pike
+                        && berth.is_some_and(|berth| berth.crane && dock::is_clear(&berth, radius, |at, round| crafts.walls(at, round, tick)))
+                });
+                let mut craft = crafts.list[index].clone();
                 craft.vel = Vec3::ZERO;
                 match berth {
-                    Some(berth) if kind == CraftKind::Jetski => jetski::hang(craft, &berth),
+                    Some(berth) if berth.crane => match lets {
+                        Some(pilot) => {
+                            if dock::lower(&mut craft, &berth, crafts.home().vel, free) {
+                                let undocked = VesselEvent::Undocked { member: pilot.member, craft: id, at: craft.pos.into() };
+                                events.push(Event::Vessel(undocked));
+                            }
+                        }
+                        None => dock::hang(&mut craft, &berth),
+                    },
                     Some(berth) => {
                         craft.pos = berth.hang;
                         craft.heading = berth.heading;
                         craft.tilt = 0.0;
                     }
-                    None => craft.docked = None,
+                    None => (craft.docked, craft.swing) = (None, (Vec3::ZERO, 0.0)),
                 }
+                crafts.list[index] = craft;
             }
             let others = if kind == CraftKind::Grampus { in_the_way(crafts, id) } else { Vec::new() };
-            let pilot = crew.pilot(id);
             let mut woes = Vec::new();
             let mut bump = None;
             if kind == CraftKind::Grampus {
@@ -375,6 +513,21 @@ impl World {
                 life.alert(craft.pos, HEARD * share * stats.noise);
             }
         }
+        // The boat is solid to a small sub, wherever each has gone.
+        let boat = crafts.home().vel;
+        for index in 0..crafts.list.len() {
+            let craft = &crafts.list[index];
+            if craft.kind != CraftKind::Pike || craft.docked.is_some() || craft.pos.z > sub::AFLOAT {
+                continue;
+            }
+            let was = were.iter().find(|(id, _)| *id == craft.id).map_or(craft.pos, |(_, was)| *was);
+            if let Some((to, way)) = out_of_the_boat(crafts, craft, was, tuning.sub.radius) {
+                let craft = &mut crafts.list[index];
+                craft.pos = to;
+                // It keeps the way it makes along her.
+                craft.vel = craft.vel - way * (craft.vel - boat).dot(way).min(0.0);
+            }
+        }
         // The jetskis, who give way to all that has moved.
         for index in 0..crafts.list.len() {
             let craft = &crafts.list[index];
@@ -422,6 +575,24 @@ impl World {
         }
     }
 
+    /// The small subs, and whether each has its canopy out of the water.
+    pub(crate) fn subs_up(&self) -> Vec<(u32, bool)> {
+        let free = |craft: &&Craft| craft.kind == CraftKind::Pike && craft.whole() && craft.docked.is_none();
+        self.crafts.list.iter().filter(free).map(|craft| (craft.id, sub::up(craft))).collect()
+    }
+
+    /// Say which small subs have come up out of the water since they `were` as they
+    /// were, and which have gone under: by themselves or shoved.
+    pub(crate) fn tell_surfaced(&self, were: &[(u32, bool)], events: &mut Vec<Event>) {
+        for (craft, up) in self.subs_up() {
+            if were.contains(&(craft, !up)) {
+                let at = self.crafts.get(craft).map_or([0.0; 3], |craft| craft.pos.into());
+                let told = if up { VesselEvent::Surfaced { craft, at } } else { VesselEvent::Submerged { craft, at } };
+                events.push(Event::Vessel(told));
+            }
+        }
+    }
+
     /// Lose a craft: its hull is gone. A small one sinks and is gone, and who
     /// was in it swims. The large sub goes down flooded and dark and lies
     /// where she settles, till divers patch her.
@@ -443,6 +614,14 @@ impl World {
             }
         } else {
             craft.sinking = sinks;
+        }
+        // The boat's crane lets go of it, and it falls.
+        let hung = self.crafts.get(id).is_some_and(|craft| self.crafts.on_crane(craft).is_some());
+        let Some(craft) = self.crafts.get_mut(id) else {
+            return;
+        };
+        if hung {
+            (craft.docked, craft.swing) = (None, (Vec3::ZERO, 0.0));
         }
         let craft = craft.clone();
         self.losses += 1;
@@ -520,9 +699,9 @@ impl World {
     /// other docked in it or by it.
     pub fn yard(&self, at: u32) -> Vec<u32> {
         let own = self.crafts.get(at).map(|craft| craft.id);
-        let docked = self.crafts.docked_in(at).map(|craft| craft.id);
+        let docked = self.crafts.all_docked_in(at).map(|craft| craft.id);
         let by = (self.crafts.list.iter())
-            .filter(|craft| craft.id != at && Some(craft.id) != docked && craft.docked.is_none())
+            .filter(|craft| craft.id != at && craft.docked.is_none())
             .filter(|craft| {
                 let home = self.crafts.home();
                 let by_home = home.id == at

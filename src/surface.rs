@@ -65,16 +65,22 @@ pub fn swell(at: Vec2, tick: u32) -> f32 {
 /// How a floating thing `long` units from end to end, facing `heading`, lies
 /// on the waves: its lift, and its turn from level.
 pub fn riding(at: Vec2, heading: f32, long: f32, tick: u32) -> (f32, Turn3) {
+    riding_by(at, heading, long, tick, 1.0)
+}
+
+/// [`riding`] for one the swell has only a `share` of a hold on, from 0 to 1, as
+/// one that comes up into it or goes down out of it.
+pub fn riding_by(at: Vec2, heading: f32, long: f32, tick: u32, share: f32) -> (f32, Turn3) {
     let (sin, cos) = trig::sin_cos(heading);
     let (ahead, aside) = (vec2(cos, sin) * (long * 0.5), vec2(-sin, cos) * (long * 0.2));
     let height = |off: Vec2| swell(at + off, tick);
     let (bow, stern) = (height(ahead), height(ahead * -1.0));
     let (left, right) = (height(aside * -1.0), height(aside));
-    let lift = (bow + stern + left + right) * 0.25;
+    let lift = (bow + stern + left + right) * 0.25 * share;
     let pitch = trig::atan2(stern - bow, long);
     let roll = trig::atan2(right - left, long * 0.4);
-    let turn = Turn3::about(vec3(-sin, cos, 0.0), pitch * 0.8)
-        * Turn3::about(vec3(cos, sin, 0.0), roll * 0.6);
+    let turn = Turn3::about(vec3(-sin, cos, 0.0), pitch * 0.8 * share)
+        * Turn3::about(vec3(cos, sin, 0.0), roll * 0.6 * share);
     (lift, turn)
 }
 

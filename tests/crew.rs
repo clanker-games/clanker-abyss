@@ -4,13 +4,13 @@
 
 mod pilot;
 
-use std::f32::consts::PI;
+use std::f32::consts::{PI, TAU};
 
 use abyss::supply::drops::Drop;
 use abyss::supply::gear::Slot;
 use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
-use abyss::craft::CraftKind;
+use abyss::craft::{CraftKind, Does};
 use abyss::crew::{At, Prompt, SWIM_TOP};
 use abyss::life::Kind;
 use abyss::mining::Node;
@@ -238,9 +238,13 @@ fn at_the_helm_the_boat_is_driven_and_carries_everyone_aboard() {
     // Whoever stood still on the deck still stands there, and went with it.
     assert_eq!(under_way.crew.get(2).pos, stood);
     assert!((under_way.body(2) - boat.pos).length() < 90.0);
-    // One wheel, one hand: the second is offered nothing there.
+    // One wheel, one hand: the second is offered nothing there. It is to port of
+    // the wheel, for the refit console is within reach to starboard.
     let mut second = under_way;
-    second.crew.get_mut(2).pos = vec3(28.0, 6.0, boat::DECK);
+    let by_the_wheel = vec3(28.0, -6.0, boat::DECK);
+    let near = second.crafts.home().station_near(by_the_wheel).expect("a station");
+    assert_eq!(near.does, Does::Helm);
+    second.crew.get_mut(2).pos = by_the_wheel;
     assert_eq!(second.prompt(2), None);
 }
 
@@ -482,10 +486,51 @@ fn a_crew_that_has_cut_ore_is_shown_nothing() {
     assert_eq!(asked(&world), None);
 }
 
+/// What was taken whole was once still drawn, so kelp stood as if untouched.
+#[test]
+fn what_a_hand_takes_is_gone_from_the_picture() {
+    let world = started("dive");
+    let boat = world.crafts.home().pos.ground();
+    let shown = |world: &World, spot: u32| {
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        let name = seabed::all_spots()[spot as usize].name();
+        list.commands().iter().filter(|command| command.tag.is_some_and(|tag| tag.id == spot && tag.kind == name)).count()
+    };
+    for ore in [Ore::Kelp, Ore::Scrap] {
+        let mut world = world.clone();
+        let node = (world.mining.near(boat, 2200.0))
+            .filter(|node| !node.is_cut() && node.ore() == ore)
+            .filter(|node| !solid(node.heart() + vec3(-12.0, 0.0, 6.0), 4.0))
+            .min_by(|a, b| (a.pos().ground() - boat).length().total_cmp(&(b.pos().ground() - boat).length()))
+            .expect("one to take");
+        let diver = world.crew.get_mut(1);
+        diver.pos = node.heart() + vec3(-12.0, 0.0, 6.0);
+        (diver.heading, diver.tilt, diver.vel) = (0.0, 0.4, Vec3::ZERO);
+        let (world, _) = played(world, "wait:2");
+        assert!(shown(&world, node.spot) > 0, "{ore:?} is seen before it is taken");
+        let (world, events) = played(world, "use:1 wait:2");
+        assert!(events.iter().any(|event| matches!(event, Event::Took { member: 1, .. })), "{ore:?} is taken");
+        assert_eq!(shown(&world, node.spot), 0, "{ore:?} is still drawn");
+    }
+    // Nor is the stone of ore whose last shard is cut.
+    let mut world = world;
+    let stone = |world: &World, spot: u32| {
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        list.commands().iter().any(|command| command.tag.is_some_and(|tag| tag.id == spot && tag.kind == "node"))
+    };
+    let at = world.body(1).ground();
+    let nodes: Vec<Node> = world.mining.near(at, 300.0).filter(Node::is_cut).collect();
+    let node = nodes.into_iter().find(|node| stone(&world, node.spot)).expect("a node in sight");
+    world.mining.put(Node { left: 0, ..node });
+    assert!(!stone(&world, node.spot), "a stone with nothing left is still drawn");
+}
+
 /// Swims through the reef, and what `look` makes of every step under water:
 /// the world, and where its eye is.
 fn through_the_reef(mut look: impl FnMut(&World, Vec3)) {
-    let script = "wait:20 ~105,0:10 up:100 up~0,5:30 up:160 ~40,0:20 up:80 a:150 up~-6,-2:60 up:120";
+    let script = "wait:20 ~105,0:10 up:134 up~0,5:30 up:160 ~40,0:20 up:80 a:150 up~-6,-2:60 up:120";
     let script = Script::parse_for::<World>(script).expect("a valid script");
     let run = Run::from_state(started("boat"), 0, script);
     let mut runner = run.runner();
@@ -652,11 +697,11 @@ fn the_stern_steps_are_climbed_from_wherever_a_walk_begins() {
     use abyss::crew::FIGURE;
     let stride = Tuning::default().diver.walk / 60.0;
     for start in 0..60 {
-        let mut at = vec3(-80.0 + start as f32 * 0.05, 0.0, PLATFORM);
+        let mut at = vec3(-104.0 + start as f32 * 0.05, 0.0, PLATFORM);
         for _ in 0..60 {
             at = walk(BLOCKS, FIGURE, at, vec2(stride, 0.0), 0.0).at;
         }
-        assert!(at.x > -60.0 && at.z == DECK, "from {start}: held at {at:?}");
+        assert!(at.x > -84.0 && at.z == DECK, "from {start}: held at {at:?}");
     }
 }
 
@@ -706,4 +751,148 @@ fn no_shore_holds_the_boat_for_good() {
         }
     }
     assert_eq!(held, 0, "of {tried}");
+}
+
+/// How many commands of a seat's picture draw a member's figure.
+fn drawn_of(world: &World, seat: u32, member: u8) -> usize {
+    let mut list = DrawList::new();
+    world.draw_seat(seat, &mut list);
+    list.commands().iter().filter(|command| command.tag.is_some_and(|tag| (tag.kind, tag.id) == ("diver", u32::from(member)))).count()
+}
+
+/// Two on the TENDER's deck, the first at a place of her frame, looking a way in it.
+fn two_aboard(at: Vec3, heading: f32) -> World {
+    let mut world = started("deck");
+    world.step_players(&[1, 2, 0, 0].map(|member| Input { member, away: member == 0, ..Input::NONE }), &mut Vec::new());
+    let craft = world.crafts.home().id;
+    for (member, at, heading) in [(1, at, heading), (2, vec3(-14.0, 4.0, boat::DECK), 0.0)] {
+        let diver = world.crew.get_mut(member);
+        (diver.at, diver.pos, diver.heading, diver.tilt, diver.vel) = (At::Deck { craft }, at, heading, 0.0, Vec3::ZERO);
+    }
+    world
+}
+
+fn both(world: &mut World, first: Input) {
+    let second = Input { member: 2, ..Input::NONE };
+    let away = Input { away: true, ..Input::NONE };
+    world.step_players(&[Input { member: 1, ..first }, second, away, away], &mut Vec::new());
+}
+
+/// Their own head once filled half the picture in the wheelhouse, where the chart and
+/// the console are.
+#[test]
+fn nobody_stands_in_their_own_way_in_the_wheelhouse() {
+    let mut seen = 0;
+    for x in [6.0, 9.5, 14.0, 22.0, 29.0] {
+        for y in [-5.5, 0.0, 6.0] {
+            // The wall by the door.
+            if x < 9.0 && y != 0.0 {
+                continue;
+            }
+            for turn in 0..12 {
+                let mut world = two_aboard(vec3(x, y, boat::DECK), turn as f32 * TAU / 12.0);
+                for _ in 0..12 {
+                    both(&mut world, Input::NONE);
+                }
+                assert_eq!(drawn_of(&world, 0, 1), 0, "at {x}, {y} turned {turn} they see themself");
+                let boat = world.crafts.home();
+                let eye = boat.pose(world.tick).to_local(world.view(0).0);
+                assert!(eye.z < 31.0 && eye.y.abs() < 14.8 && eye.x < 40.8, "the eye is at {eye:?} in the boat");
+                if turn == 0 && x > 9.0 {
+                    // From out on the deck a friend sees all of them.
+                    let whole = drawn_of(&two_aboard(vec3(-60.0, 0.0, boat::DECK), 0.0), 1, 1);
+                    let friend = drawn_of(&world, 1, 1);
+                    assert!(friend > 10 && friend + 2 >= whole, "a friend sees {friend} parts of {whole}");
+                    seen += 1;
+                }
+            }
+        }
+    }
+    assert!(seen > 8);
+    // Before the chart and the console, the way in and the hint are told as ever.
+    for (does, prompt) in [(Does::Chart, "read the chart"), (Does::Refit, "refit")] {
+        let to = boat::STATIONS.iter().find(|station| station.does == does).expect("a station").to;
+        let mut world = two_aboard(to, if does == Does::Chart { -1.5 } else { 1.5 });
+        both(&mut world, Input::NONE);
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        let told = list.commands().iter().any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains(prompt)));
+        assert!(told, "nothing says {prompt}");
+    }
+}
+
+/// A walk by its name: from where on her deck, looking which way, and what is held for
+/// how many steps.
+type Walk = (&'static str, Vec3, f32, Vec<(Input, u32)>);
+
+/// Their figure goes and comes back once as one walks in and out, and as they turn on
+/// a deck with things about their eye it does not flicker, nor does the eye leap back.
+#[test]
+fn one_s_own_figure_does_not_flicker() {
+    let going = |up: bool, down: bool, look: i16| Input { up, down, look: (look, 0), ..Input::NONE };
+    let walks: [Walk; 5] = [
+        ("in and out", vec3(-14.0, 0.0, boat::DECK), 0.0, vec![(going(true, false, 0), 60), (going(false, true, 0), 80)]),
+        ("out ahead", vec3(20.0, 0.0, boat::DECK), PI, vec![(going(true, false, 0), 90)]),
+        ("turning at the door", vec3(3.0, 0.0, boat::DECK), 0.0, vec![(going(false, false, 12), 180)]),
+        ("turning by the bench", vec3(-14.0, 11.0, boat::DECK), 0.0, vec![(going(false, false, 12), 180)]),
+        ("turning by the store", vec3(-34.0, 12.0, boat::DECK), 0.0, vec![(going(false, false, 12), 180)]),
+    ];
+    let mut changes = 0;
+    for (name, at, heading, script) in walks {
+        let mut world = two_aboard(at, heading);
+        let (mut was, mut last, mut far): (Option<bool>, u32, Option<f32>) = (None, 0, None);
+        let mut steps = 0;
+        for (input, long) in script {
+            for _ in 0..long {
+                both(&mut world, input);
+                steps += 1;
+                let off = (world.view(0).0 - world.head(1)).length();
+                if let Some(far) = far.replace(off) {
+                    assert!(off - far < 4.5, "{name}: the eye leaps back {} at {steps}", off - far);
+                }
+                let shows = drawn_of(&world, 0, 1) > 0;
+                assert!(!shows || off > 10.5, "{name}: they are in their own eye at {steps}, {off} off");
+                assert!(shows || off < 14.5, "{name}: they are not seen at {steps}, {off} off");
+                if was.replace(shows).is_some_and(|was| was != shows) {
+                    assert!(changes == 0 || steps < last || steps - last > 6, "{name}: it flickers at {last} and {steps}");
+                    (changes, last) = (changes + 1, steps);
+                }
+            }
+        }
+    }
+    assert!(changes >= 3, "{changes} changes: it came and went");
+}
+
+/// The same in the water, with a stone behind them.
+#[test]
+fn a_swimmer_with_their_back_to_a_stone_sees_past_themself() {
+    let stone = |spot: &&seabed::Spot| matches!(spot.stands, Stands::RockC | Stands::Boulder) && spot.size > 80;
+    let (mut hidden, mut shown) = (0, 0);
+    for spot in seabed::all_spots().iter().filter(stone).step_by(41) {
+        let (wide, _) = spot.stands.drum().expect("a stone stops one");
+        let from = spot.pos() + vec3(wide * spot.size as f32 / 100.0 + 6.0, 0.0, 8.0);
+        if from.z > -20.0 || solid(from, 4.0) {
+            continue;
+        }
+        let mut world = two_aboard(vec3(-14.0, 0.0, boat::DECK), 0.0);
+        let diver = world.crew.get_mut(1);
+        (diver.at, diver.pos, diver.heading) = (At::Water, from, 0.0);
+        let (mut was, mut last) = (None, 0);
+        for step in 1..150 {
+            // It is too deep for them there.
+            (world.crew.get_mut(1).health, world.crew.get_mut(1).air) = (100, 900);
+            both(&mut world, Input { look: (14, 0), ..Input::NONE });
+            let off = (world.view(0).0 - world.head(1)).length();
+            let shows = drawn_of(&world, 0, 1) > 0;
+            assert!(!shows || off > 10.5, "they are in their own eye by {:?} at {step}, {off} off", spot.pos());
+            assert!(shows || off < 14.5, "they are not seen by {:?} at {step}, {off} off", spot.pos());
+            if was.replace(shows).is_some_and(|was| was != shows) {
+                assert!(step - last > 4, "it flickers by {:?} at {last} and {step}", spot.pos());
+                last = step;
+            }
+            *(if shows { &mut shown } else { &mut hidden }) += 1;
+        }
+    }
+    println!("{hidden} steps hidden, {shown} shown");
+    assert!(hidden > 20 && shown > 200, "{hidden} steps hidden and {shown} shown");
 }

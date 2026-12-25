@@ -789,7 +789,22 @@ pub fn draw(
     gear: &Gear,
     stance: &Stance,
     shine: (f32, f32),
+    tag: (&'static str, u32),
+) {
+    draw_where(d, at, turn, gear, stance, shine, tag, &|_| true);
+}
+
+/// The same, but only those parts of them whose joints are where `shows` says.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_where(
+    d: &mut DrawList,
+    at: Vec3,
+    turn: Turn3,
+    gear: &Gear,
+    stance: &Stance,
+    shine: (f32, f32),
     (kind, id): (&'static str, u32),
+    shows: &dyn Fn(Vec3) -> bool,
 ) {
     let rig = Rig::new(at, turn, stance);
     let (hips, chest) = (rig.hips, rig.chest);
@@ -798,7 +813,9 @@ pub fn draw(
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
         // The deepest suit has two more lamps on its helmet.
         let shine = if LAMPS.contains(&name) || name == "diver_head_4" { shine.0 } else { shine.1 };
-        pieces::draw(d, name, pos, turn, scale, shine, (kind, id));
+        if shows(pos) {
+            pieces::draw(d, name, pos, turn, scale, shine, (kind, id));
+        }
     };
 
     part(BODIES[suit], hips, chest, 1.0);
@@ -819,9 +836,11 @@ pub fn draw(
     let looks = chest * Turn3::about_z(-rig.looks) * outward(-rig.j.roll * 0.8) * swing(-rig.j.nod);
     part(head, hips + chest.apply(NECK), looks, 1.0);
 
-    draw_limbs(d, &rig, gear, stance, shine.1, (kind, id));
+    draw_limbs(d, &rig, gear, stance, shine.1, (kind, id), shows);
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
-        pieces::draw(d, name, pos, turn, scale, shine.1, (kind, id));
+        if shows(pos) {
+            pieces::draw(d, name, pos, turn, scale, shine.1, (kind, id));
+        }
     };
     for side in 0..2 {
         let Leg { hip, thigh, knee, shin, ankle, foot } = rig.leg(side);
@@ -845,21 +864,24 @@ pub fn draw(
 /// Draw the arms of a diver and what is in their hands, and no more of them, as
 /// they see them themself.
 pub fn draw_arms(d: &mut DrawList, at: Vec3, turn: Turn3, gear: &Gear, stance: &Stance, shine: f32, tag: (&'static str, u32)) {
-    draw_limbs(d, &Rig::new(at, turn, stance), gear, stance, shine, tag);
+    draw_limbs(d, &Rig::new(at, turn, stance), gear, stance, shine, tag, &|_| true);
 }
 
-fn draw_limbs(d: &mut DrawList, rig: &Rig, gear: &Gear, stance: &Stance, shine: f32, (kind, id): (&'static str, u32)) {
+fn draw_limbs(d: &mut DrawList, rig: &Rig, gear: &Gear, stance: &Stance, shine: f32, (kind, id): (&'static str, u32), shows: &dyn Fn(Vec3) -> bool) {
     let suit = gear.suit.min(4);
     for side in 0..2 {
         let Arm { shoulder, upper, elbow, fore } = rig.arm(side);
         let bare = if suit == 0 { FORES_BARE[gear.skin.min(3)] } else { FORES[suit] };
         for (name, pos, turn) in [(ARMS[suit], shoulder, upper), (bare, elbow, fore)] {
-            pieces::draw(d, name, pos, turn, 1.0, shine, (kind, id));
+            if shows(pos) {
+                pieces::draw(d, name, pos, turn, 1.0, shine, (kind, id));
+            }
         }
     }
-    if stance.tablet {
+    let (left, _) = rig.arm(1).hand();
+    if stance.tablet && shows(left) {
         // Its lit side to their face.
-        let (grip, _) = rig.arm(1).hand();
+        let grip = left;
         let to = rig.hips + rig.chest.apply(NECK + vec3(0.8, 0.0, 1.2)) - grip;
         let (heading, tilt) = heading_tilt(to);
         pieces::solid(d, "tool_tablet", grip, shine).orient(pointing(heading, tilt)).tag(kind, id);
@@ -868,9 +890,10 @@ fn draw_limbs(d: &mut DrawList, rig: &Rig, gear: &Gear, stance: &Stance, shine: 
     if let Some(tool) = stance.tool {
         let (mut grip, points) = rig.arm(0).hand();
         if tool == Tool::Scooter {
-            let (left, _) = rig.arm(1).hand();
             grip = (grip + left) * 0.5;
         }
-        pieces::solid(d, tool.solid(), grip, shine).orient(points).tag(kind, id);
+        if shows(grip) {
+            pieces::solid(d, tool.solid(), grip, shine).orient(points).tag(kind, id);
+        }
     }
 }

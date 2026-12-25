@@ -12,13 +12,13 @@ use crate::supply::goods::Good;
 use crate::supply::turn::HEAL_HOLD;
 use crate::ways::{facing, wrapped};
 use crate::water;
-use crate::{CANVAS_SIZE, World, shore};
+use crate::{CANVAS_SIZE, World, compass, shore, sub as pike};
 
-const INK: Color = Color::hex(0xcf_f6_ee);
-const DIM: Color = Color::hex(0x7f_b8_c0);
-const WARN: Color = Color::hex(0xff_5a_4a);
-const AMBER: Color = Color::hex(0xff_c8_5a);
-const GOOD: Color = Color::hex(0x6a_e0_a0);
+pub(crate) const INK: Color = Color::hex(0xcf_f6_ee);
+pub(crate) const DIM: Color = Color::hex(0x7f_b8_c0);
+pub(crate) const WARN: Color = Color::hex(0xff_5a_4a);
+pub(crate) const AMBER: Color = Color::hex(0xff_c8_5a);
+pub(crate) const GOOD: Color = Color::hex(0x6a_e0_a0);
 pub const BACK: Color = Color::rgba(4, 14, 24, 150);
 
 /// How far off an ore glints through the water, near the surface, and how far round the
@@ -63,6 +63,11 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         return BAR.fit(hints);
     }
     let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| c.kind.closed());
+    if let Some(craft) = sub.filter(|craft| craft.docked.is_some()) {
+        hints.push(Hint::note(if world.lets_down(craft) { "the crane lets her down" } else { "no water under her: the crane holds her" }));
+        hints.push(Hint::key("{use}", Prompt::LeaveHelm { craft: craft.id }.words()));
+        return BAR.fit(hints);
+    }
     match diver.at {
         At::Helm { .. } if sub.is_none() => {
             let rides = world.rides(member).is_some();
@@ -79,8 +84,13 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
                     hints.push(Hint::note("full: stow it aboard"));
                 }
             }
-            hints.push(Hint::key(buttons::A, "rise"));
-            hints.push(Hint::key(buttons::B, "sink"));
+            // A sub on the water is as high as it goes.
+            if sub.is_some_and(pike::up) {
+                hints.push(Hint::key(buttons::B, "dive"));
+            } else {
+                hints.push(Hint::key(buttons::A, "rise"));
+                hints.push(Hint::key(buttons::B, "sink"));
+            }
         }
     }
     if let Some(prompt) = world.prompt(member) {
@@ -221,7 +231,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         .tag("bearing", creature.id);
     }
 
-    // The rest of the crew, each a tag in their color, and the way home.
+    // The rest of the crew, each a tag in their color.
     for mate in world.crew.divers.iter().filter(|mate| mate.here() && mate.member != member) {
         let over = world.body(mate.member) + world.figure_behind(mate.member) + vec3(0.0, 0.0, 14.0);
         if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at)) {
@@ -229,11 +239,11 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             let far = (over - eye).length() / 8.0;
             let said = if mate.out > 0 { "HELP".to_string() } else { format!("{}m", far as i32) };
             let wide = said.len() as f32 * 8.0 + 6.0;
-            d.round_rect(Rect::new(at.x - wide * 0.5, at.y - 18.0, wide, 13.0), 3.0, BACK)
-                .tag("mate", u32::from(mate.member));
+            let plate = compass::over_or_under(Rect::new(at.x - wide * 0.5, at.y - 18.0, wide, 13.0), at.y + 2.0);
+            d.round_rect(plate, 3.0, BACK).tag("mate", u32::from(mate.member));
             d.triangle(at + vec2(-3.0, -5.0), at + vec2(3.0, -5.0), at, color)
                 .tag("mate", u32::from(mate.member));
-            d.text(vec2(at.x - said.len() as f32 * 4.0, at.y - 15.0), said, color)
+            d.text(vec2(at.x - said.len() as f32 * 4.0, plate.y + 3.0), said, color)
                 .tag("mate", u32::from(mate.member));
         }
     }
@@ -241,20 +251,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         BAR.draw(&hints(world, member), d);
         return;
     }
-    let home = world.crafts.home();
-    let away = (home.pos - body).length();
-    if diver.aboard() != Some(home.id) && away > 60.0 {
-        let to = home.pos - body;
-        let bearing = wrapped(trig::atan2(to.y, to.x) - heading);
-        // On the canvas's edge line along the top, by how far round it is.
-        let x = middle.x + (bearing / 1.2).clamp(-1.0, 1.0) * 70.0;
-        let said = format!("BOAT {}m", (away / 8.0) as i32);
-        // On a dark back: over the bright water of the reef it cannot be read.
-        let wide = said.len() as f32 * 8.0 + 10.0;
-        d.round_rect(Rect::new(x - wide * 0.5, 5.0, wide, 23.0), 4.0, BACK).tag("home", 0);
-        d.triangle(vec2(x - 4.0, 8.0), vec2(x + 4.0, 8.0), vec2(x, 15.0), GOOD).tag("home", 0);
-        d.text(vec2(x - said.len() as f32 * 4.0, 18.0), said, GOOD).tag("home", 0);
-    }
+    compass::draw(world, member, d);
 
     // The cross in the middle.
     if diver.free() && wet && rides.is_none() {
@@ -343,6 +340,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Some(("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN))
     } else if diver.at == At::Water && air <= 0.25 {
         Some(("AIR LOW".into(), AMBER))
+    } else if sub.is_some_and(|craft| craft.docked.is_some() && !world.lets_down(craft)) || world.kept_up_for(member) {
+        Some(("NO WATER UNDER HER TO GO DOWN ON".into(), AMBER))
     } else if sub.is_some_and(|craft| world.serviced(craft)) {
         Some(("BY THE BOAT: MENDING AND LOADING".into(), GOOD))
     } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {

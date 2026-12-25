@@ -1,7 +1,8 @@
 //! Weapons: what is shot, and the blasts torpedoes end in.
 //!
-//! A shot leaves its nose along a line and runs straight, until it touches a
-//! creature, the floor or a rock, or its run is over. A torpedo, a sub's,
+//! A shot leaves its nose along a line and runs straight, or level under the
+//! waves once it is up at [`RUNS`], until it touches a creature, the floor or a
+//! rock, or its run is over. A torpedo, a sub's,
 //! bursts there: the blast hurts the creature struck, and every other within
 //! its splash a little. What a diver has in hand is `supply::hands`.
 
@@ -38,6 +39,10 @@ pub struct TorpedoTuning {
 pub enum Shot {
     Torpedo,
 }
+
+/// How high a shot runs: one that would come out of the water runs on level
+/// under the waves.
+pub const RUNS: f32 = -4.0;
 
 /// The steps a blast shows for.
 pub const BLAST_STEPS: u32 = 22;
@@ -128,11 +133,17 @@ impl Arms {
                 Shot::Torpedo => tuning.speed,
             };
             torpedo.pos = torpedo.pos + torpedo.way * (speed * DT);
+            if torpedo.pos.z > RUNS {
+                torpedo.pos.z = RUNS;
+                if torpedo.way.z > 0.0 {
+                    torpedo.way = unit(torpedo.way.ground().at_height(0.0));
+                }
+            }
             torpedo.left = torpedo.left.saturating_sub(1);
             let struck = (life.creatures.iter())
                 .find(|c| c.balls(breeds.breed(c.kind).radius).any(|(at, wide)| (at - torpedo.pos).length() <= wide + 2.5))
                 .map(|c| c.id);
-            if struck.is_some() || torpedo.left == 0 || seabed::blocked(torpedo.pos, 1.0) {
+            if struck.is_some() || torpedo.left == 0 || seabed::solid(torpedo.pos, 1.0) {
                 burst.push((torpedo.pos, struck));
                 return false;
             }

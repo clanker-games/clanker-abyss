@@ -323,6 +323,9 @@ impl Mining {
         ];
         for (id, spot) in spots_seen(eye, reach, hidden).filter(|(_, spot)| spot.stands.gives().is_some()) {
             let node = self.at(id);
+            if node.left == 0 {
+                continue;
+            }
             let pos = node.pos();
             if !node.is_cut() {
                 draw_spot(d, id, spot, (eye, reach), (false, hidden.hulls), tick);

@@ -4,8 +4,11 @@
 //! what the first and the last before v0.5 saved for a crew that had a PIKE, a
 //! base and a GRAMPUS, as [`Save`] writes it: `tests/whole_game.rs` played there.
 
+use abyss::crew::At;
 use abyss::{Tuning, World};
 use engine::prelude::*;
+
+mod pilot;
 
 fn of_release(tag: &str) -> String {
     let path = format!("tests/tunings/{tag}.toml");
@@ -44,9 +47,10 @@ fn what_an_old_world_lacks_is_as_it_is_today() {
 fn an_old_world_plays_by_todays_numbers() {
     let now = Tuning::default();
     let save = World::new(1, now.clone()).save().expect("a save");
-    for tag in ["v0.1", "v0.2", "v0.3", "v0.4"] {
+    for tag in ["v0.1", "v0.2", "v0.3", "v0.4", "v0.5", "v0.6"] {
         let old = parse_tuning::<Tuning>(&of_release(tag)).expect("its tuning");
-        assert!(old.life.lancer.speed > now.life.lancer.speed);
+        assert!(old.edition < now.edition && old.supply.drop.near < now.supply.drop.near, "{tag}");
+        assert!(old.edition >= 5 || old.life.lancer.speed > now.life.lancer.speed, "{tag}");
         assert_eq!(World::load(1, old, &save).expect("it opens").tuning, now, "{tag}");
     }
     let mut own = now.clone();
@@ -74,6 +78,37 @@ fn the_saves_of_old_releases_open_and_are_played_on() {
         if let Err(failure) = check_per_step(&run) {
             panic!("{tag}: {failure}");
         }
+    }
+}
+
+/// The boat has grown since v0.6, and one that lay with her stern by a rock then would
+/// lie in it now, with no way to free her: she is put where she floats, and sails.
+#[test]
+fn a_boat_of_an_old_release_that_lies_in_a_rock_now_is_put_beside_it() {
+    let lay = [((4512.2095, 4971.4834), -1.704_996_5), ((4512.913, 4967.6206), -1.958_290_5), ((1932.4365, 3737.2554), 0.019_984_96)];
+    for ((x, y), heading) in lay {
+        let mut world = World::new(1, Tuning::default());
+        let place = vec3(x, y, 0.0);
+        let boat = &mut world.crafts.list[0];
+        (boat.pos, boat.heading) = (place, heading);
+        assert!(world.boat_aground());
+        let mut world = World::load(1, Tuning::default(), &world.save().expect("a save")).expect("it opens");
+        let boat = world.crafts.home();
+        assert!(!world.boat_aground() && (boat.pos - place).length() < 80.0, "from {place:?} to {:?}", boat.pos);
+        // Opened again she lies where she lay.
+        let again = World::load(1, Tuning::default(), &world.save().expect("a save")).expect("it opens");
+        assert_eq!((again.crafts.home().pos, again.crafts.home().heading), (boat.pos, boat.heading));
+        world.step(&Input::NONE, &mut Vec::new());
+        let craft = world.crafts.home().id;
+        world.crew.get_mut(1).at = At::Helm { craft };
+        let from = world.crafts.home().pos.ground();
+        let to = pilot::open_near(from).expect("open water");
+        let there = (0..60 * 120).any(|_| {
+            let input = pilot::steer(&world, to);
+            world.step(&input, &mut Vec::new());
+            (world.crafts.home().pos.ground() - to).length() < 70.0
+        });
+        assert!(there, "from {place:?} she is held at {:?}", world.crafts.home().pos);
     }
 }
 

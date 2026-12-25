@@ -1,4 +1,4 @@
-//! The jetski in play, and the hook on the boat's crane that she hangs from.
+//! The jetski in play, and the hook on the boat's port crane that she hangs from.
 //!
 //! How she goes is `src/jetski.rs`. A diver in the water beside her gets
 //! astride by `use`, and off her by the same; by the boat's port side it hooks
@@ -8,7 +8,7 @@
 use engine::prelude::*;
 
 use super::VesselEvent;
-use crate::craft::dock::{Berth, Host};
+use crate::craft::dock::{self, Berth, Host};
 use crate::craft::{Craft, CraftKind, Does};
 use crate::crew::{At, Prompt};
 use crate::{Event, World, boat, jetski};
@@ -49,15 +49,15 @@ impl World {
     /// The boat's hook, if nothing hangs from it.
     fn hook_free(&self) -> Option<Berth> {
         let boat = self.crafts.home();
-        let free = !self.crafts.taken().contains(&Host::Craft(boat.id));
-        free.then(|| jetski::hook(boat, self.tick))
+        let free = self.crafts.hooked(boat.id).is_none();
+        free.then(|| dock::crane_berth(boat, &dock::JETSKI, self.tick))
     }
 
     /// The boat's hook, for a jetski near enough to be hooked now.
     pub(crate) fn hook_near(&self, id: u32) -> Option<Berth> {
         let craft = self.crafts.get(id)?;
         let may = craft.kind == CraftKind::Jetski && craft.whole() && craft.docked.is_none();
-        self.hook_free().filter(|hook| may && (hook.drop - craft.pos).ground().length() <= jetski::HOOK_REACH)
+        self.hook_free().filter(|hook| may && hook.reached(craft.pos).is_some())
     }
 
     /// Where the hook is, to mark it for who rides a jetski with it free.
@@ -71,7 +71,7 @@ impl World {
     /// hangs there, or hook one that lies by it with nobody on her.
     pub(crate) fn crane_prompt(&self) -> Option<Prompt> {
         let boat = self.crafts.home().id;
-        if let Some(craft) = self.crafts.docked_in(boat) {
+        if let Some(craft) = self.crafts.hooked(boat) {
             let may = self.may_ride(craft) && jetski::may_drop(&self.crafts, craft, self.tick);
             return may.then_some(Prompt::Ride { craft: craft.id });
         }
@@ -110,7 +110,7 @@ impl World {
         let Some((hook, craft)) = hook.zip(self.crafts.get_mut(id)) else {
             return;
         };
-        jetski::take(craft, &hook, tick);
+        dock::take(craft, &hook, tick);
         events.push(Event::Vessel(VesselEvent::Docked { member, craft: id, at: hook.hang.into() }));
         let stands = boat::STATIONS.iter().find(|station| station.does == Does::Crane);
         let diver = self.crew.get_mut(member);

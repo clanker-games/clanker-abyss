@@ -91,10 +91,9 @@ fn a_look_down_is_a_dive_and_the_floor_stops_it() {
 }
 
 #[test]
-fn the_sub_rises_to_the_ceiling_and_no_further_and_sinks_with_b() {
+fn the_sub_rises_till_it_floats_and_no_further_and_sinks_with_b() {
     let (risen, _) = played(empty_sea("ore"), "a:400");
-    let z = my_sub(&risen).pos.z;
-    assert!(z > CEILING - 1.5 && z <= CEILING, "risen to {z}");
+    assert_eq!(my_sub(&risen).pos.z, sub::AFLOAT);
     let (sunk, _) = played(risen, "b:60");
     assert!(my_sub(&sunk).pos.z < CEILING - 20.0);
 }
@@ -355,7 +354,7 @@ fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
 fn a_blast_hurts_what_it_strikes_more_than_what_is_near_and_is_heard() {
     let mut world = empty_sea("ore");
     let craft = my_sub(&world);
-    let ahead = sub::nose(craft) + sub::facing(craft.heading, craft.tilt) * 40.0;
+    let ahead = sub::nose(craft, world.tick) + sub::facing(craft.heading, craft.tilt) * 40.0;
     let tuning = world.tuning.life.clone();
     let struck = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead);
     let near = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead + vec3(0.0, 0.0, 30.0));

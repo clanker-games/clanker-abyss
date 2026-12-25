@@ -300,7 +300,8 @@ pub fn draw_notes(d: &mut DrawList, kit: &Kit) {
 /// `true` is on it.
 pub fn mark_at(camera: &Camera3, at: Vec3, eye: Vec3, facing: Vec3, canvas: (u32, u32)) -> (Vec2, bool) {
     let (wide, high) = (canvas.0 as f32, canvas.1 as f32);
-    let within = Rect::new(16.0, 34.0, wide - 32.0, high - 110.0);
+    // Its top is low enough that a pod's words, over its mark, are clear of the compass.
+    let within = Rect::new(16.0, 72.0, wide - 32.0, high - 148.0);
     let shown = camera.project(at, canvas);
     if let Some(on) = shown.filter(|on| within.contains(*on)) {
         return (on, true);

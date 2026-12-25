@@ -5,11 +5,12 @@ use std::path::Path;
 
 use abyss::crew::At;
 use abyss::ground::floor_mesh;
+use abyss::pins::{MOST, PinKind};
 use abyss::seabed::{floor_files, floor_height};
 use abyss::surface::surface_mesh;
 use abyss::wreck::wreck_mesh;
 use abyss::{Event, Tuning, World};
-use engine::assets::check_folder;
+use engine::assets::{Assets, check_folder};
 use engine::parts::check_gpu;
 use engine::prelude::*;
 use engine::seen;
@@ -50,9 +51,20 @@ fn the_sea_s_files_are_what_its_shape_gives() {
     }
 }
 
+/// The picture of the chart is what the shape of the sea gives, to the pixel.
+#[test]
+fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
+    let assets = Assets::load(World::ASSETS).expect("the assets load");
+    let sprite = assets.sprite("chart").expect("the chart");
+    let picture = abyss::chart::picture();
+    let side = abyss::chart::SIDE;
+    let wrong = (0..side * side).filter(|n| sprite.pixel(0, (n % side) as u32, (n / side) as u32) != picture[*n]).count();
+    assert_eq!(wrong, 0, "run `cargo run -q --release --example seabed`");
+}
+
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "ore", "slope", "trench", "hunt"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");
@@ -68,6 +80,7 @@ fn what_a_player_is_shows_at_every_start() {
         ("ore", "sub", 0.6),
         ("slope", "sub", 0.6),
         ("trench", "sub", 0.6),
+        ("afloat", "sub", 0.6),
     ] {
         let world = started(start);
         let id = match kind {
@@ -120,6 +133,34 @@ fn a_busy_run_of_four_passes_the_check_of_every_step() {
     if let Err(failure) = check_per_step(&busy()) {
         panic!("{failure}");
     }
+}
+
+/// The same run of four in a world with as many pins as there may be, whose pins,
+/// kept and drawn from step to step, change nothing of it.
+#[test]
+fn a_busy_run_with_pins_is_the_same_twice_and_from_any_frame() {
+    let plain = busy();
+    let mut world = started("hunt");
+    let boat = world.crafts.home().pos.ground();
+    for n in 0..MOST {
+        let at = boat + vec2((n % 6) as f32 * 150.0, (n / 6) as f32 * 150.0);
+        world.set_pin(n as u8 % 8 + 1, at, PinKind::ALL[n % 5], &mut Vec::new()).expect("a pin");
+    }
+    let run = Run::from_state(world, 0, plain.script.clone());
+    if let Err(divergence) = check_determinism(&run) {
+        panic!("{divergence}");
+    }
+    if let Err(failure) = check_restore(&run) {
+        panic!("{failure}");
+    }
+    if let Err(failure) = check_per_step(&run) {
+        panic!("{failure}");
+    }
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    assert_eq!(runner.state().pins.len(), MOST);
+    let bytes = Save::of(runner.state()).json().len();
+    assert!(bytes < 200_000, "the state is {bytes} bytes of JSON");
 }
 
 /// Two divers far apart among the deep's creatures, in the kiln's vents and in
@@ -196,10 +237,14 @@ fn every_frame_is_drawn_on_the_gpu_over_the_water_under_it_and_in_rooms() {
         ("dusk", "up:60"),
         ("deep", "up:60 lamp up:30"),
         ("sub", "up:60"),
+        // Down from the crane with her pilot, into the water and up to the crane again.
+        ("davit", "wait:10 use wait:200 b:30 a:90 use wait:60"),
         ("ore", "mine:60"),
         ("slope", "up+fire:60"),
         ("trench", "lamp up:60 ping up:30"),
         ("hunt", "mine:120 fire:30"),
+        // Down through the skin of the water and up again.
+        ("afloat", "up:40 b:60 mine:10 a:90 up+fire:60"),
         ("grampus", "up:120 ~200,0:4 up:60"),
         ("base", "up:120 ~200,0:4 up:60"),
     ];

@@ -166,7 +166,7 @@ const fn station(post: Post, x: f32, y: f32, floor: f32, facing: f32) -> Station
 
 /// Every station. Those of a fitting, the medbay and the bay, are there only
 /// with it: see `fit::Fitting`.
-pub const STATIONS: [Station; 11] = [
+pub const STATIONS: [Station; 12] = [
     station(Post::Helm, 145.0, 0.0, UPPER, 0.0),
     station(Post::Guns, 66.0, 16.0, UPPER, FRAC_PI_2),
     station(Post::Refit, 66.0, -16.0, UPPER, -FRAC_PI_2),
@@ -178,6 +178,7 @@ pub const STATIONS: [Station; 11] = [
     station(Post::Suits, 77.0, -16.0, LOWER, -FRAC_PI_2),
     station(Post::Bay, 14.0, -20.0, LOWER, FRAC_PI_2),
     station(Post::Stores, -50.0, 6.0, LOWER, FRAC_PI_2),
+    station(Post::Chart, 84.0, 12.0, UPPER, -FRAC_PI_2),
 ];
 
 /// Her stations as she is fitted: the medbay's and the bay's only with them.

@@ -6,7 +6,8 @@ use std::f32::consts::{FRAC_PI_2, PI};
 
 use abyss::base::parts::Part;
 use abyss::craft::hull::Breach;
-use abyss::craft::{CraftKind, Pose, grampus};
+use abyss::craft::station::Post;
+use abyss::craft::{CraftKind, Does, Pose, grampus};
 use abyss::crew::At;
 use abyss::figure::{self, Tool};
 use abyss::supply::goods::Good;
@@ -282,6 +283,38 @@ fn hands_are_at_the_consoles() {
     }
     for hand in hands(&world, hull) {
         assert!((19.6..24.0).contains(&hand.y), "one at the guns faces their console: {hand:?}");
+    }
+}
+
+/// Whoever reads the chart or refits in the boat's wheelhouse has their hands on
+/// it, on the swell too, and so has one at the large sub's chart.
+#[test]
+fn hands_are_at_the_chart_and_the_boats_console() {
+    let (deck, _) = started("deck");
+    let (sub, hull) = started("grampus");
+    let boat_at = |does: Does| boat::STATIONS.iter().find(|station| station.does == does).expect("it").to;
+    let post = grampus::STATIONS.iter().find(|station| station.post == Post::Chart).expect("a chart");
+    let home = deck.crafts.home().id;
+    for (mut world, on, page, feet, faces, floor) in [
+        (deck.clone(), home, Page::Chart, boat_at(Does::Chart), -FRAC_PI_2, boat::DECK),
+        (deck, home, Page::Refit, boat_at(Does::Refit), FRAC_PI_2, boat::DECK),
+        (sub, hull, Page::Chart, post.feet, post.facing, grampus::UPPER),
+    ] {
+        stand(&mut world, on, feet, faces);
+        step(&mut world, Input::NONE);
+        world.crew.get_mut(1).panel = Some(Open { page, at: on, on, panel: Default::default() });
+        for part in 0..120 {
+            step(&mut world, Input::NONE);
+            if part < 40 {
+                continue;
+            }
+            for hand in hands(&world, on) {
+                let (over, ahead) = (hand.z - floor, (hand.y - feet.y) * faces.signum());
+                assert!((6.6..10.0).contains(&over), "{page:?} at {feet:?}: {over} over the floor");
+                assert!((3.6..8.0).contains(&ahead), "{page:?} at {feet:?}: {ahead} ahead");
+                assert!((hand.x - feet.x).abs() < 4.5, "{page:?} at {feet:?}: off it, {hand:?}");
+            }
+        }
     }
 }
 

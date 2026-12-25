@@ -60,7 +60,7 @@ const FIRST_SUB: Lesson<World> = Lesson::new(
         Step::new("sub_order", "Order a PIKE, a sub of your own, from orbit", |w| {
             pike(w).is_some() || w.supply.drops.iter().any(|drop| drop.vessel == Some(Good::Pike))
         }),
-        Step::new("sub_board", "Swim to the PIKE and board it with {use}", |w| {
+        Step::new("sub_board", "Get to the PIKE and board it with {use}", |w| {
             pike(w).is_some_and(|craft| w.crew.pilot(craft.id).is_some())
         }),
     ],

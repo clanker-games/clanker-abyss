@@ -79,8 +79,14 @@ fn before(mut world: World) -> World {
 /// what it did; and none is in a scene with rooms, for light goes through walls.
 #[test]
 fn no_lamp_shows_by_day_on_the_reef_or_to_an_eye_in_rooms() {
-    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "ore", "hunt", "grampus", "base"] {
-        let world = staged(start);
+    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "davit", "ore", "hunt", "afloat", "grampus", "base"] {
+        // The start afloat is by the blue hole, whose jellies far down do light the
+        // walls: one floats over the reef here.
+        let mut world = staged(if start == "afloat" { "ore" } else { start });
+        if start == "afloat" {
+            let sub = world.crafts.list.iter_mut().find(|craft| !craft.kind.walked()).expect("a sub");
+            sub.pos.z = abyss::sub::AFLOAT;
+        }
         assert!(seen(&world) == seen(&before(world.clone())), "{start} is not as it was");
     }
     let deep = staged("deep");
@@ -116,7 +122,7 @@ fn what_is_out_lights_nothing() {
     assert_eq!(subs(&world), 0, "no power");
     world.crafts.list[sub].hull.out = false;
     assert_eq!(subs(&world), 1);
-    world.crafts.list[sub].docked = Some(Host::Craft(1));
+    world.crafts.list[sub].docked = Some(Host::Pool(1));
     assert_eq!(subs(&world), 0, "in a dock");
 }
 

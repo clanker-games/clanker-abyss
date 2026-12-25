@@ -3,7 +3,7 @@
 //! It rides on the surface with a swell under it. At its helm, up and down
 //! are the throttle and left and right the wheel, which turns it at a stand too,
 //! slower, while the mouse looks round. Its deck, wheelhouse and stern platform
-//! are [`BLOCKS`]; its helm, ladder, store and order console are
+//! are [`BLOCKS`]; its helm, chart, ladders, cranes, store and consoles are
 //! [`STATIONS`]. Its solids are the `boat_*` of `assets/boat.mesh`, from
 //! `scripts/art_boat.py`, to the same measures: change both together.
 
@@ -51,19 +51,19 @@ const FORE: f32 = 15.0;
 
 pub const BLOCKS: &[Block] = &[
     // The hull, narrower toward the bow.
-    block((-72.0, 42.0), (-24.2, 24.2), (-13.0, DECK)),
+    block((-96.0, 42.0), (-24.2, 24.2), (-13.0, DECK)),
     block((42.0, 58.0), (-20.0, 20.0), (-13.0, FORE)),
     block((58.0, 70.0), (-12.5, 12.5), (-10.0, FORE)),
     block((70.0, 78.0), (-5.0, 5.0), (-2.0, FORE)),
     // The stern platform and the two steps up from it.
-    block((-84.3, -72.0), (-16.5, 16.5), (-2.0, PLATFORM)),
-    block((-75.7, -71.5), (-6.0, 6.0), (-2.0, 5.6)),
-    block((-73.9, -71.5), (-6.0, 6.0), (-2.0, 8.4)),
+    block((-108.3, -96.0), (-16.5, 16.5), (-2.0, PLATFORM)),
+    block((-99.7, -95.5), (-6.0, 6.0), (-2.0, 5.6)),
+    block((-97.9, -95.5), (-6.0, 6.0), (-2.0, 8.4)),
     // The bulwarks, open at the stern for the steps.
-    block((-72.0, 42.0), (-26.0, -24.2), (DECK, 14.5)),
-    block((-72.0, 42.0), (24.2, 26.0), (DECK, 14.5)),
-    block((-72.0, -70.2), (-24.2, -6.6), (DECK, 14.0)),
-    block((-72.0, -70.2), (6.6, 24.2), (DECK, 14.0)),
+    block((-96.0, 42.0), (-26.0, -24.2), (DECK, 14.5)),
+    block((-96.0, 42.0), (24.2, 26.0), (DECK, 14.5)),
+    block((-96.0, -94.2), (-24.2, -6.6), (DECK, 14.0)),
+    block((-96.0, -94.2), (6.6, 24.2), (DECK, 14.0)),
     block((42.0, 50.0), (-24.0, -20.0), (FORE, 20.0)),
     block((42.0, 50.0), (20.0, 24.0), (FORE, 20.0)),
     block((50.0, 58.0), (-20.5, -17.0), (FORE, 20.0)),
@@ -85,26 +85,36 @@ pub const BLOCKS: &[Block] = &[
     block((4.0, 5.2), (-16.0, -5.0), (DECK, 31.0)),
     block((4.0, 5.2), (5.0, 16.0), (DECK, 31.0)),
     block((0.5, 45.5), (-19.0, 19.0), (31.0, 33.0)),
-    // In it: the helm's desk, the chart table and a seat.
+    // In it: the helm's desk, the chart table, a seat, and the refit console
+    // under the starboard window.
     block((36.0, 41.0), (-11.0, 11.0), (DECK, 19.0)),
     block((5.5, 13.5), (-14.8, -9.5), (DECK, 16.0)),
     block((5.0, 14.0), (10.6, 14.8), (DECK, 13.0)),
+    block((18.0, 26.0), (11.2, 14.8), (DECK, 17.0)),
     // On the aft deck: the order terminal, the bench, the locker, the crane,
-    // the air bottles and the crates.
+    // the air bottles, the crates and the PIKE's davit, which nobody gets behind.
     block((-6.0, 2.0), (-24.2, -16.5), (DECK, 24.0)),
     block((-22.0, -6.0), (15.5, 23.5), (DECK, 17.0)),
     block((-40.0, -28.0), (16.5, 24.0), (DECK, 20.0)),
     block((-55.0, -49.0), (-23.0, -17.0), (DECK, 36.0)),
     block((-42.0, -23.0), (-23.5, -18.5), (DECK, 20.0)),
     block((-63.0, -45.5), (14.0, 23.0), (DECK, 16.0)),
+    block((-70.0, -64.0), (15.0, 21.0), (DECK, 40.0)),
 ];
 
 pub const STATIONS: &[Station] = &[
     Station {
-        does: Does::Refit,
+        does: Does::Chart,
         at: vec3(9.5, -5.5, DECK),
         reach: 7.0,
         to: vec3(9.5, -5.5, DECK),
+    },
+    // Out of the reach of one who walks down the middle to the helm.
+    Station {
+        does: Does::Refit,
+        at: vec3(22.0, 7.2, DECK),
+        reach: 6.5,
+        to: vec3(22.0, 7.2, DECK),
     },
     Station {
         does: Does::Helm,
@@ -137,24 +147,31 @@ pub const STATIONS: &[Station] = &[
         reach: 8.0,
         to: vec3(-46.0, -17.0, DECK),
     },
+    // Aft of the davit, right by the PIKE that hangs from it.
+    Station {
+        does: Does::Davit,
+        at: vec3(-80.0, 17.0, DECK),
+        reach: 9.0,
+        to: vec3(-80.0, 17.0, DECK),
+    },
     Station {
         does: Does::Ladder,
-        at: vec3(-85.0, 0.0, -4.0),
-        reach: 36.0,
-        to: vec3(-79.0, 0.0, PLATFORM),
+        at: vec3(-109.0, 0.0, -4.0),
+        reach: 50.0,
+        to: vec3(-103.0, 0.0, PLATFORM),
     },
     // Amidships one may haul oneself over the side too, so nobody swims round
     // the boat.
     Station {
         does: Does::Ladder,
         at: vec3(-20.0, -29.0, -4.0),
-        reach: 46.0,
+        reach: 52.0,
         to: vec3(-20.0, -14.0, DECK),
     },
     Station {
         does: Does::Ladder,
         at: vec3(-20.0, 29.0, -4.0),
-        reach: 46.0,
+        reach: 52.0,
         // Between the bench and the locker, and clear of both.
         to: vec3(-25.0, 12.0, DECK),
     },
@@ -163,6 +180,16 @@ pub const STATIONS: &[Station] = &[
 /// Her ladders of rope: how far along each hangs, which is where one climbs her side
 /// by [`STATIONS`], and the turn that has it over that side.
 pub const ROPES: [(f32, f32); 2] = [(-20.0, 0.5), (-25.0, 0.0)];
+
+/// How high the eye of one in the wheelhouse is at the most: under its roof.
+pub(crate) const EYE_IN_HOUSE: f32 = 29.5;
+
+/// How far one with their feet at a place of her frame is in at the wheelhouse's door,
+/// from its sill, 0, to a step inside, 1.
+pub(crate) fn in_the_house(feet: Vec3) -> f32 {
+    let within = feet.x < 42.0 && feet.y.abs() < 16.0 && feet.z < 31.0;
+    if within { ((feet.x - 1.0) / 7.0).clamp(0.0, 1.0) } else { 0.0 }
+}
 
 /// Where each seat's diver stands who comes aboard, facing the bow.
 pub const BERTHS: [Vec3; 4] = [
@@ -173,18 +200,20 @@ pub const BERTHS: [Vec3; 4] = [
 ];
 
 /// The places of the hull that the floor and the rocks stop.
-const KEEL: [Vec3; 7] = [
+const KEEL: [Vec3; 9] = [
     vec3(76.0, 0.0, -4.0),
     vec3(50.0, -16.0, -9.0),
     vec3(50.0, 16.0, -9.0),
     vec3(0.0, -22.0, -12.0),
     vec3(0.0, 22.0, -12.0),
-    vec3(-80.0, -16.0, -9.0),
-    vec3(-80.0, 16.0, -9.0),
+    vec3(-52.0, -22.0, -12.0),
+    vec3(-52.0, 22.0, -12.0),
+    vec3(-104.0, -16.0, -9.0),
+    vec3(-104.0, 16.0, -9.0),
 ];
 
 /// Her bottom, to what grows under her, bow, platform and all.
-pub const BOTTOMS: &[(Vec3, Vec3, f32)] = &[(vec3(-66.0, 0.0, -14.0), vec3(52.0, 0.0, -14.0), 26.5)];
+pub const BOTTOMS: &[(Vec3, Vec3, f32)] = &[(vec3(-90.0, 0.0, -14.0), vec3(52.0, 0.0, -14.0), 26.5)];
 
 /// The speed at which the bow jet no longer helps.
 const BOW_JET: f32 = 60.0;
@@ -193,7 +222,7 @@ const BOW_JET: f32 = 60.0;
 const SCRAPE: f32 = 0.25;
 
 /// Its length, as the waves lift it.
-const LONG: f32 = 150.0;
+const LONG: f32 = 174.0;
 
 const PAINT: [&str; 8] = [
     "boat_paint_0",
@@ -225,24 +254,47 @@ pub fn aground(pos: Vec3, heading: f32) -> bool {
     KEEL.iter().any(|at| seabed::solid(pos + turn.apply(*at), 1.0))
 }
 
+/// Where she lies whom a save has at a place: there, or at the nearest place round it
+/// where her keel is clear of the ground, as she heads if there is one. The boat of an
+/// older release was shorter, and [`steer`] lets none go that is deep in a rock.
+pub(crate) fn floats_by(pos: Vec3, heading: f32) -> (Vec3, f32) {
+    if !aground(pos, heading) {
+        return (pos, heading);
+    }
+    let turns = [0, 1, -1, 2, -2, 3, -3, 4].map(|turn| wrapped(heading + turn as f32 * TAU / 8.0));
+    let round = || (1..=60).flat_map(|far| (0..24).map(move |way| Vec2::from_angle(way as f32 * TAU / 24.0) * (far as f32 * 2.0)));
+    let mut tries = turns.into_iter().flat_map(|heading| round().map(move |off| (pos + off.at_height(0.0), heading)));
+    tries.find(|&(pos, heading)| !aground(pos, heading)).unwrap_or((pos, heading))
+}
+
+/// Whether the land is in one of the balls of what hangs from her cranes.
+fn strikes(pos: Vec3, heading: f32, hung: &[(Vec3, f32)]) -> bool {
+    let turn = Turn3::about_z(heading);
+    hung.iter().any(|(at, round)| seabed::solid(pos + turn.apply(*at), *round))
+}
+
 /// The way off the ground for her at a heading, and with a `step` she would
 /// make one that does not take her back: at once where it is a hand's breadth,
 /// and a scrape of a step toward it where it is farther. None when it is
 /// farther than she can be dragged.
-fn slide(pos: Vec3, heading: f32, step: Vec3) -> Option<Vec3> {
-    if step == Vec3::ZERO && !aground(pos, heading) {
+fn slide(pos: Vec3, heading: f32, step: Vec3, held: &dyn Fn(Vec3, f32) -> bool) -> Option<Vec3> {
+    if step == Vec3::ZERO && !held(pos, heading) {
         return Some(Vec3::ZERO);
     }
     [0.15, 0.4, 0.8, 2.0, 4.0, 8.0, 14.0, 20.0, 28.0].into_iter().find_map(|far| {
         (0..16)
             .map(|way| Vec2::from_angle(way as f32 * TAU / 16.0).at_height(0.0))
-            .find(|way| way.dot(step) >= 0.0 && !aground(pos + *way * far, heading))
+            .find(|way| way.dot(step) >= 0.0 && !held(pos + *way * far, heading))
             .map(|way| way * if far > 1.0 { SCRAPE } else { far })
     })
 }
 
-/// One step of the boat, under a hand at its helm or none.
-pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTuning) {
+/// One step of the boat, under a hand at its helm or none. What is `hung` from her
+/// cranes, as balls in her frame, the land stops as it does her keel, unless some of
+/// it is in the land already: that never holds her.
+pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTuning, hung: &[(Vec3, f32)]) {
+    let hung = if strikes(craft.pos, craft.heading, hung) { &[] } else { hung };
+    let held = |pos: Vec3, heading: f32| aground(pos, heading) || strikes(pos, heading, hung);
     let ahead = facing(craft.heading, 0.0);
     let way = craft.vel.dot(ahead);
     let throttle = -input.axis_y();
@@ -260,7 +312,7 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
     if turn != 0.0 {
         // Where the ground is in the way of her bow or her stern, she slides
         // off it as she comes round, so no shore holds her for good.
-        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO) {
+        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO, &held) {
             craft.heading = heading;
             craft.pos = craft.pos + off;
         }
@@ -274,9 +326,9 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
         craft.vel = Vec3::ZERO;
     }
     let step = craft.vel * DT;
-    if step == Vec3::ZERO || !aground(craft.pos + step, craft.heading) {
+    if step == Vec3::ZERO || !held(craft.pos + step, craft.heading) {
         craft.pos = craft.pos + step;
-    } else if let Some(along) = slide(craft.pos, craft.heading, step) {
+    } else if let Some(along) = slide(craft.pos, craft.heading, step, &held) {
         // Along the shore, scraping.
         craft.pos = craft.pos + along;
         craft.vel = craft.vel * 0.97;
@@ -287,7 +339,7 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
 }
 
 /// What of the boat has a lit screen, or a ring under a press, and no lamp.
-const SCREENS: [&str; 3] = ["boat_house", "terminal", "bench"];
+const SCREENS: [&str; 3] = ["boat_desks", "terminal", "bench"];
 
 /// The boat's part of a scene. `inside` is whether the eye is in the
 /// wheelhouse, whose panes would hide the view, and `shine` how strongly its
@@ -304,16 +356,23 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
     if part != Part::Over {
         solid("boat_keel", Vec3::ZERO, whole);
         let spin = turned(vec3(1.0, 0.0, 0.0), craft.prop as f32 / 256.0);
-        solid("boat_screw", vec3(-66.0, 0.0, -8.0), spin);
+        solid("boat_screw", vec3(-90.0, 0.0, -8.0), spin);
     }
-    // In the water and out of it: an eye under it sees where to climb, and one
-    // over it sees them whole, not dimmed as what is under it.
-    solid("boat_ladder", Vec3::ZERO, whole);
+    // In the water and out of it, for an eye under it sees where to climb: over it only
+    // what is out of the water, or the rest would lie on a sub that floats before it.
+    solid("boat_ladder_top", Vec3::ZERO, whole);
+    if part != Part::Over {
+        solid("boat_ladder", Vec3::ZERO, whole);
+    }
     for (x, half) in ROPES {
-        solid("boat_rope", vec3(x, 0.0, 0.0), turned(vec3(0.0, 0.0, 1.0), half));
+        let (at, turn) = (vec3(x, 0.0, 0.0), turned(vec3(0.0, 0.0, 1.0), half));
+        solid("boat_rope_top", at, turn);
+        if part != Part::Over {
+            solid("boat_rope", at, turn);
+        }
     }
     if part != Part::Under {
-        for name in ["boat_hull", PAINT[craft.look.paint as usize], "boat_house", "boat_rails", "boat_gear", "boat_stores"] {
+        for name in ["boat_hull", PAINT[craft.look.paint as usize], "boat_house", "boat_desks", "boat_rails", "boat_gear", "boat_stores"] {
             solid(name, Vec3::ZERO, whole);
         }
         if !inside {
@@ -331,5 +390,6 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         let radar = Turn3::about_z((tick % 180) as f32 / 180.0 * TAU);
         solid("boat_radar", vec3(13.4, 0.0, 53.5), radar);
         solid("boat_crane", vec3(-52.0, -20.0, DECK), Turn3::about_z(-1.1));
+        solid("boat_davit", vec3(-67.0, 18.0, DECK), Turn3::about_z(FRAC_PI_2));
     }
 }

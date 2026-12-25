@@ -22,6 +22,12 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 4. `start = "shop"`: the icons, the pointer's speed, `[supply] cursor`, and the REQUESTS tab of the contracts.
 5. How far one sees: `murk_full_shallow` and `murk_full_deep` in `[water]`. More creatures are awake for it, so watch whether the sea got harder.
 
+## New since v0.6, never played by a person
+
+1. `start = "deck"`: E at the chart table, to the left as you come into the wheelhouse. Set a pin with the left button, take it off with the same, choose the sign of the next pin with the right one, then dive and find the pin by its sign. Is the pointer's speed right, and can you read the names over the reef's pale water? In the wheelhouse you now see by your own eyes: is the way the view comes in after you at the door too quick?
+2. `start = "afloat"`: a PIKE on the water. Dive with a look down or X, come up, and drive her at the boat. Is the hop of the view through the surface all right, and is the look down that takes her under, 23 degrees, neither too little nor too much? Drive her low among the rocks too: does the view come nearer too often where one is behind her?
+3. `start = "davit"`: a PIKE hangs from the boat's new crane. Board her from the deck with E, be let down, drive round and come back under the crane, where the mark says DOCK, and press E. Is she let down too slowly, and does the longer boat still turn as you like?
+
 ## What only you can check
 
 - **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.

@@ -20,13 +20,13 @@ is on the owner's machine.
 | `horn` | the boat's horn: a friend has come aboard |
 | `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; the lifter leaves with what was sold and sent up |
 | `contract`, `tier`, `made`, `wear`, `use` | a contract or a request met, a tier opened, a thing made, put on, used up |
-| `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now |
+| `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now. The last is a pin the chart does not take, too |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |
 | `wake` | a diver out cold is awake again, in a berth or by a friend |
-| `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck |
+| `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck. The first is a PIKE's canopy too, as it comes out of the water and goes under: `VesselEvent::Surfaced` and `Submerged` |
 | `slap`, `wade` | a fin comes down on the sand, and in the shallows, of one who walks ashore: `Event::Stepped`. Not yet heard by the owner |
-| `scanned` | the scanner has it |
+| `scanned` | the scanner has it; a diver marks a thing, `Event::Marked`, or pins a place, `Event::Pinned`, which all of the crew hear. A pin taken off is silent |
 | `place`, `remove`, `power_down`, `power_up` | a base's part set down or taken away; its power goes and comes back |
 
 ## Voices

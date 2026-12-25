@@ -59,11 +59,37 @@ pub fn draw_long(
     }
 }
 
+/// What of a small sub's solid may be out of the water: its slabs, one over
+/// another, each with how low it reaches in the sub's frame and its pieces.
+pub fn dry(name: &'static str) -> impl Iterator<Item = (f32, &'static [&'static str])> {
+    let found = DRY.binary_search_by(|(whole, _)| (*whole).cmp(name));
+    let slabs: &'static [(f32, &'static [&'static str])] = found.map_or(&[], |at| DRY[at].1);
+    slabs.iter().copied()
+}
+
 /// The plainer solid that stands for `name` far off, or itself.
 pub fn far(name: &'static str) -> &'static str {
     let found = FAR.binary_search_by(|(whole, _)| (*whole).cmp(name));
     found.map_or(name, |at| FAR[at].1)
 }
+
+/// The slabs of each solid of a small sub over its waterline, in order of name:
+/// where each begins, and its pieces.
+type Slabs = &'static [(f32, &'static [&'static str])];
+pub const DRY: &[(&str, Slabs)] = &[
+    ("sub", &[(-1.0, &["sub__over1_1", "sub__over1_2", "sub__over1_3", "sub__over1_4"]), (2.0, &["sub__over2_1", "sub__over2_2", "sub__over2_3", "sub__over2_4"]), (5.0, &["sub__over3_1", "sub__over3_2", "sub__over3_3", "sub__over3_4"])]),
+    ("sub_hold", &[]),
+    ("sub_paint_0", &[(-1.0, &["sub_paint_0__over1_1", "sub_paint_0__over1_2"]), (2.0, &["sub_paint_0__over2_1", "sub_paint_0__over2_2"]), (5.0, &["sub_paint_0__over3_1"])]),
+    ("sub_paint_1", &[(-1.0, &["sub_paint_1__over1_1", "sub_paint_1__over1_2"]), (2.0, &["sub_paint_1__over2_1", "sub_paint_1__over2_2"]), (5.0, &["sub_paint_1__over3_1"])]),
+    ("sub_paint_2", &[(-1.0, &["sub_paint_2__over1_1", "sub_paint_2__over1_2"]), (2.0, &["sub_paint_2__over2_1", "sub_paint_2__over2_2"]), (5.0, &["sub_paint_2__over3_1"])]),
+    ("sub_paint_3", &[(-1.0, &["sub_paint_3__over1_1", "sub_paint_3__over1_2"]), (2.0, &["sub_paint_3__over2_1", "sub_paint_3__over2_2"]), (5.0, &["sub_paint_3__over3_1"])]),
+    ("sub_paint_4", &[(-1.0, &["sub_paint_4__over1_1", "sub_paint_4__over1_2"]), (2.0, &["sub_paint_4__over2_1", "sub_paint_4__over2_2"]), (5.0, &["sub_paint_4__over3_1"])]),
+    ("sub_paint_5", &[(-1.0, &["sub_paint_5__over1_1", "sub_paint_5__over1_2"]), (2.0, &["sub_paint_5__over2_1", "sub_paint_5__over2_2"]), (5.0, &["sub_paint_5__over3_1"])]),
+    ("sub_paint_6", &[(-1.0, &["sub_paint_6__over1_1", "sub_paint_6__over1_2"]), (2.0, &["sub_paint_6__over2_1", "sub_paint_6__over2_2"]), (5.0, &["sub_paint_6__over3_1"])]),
+    ("sub_paint_7", &[(-1.0, &["sub_paint_7__over1_1", "sub_paint_7__over1_2"]), (2.0, &["sub_paint_7__over2_1", "sub_paint_7__over2_2"]), (5.0, &["sub_paint_7__over3_1"])]),
+    ("sub_plate", &[(-1.0, &["sub_plate__over1_1", "sub_plate__over1_2", "sub_plate__over1_3", "sub_plate__over1_4"]), (2.0, &["sub_plate__over2_1"])]),
+    ("sub_pods", &[(-1.0, &["sub_pods__over1_1", "sub_pods__over1_2", "sub_pods__over1_3", "sub_pods__over1_4", "sub_pods__over1_5", "sub_pods__over1_6", "sub_pods__over1_7", "sub_pods__over1_8", "sub_pods__over1_9", "sub_pods__over1_10", "sub_pods__over1_11", "sub_pods__over1_12"]), (2.0, &["sub_pods__over2_1", "sub_pods__over2_2", "sub_pods__over2_3", "sub_pods__over2_4"]), (5.0, &["sub_pods__over3_1"])]),
+];
 
 /// Each solid with triangles that give light, marked `shine` in its file, and
 /// the middle of them, in order of name.
@@ -74,15 +100,18 @@ pub const LIT: &[(&str, Vec3)] = &[
     ("beacon", vec3(0.0, 0.0, 10.8)),
     ("bench", vec3(-0.4, 2.9, 9.6)),
     ("bench__7", vec3(-0.4, 2.9, 9.6)),
+    ("boat_davit", vec3(0.0, 0.0, 35.0)),
+    ("boat_davit__6", vec3(0.0, 0.0, 35.0)),
+    ("boat_desks", vec3(32.3, 4.4, 18.1)),
+    ("boat_desks__6", vec3(21.1, 13.1, 16.4)),
+    ("boat_desks__7", vec3(37.9, -7.4, 19.0)),
+    ("boat_desks__8", vec3(37.9, 7.4, 19.0)),
     ("boat_gear", vec3(33.7, 0.0, 41.5)),
     ("boat_gear__2", vec3(13.1, 0.0, 51.4)),
     ("boat_gear__3", vec3(13.8, -0.4, 51.4)),
     ("boat_gear__4", vec3(13.8, 0.4, 51.4)),
     ("boat_gear__5", vec3(43.9, -13.0, 36.6)),
     ("boat_gear__7", vec3(43.9, 13.0, 36.6)),
-    ("boat_house", vec3(37.9, 0.0, 19.0)),
-    ("boat_house__13", vec3(37.9, 7.4, 19.0)),
-    ("boat_house__9", vec3(37.9, -7.4, 19.0)),
     ("cinder", vec3(0.3, 0.0, -0.2)),
     ("cradle", vec3(0.0, 0.0, 18.0)),
     ("cradle__13", vec3(0.3, -0.3, 18.0)),
@@ -168,6 +197,8 @@ pub const LIT: &[(&str, Vec3)] = &[
     ("sub_pods", vec3(13.9, 0.0, -1.3)),
     ("sub_pods__12", vec3(13.9, -3.6, -1.3)),
     ("sub_pods__16", vec3(13.9, 3.6, -1.3)),
+    ("sub_pods__over1_10", vec3(13.9, -3.5, -0.7)),
+    ("sub_pods__over1_12", vec3(13.9, 3.7, -0.7)),
     ("terminal", vec3(0.0, 0.0, 9.7)),
     ("terminal__3", vec3(0.0, 0.0, 9.7)),
     ("tool_builder", vec3(2.9, 0.0, 0.8)),
@@ -304,12 +335,15 @@ pub const PIECES: &[(&str, &[&str])] = &[
     ("bench", &["bench__1", "bench__2", "bench__3", "bench__4", "bench__5", "bench__6", "bench__7", "bench__8"]),
     ("black_coral", &["black_coral__1", "black_coral__2", "black_coral__3", "black_coral__4", "black_coral__5", "black_coral__6", "black_coral__7", "black_coral__8"]),
     ("boat_crane", &["boat_crane__1", "boat_crane__2", "boat_crane__3", "boat_crane__4"]),
+    ("boat_davit", &["boat_davit__1", "boat_davit__2", "boat_davit__3", "boat_davit__4", "boat_davit__5", "boat_davit__6", "boat_davit__7", "boat_davit__8"]),
+    ("boat_desks", &["boat_desks__1", "boat_desks__2", "boat_desks__3", "boat_desks__4", "boat_desks__5", "boat_desks__6", "boat_desks__7", "boat_desks__8"]),
     ("boat_gear", &["boat_gear__1", "boat_gear__2", "boat_gear__3", "boat_gear__4", "boat_gear__5", "boat_gear__6", "boat_gear__7", "boat_gear__8"]),
     ("boat_hook", &["boat_hook__1", "boat_hook__2"]),
     ("boat_house", &["boat_house__1", "boat_house__2", "boat_house__3", "boat_house__4", "boat_house__5", "boat_house__6", "boat_house__7", "boat_house__8", "boat_house__9", "boat_house__10", "boat_house__11", "boat_house__12", "boat_house__13", "boat_house__14", "boat_house__15", "boat_house__16"]),
     ("boat_hull", &["boat_hull__1", "boat_hull__2", "boat_hull__3", "boat_hull__4", "boat_hull__5", "boat_hull__6", "boat_hull__7", "boat_hull__8", "boat_hull__9", "boat_hull__10", "boat_hull__11", "boat_hull__12", "boat_hull__13", "boat_hull__14", "boat_hull__15", "boat_hull__16"]),
     ("boat_keel", &["boat_keel__1", "boat_keel__2"]),
     ("boat_ladder", &["boat_ladder__1", "boat_ladder__2", "boat_ladder__3", "boat_ladder__4"]),
+    ("boat_ladder_top", &["boat_ladder_top__1", "boat_ladder_top__2"]),
     ("boat_paint_0", &["boat_paint_0__1", "boat_paint_0__2"]),
     ("boat_paint_1", &["boat_paint_1__1", "boat_paint_1__2"]),
     ("boat_paint_2", &["boat_paint_2__1", "boat_paint_2__2"]),
@@ -319,7 +353,8 @@ pub const PIECES: &[(&str, &[&str])] = &[
     ("boat_paint_6", &["boat_paint_6__1", "boat_paint_6__2"]),
     ("boat_paint_7", &["boat_paint_7__1", "boat_paint_7__2"]),
     ("boat_rails", &["boat_rails__1", "boat_rails__2", "boat_rails__3", "boat_rails__4", "boat_rails__5", "boat_rails__6", "boat_rails__7", "boat_rails__8"]),
-    ("boat_rope", &["boat_rope__1", "boat_rope__2", "boat_rope__3", "boat_rope__4", "boat_rope__5", "boat_rope__6", "boat_rope__7", "boat_rope__8"]),
+    ("boat_rope", &["boat_rope__1", "boat_rope__2", "boat_rope__3", "boat_rope__4"]),
+    ("boat_rope_top", &["boat_rope_top__1", "boat_rope_top__2", "boat_rope_top__3", "boat_rope_top__4"]),
     ("boat_stores", &["boat_stores__1", "boat_stores__2", "boat_stores__3", "boat_stores__4", "boat_stores__5", "boat_stores__6", "boat_stores__7", "boat_stores__8", "boat_stores__9", "boat_stores__10", "boat_stores__11", "boat_stores__12", "boat_stores__13", "boat_stores__14", "boat_stores__15", "boat_stores__16"]),
     ("boat_wheel", &["boat_wheel__1", "boat_wheel__2", "boat_wheel__3", "boat_wheel__4"]),
     ("boulder", &["boulder__1", "boulder__2", "boulder__3", "boulder__4"]),

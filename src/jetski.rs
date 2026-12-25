@@ -6,8 +6,8 @@
 //! boat's helm. She moves after every other craft, `World::step_vessels`, and
 //! keeps clear of them all: she is what gives way.
 //!
-//! The boat's crane has a hook for her, [`hook`]: hooked, she hangs over the
-//! boat's port side, goes where the boat goes and is mended there. Her solids
+//! The boat's port crane has a hook for her, [`crate::craft::dock::JETSKI`]: hooked,
+//! she hangs over the boat's side, goes where the boat goes and is mended there. Her solids
 //! are the `jetski*` of `assets/jetski.mesh`, from `scripts/art_jetski.py`, to
 //! the same measures: change both together.
 
@@ -16,8 +16,6 @@ use std::f32::consts::TAU;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::boat;
-use crate::craft::dock::{Berth, Host};
 use crate::craft::fit::Stats;
 use crate::craft::{Block, Craft, CraftKind, Crafts, Part, Pose, block};
 use crate::pieces;
@@ -78,8 +76,9 @@ const KEEL_ROUND: f32 = 3.3;
 /// The balls of her hull that other hulls stop.
 const BALLS: [Vec3; 3] = [vec3(9.5, 0.0, 1.0), vec3(0.0, 0.0, 1.0), vec3(-9.0, 0.0, 1.0)];
 const BALL: f32 = 5.0;
-/// How much lower they are to a small sub, which lies awash with only its canopy
-/// at the surface: higher ones would let the two go through one another.
+/// How much lower they are to a small sub, which may hang as far under the
+/// surface as nothing of it shows, or lie on it: higher ones would let the two go
+/// through one another, and at this they meet its hull at either height.
 const AWASH: f32 = 3.5;
 
 /// The speed over which a stop is a knock that is heard.
@@ -94,19 +93,6 @@ const FALLS: f32 = 70.0;
 /// How fast she sinks once her hull is gone.
 const SINKS: f32 = 13.0;
 
-/// The tip of the boat's crane, in the boat's frame, and how far under it the
-/// jetski hangs: her hull well over the waves, and clear of the boat's side.
-const TIP: Vec3 = vec3(-38.4, -46.2, 34.2);
-const HANGS: f32 = 26.0;
-/// How high over her the hook holds the slings.
-const SLINGS: f32 = 15.0;
-/// How near the place under the crane she is hooked.
-pub const HOOK_REACH: f32 = 34.0;
-/// How much of the way to her place under the crane is left after a step, along
-/// the water and up.
-const DRAWN: f32 = 0.93;
-const HOISTED: f32 = 0.965;
-
 pub const PAINT: [&str; 8] = [
     "jetski_paint_0",
     "jetski_paint_1",
@@ -120,7 +106,6 @@ pub const PAINT: [&str; 8] = [
 
 const FOAM: Color = Color::hex(0xf0_fb_ff);
 const SPENT: Color = Color::hex(0x7c_c8_dc);
-const ROPE: Color = Color::hex(0x2b_33_40);
 
 /// How fast she goes, as a share of 180 units a second: what is only drawn is
 /// told by it.
@@ -304,41 +289,6 @@ pub fn sink(craft: &mut Craft) {
     craft.lean *= 0.98;
 }
 
-// The hook.
-
-/// Her place under the boat's crane: where she hangs, and where on the water
-/// she is let go.
-pub fn hook(boat: &Craft, tick: u32) -> Berth {
-    let tip = boat::pose(boat, tick).to_world(TIP);
-    Berth {
-        host: Host::Craft(boat.id),
-        takes: CraftKind::Jetski,
-        hang: tip - vec3(0.0, 0.0, HANGS),
-        heading: boat.heading,
-        drop: tip.ground().at_height(0.0),
-    }
-}
-
-/// Hook her: she goes on from where she lies, and is drawn up to her place.
-pub fn take(craft: &mut Craft, berth: &Berth, tick: u32) {
-    let off = Turn3::about_z(-berth.heading).apply(craft.pose(tick).pos - berth.hang);
-    craft.swing = (off, wrapped(craft.heading - berth.heading));
-    craft.docked = Some(berth.host);
-    (craft.vel, craft.turn, craft.lean.y) = (Vec3::ZERO, 0.0, 0.0);
-    hang(craft, berth);
-}
-
-/// One step of one that is hooked: where the crane is, less what is left of
-/// the way up to it.
-pub fn hang(craft: &mut Craft, berth: &Berth) {
-    let (off, turned) = craft.swing;
-    craft.pos = berth.hang + Turn3::about_z(berth.heading).apply(off);
-    craft.heading = wrapped(berth.heading + turned);
-    craft.lean *= 0.95;
-    let left = vec3(off.x * DRAWN, off.y * DRAWN, off.z * HOISTED);
-    craft.swing = if left.length() < 0.05 && turned.abs() < 0.005 { (Vec3::ZERO, 0.0) } else { (left, turned * DRAWN) };
-}
-
 // The rider.
 
 /// Where the rider's hands are, the right one first, in her frame, with the
@@ -364,10 +314,7 @@ pub fn seen_from(craft: &Craft) -> (Vec3, f32, f32, f32) {
 pub fn beside(craft: &Craft) -> impl Iterator<Item = Vec3> {
     let (pos, turn) = (craft.pos.ground().at_height(-4.5), Turn3::about_z(craft.heading));
     let first = [vec3(-3.0, 11.0, 0.0), vec3(-3.0, -11.0, 0.0), vec3(-19.0, 0.0, 0.0)];
-    let round = (3..=16).flat_map(|far| {
-        (0..12).map(move |way| (Vec2::from_angle(way as f32 * TAU / 12.0) * (far as f32 * 5.0)).at_height(0.0))
-    });
-    first.into_iter().chain(round).map(move |off| pos + turn.apply(off))
+    first.into_iter().chain(crate::crew::round_about()).map(move |off| pos + turn.apply(off))
 }
 
 // Drawing.
@@ -416,8 +363,8 @@ struct Row {
     going: f32,
 }
 
-/// The foam behind every jetski: a white road from her jet that breaks up, and
-/// an arm on each side that spreads. It stays where it was laid as she turns
+/// The foam behind every jetski, and every small sub on the water: a white road
+/// from her jet that breaks up, and an arm on each side that spreads. It stays where it was laid as she turns
 /// and stops. Only drawn, a `Decor` as `motion.rs` is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Wakes(Vec<Row>);
@@ -430,10 +377,15 @@ impl Wakes {
             return;
         }
         let afloat = |craft: &&Craft| craft.docked.is_none() && craft.sinking == 0 && craft.pos.z <= 0.0;
-        for craft in crafts.iter().filter(|craft| craft.kind == CraftKind::Jetski).filter(afloat) {
+        for craft in crafts.iter().filter(afloat) {
+            let behind = match craft.kind {
+                CraftKind::Jetski => 11.0,
+                CraftKind::Pike if craft.pos.z > -3.0 => 17.0,
+                _ => continue,
+            };
             let going = going(craft);
             if going >= 0.08 {
-                let at = craft.pos.ground() - facing(craft.heading, 0.0).ground() * 11.0;
+                let at = craft.pos.ground() - facing(craft.heading, 0.0).ground() * behind;
                 self.0.push(Row { laid: tick, at, heading: trig::atan2(craft.vel.y, craft.vel.x), going });
             }
         }
@@ -514,37 +466,3 @@ fn draw_spray(craft: &Craft, d: &mut DrawList, pose: &Pose, tick: u32) {
         }
     }
 }
-
-/// The crane's hook and its line, and the slings of the jetski that hangs from
-/// it: for the scene of what is over the water.
-pub fn draw_hook(boat: &Craft, held: Option<&Craft>, d: &mut DrawList, tick: u32) {
-    let pose = boat::pose(boat, tick);
-    let tip = pose.to_world(TIP);
-    let hook = match held {
-        Some(craft) => craft.pose(tick).to_world(vec3(0.0, 0.0, SLINGS)),
-        // With nothing on it, it swings a little.
-        None => {
-            let (sin, cos) = trig::sin_cos(tick as f32 * 0.03);
-            tip + vec3(sin * 0.5, cos * 0.4, -8.0)
-        }
-    };
-    let mut line = |a: Vec3, b: Vec3, wide: f32| {
-        let way = b - a;
-        if way.length() > 0.1 {
-            let (heading, tilt) = crate::ways::heading_tilt(way);
-            d.block(a + way * 0.5, vec3(way.length(), wide, wide), ROPE)
-                .orient(crate::ways::pointing(heading, tilt))
-                .no_shadow()
-                .tag("hook", boat.id);
-        }
-    };
-    line(tip, hook + vec3(0.0, 0.0, 3.0), 0.5);
-    if let Some(craft) = held {
-        let pose = craft.pose(tick);
-        for at in [vec3(8.5, 3.6, 3.0), vec3(8.5, -3.6, 3.0), vec3(-10.8, 4.4, 3.0), vec3(-10.8, -4.4, 3.0)] {
-            line(pose.to_world(at), hook - vec3(0.0, 0.0, 4.6), 0.4);
-        }
-    }
-    pieces::draw(d, "boat_hook", hook, Turn3::about_z(boat.heading), 1.0, 0.0, ("hook", boat.id));
-}
-

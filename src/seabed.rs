@@ -40,7 +40,8 @@ pub use crate::heights::{
     Zone, corner_height, from_lane, mixed,
 };
 
-/// The surface is at height 0. Nothing of the deep swims above [`CEILING`].
+/// The surface is at height 0. Nothing of the deep swims above [`CEILING`], but
+/// a small sub that comes up and floats, `src/sub.rs`.
 pub const CEILING: f32 = -10.0;
 
 /// The deepest the floor lies, about: the share of it a place is at is how
@@ -2190,16 +2191,32 @@ pub fn blocked(at: Vec3, radius: f32) -> bool {
 }
 
 /// [`blocked`], but for the surface: what stops a diver, who may come up for
-/// air, and a boat.
+/// air, a boat, and a small sub.
 pub fn solid(at: Vec3, radius: f32) -> bool {
     if at.x < MARGIN || at.y < MARGIN || at.x > LAND - MARGIN || at.y > LAND - MARGIN {
         return true;
     }
+    in_ground(at, radius) || in_rock(at, radius)
+}
+
+/// [`solid`] but for the rocks, within the sea's margin.
+fn in_ground(at: Vec3, radius: f32) -> bool {
     at.z < floor_height(at.x, at.y) + radius
         || in_roof(at, radius)
-        || in_rock(at, radius)
         || wreck::in_wreck(at, radius)
         || landmarks::in_landmark(at, radius)
+}
+
+/// The rocks that stop anything no farther than `reach` from a place, for one who
+/// asks of many places there: [`solid_among`].
+pub(crate) fn rocks_near(at: Vec2, reach: f32) -> Vec<&'static Spot> {
+    spots_near(at, DRUM_MOST + reach).map(|(_, spot)| spot).filter(|spot| spot.stands.drum().is_some()).collect()
+}
+
+/// Whether a ball of `radius` at `at` is in the floor, a roof, the wreck, a landmark
+/// or one of these rocks: [`solid`] for an eye, which may be past the sea's margin.
+pub(crate) fn solid_among(rocks: &[&Spot], at: Vec3, radius: f32) -> bool {
+    in_ground(at, radius) || rocks.iter().any(|spot| in_drum(spot, at, radius))
 }
 
 /// Whether a ball of `radius` at `at` is in the rock over a tunnel.
@@ -2212,16 +2229,17 @@ const DRUM_MOST: f32 = 30.0;
 
 /// Whether a ball of `radius` at `at` is in a rock's drum.
 pub fn in_rock(at: Vec3, radius: f32) -> bool {
-    spots_near(at.ground(), DRUM_MOST + radius).any(|(_, spot)| {
-        let Some((wide, high)) = spot.stands.drum() else {
-            return false;
-        };
-        let (dx, dy) = (at.x - spot.x as f32, at.y - spot.y as f32);
-        let reach = wide * spot.scale() + radius * 0.7;
-        dx * dx + dy * dy < reach * reach
-            && at.z > spot.z - radius
-            && at.z < spot.z + high * spot.scale() + radius * 0.6
-    })
+    spots_near(at.ground(), DRUM_MOST + radius).any(|(_, spot)| in_drum(spot, at, radius))
+}
+
+/// Whether a ball of `radius` at `at` is in what of this spot stops things.
+fn in_drum(spot: &Spot, at: Vec3, radius: f32) -> bool {
+    let Some((wide, high)) = spot.stands.drum() else {
+        return false;
+    };
+    let (dx, dy) = (at.x - spot.x as f32, at.y - spot.y as f32);
+    let reach = wide * spot.scale() + radius * 0.7;
+    dx * dx + dy * dy < reach * reach && at.z > spot.z - radius && at.z < spot.z + high * spot.scale() + radius * 0.6
 }
 
 /// How far round a growth, and over it, an eye has it begin to fold, and how

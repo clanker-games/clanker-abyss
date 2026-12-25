@@ -97,7 +97,7 @@ const MOVES: [Move; 39] = [
     set("ladder-stop", "a:30 wait:80", 22, 3, Set::Ladder(6.0)),
     set("aboard", "wait:4 use:1 wait:80", 4, 4, Set::Side(-20.0, -32.0)),
     set("aboard-on", "wait:4 up+use:1 up:80", 4, 4, Set::Side(-20.0, -32.0)),
-    set("aboard-stern", "wait:4 use:1 wait:80", 4, 4, Set::Side(-88.0, 0.0)),
+    set("aboard-stern", "wait:4 use:1 wait:80", 4, 4, Set::Side(-112.0, 0.0)),
     set("waddle", "up:400", 200, 3, Set::Beach(60.0)),
     set("waddle-back", "down:400", 60, 3, Set::Beach(20.0)),
     set("waddle-aside", "right:400", 60, 3, Set::Beach(20.0)),
@@ -223,7 +223,7 @@ fn film(d: &mut DrawList, shown: &Move, every: u64, way: f32, top: f32) {
                     }
                 } else if let Set::Side(from, _) = shown.set {
                     // What of the boat they go over, a slice of it beyond them.
-                    let over = from > -80.0;
+                    let over = from > -104.0;
                     let deck = if over { DECK } else { PLATFORM };
                     at = at + vec3(0.0, 0.0, 5.0);
                     let from = at - back(vec3(own.x, own.y, deck));
@@ -234,13 +234,13 @@ fn film(d: &mut DrawList, shown: &Move, every: u64, way: f32, top: f32) {
                             (vec3(-14.0, -19.0, 8.6), vec3(0.4, 14.0, 0.6)),
                         ],
                         false => &[
-                            (vec3(-84.6, -4.6, -3.0), vec3(0.8, 0.4, 24.0)),
-                            (vec3(-84.6, -4.6, -14.0), vec3(1.2, 0.8, 0.9)),
-                            (vec3(-84.6, -4.6, -10.2), vec3(1.2, 0.8, 0.9)),
-                            (vec3(-84.6, -4.6, -6.4), vec3(1.2, 0.8, 0.9)),
-                            (vec3(-84.6, -4.6, -2.6), vec3(1.2, 0.8, 0.9)),
-                            (vec3(-84.6, -4.6, 1.2), vec3(1.2, 0.8, 0.9)),
-                            (vec3(-79.0, -4.6, 1.9), vec3(10.4, 0.4, 0.6)),
+                            (vec3(-108.6, -4.6, -3.0), vec3(0.8, 0.4, 24.0)),
+                            (vec3(-108.6, -4.6, -14.0), vec3(1.2, 0.8, 0.9)),
+                            (vec3(-108.6, -4.6, -10.2), vec3(1.2, 0.8, 0.9)),
+                            (vec3(-108.6, -4.6, -6.4), vec3(1.2, 0.8, 0.9)),
+                            (vec3(-108.6, -4.6, -2.6), vec3(1.2, 0.8, 0.9)),
+                            (vec3(-108.6, -4.6, 1.2), vec3(1.2, 0.8, 0.9)),
+                            (vec3(-103.0, -4.6, 1.9), vec3(10.4, 0.4, 0.6)),
                         ],
                     };
                     for (middle, size) in slices {

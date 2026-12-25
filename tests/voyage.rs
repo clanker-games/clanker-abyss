@@ -319,7 +319,7 @@ impl Voyage {
                 }
                 let taken = self.world.crafts.taken();
                 let berth = self.world.crafts.berths(self.world.tick).into_iter().find(|berth| {
-                    berth.takes == CraftKind::Pike && !taken.contains(&berth.host)
+                    berth.takes == CraftKind::Pike && !berth.crane && !taken.contains(&(berth.host, berth.takes))
                 });
                 berth.map_or(Input::NONE, |berth| {
                     let from = self.world.body(member);

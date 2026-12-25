@@ -32,6 +32,8 @@ pub enum Post {
     Control,
     /// Where a diver wakes after a loss.
     Bunk,
+    /// The chart of the sea, and the crew's pins on it.
+    Chart,
 }
 
 impl Post {
@@ -49,6 +51,7 @@ impl Post {
             Post::Bay => "DOCKED SUB",
             Post::Control => "BASE CONTROL",
             Post::Bunk => "BUNK",
+            Post::Chart => "CHART",
         }
     }
 
