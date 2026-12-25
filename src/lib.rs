@@ -41,6 +41,7 @@ pub mod landmarks;
 pub mod lessons;
 pub mod life;
 pub mod marks;
+pub mod menu;
 pub mod mining;
 pub mod motion;
 pub mod passage;
@@ -921,6 +922,10 @@ impl Game for World {
     const SLOTS: u32 = 3;
     const SAVE_ANYWHERE: bool = true;
 
+    /// The menu is a depth line, with the tablet as its page: `menu.rs`.
+    const MENU: MenuLook = menu::LOOK;
+    const PAGES: &'static [MenuPage] = menu::PAGES;
+
     /// Mouse look: the window holds the mouse, and each step's input has how
     /// far it moved.
     const LOOK: bool = true;
@@ -936,7 +941,7 @@ impl Game for World {
         Action::new("fire", "Fire").key(Bind::MouseLeft).key(Bind::F).pad(Bind::PadRT),
         Action::new("mine", "Cut ore").key(Bind::MouseRight).key(Bind::R).pad(Bind::PadLT),
         Action::new("use", "Use").key(Bind::E).pad(Bind::PadWest),
-        Action::new("tablet", "Tablet").key(Bind::Tab).pad(Bind::PadNorth).menu(),
+        Action::new("tablet", "Tablet").key(Bind::Tab).pad(Bind::PadNorth),
         Action::new("build", "Build").key(Bind::B).pad(Bind::PadLB),
         Action::new("lamp", "Lamp").key(Bind::L).pad(Bind::PadRB),
         Action::new("ping", "Sonar").key(Bind::Q).pad(Bind::PadLeftStick),
@@ -1244,6 +1249,18 @@ impl Game for World {
     /// Seat 0's view.
     fn draw(&self, d: &mut DrawList) {
         self.draw_seat(0, d);
+    }
+
+    fn draw_menu(&self, seat: u32, menu: &MenuView, d: &mut DrawList) {
+        menu::draw(self, seat, menu, d);
+    }
+
+    fn open_page(&mut self, seat: u32, _page: &str) {
+        menu::open(self, seat);
+    }
+
+    fn step_page(&mut self, seat: u32, _page: &str, input: &Input, prev: &Input) -> PageStep {
+        menu::step(self, seat, input, prev)
     }
 
     fn draw_seat(&self, seat: u32, d: &mut DrawList) {

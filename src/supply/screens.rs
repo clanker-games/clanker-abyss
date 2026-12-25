@@ -524,6 +524,19 @@ impl Screen {
         });
     }
 
+    /// One step of the hands on the page the menu has of it while the game is
+    /// paused: what would order, make or wear says so instead, and nothing of
+    /// the basket or a request changes.
+    pub fn browse(&mut self, hands: &Hands, view: &View) {
+        let (basket, letting_go) = (self.basket.clone(), self.letting_go);
+        let asked = self.step(hands, view).is_some();
+        let changed = self.basket != basket || (self.letting_go.is_some() && self.letting_go != letting_go);
+        if asked || changed {
+            (self.basket, self.letting_go) = (basket, letting_go);
+            self.say("Paused: resume to do that", false);
+        }
+    }
+
     /// One step of the player's hands on their page: what they ask for.
     fn step(&mut self, hands: &Hands, view: &View) -> Option<Command> {
         if let Some(said) = &mut self.said {
