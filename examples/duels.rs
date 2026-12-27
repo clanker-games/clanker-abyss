@@ -40,7 +40,7 @@ fn aimed(world: &World, seed: u32, from: Vec3, now: (f32, f32), speed: f32) -> (
     let far = (foe.pos - from).length();
     let to = foe.eyes().next().unwrap_or(foe.pos) + foe.vel * (far / speed) - from;
     let (heading, tilt) = heading_tilt(to);
-    let sway = |every: f32, off: f32| ((world.tick + seed * 977) as f32 / every + off).sin() * sways();
+    let sway = |every: f32, off: f32| trig::sin((world.tick + seed * 977) as f32 / every + off) * sways();
     let (turn, lift) = (wrapped(heading + sway(37.0, 0.0) - now.0), tilt + sway(29.0, 1.0) - now.1);
     let most = if sways() > 0.05 { 1.8 } else { 3.2 } / 60.0;
     let counts = |by: f32| ((by * 0.3).clamp(-most, most) / world.tuning.diver.sensitivity) as i16;
