@@ -22,6 +22,7 @@ use engine::assets::Piece;
 use engine::prelude::*;
 
 use crate::heights::{CAY, from_shore};
+use crate::night;
 use crate::water::Hides;
 use crate::seabed::{CELL, CELLS, DEEPEST, LAND, corner_height, floor_height, ground_key, mixed, sea};
 
@@ -281,6 +282,10 @@ pub fn surface_mesh() -> String {
         text.push_str(&solid_text(name, &wisp(index as i32)));
     }
 
+    for (name, faces) in [("moon", moon()), ("glint", glint_of_light()), ("spark", spark())] {
+        text.push_str(&solid_text(name, &faces));
+    }
+
     let across = CELLS + 1;
     let heights: Vec<i32> = (0..across * across)
         .map(|n| corner_height(n % across, n / across))
@@ -376,6 +381,38 @@ fn wisp(index: i32) -> Vec<([Corner; 3], String)> {
     let key = ["K nudge 6 0", "L nudge 4 -3", "L nudge 4 0", "K nudge 6 4"][index as usize % 4];
     (0..POINTS)
         .map(|n| ([(4, 0, 0), point(n), point(n + 1)], key.to_string()))
+        .collect()
+}
+
+/// The moon: a disc 2 across that is turned to the eye, with its dark seas.
+fn moon() -> Vec<([Corner; 3], String)> {
+    const POINTS: i32 = 16;
+    let ring = |out: f32, n: i32| {
+        let (sin, cos) = trig::sin_cos((n % POINTS) as f32 / POINTS as f32 * TAU);
+        (0, (cos * out).round() as i32, (sin * out).round() as i32)
+    };
+    let mut faces = Vec::new();
+    for n in 0..POINTS {
+        let seas = |level: i32| if mixed(n / 2, level, 445).is_multiple_of(3) { "O nudge 0 34" } else { "8" };
+        faces.push(([(0, 0, 0), ring(48.0, n), ring(48.0, n + 1)], seas(0).to_string()));
+        for corners in [[ring(48.0, n), ring(100.0, n), ring(100.0, n + 1)], [ring(48.0, n), ring(100.0, n + 1), ring(48.0, n + 1)]] {
+            faces.push((corners, seas(1).to_string()));
+        }
+    }
+    faces
+}
+
+/// A scrap of light on the water: a flat sliver 2 long.
+fn glint_of_light() -> Vec<([Corner; 3], String)> {
+    let (left, right, near, far) = ((-100, 0, 0), (100, 0, 0), (10, 20, 0), (-14, -18, 0));
+    vec![([left, right, near], "8".to_string()), ([left, far, right], "8".to_string())]
+}
+
+/// A spark of small life in the water, 2 across.
+fn spark() -> Vec<([Corner; 3], String)> {
+    let round = [(100, 0, 0), (0, 100, 0), (-100, 0, 0), (0, -100, 0)];
+    (0..4)
+        .flat_map(|n| [(0, 0, 100), (0, 0, -100)].map(|tip| ([round[n], round[(n + 1) % 4], tip], "6".to_string())))
         .collect()
 }
 
@@ -531,9 +568,11 @@ pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3,
             let size = 9.0 + (mixed(star, 2, 430) % 14) as f32;
             d.block(at, vec3(size, size, size), Color::rgb(238, 244, 255))
                 .no_shadow()
+                .shine(1.0 - sky.light * 2.0)
                 .tag("star", star as u32);
         }
     }
+    night::draw_moon(d, eye, 1.0 - sky.light);
     d.end_scene();
 }
 
@@ -577,9 +616,12 @@ pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
                 .tag("cay", index as u32);
         }
     }
+    let dark = 1.0 - daylight(tick).0;
+    night::draw_path(d, eye, tick, dark);
     for (at, far) in tiles(eye, tick, WAVES_REACH) {
         // The flatter the look at the water, the more of it shows.
-        let near = (far / (eye.z.max(12.0) * 2.4 + 100.0)).min(far / WAVES_WHOLE * 2.0);
+        // By the moon it is a mirror from nearer than by day.
+        let near = (far / (eye.z.max(12.0) * 2.4 + 100.0)).min(far / WAVES_WHOLE * 2.0) * (1.0 + 0.35 * dark);
         let level = level(near);
         let name = if far > WAVES_WHOLE { "swell_far" } else { SWELLS[level] };
         d.solid(name, at).no_shadow().tag("wave", level as u32);

@@ -44,6 +44,7 @@ pub mod marks;
 pub mod menu;
 pub mod mining;
 pub mod motion;
+pub mod night;
 pub mod passage;
 pub mod patches;
 pub mod pieces;
@@ -772,12 +773,33 @@ impl World {
         let which = if water::over_water(eye, self.tick) { Which::Wet } else { Which::All };
         self.draw_crabs(d, eye, which, hides);
         self.arms.draw(d, eye, reach, self.tick);
+        self.draw_sparks(d, eye, reach, hides);
         self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
         self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
         self.draw_vessels(d, eye, reach);
         self.draw_welds(d, eye, reach, own);
         self.draw_pins(d, Side::Under, water::over_water(eye, self.tick), eye, reach, hidden);
+    }
+
+    /// The sparks of small life about what goes through dark water: divers, small
+    /// crafts and torpedoes.
+    fn draw_sparks(&self, d: &mut DrawList, eye: Vec3, reach: f32, hides: water::Hides) {
+        let mut stirs: Vec<night::Stir> = Vec::new();
+        for diver in self.crew.divers.iter().filter(|diver| diver.at == At::Water) {
+            stirs.push(night::Stir { at: diver.pos, vel: diver.vel, round: 9.0 });
+        }
+        for craft in self.crafts.list.iter().filter(|craft| !craft.kind.walked()) {
+            stirs.push(night::Stir { at: craft.pos, vel: craft.vel, round: craft.kind.bound() + 2.0 });
+        }
+        for torpedo in self.arms.torpedoes.iter().filter(|torpedo| torpedo.shot == Shot::Torpedo) {
+            stirs.push(night::Stir { at: torpedo.pos, vel: torpedo.way * 40.0, round: 7.0 });
+        }
+        stirs.retain(|stir| (stir.at - eye).length() < reach && !hides(stir.at, stir.round * 2.0));
+        night::draw_sparks(d, eye, self.tick, &stirs, self.tuning.water.moon.sparks, &|at| {
+            let (night, deep) = water::gloom(at, self.tick);
+            night.max(deep)
+        });
     }
 
     fn draw_crabs(&self, d: &mut DrawList, eye: Vec3, which: Which, hides: water::Hides) {
