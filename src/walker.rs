@@ -91,6 +91,9 @@ pub const ROUND: f32 = 7.0;
 /// How fast it steps to a side, as a share of ahead.
 const ASLANT: f32 = 0.7;
 const SOLE: f32 = 3.5;
+/// The ways it slips off a thing beside its feet, and how far in a step.
+const SLIPS: [(f32, f32); 8] =
+    [(0.8, 0.0), (0.0, 0.8), (-0.8, 0.0), (0.0, -0.8), (0.6, 0.6), (-0.6, 0.6), (-0.6, -0.6), (0.6, -0.6)];
 /// How high a thing it steps up on, and how steep a floor it walks up: what it rises
 /// for each unit of the way.
 const STEP: f32 = 6.0;
@@ -321,14 +324,24 @@ fn steer(
 
     // Up and down.
     let feet = craft.pos.z - STANDS;
+    // Where it is after a rise or a fall: under a branch it rises no more, and what its
+    // body comes down on beside its feet puts it aside.
+    let room = |pos: Vec3, by: f32| {
+        let next = vec3(pos.x, pos.y, (pos.z + by).min(TOP.max(pos.z)));
+        if caught || !solid(next, ROUND) {
+            return next;
+        }
+        let aside = SLIPS.iter().map(|&(x, y)| next + vec3(x, y, 0.0)).find(|&at| by < 0.0 && !solid(at, ROUND));
+        aside.unwrap_or(pos)
+    };
     if craft.legs.stands {
         craft.vel.z = 0.0;
         match ground(craft.pos.ground(), feet, STEP, solid) {
             Ground::At(z) => {
                 let by = (z - feet).clamp(-FALLS, RISES);
-                craft.pos.z = (craft.pos.z + by).min(TOP);
+                craft.pos = room(craft.pos, by);
             }
-            Ground::Wall => craft.pos.z = (craft.pos.z + RISES).min(TOP),
+            Ground::Wall => craft.pos = room(craft.pos, RISES),
             Ground::Water => craft.legs.stands = false,
         }
     } else {
@@ -349,7 +362,7 @@ fn steer(
         match ground(craft.pos.ground(), feet, (-by).max(0.0) + 0.3, solid) {
             Ground::At(z) if !jets && lands(z) => {
                 let fell = -craft.vel.z;
-                craft.pos.z += (z + STANDS - craft.pos.z).clamp(by.min(0.0) - 0.3, RISES);
+                craft.pos = room(craft.pos, (z + STANDS - craft.pos.z).clamp(by.min(0.0) - 0.3, RISES));
                 (craft.legs.stands, craft.legs.landed) = (true, fell);
                 craft.legs.dip.1 = fell * 0.8;
                 craft.vel.z = 0.0;
@@ -362,8 +375,13 @@ fn steer(
                 craft.vel.z = 0.0;
                 craft.legs.stands = true;
             }
-            _ if by > 0.0 && solid(craft.pos.ground().at_height(next), ROUND) => craft.vel.z = 0.0,
-            _ => craft.pos.z = next.min(TOP.max(craft.pos.z)),
+            _ => {
+                let was = craft.pos;
+                craft.pos = room(was, by);
+                if craft.pos == was {
+                    craft.vel.z = 0.0;
+                }
+            }
         }
     }
 
