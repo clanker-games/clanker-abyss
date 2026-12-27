@@ -79,7 +79,7 @@ fn before(mut world: World) -> World {
 /// what it did; and none is in a scene with rooms, for light goes through walls.
 #[test]
 fn no_lamp_shows_by_day_on_the_reef_or_to_an_eye_in_rooms() {
-    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "davit", "ore", "hunt", "afloat", "grampus", "base", "fitted", "ring"] {
+    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "davit", "ore", "hunt", "afloat", "grampus", "base", "fitted", "ring", "walker"] {
         // The start afloat is by the blue hole, whose jellies far down do light the
         // walls: one floats over the reef here.
         let mut world = staged(if start == "afloat" { "ore" } else { start });

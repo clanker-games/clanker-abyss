@@ -32,7 +32,7 @@ use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
 use crate::ways::{between, unit};
-use crate::{Event, Place3, Tuning, World, jetski, marlin, seabed, sub};
+use crate::{Event, Place3, Tuning, World, jetski, marlin, seabed, sub, walker};
 
 /// What happens to a craft or a base. `hull` is the id of either.
 ///
@@ -71,6 +71,10 @@ pub enum VesselEvent {
     /// A small sub's canopy came out of the water, or went under it.
     Surfaced { craft: u32, at: Place3 },
     Submerged { craft: u32, at: Place3 },
+    /// A walking suit put a foot down, came down on both, or struck.
+    Strode { craft: u32, at: Place3 },
+    Landed { craft: u32, hard: bool, at: Place3 },
+    Punched { craft: u32, at: Place3 },
 }
 
 impl VesselEvent {
@@ -98,7 +102,10 @@ impl VesselEvent {
             | E::Healed { at, .. }
             | E::Refused { at, .. }
             | E::Surfaced { at, .. }
-            | E::Submerged { at, .. } => at,
+            | E::Submerged { at, .. }
+            | E::Strode { at, .. }
+            | E::Landed { at, .. }
+            | E::Punched { at, .. } => at,
         }
     }
 
@@ -123,6 +130,9 @@ impl VesselEvent {
             E::Rang { .. } | E::Doors { .. } => "page_tick",
             E::Refused { .. } => "page_deny",
             E::Surfaced { .. } | E::Submerged { .. } => "splash_in",
+            E::Strode { .. } => "walker_step",
+            E::Landed { .. } => "walker_land",
+            E::Punched { .. } => "walker_fist",
         }
     }
 }
@@ -158,7 +168,7 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
             // One on the hook is out of the water, and would be driven under.
             CraftKind::Jetski if craft.docked.is_some() => balls.push((frame.pos, 10.0)),
             CraftKind::Pike if crafts.on_crane(craft).is_some() => balls.push((frame.pos, 14.0)),
-            CraftKind::Pike | CraftKind::Jetski => {}
+            CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => {}
             CraftKind::Tender => balls.extend(
                 [-84.0, -55.0, -26.0, 3.0, 32.0, 60.0].map(|x| (frame.to_world(vec3(x, 0.0, 4.0)), 22.0)),
             ),
@@ -185,7 +195,7 @@ impl Crafts {
     pub fn berths(&self, tick: u32) -> Vec<Berth> {
         let bays = (self.list.iter())
             .filter(|craft| craft.kind == CraftKind::Grampus && craft.whole())
-            .filter_map(|craft| dock::bay(craft.id, &craft.frame(), &craft.fits));
+            .flat_map(|craft| dock::bay(craft.id, &craft.frame(), &craft.fits).into_iter().chain([dock::cradle(craft.id, &craft.frame())]));
         let hooks = (self.list.iter())
             .filter(|craft| craft.kind == CraftKind::Tender)
             .flat_map(|craft| dock::CRANES.map(|crane| dock::crane_berth(craft, crane, tick)));
@@ -216,6 +226,11 @@ impl Crafts {
     /// The small sub docked in a craft's bay, on the boat's crane, or in a base's pool.
     pub fn docked_in(&self, id: u32) -> Option<&Craft> {
         self.all_docked_in(id).find(|craft| craft.kind == CraftKind::Pike)
+    }
+
+    /// The walking suit in a large sub's cradle or in a base's pool.
+    pub fn cradled_in(&self, id: u32) -> Option<&Craft> {
+        self.all_docked_in(id).find(|craft| craft.kind == CraftKind::Walker)
     }
 
     /// The jetski that hangs from a boat's crane.
@@ -462,6 +477,9 @@ impl World {
                         craft.pos = berth.hang;
                         craft.heading = berth.heading;
                         craft.tilt = 0.0;
+                        if kind == CraftKind::Walker {
+                            walker::berthed(&mut craft);
+                        }
                     }
                     None => (craft.docked, craft.swing) = (None, (Vec3::ZERO, 0.0)),
                 }
@@ -476,7 +494,7 @@ impl World {
                     crafts.list[index].order = STOP;
                 }
                 bump = sail(&mut crafts.list[index], pilot, &others, tuning, events);
-            } else if kind == CraftKind::Pike
+            } else if kind.small()
                 && berth.is_none()
                 && let Some(out) = pushed_out(crafts, &crafts.list[index], tuning)
             {
@@ -502,6 +520,9 @@ impl World {
             }
             let share = match kind {
                 CraftKind::Grampus => ORDERS[usize::from(craft.order)].1.abs(),
+                // It sinks for nothing, and its jets take twice what its legs do.
+                CraftKind::Walker if craft.legs.jets => 2.0,
+                CraftKind::Walker => (craft.vel.ground().length() / stats.speed.max(1.0)).min(1.0).max(craft.legs.drill * 0.5),
                 _ => (craft.vel.length() / stats.speed.max(1.0)).min(1.0),
             };
             let load = Load {
@@ -550,6 +571,21 @@ impl World {
                 craft.pos = to;
                 // It keeps the way it makes along her.
                 craft.vel = craft.vel - way * (craft.vel - boat).dot(way).min(0.0);
+            }
+        }
+        // The walking suits, on what is where it will be.
+        for index in 0..crafts.list.len() {
+            let craft = &crafts.list[index];
+            if craft.kind != CraftKind::Walker || craft.docked.is_some() || craft.sinking > 0 {
+                continue;
+            }
+            let (id, input) = (craft.id, crew.pilot(craft.id).map_or(Input::NONE, |driver| driver.moves()));
+            for did in walker::step(crafts, index, &input, tuning, tick) {
+                let at = crafts.list[index].pos - vec3(0.0, 0.0, walker::STANDS);
+                events.push(Event::Vessel(match did {
+                    walker::Did::Strode(at) => VesselEvent::Strode { craft: id, at: at.into() },
+                    walker::Did::Landed(fell) => VesselEvent::Landed { craft: id, hard: fell >= walker::STOMPS, at: at.into() },
+                }));
             }
         }
         // The jetskis, who give way to all that has moved.
@@ -665,6 +701,10 @@ impl World {
                 self.supply.lost_marlins += 1;
                 self.tell("The MARLIN is lost: orbit sends another for a quarter");
             }
+            CraftKind::Walker => {
+                self.supply.lost_walkers += 1;
+                self.tell(&format!("The {} is lost: orbit sends another for a quarter", walker::NAME));
+            }
             CraftKind::Tender | CraftKind::Grampus => {}
         }
         events.push(Event::CraftLost { craft: id, kind, at: craft.pos.into() });
@@ -693,6 +733,10 @@ impl World {
         let of = Of { deck: &deck, stats: &stats, tuning: &tuning.vessels.hull };
         let damage = match craft.kind {
             CraftKind::Grampus => (damage - tuning.vessels.hull.thick).max(1),
+            CraftKind::Walker => {
+                let left = 1.0 - craft.legs.brace * (1.0 - tuning.walker.braced);
+                (((damage - tuning.walker.thick) as f32 * left).round() as i32).max(1)
+            }
             _ => damage,
         };
         let mut woes = Vec::new();

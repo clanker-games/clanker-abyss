@@ -331,6 +331,9 @@ pub struct Supply {
     /// And the MARLINs.
     #[serde(default)]
     pub lost_marlins: u32,
+    /// And the walking suits.
+    #[serde(default)]
+    pub lost_walkers: u32,
     #[serde(default)]
     pub requests: Requests,
     /// The gear orbit has sold the crew: it keeps the pattern, and every other one of
@@ -434,6 +437,7 @@ impl Supply {
             lost_pikes: 0,
             lost_jetskis: 0,
             lost_marlins: 0,
+            lost_walkers: 0,
             requests: Requests::default(),
             patterns: Some(BTreeSet::new()),
         }
@@ -498,6 +502,7 @@ impl Supply {
             Good::Pike => self.lost_pikes,
             Good::Jetski => self.lost_jetskis,
             Good::Marlin => self.lost_marlins,
+            Good::Walker => self.lost_walkers,
             _ => 0,
         }
     }
@@ -776,6 +781,7 @@ impl Supply {
         self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
         self.lost_jetskis -= self.lost_jetskis.min(order.count(Good::Jetski));
         self.lost_marlins -= self.lost_marlins.min(order.count(Good::Marlin));
+        self.lost_walkers -= self.lost_walkers.min(order.count(Good::Walker));
         self.drops.append(&mut coming);
         asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
         Ok(())

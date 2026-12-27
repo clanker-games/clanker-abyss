@@ -21,6 +21,7 @@ CUT = [
     ("boat.mesh", ("boat_",)),
     ("jetski.mesh", ("jetski",)),
     ("marlin.mesh", ("marlin",)),
+    ("walker.mesh", ("walker", "walker_pack")),
     ("models.mesh", ("sub", "terminal", "bench", "locker", "cradle")),
     ("diver.mesh", ("diver_body", "diver_head")),
     ("vessels.mesh", ("grampus",)),

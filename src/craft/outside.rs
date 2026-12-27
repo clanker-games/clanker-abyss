@@ -7,7 +7,8 @@ use engine::prelude::*;
 
 use super::fit::{Class, Fits, Fitting};
 use super::look::Look;
-use crate::{jetski, marlin, pieces};
+use crate::ways::heading_tilt;
+use crate::{jetski, marlin, pieces, walker};
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
@@ -87,13 +88,19 @@ pub fn draw(
         }
         return;
     }
+    if fits.class == Class::Walker {
+        // As a cradle holds it.
+        let (heading, _) = heading_tilt(turn.apply(vec3(1.0, 0.0, 0.0)));
+        walker::draw(&walker::Body::held(tag, pos, heading), (fits, look), d, 0, shine);
+        return;
+    }
     let mut part = |solid: &'static str, at: Vec3, spin: f32, name: &'static str| {
         let spun = Turn3::about(vec3(1.0, 0.0, 0.0), spin * prop as f32 / 256.0 * TAU);
         pieces::draw_long(d, solid, pos + turn.apply(at), turn * spun, shine, (name, tag));
     };
     let middle = vec3(0.0, 0.0, 0.0);
     match fits.class {
-        Class::Tender => {}
+        Class::Tender | Class::Walker => {}
         // As a cradle holds her: on the water `src/jetski.rs` draws her.
         Class::Jetski => {
             for solid in ["jetski", jetski::PAINT[look.paint as usize]] {

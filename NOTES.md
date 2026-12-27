@@ -43,6 +43,10 @@ v0.3, dated today, and commits nothing. -->
 - The brimstone gun, made with sulfur: its slugs burst among a pack.
 - Sulfur warheads, for the PIKE and the GRAMPUS: torpedoes that hit nearly twice as hard and blast out to 15 m.
 - The shock lance hits harder and reaches 8 m.
+- A new small vehicle: the GURNARD, a walking suit for the sea floor. It strides, leaps on its jets, punches with its right fist and drills ore with its left arm. Drop hard out of a leap and what is under it is hurt; brace and it takes less than half of a bite. The contract Heavy keel opens it, for 2,600 credits, and it sinks to its feet by the boat.
+- The GRAMPUS carries it. It stands in a cradle in the bay beside your PIKE, with no fitting to buy: board it there and it drops out under her, or walk or jet up to her and press E to dock. A base's dock pool takes it too. It is mended, charged and emptied in both.
+- Gurnard plating takes it down to the trench floor.
+
 ## Interface
 
 - One press of Use at a ladder in the GRAMPUS or a base takes you the whole way up or down, and the line on screen says which. Press it again on the way to turn back.

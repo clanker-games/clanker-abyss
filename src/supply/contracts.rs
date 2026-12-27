@@ -198,6 +198,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::Tubes,
             Good::Workshop,
             Good::Dome,
+            Good::Walker,
         ],
     },
     Contract {
@@ -234,7 +235,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A suit for the trench floor.",
         wants: &[(Good::Alloy, 10), (Good::Weave, 12), (Good::Sulfur, 6), (Good::Biogel, 10)],
         pays: 2400,
-        opens: &[Good::AbyssalSuit, Good::Rebreather],
+        opens: &[Good::AbyssalSuit, Good::Rebreather, Good::WalkerPlating],
     },
     Contract {
         id: ContractId::Lightfall,

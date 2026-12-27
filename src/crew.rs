@@ -31,7 +31,7 @@ use crate::vessels::hands::Open;
 use crate::water::Hides;
 use crate::shore::{self, Went};
 use crate::ways::{aside, between, facing, heading_tilt, mix, wrapped};
-use crate::{Event, Tuning, World, boat, chart, jetski, marlin, sub};
+use crate::{Event, Tuning, World, boat, chart, jetski, marlin, sub, walker};
 
 /// The players at once, and the members a shared world may have.
 pub const SEATS: usize = 4;
@@ -251,6 +251,8 @@ pub enum Prompt {
     /// off her; and hook her to the boat's crane.
     Ride { craft: u32 },
     Slip { craft: u32 },
+    /// Leave a walking suit for the water beside it.
+    ClimbOut { craft: u32 },
     Hook { craft: u32 },
     /// Lift a small sub that lies by the boat's davit out of the water.
     Lift { craft: u32 },
@@ -322,6 +324,7 @@ impl Prompt {
             Prompt::Dock { .. } => "dock",
             Prompt::Ride { .. } => "ride the jetski",
             Prompt::Slip { .. } => "slip off into the water",
+            Prompt::ClimbOut { .. } => "climb out",
             Prompt::Hook { .. } => "hook the jetski to the boat",
             Prompt::Lift { .. } => "lift the PIKE out of the water",
             Prompt::Suit => "fit things to your suit",
@@ -993,6 +996,7 @@ impl World {
             At::Helm { craft } if self.hook_near(craft).is_some() => Some(Prompt::Hook { craft }),
             At::Helm { craft } => Some(match self.crafts.get(craft)?.kind {
                 CraftKind::Jetski => Prompt::Slip { craft },
+                CraftKind::Walker => Prompt::ClimbOut { craft },
                 _ => Prompt::LeaveHelm { craft },
             }),
             At::Guns { craft } => Some(Prompt::LeaveGuns { craft }),
@@ -1045,7 +1049,7 @@ impl World {
                     Some(Prompt::Take { spot: node.spot, ore: node.ore() })
                 };
                 let free = |craft: &&Craft| {
-                    craft.kind == CraftKind::Pike && craft.whole() && craft.docked.is_none() && self.crew.pilot(craft.id).is_none()
+                    craft.kind.small() && craft.whole() && craft.docked.is_none() && self.crew.pilot(craft.id).is_none()
                 };
                 let sub = (self.crafts.list.iter().filter(free))
                     .filter(|craft| near(craft.pos) < craft.kind.bound() + 16.0)
@@ -1119,7 +1123,7 @@ impl World {
                     self.put_off(member, &craft);
                 }
             }
-            Prompt::Slip { craft } => {
+            Prompt::Slip { craft } | Prompt::ClimbOut { craft } => {
                 if let Some(craft) = self.crafts.get(craft).cloned() {
                     self.put_off(member, &craft);
                 }
@@ -1446,7 +1450,9 @@ impl World {
         if let Some(craft) = craft.filter(|craft| craft.kind.closed()) {
             let line = self.sub_line(craft, self.drawn_up(diver.member));
             let eye = sub::eye(craft, line, self.drawn(diver.member).min(self.free_sub(craft, line).0));
-            let at = craft.pos + facing(craft.heading, craft.tilt) * sub::AIM_AHEAD;
+            // What reaches no farther than its arms has the cross on what is before them.
+            let far = if craft.kind == CraftKind::Walker { walker::AIM_AHEAD } else { sub::AIM_AHEAD };
+            let at = craft.pos + facing(craft.heading, craft.tilt) * far;
             return (eye, Camera3::look(eye, at).angle(angle));
         }
         // At a suit bay's rig they see themself.

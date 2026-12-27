@@ -215,6 +215,7 @@ fn berth(vessel: Option<Good>) -> (f32, f32) {
         Some(Good::Grampus) => (200.0, 260.0),
         Some(Good::Jetski) => (20.0, 45.0),
         Some(Good::Marlin) => (68.0, 90.0),
+        Some(Good::Walker) => (24.0, 60.0),
         Some(_) => (40.0, 90.0),
     }
 }

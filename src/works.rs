@@ -560,7 +560,7 @@ impl World {
             .filter(|craft| craft.whole() && craft.docked.is_none() && craft.held() < craft.stats(&self.tuning).hold)
             .filter_map(|craft| {
                 let far = match craft.kind {
-                    CraftKind::Pike => (craft.pos - top).length() - craft.kind.bound(),
+                    CraftKind::Pike | CraftKind::Walker => (craft.pos - top).length() - craft.kind.bound(),
                     CraftKind::Grampus => grampus::out_of(craft.frame().to_local(top)),
                     CraftKind::Tender | CraftKind::Jetski | CraftKind::Marlin => return None,
                 };

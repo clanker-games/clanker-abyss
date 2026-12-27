@@ -99,6 +99,26 @@ tilt_most = 1.25          # radians the view tilts up or down, at most
 radius = 8.0              # the ball it is to the floor and the rocks
 sinks = 600               # steps it sinks for once its hull is lost
 
+[walker]                  # the walking suit's: how it goes and fights
+response = 0.11           # the share of the speed asked for that it gains a step on its feet
+drifts = 0.035            # and off them
+burns = 2.6               # seconds its jets burn for
+fills = 1.8               # seconds of standing that fill them again
+leaps = 1.45              # how fast it goes on them, of its speed on foot
+sinks = 38.0              # units a second it sinks
+drops = 95.0              # and drops, held to it
+thick = 5                 # what its plates turn of each bite, of which 1 always gets through
+braced = 0.4              # the share of the rest that a braced one takes
+fist = 5                  # hits its fist takes: a lancer has 5
+fist_reach = 22.0         # units before its shoulders it reaches
+fist_wait = 34            # steps between two blows
+drill_reach = 24.0        # units from its nose the drill reaches
+drill_power = 18          # tenths of a step of cutting it does in one: the PIKE's laser does 10
+drill_every = 11          # steps of drilling a creature that take a hit from it
+stomp = 3                 # hits a hard landing takes from all it lands by
+stomp_reach = 34.0        # units round its feet
+heard = 150.0             # how far a blow and a landing are heard
+
 [camera]
 back = 66.0               # units the camera stands behind the sub
 up = 25.0                 # units the camera stands above it
@@ -739,6 +759,20 @@ sonar = 0.0
 hold = 40
 torpedoes = 0
 
+[vessels.walker]          # the walking suit's, whose handling is [walker]
+speed = 46.0              # units per second on foot
+lift = 48.0               # up, on its jets
+hull = 260
+rated = 620.0
+power = 240.0
+makes = 0.25
+uses = 0.8
+noise = 0.8
+lamp = 180.0
+sonar = 0.0
+hold = 30
+torpedoes = 0
+
 [vessels.fitting]         # what each fitting changes: *_by multiplies, the rest adds
 plating_1 = { hull = 150, rated = 180.0 }
 plating_2 = { hull = 250, rated = 320.0 }
@@ -761,6 +795,7 @@ medbay = {}
 docking_bay = {}
 rivet_gun = {}
 warheads = {}
+walker_plating = { hull = 80, rated = 520.0 }
 
 [base]
 reach = 170.0             # how far a builder reaches

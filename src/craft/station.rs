@@ -36,6 +36,8 @@ pub enum Post {
     Chart,
     /// The rig of a suit bay, which fits things to a suit.
     Rig,
+    /// Boards the walking suit in its cradle.
+    Cradle,
 }
 
 impl Post {
@@ -55,6 +57,7 @@ impl Post {
             Post::Bunk => "BUNK",
             Post::Chart => "CHART",
             Post::Rig => "SUIT RIG",
+            Post::Cradle => "SUIT CRADLE",
         }
     }
 

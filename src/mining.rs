@@ -366,8 +366,12 @@ impl Mining {
     /// The beams, each a thin block from its nose to the node it cuts, which
     /// flickers by the step. `tip` is where a member's cutter is seen to be, if
     /// it is one in the hand.
-    pub fn draw_beams(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, tip: &dyn Fn(u8) -> Option<Vec3>) {
+    pub fn draw_beams(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, tip: &dyn Fn(u8) -> Option<Vec3>, drill: &dyn Fn(u8) -> Option<Vec3>) {
         for beam in &self.beams {
+            if let Some(point) = drill(beam.by) {
+                draw_chips(d, point, Node::whole(beam.node).heart(), water::shine(point, eye, reach), tick, u32::from(beam.by));
+                continue;
+            }
             let from = tip(beam.by).unwrap_or(beam.from);
             let along = Node::whole(beam.node).heart() - from;
             let (heading, tilt) = heading_tilt(along);
@@ -384,6 +388,25 @@ impl Mining {
         }
     }
 }
+
+/// What flies from under a drill whose point is there: chips of the node, and sparks.
+fn draw_chips(d: &mut DrawList, point: Vec3, heart: Vec3, shine: f32, tick: u32, id: u32) {
+    const LASTS: u32 = 16;
+    let back = unit(point - heart);
+    for n in 0..9u32 {
+        let age = (tick + n * 7) % LASTS;
+        let thrown = (tick + n * 7) / LASTS * 31 + n * 17;
+        let (sin, cos) = trig::sin_cos(thrown as f32 * 2.4);
+        let share = age as f32 / LASTS as f32;
+        let out = vec3(cos, sin, 0.35 + 0.5 * trig::sin(thrown as f32)) * (share * 7.0) + back * (share * 4.0);
+        let side = (1.0 - share) * if n % 3 == 0 { 0.5 } else { 0.9 };
+        let color = if n % 3 == 0 { BEAM } else { CHIP };
+        let chip = d.block(point + out, vec3(side, side, side), color).turn(thrown as f32 + share * 6.0).no_shadow();
+        if n % 3 == 0 { chip.shine(shine).tag("chip", id) } else { chip.tag("chip", id) };
+    }
+}
+
+const CHIP: Color = Color::hex(0x7d_74_6c);
 
 /// How far a hand reaches, and how far off a thing grows again unseen: past the
 /// clearest water, for one at the surface.

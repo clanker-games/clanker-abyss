@@ -13,12 +13,12 @@ use serde::{Deserialize, Serialize};
 
 use super::deck::Frame;
 use super::fit::{Fits, Fitting};
-use super::grampus::{BAY_DROP, BAY_HANG};
+use super::grampus::{BAY_DROP, BAY_HANG, CRADLE_DROPS, CRADLE_HANG};
 use super::{Craft, CraftKind};
 use crate::base::parts::Part;
 use crate::base::{Base, plan};
 use crate::ways::{heading_tilt, pointing, wrapped};
-use crate::{boat, pieces, seabed, sub};
+use crate::{boat, pieces, seabed, sub, walker};
 
 /// What a sub is docked in, by its id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,38 +60,61 @@ pub fn bay(id: u32, frame: &Frame, fits: &Fits) -> Option<Berth> {
     })
 }
 
-/// The pools of a base.
+/// The cradle of a large sub, for a walking suit: every one of them has it. It is
+/// let go at the first of its places that is open water.
+pub fn cradle(id: u32, frame: &Frame) -> Berth {
+    let drops = CRADLE_DROPS.map(|at| frame.to_world(at));
+    let open = |at: &Vec3| at.z <= walker::TOP && !seabed::solid(*at, walker::ROUND + 1.0);
+    Berth {
+        host: Host::Craft(id),
+        takes: CraftKind::Walker,
+        hang: frame.to_world(CRADLE_HANG),
+        heading: frame.heading_out(-std::f32::consts::FRAC_PI_2),
+        drop: drops.into_iter().find(open).unwrap_or(drops[0]),
+        crane: false,
+    }
+}
+
+/// The pools of a base. One holds a small sub or a walking suit.
 pub fn pools(base: &Base) -> impl Iterator<Item = Berth> {
     let frame = base.frame;
     (base.pieces.iter())
         .filter(|piece| piece.part == Part::DockPool)
-        .map(move |piece| {
+        .flat_map(move |piece| {
             let middle = plan::middle(piece.part, piece.cell);
-            Berth {
+            [CraftKind::Pike, CraftKind::Walker].map(|takes| Berth {
                 host: Host::Pool(piece.id),
-                takes: CraftKind::Pike,
+                takes,
                 hang: frame.to_world(middle + vec3(0.0, 0.0, plan::HANG)),
                 heading: frame.heading,
                 drop: frame.to_world(middle + vec3(0.0, 0.0, plan::DROP)),
                 crane: false,
-            }
+            })
         })
 }
 
-/// The nearest berth a sub at `pos` can take hold of that is not `taken`.
+/// The nearest berth a craft of `kind` at `pos` can take hold of that is not `taken`.
 pub fn berth_near(
     berths: impl Iterator<Item = Berth>,
+    kind: CraftKind,
     pos: Vec3,
     taken: &[(Host, CraftKind)],
 ) -> Option<Berth> {
     berths
-        .filter(|berth| berth.takes == CraftKind::Pike && !taken.contains(&(berth.host, berth.takes)))
+        .filter(|berth| berth.free_for(kind, taken))
         .filter_map(|berth| Some((berth.reached(pos)?, berth)))
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, berth)| berth)
 }
 
 impl Berth {
+    /// Whether it takes a craft of a kind, and nothing is in it: a pool has one place
+    /// for either kind, the large sub and the boat one for each.
+    pub fn free_for(&self, kind: CraftKind, taken: &[(Host, CraftKind)]) -> bool {
+        let pool = matches!(self.host, Host::Pool(_));
+        self.takes == kind && !taken.iter().any(|&(host, held)| host == self.host && (pool || held == kind))
+    }
+
     /// How far a craft at a place is from it, if it is near enough to be taken. From a
     /// crane that is told on the water, and never from under the boat.
     pub fn reached(&self, pos: Vec3) -> Option<f32> {

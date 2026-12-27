@@ -191,7 +191,7 @@ fn squares_near(at: Vec2, reach: f32) -> impl Iterator<Item = (usize, usize)> {
 /// How far one charts who is aboard a kind of craft.
 const fn charts(kind: CraftKind) -> f32 {
     match kind {
-        CraftKind::Jetski => SWIMMING,
+        CraftKind::Jetski | CraftKind::Walker => SWIMMING,
         CraftKind::Tender | CraftKind::Pike | CraftKind::Marlin => SAILING,
         CraftKind::Grampus => LARGE,
     }

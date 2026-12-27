@@ -1231,6 +1231,42 @@ def lock(p):
     p.box(INK, 6, 8, 2, 3, 0.6)
 
 
+def suit(p, x, y, size=1.0):
+    """A Gurnard from ahead, 14 by 14 units: a round glass on two thick legs."""
+    def at(px, py):
+        return (x + px * size, y + py * size)
+
+    def slab(color, px, py, w, h, r=0):
+        p.box(color, *at(px, py), w * size, h * size, r * size)
+    for left in (3, 8):
+        slab(SLATE[0], left, 9, 3, 3)
+        slab(TEAL[1], left, 11, 3, 2)
+        slab(SLATE[1], left - (1 if left == 3 else 0), 13, 4, 1)
+    slab(STEEL[0], 0, 4, 3, 7, 1)
+    slab(STEEL[0], 11, 4, 3, 7, 1)
+    slab(CREAM[2], 0, 7, 3, 3)
+    slab(CREAM[2], 11, 7, 3, 3)
+    p.disc(GOLD[1], *at(7, 5), 5 * size)
+    p.disc(PANE[0], *at(7, 5.6), 3.6 * size)
+    p.disc(PANE[1], *at(7, 5.4), 3 * size)
+    slab(GOLD[2], 4, 1, 5, 1)
+
+
+def walker(p):
+    suit(p, 0, 0)
+    p.disc(PANE[2], 6, 4.6, 1.1)
+
+
+def walker_plating(p):
+    # Its glass behind a grille of plate.
+    p.disc(GOLD[0], 7, 7, 6)
+    p.disc(PANE[0], 7, 7, 5)
+    p.disc(PANE[1], 6.6, 6.6, 4)
+    for x in (3, 6, 9):
+        p.box(STEEL[2], x, 2, 2, 10, 0.6)
+    p.box(STEEL[0], 1, 6, 12, 2)
+
+
 def tick(p):
     p.line(GREEN[2], 2.8, (1.8, 7.4), (5.4, 11), (12.2, 3))
 
@@ -1317,6 +1353,8 @@ ICONS = [
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
+    fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
+    walker, fitting(HULL, walker_plating, True),
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]
