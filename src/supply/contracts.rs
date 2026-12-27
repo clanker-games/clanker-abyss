@@ -165,7 +165,7 @@ pub const CONTRACTS: &[Contract] = &[
         id: ContractId::HeavyKeel,
         tier: 3,
         title: "Heavy keel",
-        note: "Make her main parts at a base: the yard does the rest.",
+        note: "Make her main parts at a base's fabricator.",
         wants: &[(Good::KeelSection, 1), (Good::HullRing, 2), (Good::GreatDrive, 1)],
         pays: 2500,
         opens: &[
