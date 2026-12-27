@@ -15,6 +15,7 @@ v0.3, dated today, and commits nothing. -->
 - Rooms, domes, tubes and shafts stack on one another, with a ladder between them. Guns, lamps and turbines stand on a room's roof.
 - Foundations, rooms, tubes, shafts, windows, lockers and lamps are made on the spot from plate, glass and wire in the stores. No kit from orbit is needed.
 - A base goes on nearly any ground, not only the flats, and the line for a builder says so.
+- Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
 
 ## Interface
 
