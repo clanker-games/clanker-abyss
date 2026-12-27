@@ -109,31 +109,116 @@ impl World {
     /// the stores.
     pub(crate) fn stage_base(&mut self) {
         let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-300.0..-80.0).contains(&seabed::floor_height(at.x, at.y));
+        // The first level ground that takes all of it.
+        let id = self.build_whole(rings(boat).filter(deep), &SMALL_BASE);
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Deck { craft: id };
+        diver.pos = crate::base::cell_at([0, 0, 1]);
+        diver.heading = 0.0;
+        diver.tilt = 0.0;
+    }
+
+    /// Member 1 in the water by the rig of a base on the copper field, which is at
+    /// work, with sentries by it.
+    pub(crate) fn stage_rig(&mut self) {
+        let site = &crate::sites::SITES[0];
+        let toward = (site.field - site.ground).normalized();
+        let near = (0..12).map(move |n| site.ground + toward * (110.0 - n as f32 * 12.0));
+        let mut parts = SMALL_BASE.to_vec();
+        parts.extend([
+            (Part::Turbine, [2, 1, 0], 0),
+            (Part::Turbine, [1, 2, 0], 0),
+            (Part::Cells, [2, 0, 0], 2),
+            (Part::Rig, [0, -1, 0], 0),
+            (Part::Sentry, [0, 1, 0], 0),
+            (Part::Sentry, [-1, -1, 0], 0),
+        ]);
+        let id = self.build_whole(near, &parts);
+        let mut events = Vec::new();
+        self.step_works(&mut events);
+        if let Some(base) = self.crafts.base_mut(id) {
+            base.hull.power = 200.0;
+        }
+        let drill = self.crafts.works.drills.first_mut().expect("the base has a rig");
+        drill.on = true;
+        let at = drill.at;
+        self.member_by(at + vec3(0.0, 0.0, 14.0), 70.0);
+    }
+
+    /// Member 1 in the water by an extractor that is at work on the reef's edge, with a
+    /// turret by it, the first wave a few seconds off.
+    pub(crate) fn stage_extract(&mut self) {
+        let boat = self.crafts.home().pos;
+        let away = self.tuning.boat.safe + 160.0;
+        let mut nodes: Vec<Vec3> = (self.mining.near(boat.ground(), 1600.0))
+            .filter(|node| node.is_cut() && node.ore() == crate::seabed::Ore::Copper)
+            .map(|node| node.pos())
+            .filter(|at| (*at - boat).length() > away && at.z < -70.0)
+            .collect();
+        nodes.sort_by(|a, b| (*a - boat).length().total_cmp(&(*b - boat).length()));
+        let nobody = |_: Vec3, _: Vec3| false;
+        for at in nodes {
+            let look = |to: Vec3| {
+                let eye = to + vec3(-40.0, 4.0, 40.0);
+                Sight { eye, way: crate::ways::unit(to - eye), room: None, lift: 0 }
+            };
+            let Some(first) = self.aim_works(Part::Extractor, &look(at + vec3(0.0, 0.0, 9.0)), &nobody).filter(|ghost| ghost.ok.is_ok()) else {
+                continue;
+            };
+            let gun = (0..8).find_map(|way| {
+                let off = Vec2::from_angle(way as f32 * std::f32::consts::FRAC_PI_4) * 34.0;
+                let to = (at.ground() + off).at_height(seabed::floor_height(at.x + off.x, at.y + off.y));
+                self.aim_works(Part::Turret, &look(to), &nobody).filter(|ghost| ghost.ok.is_ok())
+            });
+            let Some(gun) = gun else {
+                continue;
+            };
+            self.place_works(&first);
+            self.place_works(&gun);
+            let first = self.tuning.works.first;
+            let drill = &mut self.crafts.works.drills[0];
+            (drill.on, drill.hum) = (true, first.saturating_sub(480));
+            for _ in 0..9 {
+                drill.held.add(Good::Copper, 1);
+            }
+            self.member_by(at + vec3(0.0, 0.0, 16.0), 62.0);
+            return;
+        }
+        panic!("the reef has no copper that takes an extractor and a turret");
+    }
+
+    /// Put member 1 in open water so far from a place, looking at it, with the gear of
+    /// the first two tiers and what they need to build.
+    fn member_by(&mut self, at: Vec3, far: f32) {
+        self.stock_up();
+        for part in [Part::Extractor, Part::Turret, Part::Rig] {
+            if let Some(good) = Good::of_part(part) {
+                self.supply.stores.add(good, 4);
+            }
+        }
+        let place = (0..16).map(|way| at + Vec2::from_angle(way as f32 * std::f32::consts::FRAC_PI_8).at_height(0.25) * far);
+        let place = place.into_iter().find(|to| !self.stops_diver(*to) && !seabed::floor_between(*to, at));
+        let pos = place.unwrap_or(at + vec3(0.0, 0.0, far));
+        let (heading, tilt) = crate::ways::heading_tilt(at - pos);
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Water;
+        (diver.pos, diver.vel, diver.heading, diver.tilt) = (pos, Vec3::ZERO, heading, tilt);
+        diver.air = diver.gear(&self.tuning).air;
+    }
+
+    /// Build all of a base at the first of some places that takes it, and put a kit or
+    /// two of every part in the stores. Its id.
+    fn build_whole(&mut self, mut places: impl Iterator<Item = Vec2>, parts: &[(Part, [i8; 3], u8)]) -> u32 {
         let nobody = |_: Vec3, _: Vec3| false;
         let tuning = self.tuning.base.clone();
-        let deep = |at: &Vec2| (-300.0..-80.0).contains(&seabed::floor_height(at.x, at.y));
-        let parts = [
-            (Part::Foundation, [0, 0, -1], 0),
-            (Part::Room, [0, 0, 0], 0),
-            (Part::Hatch, [0, 0, 0], 2),
-            (Part::Tube, [1, 0, 0], 0),
-            (Part::Room, [2, 0, 0], 0),
-            (Part::Window, [2, 0, 0], 0),
-            (Part::Bunk, [2, 0, 0], 1),
-            (Part::Fabricator, [0, 0, 0], 0),
-            (Part::Locker, [0, 0, 0], 3),
-            (Part::Turbine, [1, 1, 0], 0),
-            (Part::Brace, [0, 0, 0], 1),
-            (Part::Sentry, [1, -1, 0], 0),
-        ];
-        // The first level ground that takes all of it.
-        let built = rings(boat).filter(deep).find_map(|at| {
+        let built = places.find_map(|at| {
             let mut ids = self.ids.clone();
             let mut bases = Vec::new();
             let eye = at.at_height(seabed::floor_height(at.x, at.y) + 60.0);
             let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None, lift: 0 };
             let first = build::aim(&bases, Part::Foundation, &sight, &tuning, &nobody, &seabed::hot)?;
-            for (part, cell, side) in parts {
+            for &(part, cell, side) in parts {
                 // The first platform is the lattice's own level.
                 let cell = [cell[0], cell[1], cell[2] + 1];
                 let ghost = build::Ghost {
@@ -143,12 +228,12 @@ impl World {
                     side,
                     ..first.clone()
                 };
-                build::may_place(bases.first(), &ghost, &tuning, &nobody, &seabed::hot).ok()?;
+                if let Err(why) = build::may_place(bases.first(), &ghost, &tuning, &nobody, &seabed::hot) { eprintln!("{at:?} {part:?} {cell:?} {why:?}"); return None; }
                 build::place(&mut bases, &ghost, &mut ids, &tuning);
             }
             Some((bases, ids))
         });
-        let (bases, ids) = built.expect("the sea has level ground near the boat");
+        let (bases, ids) = built.expect("the sea has level ground for the base");
         let id = bases[0].id;
         self.ids = ids;
         self.crafts.bases = bases;
@@ -158,10 +243,22 @@ impl World {
                 self.store_good(good);
             }
         }
-        let diver = self.crew.get_mut(1);
-        diver.at = At::Deck { craft: id };
-        diver.pos = crate::base::cell_at([0, 0, 1]);
-        diver.heading = 0.0;
-        diver.tilt = 0.0;
+        id
     }
 }
+
+/// A first base of three rooms, with what makes it live.
+const SMALL_BASE: [(Part, [i8; 3], u8); 12] = [
+    (Part::Foundation, [0, 0, -1], 0),
+    (Part::Room, [0, 0, 0], 0),
+    (Part::Hatch, [0, 0, 0], 2),
+    (Part::Tube, [1, 0, 0], 0),
+    (Part::Room, [2, 0, 0], 0),
+    (Part::Window, [2, 0, 0], 0),
+    (Part::Bunk, [2, 0, 0], 1),
+    (Part::Fabricator, [0, 0, 0], 0),
+    (Part::Locker, [0, 0, 0], 3),
+    (Part::Turbine, [1, 1, 0], 0),
+    (Part::Brace, [0, 0, 0], 1),
+    (Part::Sentry, [1, -1, 0], 0),
+];

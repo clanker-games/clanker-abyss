@@ -412,6 +412,7 @@ impl World {
             lamps.living(tuning, &self.life);
             self.lamps_burning(&mut lamps);
             self.lamps_built(&mut lamps);
+            self.lamps_works(&mut lamps);
         }
         if side != Some(Side::Under) {
             self.lamps_dropped(&mut lamps);
@@ -555,6 +556,22 @@ impl World {
                 lamps.glow(base.frame.to_world(at + off), color, glow, 1.0, ("base", piece.id));
             }
         }
+    }
+
+    /// The lamps of what works on the seabed by itself, as it goes on and off.
+    fn lamps_works(&self, lamps: &mut Lamps) {
+        let tuning = &self.tuning.lamps;
+        lamps.sort = Sort::Works;
+        let works = &self.crafts.works;
+        for drill in works.drills.iter().filter(|drill| self.drills_now(drill)) {
+            let off = if drill.is_rig() { vec3(-15.0, 13.0, 37.0) } else { vec3(0.0, 0.0, 39.0) };
+            let at = drill.at + Turn3::about_z(drill.heading).apply(off);
+            lamps.glow(at, ROOMS, tuning.window, 1.0, ("works", drill.id));
+        }
+        for turret in works.turrets.iter().filter(|turret| turret.hp > 0 && turret.shots > 0) {
+            lamps.glow(turret.at + vec3(0.0, 0.0, 22.0), TEAL, tuning.nugget, 1.0, ("works", turret.id));
+        }
+        lamps.sort = Sort::Stands;
     }
 
     /// What orbit sends: fire as it comes down and the buoy's lamp once it lies.

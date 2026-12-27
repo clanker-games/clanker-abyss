@@ -31,6 +31,8 @@ use crate::craft::hull::{Load, Of, Woe};
 use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
+use crate::supply::goods::Good;
+use crate::supply::stock::Stock;
 use crate::ways::{between, unit};
 use crate::{Event, Place3, Tuning, World, boat, jetski, seabed, sub};
 
@@ -416,6 +418,7 @@ impl World {
     /// decoys. It comes after `Crafts::step`, before which the crafts `were` where that
     /// says, and before the divers move.
     pub(crate) fn step_vessels(&mut self, were: &[(u32, Vec3)], events: &mut Vec<Event>) {
+        let rigs: Vec<f32> = self.crafts.bases.iter().map(|base| self.rigs_take(base.id)).collect();
         let World { tuning, crafts, crew, life, ids, tick, kills, supply, .. } = self;
         let tick = *tick;
         let home = crafts.home().pos;
@@ -551,7 +554,8 @@ impl World {
             let feeds = (docked.chain(moored))
                 .filter(|craft| craft.hull.power < craft.stats(tuning).power)
                 .count() as f32
-                * FEEDS;
+                * FEEDS
+                + rigs[index];
             let divers = (crew.divers.iter())
                 .filter(|diver| diver.here() && diver.aboard() == Some(id))
                 .count() as u32;
@@ -563,7 +567,9 @@ impl World {
             let before = events.len();
             *kills += sentry::step(base, life, &mut crafts.bolts, tick, &tuning.base.sentry, events);
             for event in &events[before..] {
-                if let Event::Killed { kind, .. } = event {
+                if let Event::Killed { kind, at, .. } = event {
+                    let left = Stock::of(&[(Good::Biogel, tuning.life.breed(*kind).biogel)]);
+                    supply.hands.leave(ids, vec3(at[0], at[1], at[2]), left, tick, false);
                     supply.requests.slain(*kind);
                 }
             }

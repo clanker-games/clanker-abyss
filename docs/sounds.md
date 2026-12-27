@@ -28,6 +28,7 @@ is on the owner's machine.
 | `slap`, `wade` | a fin comes down on the sand, and in the shallows, of one who walks ashore: `Event::Stepped`. Not yet heard by the owner |
 | `scanned` | the scanner has it; a diver marks a thing, `Event::Marked`, or pins a place, `Event::Pinned`, which all of the crew hear. A pin taken off is silent |
 | `place`, `remove`, `power_down`, `power_up` | a base's part set down or taken away; its power goes and comes back |
+| `drill_up`, `drill_down`, `wave_horn` | an extractor or a rig starts, or is mended; it stops, or is full; hunters come for it: `WorksEvent`. Not yet heard by the owner |
 
 ## Voices
 
@@ -40,6 +41,7 @@ Levels are times the sound's own, which is already set for one that goes on.
 | `sub_motor` | the PIKE is driven | 0.3 to 1, 0.7 to 1.6 with her speed |
 | `great_motor` | the GRAMPUS is under way | 0.4 to 1, 0.8 to 1.25 with her speed |
 | `cutter` | a laser is on | 1; pitch 1.1 while it cuts |
+| `drill` | an extractor or a rig is at work | 1; pitch 0.85 to 1.15 as the next wave nears |
 | `flare` | a flare burns: the nearest | 1, by its place |
 | `glider` | not named by the game yet: a diver holds one that runs | 1 |
 | `breath` | a diver is under water | 1 for their own, 0.5 for a friend's |

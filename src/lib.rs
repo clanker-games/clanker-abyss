@@ -61,6 +61,7 @@ pub mod voices;
 pub mod water;
 pub mod ways;
 pub mod work;
+pub mod works;
 pub mod wreck;
 
 use std::f32::consts::PI;
@@ -86,7 +87,6 @@ use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
 use supply::goods::Good;
-use supply::stock::Stock;
 use supply::{Supply, SupplyEvent, SupplyTuning};
 use water::{Bubble, Side, WaterTuning};
 use ways::facing;
@@ -133,6 +133,9 @@ pub struct Tuning {
     pub moves: figure::MoveTuning,
     pub vessels: craft::VesselTuning,
     pub base: base::BaseTuning,
+    /// From v0.9 on.
+    #[serde(default = "works::since_v0_9")]
+    pub works: works::WorksTuning,
 }
 
 impl Default for Tuning {
@@ -206,6 +209,8 @@ pub enum Event {
     Banked { pieces: u32, at: Place3 },
     /// What happened to a craft's hull, its gear or a base.
     Vessel(vessels::VesselEvent),
+    /// What an extractor, a rig or a turret does, and what is done to it.
+    Works(works::WorksEvent),
     /// Something of supply, and where it is heard from. As JSON its type is
     /// its own: `{"type":"ordered","by":1,"cost":40,"drops":1,"at":[..]}`.
     #[serde(untagged)]
@@ -367,7 +372,9 @@ impl World {
                 },
                 radius: self.tuning.sub.radius,
             });
-        divers.chain(crafts).chain(self.large_prey()).filter(|prey| !self.safe(prey.pos)).collect()
+        let crew = divers.chain(crafts).chain(self.large_prey()).filter(|prey| !self.safe(prey.pos));
+        // What stands on the floor is no safer by the boat.
+        crew.chain(self.crafts.works.prey()).collect()
     }
 
     /// The crew in the water and all their hulls, as balls: what the calm creatures
@@ -413,7 +420,9 @@ impl World {
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
     /// sub on the water, away from the boat; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
-    /// base on the seabed, with kits to build more of it.
+    /// base on the seabed, with kits to build more of it; `extract`, a diver by an
+    /// extractor and a turret, the first wave a few seconds off; `rig`, one by a base
+    /// whose rig cuts the copper field.
     fn stage(&mut self, name: &str) {
         self.come_aboard(1, 0);
         let ore = match name {
@@ -424,6 +433,8 @@ impl World {
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
+            "extract" => return self.stage_extract(),
+            "rig" => return self.stage_rig(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -434,7 +445,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus, base, extract or rig"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -675,8 +686,7 @@ impl World {
                         decoy.hp -= damage;
                     }
                 }
-                // What of the crew's a wave is sent at takes its bites by `at`.
-                Quarry::Works(_) => {}
+                Quarry::Works(id) => self.hurt_works(id, damage, events),
             }
         }
     }
@@ -779,6 +789,7 @@ impl World {
         water::draw_bubbles(d, &self.bubbles, self.tick);
         self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
         self.draw_vessels(d, eye, reach);
+        self.draw_works(d, eye, reach, hides);
         self.draw_welds(d, eye, reach, own);
         self.draw_pins(d, Side::Under, water::over_water(eye, self.tick), eye, reach, hidden);
     }
@@ -1089,6 +1100,7 @@ impl Game for World {
             bases: Vec::new(),
             decoys: Vec::new(),
             bolts: Vec::new(),
+            works: works::Works::default(),
         };
         let start = tuning.start.clone();
         let mut world = World {
@@ -1194,15 +1206,8 @@ impl Game for World {
         let torpedo = &self.tuning.torpedo;
         let before = events.len();
         self.kills += self.arms.step(&mut self.life, self.tick, torpedo, &self.tuning.life, events);
-        // What a torpedo kills leaves as much as what a blade does.
-        for event in &events[before..] {
-            if let Event::Killed { kind, at, .. } = event {
-                let left = Stock::of(&[(Good::Biogel, self.tuning.life.breed(*kind).biogel)]);
-                let hands = &mut self.supply.hands;
-                hands.leave(&mut self.ids, vec3(at[0], at[1], at[2]), left, self.tick, false);
-                self.supply.requests.slain(*kind);
-            }
-        }
+        self.fell(before, events);
+        self.step_works(events);
 
         for &member in &here {
             let (out, woke, low) = self.breathe(member);
@@ -1301,6 +1306,7 @@ impl Game for World {
 
     fn check_invariants(&self) -> Result<(), String> {
         self.crafts.check(&self.tuning)?;
+        self.crafts.works.check(&self.tuning.works)?;
         self.crew.check(self)?;
         self.lessons.check(lessons::LESSONS)?;
         pins::check(&self.pins)?;
@@ -1384,6 +1390,7 @@ impl Game for World {
             Event::Woke { .. } | Event::Revived { .. } => Some("wake"),
             Event::Left { .. } | Event::HoldFull { .. } | Event::Unpinned { .. } => None,
             Event::Vessel(event) => Some(event.sound()),
+            Event::Works(event) => Some(event.sound()),
         }
     }
 
@@ -1412,6 +1419,7 @@ impl Game for World {
             // What concerns the whole crew is heard by all of it.
             Event::Supply { ref what, at } => what.placed().then_some(at),
             Event::Vessel(ref event) => Some(event.at()),
+            Event::Works(ref event) => Some(event.at()),
             Event::Marked { .. } | Event::Pinned { .. } | Event::Unpinned { .. } | Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
         }
     }

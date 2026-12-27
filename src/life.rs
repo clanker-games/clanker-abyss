@@ -896,7 +896,7 @@ impl Life {
     ) -> Vec<Bite> {
         let Around { prey, walls, .. } = around;
         self.spared.retain(|&(who, bitten)| {
-            let spare = if matches!(who, Quarry::Craft(_)) { tuning.spare_hull } else { tuning.spare };
+            let spare = if matches!(who, Quarry::Craft(_) | Quarry::Works(_)) { tuning.spare_hull } else { tuning.spare };
             tick.wrapping_sub(bitten) < spare
         });
         let mut hunt = Hunt {
