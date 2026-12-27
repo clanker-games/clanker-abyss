@@ -327,9 +327,16 @@ impl Lamps {
                 // At its lure: it is what a diver sees of it first.
                 Kind::Maw => self.glow(on(vec3(23.0, 0.0, 16.0)), PALE, tuning.maw, 1.0, tag),
                 Kind::Cinder | Kind::Emberwing => self.glow(on(vec3(14.0, 0.0, 5.0)), HOT, tuning.cinder, 1.0, tag),
+                Kind::Squid => {
+                    let flash = creature.grip.as_ref().map_or(0.0, |grip| grip.flash);
+                    self.glow(on(vec3(-26.0, 0.0, 12.0)), TEAL, tuning.warden, 0.3 + 0.7 * flash, tag);
+                }
                 Kind::Warden => self.glow(on(vec3(44.0, 0.0, 8.0)), PALE, tuning.warden, 1.0, tag),
                 _ => {}
             }
+        }
+        for bait in &life.baits {
+            self.glow(bait.pos, TEAL, tuning.maw, 1.0, ("bait", bait.id));
         }
         self.sort = Sort::Passing;
         for ember in &life.embers {

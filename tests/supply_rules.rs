@@ -119,7 +119,9 @@ fn every_good_can_be_had_and_is_opened_once() {
             continue;
         }
         assert_eq!(opens + usize::from(open), 1, "{good:?} is opened {opens} times");
-        assert!(good.about().price > 0 || recipe_of(good).is_some(), "{good:?} cannot be had");
+        // A maw leaves its heart: neither sold nor made.
+        let left = good == Good::Bait;
+        assert!(left || good.about().price > 0 || recipe_of(good).is_some(), "{good:?} cannot be had");
     }
 }
 

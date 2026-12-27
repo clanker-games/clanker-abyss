@@ -589,7 +589,7 @@ impl World {
             *kills += sentry::step(base, life, &mut crafts.bolts, tick, &tuning.base.sentry, events);
             for event in &events[before..] {
                 if let Event::Killed { kind, at, .. } = event {
-                    let left = crate::hunt::remains(*kind, &tuning.life);
+                    let left = tuning.life.leaves(*kind);
                     supply.hands.leave(ids, vec3(at[0], at[1], at[2]), left, tick, false);
                     supply.requests.slain(*kind);
                 }

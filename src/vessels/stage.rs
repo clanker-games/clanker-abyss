@@ -98,7 +98,7 @@ impl World {
 
     /// A MARLIN for member 1, chum in the stores: `marlin`, beside the boat they stand
     /// on; `fishing`, with them on her deck, out where nothing keeps the hunters off;
-    /// `giant`, there over deep water, the big bait in the stores.
+    /// `giant`, there over deep water, maws' hearts in the stores.
     pub(crate) fn stage_marlin(&mut self, name: &str) {
         let boat = self.crafts.home().pos.ground();
         for (good, count) in [(Good::Biogel, 30), (Good::Torpedo, 24), (Good::Bait, u32::from(name == "giant") * 2)] {

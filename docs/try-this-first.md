@@ -46,7 +46,7 @@ The MARLIN:
 
 1. `start = "fishing"`: on the deck of the fishing boat, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough?
 2. The same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
-3. `start = "giant"`: the same over deep water, with big baits in the stores: the right button at the winch hangs one.
+3. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side; the gun there is the one to be at.
 4. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
 
 ## What only you can check

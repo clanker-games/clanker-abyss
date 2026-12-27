@@ -91,7 +91,7 @@ fn main() {
         let from = tick as u32;
         life.tend_now(&[eye], &tuning.life, from, &mut ids);
         for step in from + 1..=from + 120 {
-            life.step(Around { prey: &[], walls: &|_, _| false, bulks: &[] }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
+            life.step(Around { prey: &[], walls: &|_, _| false, bulks: &[], held: None }, &tuning.life, step, &mut rng, &mut ids, &mut Vec::new());
         }
         let mut list = DrawList::new();
         let mining = Mining::default();

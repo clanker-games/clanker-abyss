@@ -5,6 +5,7 @@
 
 use engine::prelude::*;
 
+use crate::life::Kind;
 use crate::seabed::{ATOLL, Ore, Zone, floor_between};
 use crate::crew::{At, COLORS, Prompt};
 use crate::supply::gauges::{self, Vitals};
@@ -292,9 +293,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     // The rest of the crew, each a tag in their color.
     for mate in world.crew.divers.iter().filter(|mate| mate.here() && mate.member != member) {
         let over = world.body(mate.member) + world.figure_behind(mate.member) + vec3(0.0, 0.0, 14.0);
-        if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at)) {
+        // None of one who stands right at the eye, as beside a gun of a deck.
+        let far = (over - eye).length() / 8.0;
+        if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at) && far >= 1.5) {
             let color = COLORS[usize::from(mate.member) - 1];
-            let far = (over - eye).length() / 8.0;
             let said = if mate.out > 0 { "HELP".to_string() } else { format!("{}m", far as i32) };
             let wide = said.len() as f32 * 8.0 + 6.0;
             let plate = compass::over_or_under(Rect::new(at.x - wide * 0.5, at.y - 18.0, wide, 13.0), at.y + 2.0);
@@ -321,6 +323,24 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     }
     draw_lock(world, member, camera, d);
 
+    // What has hold of them, and how one gets loose.
+    if let Some(holder) = world.held_by(member) {
+        let words = match diver.at {
+            At::Water => "HELD: STRIKE, OR PULL LOOSE WITH {a}",
+            _ if world.on_marlin(member) => "IT HAS HER: SHOOT IT LOOSE",
+            _ => "IT HAS THE HULL: STRIKE IT OR SHOCK IT",
+        };
+        let wide = shown_len(words) as f32 * 8.0 + 14.0;
+        let plate = Rect::new(middle.x - wide * 0.5, middle.y + 46.0, wide, 15.0);
+        d.round_rect(plate, 4.0, BACK).tag("held", holder.id);
+        d.text(vec2(plate.x + 7.0, plate.y + 4.0), words, WARN).tag("held", holder.id);
+        if diver.at == At::Water {
+            let frees = if holder.kind == Kind::Coiler { tuning.life.grip.coil_frees } else { tuning.life.grip.frees };
+            let share = holder.grip.as_ref().map_or(0.0, |grip| grip.hurt as f32 / frees.max(1) as f32);
+            gauge(d, vec2(middle.x - 40.0, plate.y + 19.0), 80.0, share.min(1.0), AMBER);
+        }
+    }
+
     // Top left: where this is, how loud the cutting is, and who hunts.
     let depth = (-body.z).max(0.0);
     let hunters = world.life.hunters();
@@ -344,6 +364,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             0 => ("ALL QUIET".to_string(), DIM),
             count => (format!("HUNTED BY {count}"), WARN),
         };
+        let (said, color) = world.hunted_by(body).map_or((said, color), |named| (named.trim_start_matches("THE ").to_string(), WARN));
         d.text(vec2(15.0, 37.0), said, color).tag("hud", 0);
     }
 

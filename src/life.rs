@@ -28,8 +28,13 @@ use crate::landmarks::in_landmark;
 use crate::seabed::{
     CEILING, CELL, EAST, SOUTH, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
 };
+use crate::leviathans::{self, Does, Elder, LeviathanTuning};
 use crate::pieces;
+use crate::sharks::{self, Blood, SharkTuning};
+use crate::squid::{self, Arms, Grip, GripTuning};
 use crate::water::{self, Hides};
+use crate::supply::goods::Good;
+use crate::supply::stock::Stock;
 use crate::surface::swell;
 use crate::ways::{heading_tilt, pointing, smooth, unit, wrapped};
 use crate::wreck::in_wreck;
@@ -52,6 +57,9 @@ pub enum Kind {
     Drifter,
     Turtle,
     WhaleShark,
+    Shark,
+    GreatShark,
+    Squid,
 }
 
 /// How a kind goes about it.
@@ -75,10 +83,14 @@ pub enum Way {
     Glide,
     /// Goes its long round, whoever looks on ([`calm::cruise`]).
     Cruise,
+    /// Rings its prey, turns in and goes through ([`sharks`]).
+    Ring,
+    /// Comes with its arms wide, and holds what it reaches ([`squid`]).
+    Grapple,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 14] = [
+    pub const ALL: [Kind; 17] = [
         Kind::Snapper,
         Kind::Lancer,
         Kind::Maw,
@@ -93,6 +105,9 @@ impl Kind {
         Kind::Drifter,
         Kind::Turtle,
         Kind::WhaleShark,
+        Kind::Shark,
+        Kind::GreatShark,
+        Kind::Squid,
     ];
 
     /// The kind that comes when mining calls something in a zone.
@@ -122,6 +137,9 @@ impl Kind {
             Kind::Drifter => (Beast::Drifter, 1.3),
             Kind::Turtle => (Beast::Turtle, 1.0),
             Kind::WhaleShark => (Beast::WhaleShark, 1.0),
+            Kind::Shark => (Beast::Shark, 1.0),
+            Kind::GreatShark => (Beast::GreatShark, 1.0),
+            Kind::Squid => (Beast::Squid, 1.0),
         }
     }
 
@@ -136,6 +154,8 @@ impl Kind {
             Kind::Skate | Kind::Drifter => Way::Flee,
             Kind::Turtle => Way::Glide,
             Kind::WhaleShark => Way::Cruise,
+            Kind::Shark | Kind::GreatShark => Way::Ring,
+            Kind::Squid => Way::Grapple,
         }
     }
 
@@ -173,6 +193,8 @@ impl Kind {
         match self {
             Kind::Warden => 260.0,
             Kind::WhaleShark => calm::LONG,
+            Kind::Squid => squid::LONG,
+            Kind::GreatShark => 70.0,
             _ => 40.0,
         }
     }
@@ -190,7 +212,7 @@ impl Kind {
     /// alone, whatever it is about: it neither hunts her, nor stings or burns her in
     /// passing.
     pub const fn takes_on_large(self) -> bool {
-        matches!(self, Kind::Maw | Kind::Warden)
+        matches!(self, Kind::Maw | Kind::Warden | Kind::Squid)
     }
 
     /// Whether prey is worth its while. What the crew built is only for those a wave
@@ -202,6 +224,12 @@ impl Kind {
             Quarry::Works(_) => false,
             _ => true,
         }
+    }
+
+    /// Whether it goes so far from its home that it stays awake wherever somebody may
+    /// see it.
+    const fn wanders(self) -> bool {
+        matches!(self, Kind::Turtle | Kind::Warden | Kind::Squid | Kind::Shark | Kind::GreatShark)
     }
 
     /// Whether it lives in the deep alone, and swims home from the shallows.
@@ -226,6 +254,9 @@ impl Kind {
             Kind::Drifter => "drifter",
             Kind::Turtle => "turtle",
             Kind::WhaleShark => "whale_shark",
+            Kind::Shark => "shark",
+            Kind::GreatShark => "great_shark",
+            Kind::Squid => "squid",
         }
     }
 }
@@ -270,6 +301,8 @@ pub struct Around<'a> {
     pub walls: &'a dyn Fn(Vec3, f32) -> bool,
     /// The crew's hulls and those who swim, which the calm ones give way to.
     pub bulks: &'a [Bulk],
+    /// Those that something holds already.
+    pub held: Option<&'a [Quarry]>,
 }
 
 /// One bite, sting, blow or burn of a step.
@@ -365,6 +398,22 @@ pub struct LifeTuning {
     pub turtle: Breed,
     #[serde(default = "whale_shark")]
     pub whale_shark: Breed,
+    #[serde(default = "shark")]
+    pub shark: Breed,
+    #[serde(default = "great_shark")]
+    pub great_shark: Breed,
+    #[serde(default = "squid_breed")]
+    pub squid: Breed,
+    /// What the leviathans share, how the squid and the coiler hold, and the sharks.
+    #[serde(default = "leviathans::since_v0_9")]
+    pub leviathan: LeviathanTuning,
+    #[serde(default = "squid::grip_since_v0_9")]
+    pub grip: GripTuning,
+    #[serde(default = "sharks::since_v0_9")]
+    pub shark_ways: SharkTuning,
+    /// The steps one that charges into rock lies dazed, and hurt twice as much.
+    #[serde(default = "dazed")]
+    pub dazed: u32,
 }
 
 /// Today's numbers, for a shared world made before v0.5, whose tuning has none.
@@ -384,7 +433,29 @@ fn whale_shark() -> Breed {
     Breed { hp: 1, speed: 25.0, damage: 0, hull: 0, sight: 0.0, radius: 17.0, biogel: 0 }
 }
 
+fn shark() -> Breed {
+    Breed { hp: 9, speed: 92.0, damage: 22, hull: 12, sight: 260.0, radius: 9.0, biogel: 3 }
+}
+
+fn great_shark() -> Breed {
+    Breed { hp: 34, speed: 88.0, damage: 48, hull: 30, sight: 330.0, radius: 16.0, biogel: 8 }
+}
+
+fn squid_breed() -> Breed {
+    Breed { hp: 150, speed: 84.0, damage: 17, hull: 34, sight: 430.0, radius: 18.0, biogel: 16 }
+}
+
+fn dazed() -> u32 {
+    130
+}
+
 impl LifeTuning {
+    /// What floats where one of a kind died.
+    pub fn leaves(&self, kind: Kind) -> Stock {
+        let heart = u32::from(kind == Kind::Maw);
+        Stock::of(&[(Good::Biogel, self.breed(kind).biogel), (Good::Bait, heart)])
+    }
+
     pub fn breed(&self, kind: Kind) -> &Breed {
         match kind {
             Kind::Snapper => &self.snapper,
@@ -401,6 +472,9 @@ impl LifeTuning {
             Kind::Drifter => &self.drifter,
             Kind::Turtle => &self.turtle,
             Kind::WhaleShark => &self.whale_shark,
+            Kind::Shark => &self.shark,
+            Kind::GreatShark => &self.great_shark,
+            Kind::Squid => &self.squid,
         }
     }
 }
@@ -421,6 +495,8 @@ pub enum Mood {
     Recoil { steps: u32 },
     /// Away from what frightened it, or home out of the shallows.
     Flee { steps: u32 },
+    /// It has run into rock, and lies there.
+    Dazed { steps: u32 },
 }
 
 /// One creature.
@@ -448,6 +524,12 @@ pub struct Creature {
     /// there to go for.
     #[serde(default)]
     pub raids: Option<Vec3>,
+    /// What it holds and how its arms are, for one that can hold.
+    #[serde(default)]
+    pub grip: Option<Grip>,
+    /// For how long a leviathan has not seen what it hunts, in steps.
+    #[serde(default)]
+    pub unseen: u32,
     /// The way it faces, as it is drawn, and how hard it turns.
     pub heading: f32,
     pub tilt: f32,
@@ -463,13 +545,19 @@ impl Creature {
     }
 
     /// The balls it is to what strikes it, each its middle and how wide: one of
-    /// `radius`, but for the giant, which is a row of its own.
+    /// `radius`, but for the long ones, each of which is a row of its own.
     pub fn balls(&self, radius: f32) -> impl Iterator<Item = (Vec3, f32)> {
         const ONE: [(f32, f32); 1] = [(0.0, 0.0)];
-        let giant = self.kind == Kind::WhaleShark;
-        let row: &'static [(f32, f32)] = if giant { &calm::SPINE } else { &ONE };
+        const GREAT: [(f32, f32); 3] = [(28.0, 10.0), (4.0, 13.0), (-20.0, 10.0)];
+        let row: &'static [(f32, f32)] = match self.kind {
+            Kind::WhaleShark => &calm::SPINE,
+            Kind::Squid => &squid::SPINE,
+            Kind::GreatShark => &GREAT,
+            _ => &ONE,
+        };
+        let long = row.len() > 1;
         let (pos, way) = (self.pos, crate::ways::facing(self.heading, self.tilt));
-        row.iter().map(move |&(along, wide)| (pos + way * along, if giant { wide } else { radius }))
+        row.iter().map(move |&(along, wide)| (pos + way * along, if long { wide } else { radius }))
     }
 
     /// A blow that takes `damage` of it, and throws it at a speed for so many steps.
@@ -477,7 +565,22 @@ impl Creature {
         if self.kind.calm() {
             return calm::struck(self, thrown);
         }
+        // One that lies dazed takes it whole and more, and lies on.
+        if let Mood::Dazed { .. } = self.mood {
+            self.hp -= damage * 2;
+            return;
+        }
         self.hp -= damage;
+        // One that holds is not thrown: it lets go once it has had enough.
+        if let Some(grip) = self.grip.as_mut().filter(|grip| grip.holds()) {
+            grip.hurt += damage * BLOW;
+            return;
+        }
+        // The great ones hardly feel it, and come on.
+        if self.kind.leviathan() {
+            self.vel = self.vel + (thrown - self.vel) * 0.15;
+            return;
+        }
         self.vel = thrown;
         self.mood = Mood::Recoil { steps };
     }
@@ -496,7 +599,10 @@ impl Creature {
             (Kind::Turtle, _) => 2,
             (Kind::WhaleShark, _) => 1,
             // The large beat slower.
-            (Kind::Warden, mood) => stroke(mood).0 / 2,
+            (Kind::Warden | Kind::GreatShark, mood) => stroke(mood).0 / 2,
+            (Kind::Squid, Mood::Charge { .. }) => 7,
+            (Kind::Squid, Mood::Flee { .. }) => 6,
+            (Kind::Squid, _) => 2,
             (_, mood) => stroke(mood).0,
         }
     }
@@ -511,6 +617,7 @@ fn stroke(mood: Mood) -> (u32, f32) {
         Mood::Charge { .. } => (18, 0.9),
         Mood::Recoil { .. } => (12, 0.2),
         Mood::Flee { .. } => (12, 0.0),
+        Mood::Dazed { .. } => (1, 0.8),
     }
 }
 
@@ -550,7 +657,34 @@ pub struct Life {
     /// Who has just been bitten, and the step it was.
     #[serde(default)]
     pub spared: Vec<(Quarry, u32)>,
+    /// The leviathans that somebody has met, dead or alive.
+    #[serde(default)]
+    pub elders: Vec<Elder>,
+    /// The great bait in the water.
+    #[serde(default)]
+    pub baits: Vec<Bait>,
+    /// Blood in the water, and the clouds of ink, each with the step it was let go.
+    #[serde(default)]
+    pub blood: Vec<Blood>,
+    #[serde(default)]
+    pub ink: Vec<(Vec3, u32)>,
 }
+
+/// A maw's heart hung in the water, which the giant squid comes for.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bait {
+    pub id: u32,
+    pub pos: Vec3,
+    pub hp: i32,
+    /// The steps until it is spent.
+    pub left: u32,
+}
+
+/// What a hit counts toward being let go of, against 1 for a pull of who is held.
+const BLOW: i32 = 3;
+
+/// The steps a cloud of ink lasts.
+pub const INK_STEPS: u32 = 900;
 
 /// How near a creature is for a line of what is next to lead to it, and not to
 /// a den.
@@ -596,6 +730,12 @@ fn shallows(at: Vec3) -> bool {
     Zone::at(at.ground()).is_shallow()
 }
 
+/// Whether a place is of the reef where a crew starts: no shark comes there unless it
+/// is called.
+pub(crate) fn sunlit(at: Vec3) -> bool {
+    matches!(Zone::at(at.ground()), Zone::Reef | Zone::BlueHole)
+}
+
 /// Whether something that stands is where a creature would be.
 pub(crate) fn in_way(at: Vec3, body: f32) -> bool {
     too_thin(at, body)
@@ -603,6 +743,14 @@ pub(crate) fn in_way(at: Vec3, body: f32) -> bool {
         || in_rock(at, body)
         || in_wreck(at, body)
         || in_landmark(at, body)
+}
+
+/// How high a cave is that a leviathan comes into: the great hall and no less.
+const HALL: f32 = 128.0;
+
+/// Whether a place is in a cave that no leviathan comes into: who is there is safe.
+fn too_narrow(at: Vec3) -> bool {
+    roof(at.x, at.y).is_some_and(|(under, over)| at.z < (under + over) * 0.5 && under - floor_height(at.x, at.y) < HALL)
 }
 
 fn newborn(id: u32, kind: Kind, breed: &Breed, at: Vec3, heading: f32) -> Creature {
@@ -620,6 +768,8 @@ fn newborn(id: u32, kind: Kind, breed: &Breed, at: Vec3, heading: f32) -> Creatu
         stuck: 0,
         ashore: 0,
         raids: None,
+        grip: None,
+        unseen: 0,
         heading,
         tilt: 0.0,
         bend: 0.0,
@@ -636,16 +786,20 @@ pub(crate) fn nearest(at: Vec3, eyes: &[Vec3]) -> f32 {
 }
 
 /// What a step of the creatures works with.
-struct Hunt<'a> {
-    prey: &'a [Prey],
-    around: Around<'a>,
-    tuning: &'a LifeTuning,
-    tick: u32,
-    rng: &'a mut Rng,
+pub(crate) struct Hunt<'a> {
+    pub(crate) prey: &'a [Prey],
+    pub(crate) around: Around<'a>,
+    pub(crate) tuning: &'a LifeTuning,
+    pub(crate) tick: u32,
+    pub(crate) rng: &'a mut Rng,
     bites: Vec<Bite>,
     spared: &'a mut Vec<(Quarry, u32)>,
     embers: Vec<(Kind, Vec3, Vec3)>,
-    events: &'a mut Vec<Event>,
+    pub(crate) events: &'a mut Vec<Event>,
+    /// The blood that is in the water, and what a step adds to it and to the ink.
+    pub(crate) blood: Vec<Blood>,
+    spilt: Vec<Vec3>,
+    pub(crate) ink: Vec<Vec3>,
 }
 
 impl Life {
@@ -682,6 +836,10 @@ impl Life {
         let all = dens();
         // What a den lacks is noted while it is awake, however it was lost.
         for &den in &self.awake {
+            // What is dead of the great ones is an elder's to say.
+            if all[den as usize].kind.leviathan() {
+                continue;
+            }
             let count = all[den as usize].count;
             let living = (self.creatures.iter()).filter(|c| c.den == Some(den)).count() as u32;
             let lost = count.saturating_sub(living);
@@ -701,9 +859,9 @@ impl Life {
         }
         let gone: Vec<u32> = (self.awake.iter().copied())
             .filter(|&den| all[den as usize].far(tick, eyes) > tuning.sleep)
-            // A turtle goes far from its home, and stays while it may be in sight.
+            // Some go far from their home, and stay while they may be in sight.
             .filter(|&den| {
-                all[den as usize].kind != Kind::Turtle
+                !all[den as usize].kind.wanders()
                     || self.creatures.iter().all(|c| c.den != Some(den) || nearest(c.pos, eyes) > tuning.wake)
             })
             .collect();
@@ -722,6 +880,10 @@ impl Life {
             let lost = thin.map_or(0, |at| self.thinned[at].lost);
             let filled = thin.is_some_and(|at| tick >= self.thinned[at].until);
             let asleep = !self.awake.contains(&id);
+            // Of the great ones there is one: not while it is dead, or about already.
+            if home.kind.leviathan() && (self.gone(home.kind) || self.creatures.iter().any(|c| c.kind == home.kind)) {
+                continue;
+            }
             // A den that wakes is filled if it is time; one that is awake
             // fills only where nobody sees it.
             let (first, last) = match (asleep, filled) {
@@ -733,7 +895,7 @@ impl Life {
             // The calm ones leave room for those that hunt; for the one giant there
             // always is some.
             let kept = match home.kind {
-                Kind::WhaleShark => 0,
+                Kind::WhaleShark | Kind::Warden | Kind::Squid => 0,
                 Kind::Turtle => LEFT_OPEN,
                 _ => 1,
             };
@@ -758,6 +920,9 @@ impl Life {
                 if home.kind == Kind::WhaleShark {
                     calm::begin(&mut creature, tick);
                 }
+                if home.kind.leviathan() {
+                    self.woken(&mut creature);
+                }
                 self.creatures.push(creature);
             }
         }
@@ -772,6 +937,9 @@ impl Life {
         let mut creature = newborn(id, kind, breed, held(at, body(breed), CEILING), 0.0);
         if kind.hunts() {
             creature.mood = Mood::Hunt;
+        }
+        if kind.leviathan() {
+            self.woken(&mut creature);
         }
         self.creatures.push(creature);
         id
@@ -916,6 +1084,9 @@ impl Life {
             spared: &mut self.spared,
             embers: Vec::new(),
             events,
+            blood: std::mem::take(&mut self.blood),
+            spilt: Vec::new(),
+            ink: Vec::new(),
         };
         // Where they all were, so that the order of the list does not matter
         // to how they keep apart.
@@ -928,7 +1099,9 @@ impl Life {
                 calm::cruise(creature, &around, tick);
                 continue;
             }
-            hunt.creature(creature);
+            if hunt.creature(creature) {
+                continue;
+            }
             advance(creature, tuning.breed(creature.kind), &were, tuning.agility, walls);
         }
         self.embers.retain_mut(|ember| hunt.ember(ember));
@@ -941,7 +1114,15 @@ impl Life {
                 left: EMBER_STEPS,
             });
         }
-        hunt.bites
+        let Hunt { bites, mut blood, spilt, ink, .. } = hunt;
+        for at in spilt {
+            sharks::spill(&mut blood, at);
+        }
+        self.blood = blood;
+        self.step_blood(&tuning.shark_ways);
+        self.ink.retain(|(_, born)| tick.wrapping_sub(*born) < INK_STEPS);
+        self.ink.extend(ink.into_iter().map(|at| (at, tick)));
+        bites
     }
 
     /// The creatures' part of the scene. None farther than `reach` from `eye`.
@@ -968,6 +1149,7 @@ impl Life {
                 bite,
                 bend: creature.bend,
                 seen: Some((eye, reach)),
+                arms: Arms::of(creature, pointing(creature.heading, creature.tilt)),
             };
             let turn = pointing(creature.heading, creature.tilt) * Turn3::about(vec3(1.0, 0.0, 0.0), roll);
             let tag = (creature.kind.tag(), creature.id);
@@ -985,6 +1167,14 @@ impl Life {
                 }
             }
         }
+        for bait in self.baits.iter().filter(|bait| (bait.pos - eye).length() < reach) {
+            let sway = trig::sin((tick % 210) as f32 / 210.0 * TAU);
+            pieces::solid(d, "bait", bait.pos + vec3(0.0, 0.0, sway), water::shine(bait.pos, eye, reach))
+                .orient(Turn3::about_z((tick % 900) as f32 / 900.0 * TAU) * Turn3::about(vec3(1.0, 0.0, 0.0), sway * 0.15))
+                .no_shadow()
+                .tag("bait", bait.id);
+        }
+        draw_ink(d, &self.ink, eye, reach, tick);
         for ember in &self.embers {
             if (ember.pos - eye).length() > reach {
                 continue;
@@ -1001,6 +1191,36 @@ impl Life {
 
 /// The ball from which on a hull is a large one, which the small leave alone.
 const LARGE: f32 = 24.0;
+
+/// How many balls of ink a cloud is, how wide the widest is and how far it spreads.
+const INK: u32 = 13;
+const INK_WIDE: f32 = 30.0;
+const INK_OUT: f32 = 46.0;
+
+/// The clouds of ink: they swell fast, hang, and thin out.
+fn draw_ink(d: &mut DrawList, clouds: &[(Vec3, u32)], eye: Vec3, reach: f32, tick: u32) {
+    for (id, &(at, born)) in clouds.iter().enumerate() {
+        if (at - eye).length() > reach + INK_OUT * 2.0 {
+            continue;
+        }
+        let age = tick.wrapping_sub(born) as f32;
+        let grown = 1.0 - 1.0 / (1.0 + age * 0.045);
+        let thins = 1.0 - smooth((age / INK_STEPS as f32 - 0.55) / 0.45);
+        for n in 0..INK {
+            let draw = |salt: u32| (crate::seabed::mixed(n as i32, id as i32, 900 + salt) % 1000) as f32 / 500.0 - 1.0;
+            let off = vec3(draw(0), draw(1), draw(2) * 0.7) * (INK_OUT * grown * (1.0 + age * 0.0006));
+            let size = INK_WIDE * (0.55 + 0.45 * draw(3).abs()) * grown * thins;
+            if size < 0.3 {
+                continue;
+            }
+            d.solid("ink", at + off)
+                .scale(size)
+                .orient(Turn3::about(vec3(0.3, 0.8, 0.5), age * 0.004 * draw(4) + n as f32))
+                .no_shadow()
+                .tag("ink", id as u32);
+        }
+    }
+}
 
 /// How far under a noise a hunter may live and still come up for it.
 const RISES: f32 = 50.0;
@@ -1078,7 +1298,7 @@ impl Hunt<'_> {
     /// after all else for one of the deep, or a friend up there would keep it off
     /// those down here. Its place in the list, how far its edge is, and the way
     /// there.
-    fn pick(&self, creature: &Creature) -> Option<(usize, f32, Vec3)> {
+    pub(crate) fn pick(&self, creature: &Creature) -> Option<(usize, f32, Vec3)> {
         let deep = creature.kind.keeps_deep() && !shallows(creature.home);
         let mut best: Option<(f32, usize, f32, Vec3)> = None;
         for (index, prey) in self.prey.iter().enumerate() {
@@ -1091,7 +1311,7 @@ impl Hunt<'_> {
                 (Some(at), _) => creature.kind.minds(prey) && raided(at),
                 (None, _) => creature.kind.minds(prey),
             };
-            if !minded {
+            if !minded || creature.raids.is_none() && creature.kind.way() == Way::Ring && sunlit(prey.pos) {
                 continue;
             }
             let rank = match prey.who {
@@ -1109,7 +1329,6 @@ impl Hunt<'_> {
     }
 
     fn bite(&mut self, index: usize, at: Vec3, kind: Kind, creature: u32) {
-        let breed = self.tuning.breed(kind);
         let who = self.prey[index].who;
         // A pack does not land its bites all at once: one just bitten is let
         // be for a moment, whoever comes next.
@@ -1118,6 +1337,20 @@ impl Hunt<'_> {
                 return;
             }
             self.spared.push((who, self.tick));
+        }
+        self.lands(index, at, kind, creature);
+    }
+
+    /// What holds a prey squeezes it, whoever else has just bitten it.
+    pub(crate) fn squeeze(&mut self, index: usize, at: Vec3, kind: Kind, creature: u32) {
+        self.lands(index, at, kind, creature);
+    }
+
+    fn lands(&mut self, index: usize, at: Vec3, kind: Kind, creature: u32) {
+        let breed = self.tuning.breed(kind);
+        let who = self.prey[index].who;
+        if matches!(who, Quarry::Diver(_)) {
+            self.spilt.push(self.prey[index].pos);
         }
         let damage = match who {
             Quarry::Diver(_) => breed.damage,
@@ -1140,8 +1373,20 @@ impl Hunt<'_> {
     }
 
     /// One creature's mind for a step: what it is doing, and the speed it
-    /// asks for.
-    fn creature(&mut self, creature: &mut Creature) {
+    /// asks for. Whether it has moved itself, as one does that holds another.
+    fn creature(&mut self, creature: &mut Creature) -> bool {
+        if creature.kind.way() == Way::Grapple {
+            creature.bite_wait = creature.bite_wait.saturating_sub(1);
+            return self.grapple(creature);
+        }
+        if creature.grip.is_some() && creature.kind == Kind::Coiler && self.coiled(creature) {
+            return true;
+        }
+        self.minds(creature);
+        false
+    }
+
+    fn minds(&mut self, creature: &mut Creature) {
         let tuning = self.tuning;
         let kind = creature.kind;
         let breed = tuning.breed(kind);
@@ -1238,6 +1483,10 @@ impl Hunt<'_> {
                     creature.goal = creature.home;
                 }
             }
+            Mood::Dazed { steps } => {
+                steer(creature, vec3(0.0, 0.0, -4.0), 0.1);
+                creature.mood = left(steps, Mood::Recoil { steps: tuning.recoil.max(1) }, |steps| Mood::Dazed { steps });
+            }
             Mood::Roam | Mood::Flee { .. } => {
                 creature.mood = Mood::Roam;
                 if looks && far <= breed.sight && !after && sees(creature) {
@@ -1247,14 +1496,34 @@ impl Hunt<'_> {
                         kind,
                         at: creature.pos.into(),
                     });
+                    match kind.way() {
+                        Way::Ring => creature.bite_wait = tuning.shark_ways.wary,
+                        _ if kind.leviathan() => {
+                            creature.bite_wait = tuning.leviathan.warns;
+                            creature.unseen = 0;
+                            self.tell(creature, Does::Stirs);
+                        }
+                        _ => {}
+                    }
                 }
-                roam(creature, breed, self.rng);
+                if kind.way() != Way::Ring || !self.follows_blood(creature, breed) {
+                    roam(creature, breed, self.rng);
+                }
             }
             Mood::Hunt => {
                 if creature.raids.is_some() && creature.stuck > STUCK / 4 {
                     // Up and over what is in its way.
                     steer(creature, vec3(toward.x * 0.3, toward.y * 0.3, 1.0) * breed.speed, tuning.agility);
-                } else if creature.raids.is_none() && (far > tuning.lose || creature.stuck > STUCK) {
+                } else if kind.leviathan() && creature.stuck > STUCK / 4 {
+                    steer(creature, vec3(toward.x * 0.3, toward.y * 0.3, 1.0) * breed.speed, tuning.agility);
+                    creature.stuck -= 1;
+                } else if kind.leviathan() && {
+                    let hid = looks && !sees(creature);
+                    self.gives_up(creature, far, hid, looks)
+                } {
+                    creature.mood = Mood::Roam;
+                    creature.goal = creature.home;
+                } else if creature.raids.is_none() && !kind.leviathan() && (far > tuning.lose || creature.stuck > STUCK) {
                     creature.mood = Mood::Roam;
                     creature.goal = creature.home;
                     creature.stuck = 0;
@@ -1279,8 +1548,20 @@ impl Hunt<'_> {
             Mood::Charge { steps } => {
                 let to = creature.goal - creature.pos;
                 let done = Mood::Hunt;
+                // A shark bends after its prey for the first of it.
+                if kind.way() == Way::Ring && steps + 20 > tuning.charge_steps {
+                    creature.goal = self.prey[index].pos + toward * 40.0;
+                }
+                // It veers before it is asked: what stopped it lies on its way.
+                let hits_rock = creature.stuck > 0 && kind.way() == Way::Charge && in_rock(creature.pos + unit(to) * (breed.radius * 1.5), body(breed));
                 if touches {
                     self.strike(creature, index, toward);
+                } else if hits_rock {
+                    creature.mood = Mood::Dazed { steps: tuning.dazed.max(1) };
+                    creature.vel = creature.vel * -0.2;
+                    creature.bite_wait = tuning.bite_wait;
+                    creature.stuck = 0;
+                    self.events.push(Event::Stunned { creature: creature.id, kind, at: creature.pos.into() });
                 } else if to.length() < 14.0 || creature.stuck > 0 {
                     creature.bite_wait = tuning.bite_wait;
                     creature.mood = done;
@@ -1299,7 +1580,13 @@ impl Hunt<'_> {
                 let side = side_of(creature);
                 let round = vec3(-toward.y * side, toward.x * side, 0.25);
                 let away = unit(toward * -0.7 + round);
-                steer(creature, away * (breed.speed * 0.8), tuning.agility);
+                if kind.way() == Way::Ring {
+                    // On past them, and out into its ring.
+                    let on = unit(creature.vel.ground().at_height(0.0));
+                    steer(creature, unit(on + away * 0.35) * breed.speed, 0.04);
+                } else {
+                    steer(creature, away * (breed.speed * 0.8), tuning.agility);
+                }
                 creature.mood = left(steps, Mood::Hunt, |steps| Mood::Recoil { steps });
             }
         }
@@ -1318,7 +1605,17 @@ impl Hunt<'_> {
         creature.mood = Mood::Recoil {
             steps: self.tuning.recoil.max(1),
         };
+        if creature.kind.way() == Way::Ring {
+            creature.bite_wait = self.tuning.shark_ways.wait;
+            return;
+        }
         creature.vel = toward * (-self.tuning.breed(creature.kind).speed);
+        // An eel goes round who it has bitten, unless another has them.
+        let diver = matches!(prey.who, Quarry::Diver(_));
+        let alone = self.around.held.is_none_or(|held| !held.contains(&prey.who));
+        if creature.kind == Kind::Coiler && diver && alone {
+            self.coil(creature, index);
+        }
     }
 
     /// A hunter nearing its prey in the way of its kind.
@@ -1342,6 +1639,10 @@ impl Hunt<'_> {
                 // Round it, a charge's length off, until it is ready.
                 let off = (far - tuning.charge_from * 0.75) / (tuning.charge_from * 0.4);
                 unit(toward * off.clamp(-1.0, 1.0) + round * if off > 1.0 { 0.0 } else { 0.8 })
+            }
+            Way::Ring => {
+                self.rings(creature, at, far, toward);
+                return;
             }
             Way::Spring => {
                 if ready && far <= 62.0 && clear(creature) {
@@ -1425,7 +1726,10 @@ fn roam(creature: &mut Creature, breed: &Breed, rng: &mut Rng) {
     let far = if flat { to_goal.ground().length() } else { to_goal.length() };
     if far < near || creature.stuck > 40 {
         creature.stuck = 0;
-        let wide = 60.0 + breed.radius * 5.0;
+        let wide = match creature.kind.way() {
+            Way::Ring => 330.0,
+            _ => 60.0 + breed.radius * 5.0,
+        };
         let goal = creature.home
             + vec3(
                 rng.range_f32(-wide, wide),
@@ -1434,7 +1738,8 @@ fn roam(creature: &mut Creature, breed: &Breed, rng: &mut Rng) {
             );
         creature.goal = held(goal, body(breed), CEILING);
     }
-    let wanted = unit(creature.goal - creature.pos) * (breed.speed * 0.3);
+    let easy = if creature.kind.way() == Way::Ring { 0.42 } else { 0.3 };
+    let wanted = unit(creature.goal - creature.pos) * (breed.speed * easy);
     steer(creature, wanted, 0.04);
 }
 
@@ -1509,7 +1814,8 @@ fn advance(
         }
     }
     let body = body(breed);
-    let in_way = |at: Vec3, body: f32| in_way(at, body) || walls(at, body);
+    let great = creature.kind.leviathan();
+    let in_way = |at: Vec3, body: f32| in_way(at, body) || walls(at, body) || great && too_narrow(at);
     let from = creature.pos;
     let stands = creature.kind.stands();
     let springs = matches!(creature.mood, Mood::Charge { .. });
@@ -1551,6 +1857,10 @@ fn advance(
     // Never out of the water, whatever pushed it.
     let out = next.z > creature.kind.top() || next.z < floor_height(next.x, next.y);
     creature.pos = if out { from } else { next };
+    // It turns itself, or lies as it fell.
+    if creature.kind == Kind::Squid || matches!(creature.mood, Mood::Dazed { .. }) {
+        return;
+    }
     face(creature, stands.is_some() && !springs);
 }
 

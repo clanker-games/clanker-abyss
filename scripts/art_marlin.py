@@ -294,7 +294,7 @@ def pot():
 
 
 def bait():
-    s = Solid("marlin_bait", "The big bait on its hook, a slab off something from the deep: its origin where the line holds it.")
+    s = Solid("marlin_bait", "A maw's heart on the winch's hook: its origin where the line holds it.")
     s.tube([(0, 0, 0), (0, 0, -9), (1.8, 0, -11.4), (4.2, 0, -10.4), (4.4, 0, -8.2)], [0.5, 0.5, 0.55, 0.45, 0.1], 4, STEEL_LIGHT)
     s.loft([
         [(-3.0, -1.2, -4.0), (0.4, -1.8, -3.2), (3.0, -1.0, -4.4), (3.0, 1.0, -4.4), (0.4, 1.8, -3.2), (-3.0, 1.2, -4.0)],

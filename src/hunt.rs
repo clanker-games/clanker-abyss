@@ -4,7 +4,7 @@
 //! A pot of chum goes down on the winch's line, and what lives at that depth of the
 //! zone comes for it, in waves, each once the last is beaten: [`answers`]. Two come
 //! deeper. While a call is out, and a little longer, the boat is prey; at any other
-//! time nothing minds her. The big bait on the same hook, let down in deep water, calls
+//! time nothing minds her. A maw's heart on the same hook, let down in deep water, calls
 //! one thing only.
 //!
 //! The crew stands to her [`crate::marlin::MOUNTS`]: a harpoon at the bow, whose line
@@ -22,10 +22,11 @@ use serde::{Deserialize, Serialize};
 use crate::arms;
 use crate::craft::{Craft, CraftKind, Part};
 use crate::crew::{At, Prompt};
-use crate::life::{Kind, LifeTuning, Mood, Prey, Quarry};
+use crate::life::{Kind, Mood, Prey, Quarry};
 use crate::marlin::{self, HARPOON, MOUNTS, TILTS, WINCH};
 use crate::pieces;
 use crate::seabed::{self, CEILING, Zone};
+use crate::squid::{EYE_WIDE, EYE_WORTH};
 use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
 use crate::surface::swell;
@@ -33,13 +34,6 @@ use crate::vessels::VesselEvent;
 use crate::water;
 use crate::ways::{facing, heading_tilt, pointing, unit, wrapped};
 use crate::{Event, FIRE, MINE, Place3, World};
-
-/// What a creature that was killed leaves in the water, whatever killed it. A maw leaves
-/// the big bait.
-pub(crate) fn remains(kind: Kind, tuning: &LifeTuning) -> Stock {
-    let bait = u32::from(kind == Kind::Maw);
-    Stock::of(&[(Good::Biogel, tuning.breed(kind).biogel), (Good::Bait, bait)])
-}
 
 // The numbers.
 
@@ -106,7 +100,7 @@ pub struct HuntTuning {
     /// How far off what floats is gaffed, and the units a second it comes at.
     pub gaffs: f32,
     pub gaffed_at: f32,
-    /// How deep the water is at the least that the big bait is worth letting down in,
+    /// How deep the water is at the least that a maw's heart is worth letting down in,
     /// how much line it wants, and the steps it hangs there before it is found.
     pub bait_over: f32,
     pub bait_line: f32,
@@ -329,29 +323,30 @@ const MIDDLE_WATER: f32 = 130.0;
 const DEEP_WATER: f32 = 320.0;
 
 /// What comes for a pot `deep` units down over a zone, in the wave of a number from 0:
-/// each kind and how many of it; and the haul all three waves of it are worth.
+/// each kind and how many of it; and the haul all three waves of it are worth. It is
+/// sharks that come first of all, and more of them each time.
 pub fn answers(zone: Zone, deep: f32, wave: u8) -> (Vec<(Kind, u32)>, u32) {
     let more = u32::from(wave);
     if deep >= DEEP_WATER {
         return match zone {
-            Zone::Trench | Zone::Vents => (vec![(Kind::Maw, 1 + more.min(1)), (Kind::Lancer, more)], 6),
-            _ => (vec![(Kind::Lancer, 2 + more), (Kind::Coiler, more)], 4),
+            Zone::Trench | Zone::Vents => (vec![(Kind::Maw, 1 + more.min(1)), (Kind::Lancer, more), (Kind::GreatShark, more / 2)], 6),
+            _ => (vec![(Kind::Lancer, 2 + more), (Kind::GreatShark, more.min(1))], 4),
         };
     }
     if deep >= MIDDLE_WATER {
         return match zone {
-            Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => (vec![(Kind::Snapper, 3 + more), (Kind::Coiler, more.min(1))], 2),
-            _ => (vec![(Kind::Lancer, 1 + more), (Kind::Snapper, 2)], 3),
+            Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => (vec![(Kind::Shark, 2 + more), (Kind::Coiler, more.min(1))], 2),
+            _ => (vec![(Kind::Shark, 2 + more), (Kind::Lancer, 1 + more / 2)], 3),
         };
     }
     match zone {
-        Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => (vec![(Kind::Snapper, 3 + more)], 1),
-        _ => (vec![(Kind::Snapper, 4 + more)], 2),
+        Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => (vec![(Kind::Snapper, 2), (Kind::Shark, 1 + more)], 1),
+        _ => (vec![(Kind::Shark, 2 + more), (Kind::Snapper, 1)], 2),
     }
 }
 
-/// What the big bait calls.
-const GIANT: Kind = Kind::Maw;
+/// What a maw's heart calls.
+const GIANT: Kind = Kind::Squid;
 
 /// The names of what comes, for the line at the winch.
 fn names(zone: Zone, deep: f32) -> String {
@@ -366,6 +361,8 @@ const fn many(kind: Kind) -> &'static str {
         Kind::Lancer => "LANCERS",
         Kind::Maw => "MAWS",
         Kind::Coiler => "COILERS",
+        Kind::Shark => "SHARKS",
+        Kind::GreatShark => "A GREAT SHARK",
         _ => "SOMETHING",
     }
 }
@@ -374,6 +371,8 @@ const fn many(kind: Kind) -> &'static str {
 const DRIFTS: f32 = 40.0;
 /// How far from the boat what was called has got away.
 const AWAY: f32 = 1200.0;
+/// How far off the giant turns round again when it flees.
+const BACK: f32 = 520.0;
 /// How long one that was called may take before the next wave no longer waits for it.
 const PATIENCE: u32 = 60 * 75;
 /// How deep a wave comes in at the most, from however deep it was called: so that who
@@ -385,7 +384,7 @@ const HEAVY: f32 = 16.0;
 const SHORT: f32 = 34.0;
 /// How far along her middle line the balls of her are that are bitten, and how wide.
 const BITTEN: [f32; 6] = [-46.0, -27.0, -8.0, 11.0, 30.0, 48.0];
-const BITTEN_ROUND: f32 = 12.0;
+const BITTEN_ROUND: f32 = 20.0;
 /// The heat at which a repeater shuts, and opens again.
 const TOO_HOT: u32 = 1000;
 const COOLED: u32 = 380;
@@ -393,6 +392,8 @@ const COOLED: u32 = 380;
 /// How far behind a gun, and over it, the eye of who stands to it is.
 const EYE_BACK: f32 = 23.0;
 const EYE_UP: f32 = 9.0;
+/// How far along her the roof of the helm begins, less a little.
+const ROOF_ENDS: f32 = -12.5;
 /// The same behind the boat for who steers her.
 const HELM_BACK: f32 = 165.0;
 const HELM_OVER: f32 = 34.0;
@@ -418,7 +419,11 @@ impl World {
             At::Mount { mount, .. } => {
                 let pivot = MOUNTS.get(usize::from(mount))?.pivot;
                 let from = craft.pose(self.tick).to_world(pivot + vec3(0.0, 0.0, EYE_UP));
-                let mut eye = from - ahead * EYE_BACK;
+                // Nearer where a side gun points aft, or the eye would be in the roof.
+                let astern = -facing(diver.heading, diver.tilt).x;
+                let room = ROOF_ENDS - pivot.x;
+                let back = if room > 0.0 && astern * EYE_BACK > room && mount != WINCH { room / astern } else { EYE_BACK };
+                let mut eye = from - ahead * back;
                 eye.z = eye.z.max(swell(eye.ground(), self.tick) + 7.0);
                 Some((eye, ahead))
             }
@@ -652,7 +657,7 @@ impl World {
         } else if !up {
             Some("Bring the line up first".into())
         } else if !self.supply.stores.take(cost.0, cost.1) {
-            Some(if chums { format!("Chum takes {chum} biogel from the stores") } else { "No big bait in the stores".into() })
+            Some(if chums { format!("Chum takes {chum} biogel from the stores") } else { "No maw heart in the stores: a maw leaves one".into() })
         } else {
             None
         };
@@ -718,7 +723,7 @@ impl World {
     }
 
     /// Whether what a boat has on her line is heard now, and why not.
-    pub(crate) fn call_heard(&self, craft: &Craft) -> Result<(), &'static str> {
+    pub fn call_heard(&self, craft: &Craft) -> Result<(), &'static str> {
         let Some(rig) = &craft.rig else { return Err("") };
         let numbers = &self.tuning.marlin.hunt;
         let home = self.crafts.home().pos;
@@ -728,6 +733,7 @@ impl World {
             _ if (craft.pos - home).length() <= self.tuning.boat.safe + 60.0 => Err("TOO NEAR THE TENDER"),
             Load::Bait if -seabed::floor_height(craft.pos.x, craft.pos.y) < numbers.bait_over => Err("THE WATER IS TOO SHALLOW"),
             Load::Chum if rig.waves == 0 && self.fished_out(craft.pos.ground()) => Err("FISHED OUT HERE: SAIL ON"),
+            Load::Bait if rig.waves == 0 && self.life.gone(GIANT) => Err("NOTHING ANSWERS: THE GIANT IS DEAD"),
             _ if rig.out < wants => Err("LET IT DOWN DEEPER"),
             _ if craft.vel.length() > DRIFTS => Err("TOO FAST TO CALL"),
             _ => Ok(()),
@@ -763,11 +769,15 @@ impl World {
                 lost += 1;
                 return false;
             }
-            // It came for her, and goes after her where she goes.
+            // It came for her, and goes after her where she goes. The giant looks her
+            // over first, and once it has fled behind its ink it is soon back.
             if self.tick.is_multiple_of(30) {
                 creature.raids = Some(boat.ground().at_height(-RUNS_AT));
-                if creature.mood == Mood::Roam {
+                if creature.mood == Mood::Roam && creature.kind != GIANT {
                     creature.mood = Mood::Hunt;
+                }
+                if matches!(creature.mood, Mood::Flee { .. }) && (creature.pos - boat).length() > BACK {
+                    creature.mood = Mood::Roam;
                 }
             }
             true
@@ -822,7 +832,14 @@ impl World {
         let kinds: Vec<Kind> = kinds.into_iter().flat_map(|(kind, count)| (0..count).map(move |_| kind)).collect();
         let eyes: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
         let at = boat.ground().at_height(-RUNS_AT);
-        let sent = self.life.send(&kinds, at, &eyes, &self.tuning.life, &mut self.rng, &mut self.ids);
+        let (life, breeds) = (&mut self.life, &self.tuning.life);
+        // Of the giant there is one, wherever it is, with the wounds it has.
+        let sent: Vec<(u32, Kind)> = if rig.load == Load::Bait {
+            life.call_squid(at, &eyes, breeds, &mut self.rng, &mut self.ids);
+            life.creatures.iter().filter(|creature| creature.kind == GIANT).map(|creature| (creature.id, GIANT)).collect()
+        } else {
+            life.send(&kinds, at, &eyes, breeds, &mut self.rng, &mut self.ids)
+        };
         let came = sent.len() as u32;
         let first = sent.first().and_then(|(id, _)| self.life.creatures.iter().find(|creature| creature.id == *id));
         let middle = first.map_or(boat, |creature| creature.pos);
@@ -836,7 +853,8 @@ impl World {
         }
         events.push(Event::Hunt(HuntEvent::Answered { craft: id, wave: rig.waves, count: came, at: middle.into() }));
         let waves = if rig.load == Load::Bait { 1 } else { self.tuning.marlin.hunt.waves };
-        self.tell_aboard(id, &format!("Wave {} of {waves}: {came} come up", rig.waves));
+        let said = if rig.load == Load::Bait { "Something vast is coming up".into() } else { format!("Wave {} of {waves}: {came} come up", rig.waves) };
+        self.tell_aboard(id, &said);
     }
 
     /// The last wave of a load is beaten.
@@ -913,7 +931,7 @@ impl World {
     /// Take those killed out of the sea.
     fn bury_struck(&mut self, dead: &[u32]) {
         let slain: Vec<_> = (self.life.creatures.iter()).filter(|creature| dead.contains(&creature.id)).map(|creature| (creature.kind, creature.pos)).collect();
-        self.life.creatures.retain(|creature| creature.hp > 0);
+        self.life.bury();
         for (kind, at) in slain {
             self.slain(kind, at);
         }
@@ -933,18 +951,21 @@ impl World {
                 .filter_map(|creature| {
                     let near = creature.balls(breeds.breed(creature.kind).radius);
                     let along = near.filter_map(|(at, wide)| meets(shot.pos, shot.way, at, wide + 2.0)).min_by(f32::total_cmp)?;
-                    (along <= flies).then_some((along, creature.id))
+                    // By an eye, where its line goes by one.
+                    let eye = creature.eyes().any(|at| meets(shot.pos, shot.way, at, EYE_WIDE).is_some_and(|to| to <= along + EYE_WIDE));
+                    (along <= flies).then_some((along, creature.id, if eye { EYE_WORTH } else { 1 }))
                 })
                 .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-            if let Some((_, id)) = struck
+            if let Some((_, id, worth)) = struck
                 && let Some(creature) = life.creatures.iter_mut().find(|creature| creature.id == id)
             {
-                if shot.sort == Sort::Harpoon || creature.kind.calm() {
+                let holds = creature.grips().is_some() || matches!(creature.mood, Mood::Dazed { .. });
+                if shot.sort == Sort::Harpoon || holds || creature.kind.calm() {
                     let thrown = creature.vel * 0.3 + shot.way * 40.0;
-                    creature.struck(gun.damage, thrown, 26);
+                    creature.struck(gun.damage * worth, thrown, 26);
                 } else {
                     // A round stings and does not throw it, or it would never come near.
-                    creature.hp -= gun.damage;
+                    creature.hp -= gun.damage * worth;
                     creature.vel = creature.vel + shot.way * 9.0;
                     if matches!(creature.mood, Mood::Roam | Mood::Flee { .. }) && creature.kind.hunts() {
                         creature.mood = Mood::Hunt;
@@ -1020,7 +1041,7 @@ impl World {
         }
         let (frame, side) = (craft.frame(), craft.pos);
         let mut goods = Vec::new();
-        for loot in self.supply.hands.loot.iter_mut().filter(|loot| !loot.pack) {
+        for loot in self.supply.hands.loot.iter_mut() {
             let at = frame.to_local(loot.at);
             // To the side of her it is on, amidships.
             let to = vec3(at.x.clamp(-50.0, 30.0), at.y.clamp(-17.0, 17.0), -4.0) - at;
@@ -1234,7 +1255,12 @@ impl World {
         strip.push((format!("HULL {:.0}%", (share * 100.0).ceil()), if share > 0.5 { GOOD } else if share > 0.25 { AMBER } else { WARN }));
         let waves = if rig.load == Load::Bait { 1 } else { numbers.waves };
         if !rig.called.is_empty() {
-            strip.push((format!("WAVE {} OF {waves}: {} LEFT", rig.waves, rig.called.len()), WARN));
+            strip.push((match self.life.creatures.iter().find(|creature| creature.kind == GIANT) {
+                Some(giant) if rig.load == Load::Bait => {
+                    format!("GIANT SQUID {:.0}%", (giant.hp as f32 / self.tuning.life.breed(GIANT).hp.max(1) as f32 * 100.0).ceil())
+                }
+                _ => format!("WAVE {} OF {waves}: {} LEFT", rig.waves, rig.called.len()),
+            }, WARN));
         } else if rig.calls > 0 && rig.load == Load::Bait {
             strip.push(("SOMETHING STIRS DOWN THERE".into(), if self.tick % 60 < 40 { AMBER } else { DIM }));
         } else if rig.calls > 0 {
@@ -1269,7 +1295,7 @@ impl World {
                 strip.push(match (rig.load, self.call_heard(craft)) {
                     (Load::Nothing, _) => ("NOTHING ON THE LINE".into(), DIM),
                     (_, Err(why)) => (why.into(), AMBER),
-                    (Load::Bait, Ok(())) => ("THE BIG BAIT IS OUT".into(), GOOD),
+                    (Load::Bait, Ok(())) => ("THE HEART HANGS IN THE DEEP".into(), GOOD),
                     (Load::Chum, Ok(())) => (names(zone, rig.out), GOOD),
                 });
                 hints.push(Hint::note("up, down: the line"));
@@ -1277,7 +1303,7 @@ impl World {
                     Load::Nothing if rig.out <= NEAR_UP => {
                         hints.push(Hint::key("{fire}", "chum"));
                         if self.stored(Good::Bait) > 0 {
-                            hints.push(Hint::key("{mine}", "big bait"));
+                            hints.push(Hint::key("{mine}", "maw heart"));
                         }
                     }
                     Load::Bait if rig.out <= NEAR_UP => hints.push(Hint::key("{mine}", "take it off")),

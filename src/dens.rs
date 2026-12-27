@@ -14,7 +14,7 @@ use engine::prelude::*;
 use crate::heights::{east_tunnel_places, first_tunnel_places};
 use crate::calm::round_at;
 use crate::life::{Kind, nearest};
-use crate::seabed::{BASE_SITE, BLUE_HOLE, Pass, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid};
+use crate::seabed::{ATOLL, BASE_SITE, BLUE_HOLE, EAST, Pass, SOUTH, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid};
 
 /// Creatures that live together.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,6 +60,10 @@ impl Den {
 const SQUARE: i32 = 230;
 const EDGE: i32 = 200;
 
+/// The squares of the sharks, one den or none to each, and where the giant squid lives.
+const SHARKS: i32 = 560;
+pub const SQUID: Vec2 = vec2(3040.0, 2180.0);
+
 /// The squares of the turtles, one or none to each.
 const TURTLES: i32 = 400;
 
@@ -100,6 +104,8 @@ const fn over(kind: Kind) -> (f32, f32) {
         Kind::Glow => (40.0, 130.0),
         Kind::Turtle => (18.0, 40.0),
         Kind::Maw => (50.0, 110.0),
+        Kind::Shark => (40.0, 100.0),
+        Kind::GreatShark => (70.0, 120.0),
         _ => (24.0, 70.0),
     }
 }
@@ -231,6 +237,37 @@ pub fn dens() -> &'static [Den] {
         by_squares(&mut dens, Pass::Since);
         in_caves(&mut dens, east_tunnel_places().filter(|(at, _)| at.z < -200.0));
         turtles(&mut dens, Pass::Since);
+        // The sharks, over the slopes and the kelp, and three great ones, each with a
+        // stretch of its own: by the wreck, and at either end of the wall.
+        for gy in 0..SOUTH as i32 / SHARKS {
+            for gx in 0..EAST as i32 / SHARKS {
+                let draw = |n: u32| mixed(gx, gy, 350 + n);
+                let part = |n: u32| 0.15 + (draw(n) % 700) as f32 / 1000.0;
+                let at = vec2(gx as f32 + part(0), gy as f32 + part(1)) * SHARKS as f32;
+                let kept = match Zone::at(at) {
+                    Zone::Flats => 42,
+                    Zone::Kelp => 60,
+                    Zone::Graveyard | Zone::Wall => 72,
+                    _ => 0,
+                };
+                let edge = at.x.min(at.y).min(EAST - at.x).min(SOUTH - at.y) < EDGE as f32;
+                // None near the reef where a crew starts, nor in sight of the second one.
+                let near = (at - START_BOAT.ground()).length() < 1500.0 || (at - ATOLL).length() < 1000.0;
+                if !edge && !near && roof(at.x, at.y).is_none() && draw(2) % 100 < kept {
+                    add(&mut dens, Pass::Since, Kind::Shark, at, 1 + draw(3) % 2, draw(4));
+                }
+            }
+        }
+        for (x, y) in [(5180.0, 3640.0), (1500.0, 3080.0), (3450.0, 2650.0)] {
+            add(&mut dens, Pass::Since, Kind::GreatShark, vec2(x, y), 1, 60);
+        }
+        // The giant squid, in the open dark between the wall and the trench, beside the
+        // way that a large sub takes.
+        dens.push(Den {
+            kind: Kind::Squid,
+            home: SQUID.at_height(floor_height(SQUID.x, SQUID.y) + 170.0),
+            count: 1,
+        });
         dens
     })
 }

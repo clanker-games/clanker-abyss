@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use super::goods::Good;
 use super::stock::Stock;
 use super::{Kit, SupplyEvent, SupplyTuning};
+use crate::squid::EYE_WIDE;
 use crate::life::{Kind, Life, LifeTuning, Mood};
 use crate::sub::{heading_tilt, pointing, unit};
 use crate::water;
@@ -179,12 +180,16 @@ impl Fight<'_> {
     }
 
     /// Hurt a creature: true when it is killed.
-    fn hurt(&mut self, id: u32, by: u32, from: Vec3, tuning: &WeaponTuning) -> bool {
+    /// `at` is where it was hit. The great ones feel little of what a hand does, but
+    /// for a hit in the eye.
+    fn hurt(&mut self, id: u32, by: u32, from: Vec3, at: Vec3, tuning: &WeaponTuning) -> bool {
+        let by_hand = self.breeds.leviathan.by_hand;
         let Some(creature) = self.life.creatures.iter_mut().find(|c| c.id == id) else {
             return false;
         };
         let thrown = creature.vel + unit(creature.pos - from) * 50.0;
-        creature.struck(tuning.damage, thrown, tuning.stun.max(1));
+        let much = if creature.kind.leviathan() { (tuning.damage as f32 * by_hand).ceil() as i32 } else { tuning.damage };
+        creature.struck(much * creature.worth_at(at), thrown, tuning.stun.max(1));
         if creature.hp > 0 {
             let hp = creature.hp;
             self.events.push(SupplyEvent::Struck { by, creature: id, hp });
@@ -227,15 +232,18 @@ impl Hands {
                     far += 4.0;
                 }
                 to = stroke.from + stroke.way * far;
-                let struck: Vec<u32> = (fight.life.creatures.iter())
-                    .filter(|c| {
+                let struck: Vec<(u32, Vec3)> = (fight.life.creatures.iter())
+                    .filter_map(|c| {
                         let radius = fight.breeds.breed(c.kind).radius + 2.0;
-                        c.balls(radius).any(|(at, wide)| meets(stroke.from, stroke.way, at, wide).is_some_and(|along| along <= far))
+                        let met = c.balls(radius).filter_map(|(at, wide)| meets(stroke.from, stroke.way, at, wide)).filter(|along| *along <= far);
+                        // By an eye, where the line goes by one.
+                        let eye = c.eyes().filter_map(|at| meets(stroke.from, stroke.way, at, EYE_WIDE * 0.8)).min_by(f32::total_cmp);
+                        let along = met.min_by(f32::total_cmp)?;
+                        Some((c.id, stroke.from + stroke.way * eye.unwrap_or(along)))
                     })
-                    .map(|c| c.id)
                     .collect();
-                for id in struck {
-                    if fight.hurt(id, stroke.by, stroke.from, &numbers) {
+                for (id, at) in struck {
+                    if fight.hurt(id, stroke.by, stroke.from, at, &numbers) {
                         dead.push(id);
                     }
                 }
@@ -245,7 +253,7 @@ impl Hands {
                     if let Some(creature) = fight.life.creatures.iter().find(|c| c.id == id) {
                         to = creature.pos;
                     }
-                    if fight.hurt(id, stroke.by, stroke.from, &numbers) {
+                    if fight.hurt(id, stroke.by, stroke.from, stroke.from + stroke.way * (numbers.reach * 0.6), &numbers) {
                         dead.push(id);
                     }
                 }
@@ -289,7 +297,7 @@ impl Hands {
             return;
         };
         self.flashes.push(Flash { from, to, kind: Some(Good::JoltCoil), born: fight.tick });
-        if fight.hurt(id, by, from, tuning) {
+        if fight.hurt(id, by, from, to, tuning) {
             self.bury(&[id], fight);
         }
     }
@@ -300,9 +308,9 @@ impl Hands {
             let Some(creature) = fight.life.creatures.iter().find(|c| c.id == *id) else {
                 continue;
             };
-            self.leave(fight.ids, creature.pos, crate::hunt::remains(creature.kind, fight.breeds), fight.tick, false);
+            self.leave(fight.ids, creature.pos, fight.breeds.leaves(creature.kind), fight.tick, false);
         }
-        fight.life.creatures.retain(|c| !dead.contains(&c.id));
+        fight.life.bury();
     }
 
     /// Let goods go in the water at a place. Nothing for none.
@@ -348,7 +356,7 @@ impl Hands {
                 .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             if let Some((along, id)) = struck {
                 let at = bolt.pos + bolt.way * along;
-                if fight.hurt(id, bolt.by, bolt.pos, &numbers) {
+                if fight.hurt(id, bolt.by, bolt.pos, at, &numbers) {
                     dead.push(id);
                 }
                 self.flashes.push(Flash {
@@ -371,7 +379,7 @@ impl Hands {
             let floor = crate::seabed::floor_height(flare.at.x, flare.at.y) + 2.0;
             flare.at.z = (flare.at.z - tuning.sinks * 2.0 * DT).max(floor);
             // The great ones of the trench do not care.
-            for creature in fight.life.creatures.iter_mut().filter(|c| c.kind != Kind::Maw) {
+            for creature in fight.life.creatures.iter_mut().filter(|c| !c.kind.takes_on_large() && c.kind != Kind::GreatShark) {
                 let near = (creature.pos - flare.at).length() <= tuning.flare_reach;
                 if near && creature.mood == Mood::Hunt {
                     creature.mood = Mood::Recoil { steps: 40 };

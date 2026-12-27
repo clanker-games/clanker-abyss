@@ -37,6 +37,7 @@ pub enum Good {
     Flare,
     Patch,
     Torpedo,
+    /// What a maw leaves: it calls the giant squid.
     // Worn and carried by a diver.
     RibbedSuit,
     PlatedSuit,
@@ -298,7 +299,7 @@ pub const GOODS: &[About] = &[
     about(Good::RivetGun, "Rivet gun", Fitting, (0, 0, 600), "A fast gun for the Pike. Runs on power."),
     about(Good::Warheads, "Sulfur warheads", Fitting, (0, 0, 1500), "A sub's torpedoes burst wider and harder."),
     about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
-    about(Good::Bait, "Big bait", Raw, (4, 60, 0), "On a Marlin's hook, it calls the giant."),
+    about(Good::Bait, "Maw heart", Class::Field, (3, 60, 0), "Bait. The giant squid comes for it."),
     about(Good::Catch, "Prime catch", Raw, (1, 30, 0), "What a hunt from the Marlin brings in."),
     about(Good::Extractor, "Extractor", Base, (0, 0, 280), "Cuts ore by itself. Its hum calls hunters."),
     about(Good::Turret, "Turret", Base, (0, 0, 260), "A gun for the seabed. Plate loads it."),

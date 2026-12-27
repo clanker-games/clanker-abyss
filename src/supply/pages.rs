@@ -537,13 +537,15 @@ fn opens(p: &mut Pencil, id: ContractId, x: f32, y: f32, right: f32, ink: Color)
         return;
     }
     p.text(x, y + 4.0, "OPENS", DIM);
-    // Closer together where there are many, to stay clear of the word.
-    let step = (((right - x - 44.0) / goods.len() as f32).floor()).min(20.0);
-    let mut at = right - goods.len() as f32 * step + step - 16.0;
-    for good in goods {
-        p.good(at, y, *good);
-        at += step;
+    // Closer together where there are many, to stay clear of the word, and then in rows.
+    let wide = right - x - 44.0;
+    let row = goods.len().min((wide / 16.0) as usize);
+    let step = (wide / row as f32).floor().min(20.0);
+    let first = right - row as f32 * step + step - 16.0;
+    for (place, good) in goods.iter().enumerate() {
+        p.good(first + (place % row) as f32 * step, y + (place / row) as f32 * 18.0, *good);
     }
+    let y = y + ((goods.len() - 1) / row) as f32 * 18.0;
     let names: Vec<&str> = goods.iter().map(|good| good.title()).collect();
     let names = names.join(", ");
     // Where there is room for them over the button.
