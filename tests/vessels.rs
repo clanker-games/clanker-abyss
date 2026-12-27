@@ -173,7 +173,7 @@ fn what_hunts_her_bites_her_hull() {
     let at = large(&world).pos;
     world.tuning.boat.safe = 10.0;
     let World { life, ids, tuning, .. } = &mut world;
-    life.loose(ids, &tuning.life, Kind::Lancer, at + vec3(-150.0, 90.0, 0.0));
+    life.loose(ids, &tuning.life, Kind::Maw, at + vec3(-150.0, 90.0, 0.0));
     let whole = large(&world).hull.points;
     let (bitten, events) = played(world, "wait:500");
     assert!(events.iter().any(|event| {
