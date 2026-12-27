@@ -33,6 +33,8 @@ const ON_SPARE: u32 = 4;
 /// The line of what the buttons do, along the bottom.
 pub const BAR: HintBar = HintBar {
     actions: World::ACTIONS,
+    // What a diver has long known goes first where a line is too long.
+    spare: &[buttons::B, buttons::A, "{lamp}", "{tablet}"],
     ..HintBar::new(Rect::new(0.0, 349.0, 640.0, 11.0))
 };
 
