@@ -85,6 +85,19 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - The boat's port crane has a hook for one, `dock::JETSKI`. A rider within reach of it hooks her with `use` and stands on the deck by the crane; from there, `Does::Crane`, or from the water under her, `use` rides her again and she falls to the water. She hangs clear of the boat's ladders, which are found first by a swimmer who is not right under her. `Craft::swing` is what is left of her way up to it: the picture's ease, but in the state, since her place follows from it.
 - `CraftKind::closed` is whether a pilot is shut up inside, as in the PIKE; `walked` whether there is a deck. She is neither.
 
+## The MARLIN
+
+`src/marlin.rs` is her hull, deck, steering and drawing, `src/hunt.rs` all that is done from her deck: the crew's armed fishing boat, 124 units long, bought beside the TENDER. `[marlin]` in the tuning holds how she handles and `[marlin.hunt]` the rest; her solids are `scripts/art_marlin.py`'s, to the same measures as `BLOCKS` and `MOUNTS`, so change them together. `tests/marlin.rs` holds it all, by the hands of `tests/hunters/`, and `examples/fishing.rs` draws a hunt as strips of film.
+
+- She moves in `World::step_vessels` after the TENDER and the large subs and before the jetskis, and gives way to the larger hulls, `marlin::others`. `boat::go` is one step of a boat under a hand, hers and the TENDER's. The boats are solid to a PIKE alike.
+- Her posts are `marlin::MOUNTS`: the harpoon, a repeater to each side, the winch. One who stands to one is `At::Mount`, and `marlin::stand_to` holds them behind it. The helm has the harpoon while nobody stands to it, `World::gun_of`, and rolls the charges, which are her `torpedoes`, loaded by the TENDER out of the stores.
+- `World::deck_sight` is the eye of one at a post or her helm. It is worked from the state alone and never from a `Decor`, since shots go by it: what lies under the cross is shot at, a creature a little ahead of where it swims.
+- `Craft::rig` is the state of her deck: each gun's aim, wait and heat, the harpoon's line, how much of the winch's is out and what hangs from it, and who came for it. Only the load is saved. `World::hunt` is what is on its way from her: shots and charges, and where the sea is fished out.
+- The call: `World::call_heard` says whether what hangs there is heard, and why not, which the winch's strip shows. `hunt::answers` is the table of what comes, by the zone, the depth and the wave; a third more come for each more of the crew aboard. They come by `Life::send`, from out of sight, and run in shallow so that who is on deck sees them, with foam over their backs, `draw_risen`.
+- She is prey only while a call is out or its hunters are about, and 10 seconds after, `Rig::prey`, with somebody aboard: a row of six balls under her. At any other time nothing minds her, nor by the TENDER.
+- What floats near her is gaffed into the stores, a pack that a diver lost excepted. `hunt::remains` is what a creature leaves, whatever kills it.
+- Lost, she sinks as a PIKE does and is replaced for a quarter. The pump in her helm's seat mends her while `use` is held.
+
 ## Bases
 
 `src/base/`. A base is a frame set on the floor and turned as its first piece was, and a lattice of cells 48 by 48 and 26 high. A piece fills cells and has ports, sides that join. Two pieces side by side join when both have a port there, and the join is a door, with nothing for the player to line up.

@@ -129,6 +129,38 @@ Abyss Miner's JETSKI.
 | `jetski_paint_7` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In white. |
 | `jetski_bars` | 3 x 9 x 3 | -1 | The JETSKI's handlebars, which turn about z where they stand, at (4, 0, 8.3): a hand holds a grip at (-1.6, 3.1, 1.2) and at (-1.6, -3.1, 1.2). |
 
+## marlin.mesh
+
+Abyss Miner's fishing boat, the MARLIN.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `marlin_hull` | 123 x 36 x 23 | -1 | The MARLIN's hull but her painted sides: decks, bulwarks and transom. |
+| `marlin_keel` | 126 x 32 x 17 | -13 | The MARLIN's hull under the water, her two screws' shafts and her rudders. |
+| `marlin_paint_0` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In amber. |
+| `marlin_paint_1` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In coral. |
+| `marlin_paint_2` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In rose. |
+| `marlin_paint_3` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In violet. |
+| `marlin_paint_4` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In blue. |
+| `marlin_paint_5` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In teal. |
+| `marlin_paint_6` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In green. |
+| `marlin_paint_7` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In white. |
+| `marlin_top` | 32 x 17 x 40 | 7 | The MARLIN's helm under its roof: the console, the seat with the pump in its back, the roof's posts, and the frame over her stern. |
+| `marlin_frame` | 25 x 30 x 30 | 7 | The frame over the MARLIN's stern that the call's line runs over, to a sheave at (-64, 0, 31), and the winch's cheeks. |
+| `marlin_rails` | 75 x 42 x 20 | 11 | The MARLIN's rails round the bow, and the rods in their holders along her sides. |
+| `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the guns' stands. |
+| `marlin_glass` | 6 x 12 x 5 | 16 | The screen before the MARLIN's helm. |
+| `marlin_ladder` | 7 x 1 x 14 | -15 | The ladder over the MARLIN's side at +y: what of it is in the water. |
+| `marlin_ladder_top` | 7 x 4 x 14 | -1 | What of the MARLIN's ladder is out of the water, over her side at +y. The other side's is this one turned half round. |
+| `marlin_harpoon` | 20 x 11 x 10 | -4 | The harpoon gun but its stand, its origin where it turns, at (44, 0, 20.4), its muzzle 13 ahead. A hand holds a grip at (-7.4, 2.2, -0.4) and at (-7.4, -2.2, -0.4). |
+| `marlin_spear` | 22 x 3 x 3 | -2 | A harpoon, loaded in the gun or on its way: its origin at its tail, its head 21 ahead. |
+| `marlin_repeater` | 19 x 9 x 6 | -2 | A repeating gun but its stand, its origin where it turns, at (-24, 13.4, 16) and the same to port, its muzzles 12 ahead. A hand holds a grip at (-5.8, 1.9, -0.2) and at (-5.8, -1.9, -0.2). |
+| `marlin_drum` | 5 x 7 x 5 | -3 | The winch's drum with its line, which the game turns about y, at (-47.4, 0, 11). |
+| `marlin_screw` | 3 x 8 x 7 | -3 | One of the MARLIN's two screws, which the game spins about x, at (-55.6, 7, -9.7) and the same to port. |
+| `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
+| `marlin_bait` | 9 x 6 x 17 | -17 | The big bait on its hook, a slab off something from the deep: its origin where the line holds it. |
+| `marlin_charge` | 4 x 4 x 4 | -2 | A depth charge: a drum on its side, its axis along y. |
+
 ## diver.mesh
 
 Abyss Miner's divers and what they hold.

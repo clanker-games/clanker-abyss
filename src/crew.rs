@@ -30,7 +30,7 @@ use crate::vessels::hands::Open;
 use crate::water::Hides;
 use crate::shore::{self, Went};
 use crate::ways::{aside, between, facing, heading_tilt, mix, wrapped};
-use crate::{Event, Tuning, World, boat, chart, jetski, sub};
+use crate::{Event, Tuning, World, boat, chart, jetski, marlin, sub};
 
 /// The players at once, and the members a shared world may have.
 pub const SEATS: usize = 4;
@@ -143,6 +143,9 @@ pub enum At {
     /// On their feet on land, or in water too shallow to swim in: `pos` is the
     /// feet, in the world. `shore.rs` is how they come there and go.
     Ashore,
+    /// At a gun of a MARLIN's deck, or at her winch, by its place in
+    /// [`crate::marlin::MOUNTS`]: `pos` is the feet, in her frame.
+    Mount { craft: u32, mount: u8 },
 }
 
 impl At {
@@ -150,7 +153,7 @@ impl At {
     pub const fn aboard(self) -> Option<u32> {
         match self {
             At::Water | At::Ashore => None,
-            At::Deck { craft } | At::Helm { craft } | At::Guns { craft } => Some(craft),
+            At::Deck { craft } | At::Helm { craft } | At::Guns { craft } | At::Mount { craft, .. } => Some(craft),
         }
     }
 }
@@ -252,6 +255,11 @@ pub enum Prompt {
     Lift { craft: u32 },
     /// Step on the rig of a suit bay.
     Suit,
+    /// Stand to a gun or the winch of a MARLIN, and leave it.
+    Mount { craft: u32, mount: u8 },
+    LeaveMount { craft: u32 },
+    /// Held: mend her hull, by the pump.
+    Mend { craft: u32 },
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -314,6 +322,11 @@ impl Prompt {
             Prompt::Hook { .. } => "hook the jetski to the boat",
             Prompt::Lift { .. } => "lift the PIKE out of the water",
             Prompt::Suit => "fit things to your suit",
+            Prompt::Mount { mount: marlin::HARPOON, .. } => "man the harpoon",
+            Prompt::Mount { mount: marlin::WINCH, .. } => "work the winch",
+            Prompt::Mount { .. } => "man the repeater",
+            Prompt::LeaveMount { .. } => "step away",
+            Prompt::Mend { .. } => "hold: mend the hull",
         }
     }
 }
@@ -707,12 +720,14 @@ impl World {
         if at == At::Ashore {
             return shore::may_stand(&self.crafts, pos, self.tick).then_some(at);
         }
-        let (At::Deck { craft: id } | At::Helm { craft: id } | At::Guns { craft: id }) = at else {
-            return None;
-        };
+        let id = at.aboard()?;
         let aboard = self.crafts.aboard(id)?;
         if !aboard.roomy() {
             let Aboard::Craft(craft) = aboard else { return None };
+            // On the deck of a MARLIN, off her helm and her guns.
+            if craft.kind == CraftKind::Marlin {
+                return craft.whole().then_some(At::Deck { craft: id });
+            }
             let free = !craft.kind.walked()
                 && craft.whole()
                 && craft.docked.is_none()
@@ -785,6 +800,10 @@ impl World {
         let (drive, slide) = (-input.axis_y(), input.axis_x());
         match diver.at {
             At::Helm { .. } | At::Guns { .. } => Went::On,
+            At::Mount { mount, .. } => {
+                marlin::stand_to(diver, mount);
+                Went::On
+            }
             At::Ashore => shore::walk(diver, crafts, tuning, tick),
             At::Deck { craft } => {
                 let craft = match crafts.aboard(craft) {
@@ -973,6 +992,7 @@ impl World {
                 _ => Prompt::LeaveHelm { craft },
             }),
             At::Guns { craft } => Some(Prompt::LeaveGuns { craft }),
+            At::Mount { craft, .. } => Some(Prompt::LeaveMount { craft }),
             At::Deck { craft: id } => {
                 let aboard = self.crafts.aboard(id)?;
                 if aboard.roomy() {
@@ -988,6 +1008,7 @@ impl World {
                     Does::Chart => Some(Prompt::Chart { hull: id }),
                     Does::Crane => self.crane_prompt(),
                     Does::Davit => self.davit_prompt(),
+                    does @ (Does::Mount(_) | Does::Mend) => self.deck_prompt(member, craft, does),
                     Does::Ladder => None,
                 }
             }
@@ -1407,6 +1428,10 @@ impl World {
             let eye = middle + round * 132.0 + vec3(0.0, 0.0, 14.0);
             return (eye, Camera3::look(eye, middle).angle(angle));
         };
+        // At a gun of a deck they see over it, by the state alone: shots go by it.
+        if let Some((eye, ahead)) = self.deck_sight(diver.member) {
+            return (eye, Camera3::look(eye, eye + ahead * 400.0).angle(angle));
+        }
         let craft = diver.helm().and_then(|id| self.crafts.get(id));
         if let Some(craft) = craft.filter(|craft| craft.kind.closed()) {
             let line = self.sub_line(craft, self.drawn_up(diver.member));

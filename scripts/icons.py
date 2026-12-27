@@ -647,6 +647,44 @@ def grampus(p):
         p.box(TEAL[0], x, 6, 2, 2)
 
 
+def marlin(p):
+    # Side on, her bow to the right with the harpoon over it, and foam under her.
+    p.poly(PANE[2], (0, 12), (3, 11), (12, 11), (14, 12.6), (12, 14), (1, 14))
+    p.poly(SLATE[0], (0, 8), (14, 7), (11.4, 13), (1, 13))
+    p.poly(TEAL[1], (0, 7), (8, 7), (14, 5), (12.4, 10), (0.6, 10))
+    p.poly(TEAL[2], (0, 7), (8, 7), (14, 5), (13.6, 6), (8, 8), (0, 8))
+    p.box(CREAM[1], 3, 2, 6, 2, 0.6)
+    p.box(CREAM[2], 3, 2, 5, 1)
+    p.box(STEEL[0], 4, 4, 1, 3)
+    p.box(STEEL[0], 7, 4, 1, 3)
+    p.line(RED[1], 1.4, (9.6, 4), (13.6, 1.4))
+    p.line(STEEL[1], 1, (0.6, 7), (1.6, 1))
+
+
+def big_bait(p):
+    # A great red heart of meat on a steel hook.
+    p.line(STEEL[2], 1.8, (7, 0), (7, 8))
+    p.arc(STEEL[1], 5, 9, 3, 0, 170, 1.8)
+    p.poly(GARNET[0], (2, 6), (5, 3), (11, 4), (13, 8), (10, 12), (5, 11))
+    p.poly(GARNET[1], (2, 6), (5, 3), (10, 4), (12, 7.4), (9, 10.6), (5, 10))
+    p.disc(GARNET[2], 8.4, 5.8, 2.2, 1.4)
+    p.disc(CREAM[2], 9.4, 8, 1.4)
+    p.arc(STEEL[2], 5, 9.4, 4, 20, 150, 1.6)
+
+
+def prime_catch(p):
+    # A fat silver fish in a crate of ice.
+    p.poly(STEEL[1], (0, 1), (3, 4), (0, 7))
+    p.disc(BLUE[1], 7.6, 4.4, 5.6, 3.4)
+    p.pie(STEEL[2], 7.6, 4.4, 5.6, 10, 170, 3.4)
+    p.disc(INK, 11, 3.6, 0.9)
+    p.box(GOLD[0], 1, 8, 12, 6, 0.6)
+    p.box(GOLD[1], 1, 8, 12, 2)
+    p.box(GOLD[1], 1, 11, 12, 2)
+    for x in (2, 6, 10):
+        p.poly(PANE[2], (x, 8), (x + 1, 6.4), (x + 2.4, 8))
+
+
 # Fittings: a sign on a tile, whose color is the slot it goes in.
 
 HULL = ("#1e3f86", "#3465c4", "#7aa8f4")
@@ -1207,6 +1245,7 @@ ICONS = [
     headlamp, echo_mask, shoulder_gun, jolt_coil, booster, spare_lung, magnet, muffler,
     fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
+    marlin, big_bait, prime_catch,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

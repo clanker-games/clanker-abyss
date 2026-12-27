@@ -39,7 +39,8 @@ use crate::base::{Base, plan};
 use crate::hulls::Hull as Bottom;
 use crate::ways::{pointing, wrapped};
 use crate::work::boat_wheel;
-use crate::{Tuning, boat, jetski, seabed, sub, water};
+use crate::hunt::Rig;
+use crate::{Tuning, boat, jetski, marlin, seabed, sub, water};
 
 use deck::{Deck, Frame};
 use dock::Host;
@@ -63,6 +64,9 @@ pub struct VesselTuning {
     pub jetski: Stats,
     pub pike: Stats,
     pub grampus: Stats,
+    /// From v0.9 on.
+    #[serde(default = "marlin::stats_since")]
+    pub marlin: Stats,
     pub fitting: Effects,
 }
 
@@ -74,6 +78,7 @@ impl VesselTuning {
             Class::Jetski => &self.jetski,
             Class::Pike => &self.pike,
             Class::Grampus => &self.grampus,
+            Class::Marlin => &self.marlin,
         };
         fits.stats(own, &self.fitting)
     }
@@ -91,6 +96,8 @@ pub enum CraftKind {
     Pike,
     /// The large sub, with rooms to walk in.
     Grampus,
+    /// The fishing boat: a deck of guns, and a winch to call up what they are for.
+    Marlin,
 }
 
 /// A box in a craft's own frame, from its least corner to its greatest.
@@ -130,6 +137,10 @@ pub enum Does {
     Crane,
     /// Lift a PIKE by her out of the water, or board the one that hangs there.
     Davit,
+    /// Mend the hull here, while it is held.
+    Mend,
+    /// Stand to a gun of the deck, or to the winch, by its place in [`marlin::MOUNTS`].
+    Mount(u8),
 }
 
 /// A place on a craft where `use` does something.
@@ -203,6 +214,7 @@ impl CraftKind {
             CraftKind::Jetski => "JETSKI",
             CraftKind::Pike => "PIKE",
             CraftKind::Grampus => "GRAMPUS",
+            CraftKind::Marlin => "MARLIN",
         }
     }
 
@@ -213,6 +225,7 @@ impl CraftKind {
             CraftKind::Jetski => Class::Jetski,
             CraftKind::Pike => Class::Pike,
             CraftKind::Grampus => Class::Grampus,
+            CraftKind::Marlin => Class::Marlin,
         }
     }
 
@@ -224,12 +237,14 @@ impl CraftKind {
             CraftKind::Jetski => jetski::BLOCKS,
             CraftKind::Pike => sub::BLOCKS,
             CraftKind::Grampus => &[],
+            CraftKind::Marlin => marlin::BLOCKS,
         }
     }
 
     pub const fn stations(self) -> &'static [Station] {
         match self {
             CraftKind::Tender => boat::STATIONS,
+            CraftKind::Marlin => marlin::STATIONS,
             CraftKind::Jetski | CraftKind::Pike | CraftKind::Grampus => &[],
         }
     }
@@ -242,6 +257,7 @@ impl CraftKind {
             CraftKind::Jetski => jetski::BOTTOMS,
             CraftKind::Pike => sub::BOTTOMS,
             CraftKind::Grampus => grampus::BOTTOMS,
+            CraftKind::Marlin => marlin::BOTTOMS,
         }
     }
 
@@ -252,6 +268,7 @@ impl CraftKind {
             CraftKind::Jetski => 18.0,
             CraftKind::Pike => 22.0,
             CraftKind::Grampus => 190.0,
+            CraftKind::Marlin => 76.0,
         }
     }
 
@@ -308,6 +325,8 @@ pub struct Craft {
     /// turn. They change nothing but the picture.
     pub prop: u32,
     pub lean: Vec2,
+    /// What is worked from the deck of a MARLIN: her guns, and the call on her winch.
+    pub rig: Option<Rig>,
 }
 
 impl Craft {
@@ -338,6 +357,7 @@ impl Craft {
             sinking: 0,
             prop: 0,
             lean: Vec2::ZERO,
+            rig: (kind == CraftKind::Marlin).then(Rig::default),
         }
     }
 
@@ -380,6 +400,7 @@ impl Craft {
             CraftKind::Tender => boat::pose(self, tick),
             CraftKind::Jetski => jetski::pose(self, tick),
             CraftKind::Pike => sub::pose(self, tick),
+            CraftKind::Marlin => marlin::pose(self, tick),
             CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
@@ -440,6 +461,7 @@ impl Craft {
             }
             CraftKind::Jetski => jetski::draw(self, d, part, tick, steer, lamps(self.pos)),
             CraftKind::Pike => sub::draw(self, d, part, tick, &lamps),
+            CraftKind::Marlin => marlin::draw(self, d, part, tick, self.pose(tick).to_local(eye), lamps(self.pos)),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
                 outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id, None);
@@ -715,7 +737,7 @@ impl Crafts {
 
     /// One step of every craft. `helm` is the input of whoever is at a craft's
     /// helm, and `Input::NONE` for one nobody drives. The large sub, what is
-    /// docked, and the jetskis, who keep clear of all the rest, move in
+    /// docked, the MARLINs, and the jetskis, who keep clear of all the rest, move in
     /// `World::step_vessels`.
     pub fn step(&mut self, helm: impl Fn(u32) -> Input, tuning: &Tuning) {
         let hung: Vec<(Vec3, f32)> = (self.list.iter())
@@ -728,11 +750,12 @@ impl Crafts {
                 craft.sinking -= 1;
                 match craft.kind {
                     CraftKind::Jetski => jetski::sink(craft),
+                    CraftKind::Marlin => marlin::sink(craft),
                     _ => sub::sink(craft, &tuning.sub),
                 }
                 continue;
             }
-            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski) {
+            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski | CraftKind::Marlin) {
                 continue;
             }
             let input = helm(craft.id);
@@ -770,6 +793,9 @@ impl Crafts {
                     "craft {} at ({}, {}, {}) is in the floor or a rock, or out of the water",
                     craft.id, at.x, at.y, at.z
                 ));
+            }
+            if craft.kind == CraftKind::Marlin && craft.whole() && marlin::aground(at, craft.heading) {
+                return Err(format!("craft {} at ({}, {}, {}) is on the ground or in a rock", craft.id, at.x, at.y, at.z));
             }
             if craft.kind == CraftKind::Jetski && craft.whole() && jetski::aground(at, craft.heading) {
                 return Err(format!("craft {} at ({}, {}, {}) is on the ground or in a rock", craft.id, at.x, at.y, at.z));

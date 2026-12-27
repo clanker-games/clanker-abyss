@@ -20,7 +20,7 @@ use crate::seabed::all_spots;
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
-use crate::{Tuning, World, boat};
+use crate::{Tuning, World, boat, marlin};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
@@ -107,7 +107,14 @@ impl World {
                     place: (diver.aboard())
                         .filter(|id| *id != self.crafts.home().id)
                         .and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases))
-                        .map(|home| KeptPlace { home, pos: diver.pos, heading: diver.heading }),
+                        .map(|home| {
+                            // One at a gun of a deck comes back beside it.
+                            let off = match diver.at {
+                                At::Mount { mount, .. } => marlin::off_the_mount(mount),
+                                _ => None,
+                            };
+                            KeptPlace { home, pos: off.unwrap_or(diver.pos), heading: diver.heading }
+                        }),
                     quarters: diver.quarters.and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases)),
                     ashore: (diver.at == At::Ashore).then_some((diver.pos, diver.heading)),
                 })

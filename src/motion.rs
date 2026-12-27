@@ -1135,7 +1135,7 @@ impl World {
         };
         let shares = match diver.at {
             At::Helm { .. } if self.rides(diver.member).is_some() => wholly(Pose::Ride),
-            At::Helm { .. } | At::Guns { .. } => wholly(Pose::Helm),
+            At::Helm { .. } | At::Guns { .. } | At::Mount { .. } => wholly(Pose::Helm),
             At::Deck { .. } if rungs.is_some() => wholly(Pose::Climb),
             At::Deck { .. } if diver.vel.z != 0.0 => wholly(Pose::Leap),
             At::Deck { .. } => afoot(diver.vel.ground().length()),

@@ -20,8 +20,6 @@ use crate::craft::fit::Fitting;
 use crate::crew::At;
 use crate::life::{Creature, Kind, Life, LifeTuning};
 use crate::seabed;
-use crate::supply::goods::Good;
-use crate::supply::stock::Stock;
 use crate::thrown::{Throw, Thrown};
 use crate::water;
 use crate::ways::{facing, heading_tilt, mix, pointing, unit};
@@ -582,11 +580,11 @@ impl World {
     }
 
     /// A creature was killed by what the crew fired, set off or shocked: it counts,
-    /// for orbit too, and leaves its biogel.
+    /// for orbit too, and leaves what it is good for.
     pub(crate) fn slain(&mut self, kind: Kind, at: Vec3) {
         self.kills += 1;
         self.supply.requests.slain(kind);
-        let left = Stock::of(&[(Good::Biogel, self.tuning.life.breed(kind).biogel)]);
+        let left = crate::hunt::remains(kind, &self.tuning.life);
         self.supply.hands.leave(&mut self.ids, at, left, self.tick, false);
     }
 

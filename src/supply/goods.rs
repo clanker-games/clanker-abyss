@@ -114,6 +114,10 @@ pub enum Good {
     BrimstoneGun,
     RivetGun,
     Warheads,
+    // The fishing boat's: herself, what the big bait is, and what her hunts bring.
+    Marlin,
+    Bait,
+    Catch,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -285,6 +289,9 @@ pub const GOODS: &[About] = &[
     about(Good::BrimstoneGun, "Brimstone gun", Gear, (2, 320, 1400), "Sulfur slugs that burst where they hit."),
     about(Good::RivetGun, "Rivet gun", Fitting, (0, 0, 600), "A fast gun for the Pike. Runs on power."),
     about(Good::Warheads, "Sulfur warheads", Fitting, (0, 0, 1500), "A sub's torpedoes burst wider and harder."),
+    about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
+    about(Good::Bait, "Big bait", Raw, (4, 60, 0), "On a Marlin's hook, it calls the giant."),
+    about(Good::Catch, "Prime catch", Raw, (1, 30, 0), "What a hunt from the Marlin brings in."),
 ];
 
 impl Good {
@@ -313,6 +320,12 @@ impl Good {
     /// Whether a diver can carry it.
     pub fn carried(self) -> bool {
         self.bulk() > 0
+    }
+
+    /// Whether only the MARLIN's hunts bring it: it lies nowhere in the sea, and nothing
+    /// is made of it.
+    pub const fn hunted(self) -> bool {
+        matches!(self, Good::Bait | Good::Catch)
     }
 
     /// What it is to a craft, for a fitting.

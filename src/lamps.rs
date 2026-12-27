@@ -481,6 +481,14 @@ impl World {
                     let nose = pose.to_world(vec3(13.0, 0.0, 4.0));
                     lamps.beam(nose, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("jetski", craft.id));
                 }
+                // Her floods over the bow, and one over her aft deck and the winch.
+                CraftKind::Marlin => {
+                    let floods = pose.to_world(vec3(20.0, 0.0, 33.0));
+                    lamps.beam(floods, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("marlin", craft.id));
+                    if side != Some(Side::Under) {
+                        lamps.glow(pose.to_world(vec3(-30.0, 0.0, 38.0)), PALE, tuning.deck, 1.0, ("marlin", craft.id));
+                    }
+                }
                 _ if side == Some(Side::Over) => {}
                 CraftKind::Pike => {
                     // Out of the water, on the boat's crane, it lights nothing in it: it

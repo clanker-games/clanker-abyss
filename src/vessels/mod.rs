@@ -32,7 +32,7 @@ use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
 use crate::ways::{between, unit};
-use crate::{Event, Place3, Tuning, World, boat, jetski, seabed, sub};
+use crate::{Event, Place3, Tuning, World, jetski, marlin, seabed, sub};
 
 /// What happens to a craft or a base. `hull` is the id of either.
 ///
@@ -164,6 +164,9 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
             ),
             CraftKind::Grampus => {
                 balls.extend(grampus::BALLS.map(|(x, r)| (frame.to_world(vec3(x, 0.0, 0.0)), r)));
+            }
+            CraftKind::Marlin => {
+                balls.extend(marlin::BALLS.map(|(x, r)| (frame.to_world(vec3(x, 0.0, 2.0)), r)));
             }
         }
     }
@@ -348,23 +351,22 @@ fn toward(from: Vec3, to: Vec3, radius: f32) -> Vec3 {
     if sub::stopped(part, radius) { to } else { part }
 }
 
-/// Where a small sub is a step on the way out of the boat's hull, if it is in it,
+/// Where a small sub is a step on the way out of a boat's hull, `home`'s, if it is in it,
 /// and the way out: to the side of her it is on, under her keel or past the nearer
 /// end of her, whichever is shortest. Where that is more than a step's way, as over a
 /// floor with no room under her, it is rather where it `was` before the step, if that
 /// is out of her and of a large sub or a base, or the two would keep it for good; and with no such way it is any other round about. It never goes more
-/// than [`SHOVED`], nor through a rock. By [`boat::BLOCKS`], what of them is in the
+/// than [`SHOVED`], nor through a rock. By her blocks, what of them is in the
 /// water, so a boat of another shape stops it by that. Both lie level here, as in
 /// all the rules, and the waves move neither to a side.
-fn out_of_the_boat(crafts: &Crafts, craft: &Craft, was: Vec3, radius: f32) -> Option<(Vec3, Vec3)> {
-    let home = crafts.home();
+fn out_of_the_boat(crafts: &Crafts, home: &Craft, craft: &Craft, was: Vec3, radius: f32) -> Option<(Vec3, Vec3)> {
     if (craft.pos - home.pos).length() > home.kind.bound() + craft.kind.bound() + 5.0 {
         return None;
     }
     let frame = home.frame();
     let balls = sub::balls(craft).map(|(at, round)| (frame.to_local(at), round));
     let held = |off: Vec3| {
-        let mut wet = boat::BLOCKS.iter().filter(|block| block.min.z < 0.0);
+        let mut wet = home.kind.blocks().iter().filter(|block| block.min.z < 0.0);
         wet.any(|block| {
             balls.iter().any(|&(at, round)| {
                 let at = at + off;
@@ -518,15 +520,31 @@ impl World {
                 life.alert(craft.pos, HEARD * share * stats.noise);
             }
         }
-        // The boat is solid to a small sub, wherever each has gone.
-        let boat = crafts.home().vel;
+        // The MARLINs, who give way to the larger hulls.
         for index in 0..crafts.list.len() {
+            let craft = &crafts.list[index];
+            if craft.kind != CraftKind::Marlin || craft.sinking > 0 {
+                continue;
+            }
+            let others = marlin::others(crafts, craft.id);
+            let input = crew.pilot(craft.id).map_or(Input::NONE, |pilot| pilot.moves());
+            let stats = craft.stats(tuning);
+            marlin::step(&mut crafts.list[index], &input, &stats, &tuning.marlin, &others);
+        }
+        // The boats are solid to a small sub, wherever each has gone.
+        let count = crafts.list.len();
+        let boats: Vec<usize> = (0..crafts.list.len())
+            .filter(|&index| matches!(crafts.list[index].kind, CraftKind::Tender | CraftKind::Marlin) && crafts.list[index].whole())
+            .collect();
+        for (boat, index) in boats.into_iter().flat_map(|boat| (0..count).map(move |index| (boat, index))) {
             let craft = &crafts.list[index];
             if craft.kind != CraftKind::Pike || craft.docked.is_some() || craft.pos.z > sub::AFLOAT {
                 continue;
             }
             let was = were.iter().find(|(id, _)| *id == craft.id).map_or(craft.pos, |(_, was)| *was);
-            if let Some((to, way)) = out_of_the_boat(crafts, craft, was, tuning.sub.radius) {
+            let boat = &crafts.list[boat];
+            if let Some((to, way)) = out_of_the_boat(crafts, boat, craft, was, tuning.sub.radius) {
+                let boat = boat.vel;
                 let craft = &mut crafts.list[index];
                 craft.pos = to;
                 // It keeps the way it makes along her.
@@ -638,6 +656,10 @@ impl World {
             CraftKind::Jetski => {
                 self.supply.lost_jetskis += 1;
                 self.tell("The JETSKI is lost: orbit sends another for a quarter");
+            }
+            CraftKind::Marlin => {
+                self.supply.lost_marlins += 1;
+                self.tell("The MARLIN is lost: orbit sends another for a quarter");
             }
             CraftKind::Tender | CraftKind::Grampus => {}
         }

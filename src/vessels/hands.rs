@@ -425,7 +425,9 @@ impl World {
                     tell(VesselEvent::Undocked { member, craft, at }, events);
                 }
             }
-            Prompt::Weld { .. } | Prompt::Patch { .. } => {}
+            Prompt::Mount { craft, mount } => self.take_mount(member, craft, mount),
+            Prompt::LeaveMount { .. } => self.leave_mount(member),
+            Prompt::Weld { .. } | Prompt::Patch { .. } | Prompt::Mend { .. } => {}
             _ => return false,
         }
         true
@@ -487,6 +489,10 @@ impl World {
                 if crafts.hull_mut(id).is_some_and(|hull| hull.weld(breach, &tuning.vessels.hull)) {
                     events.push(Event::Vessel(VesselEvent::Welded { member, hull: id, at }));
                 }
+                true
+            }
+            Some(Prompt::Mend { craft: id }) => {
+                self.mend_deck(member, id, events);
                 true
             }
             Some(Prompt::Patch { craft: id }) => {

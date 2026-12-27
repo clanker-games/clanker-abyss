@@ -7,7 +7,7 @@ use engine::prelude::*;
 
 use super::fit::{Class, Fits, Fitting};
 use super::look::Look;
-use crate::{jetski, pieces};
+use crate::{jetski, marlin, pieces};
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
@@ -100,6 +100,12 @@ pub fn draw(
                 part(solid, middle, 0.0, "jetski");
             }
             part("jetski_bars", jetski::BARS, 0.0, "jetski");
+        }
+        // As a cradle holds her: `src/marlin.rs` draws her on the water.
+        Class::Marlin => {
+            for solid in marlin::hung(look.paint as usize) {
+                part(solid, middle, 0.0, "marlin");
+            }
         }
         Class::Pike => {
             for solid in pike(fits, look) {

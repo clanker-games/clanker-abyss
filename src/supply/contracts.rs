@@ -110,6 +110,7 @@ pub const CONTRACTS: &[Contract] = &[
         opens: &[
             Good::TwinTank,
             Good::PlatedSuit,
+            Good::Marlin,
             Good::Cell,
             Good::Tnt,
             Good::SuitBay,

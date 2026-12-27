@@ -376,6 +376,24 @@ fn an_echo_mask_pings_once_in_ten_seconds() {
 }
 
 #[test]
+fn an_echo_mask_has_its_button_first_and_then_it_picks_what_to_throw() {
+    let mut world = wearing(&[Good::EchoMask]);
+    let pack = &mut world.crew.get_mut(1).kit.pack;
+    pack.add(Good::NoiseMaker, 1);
+    pack.add(Good::Tnt, 1);
+    let first = world.in_throwing_hand(1).expect("something to throw").0;
+    let press = |world: &mut World| {
+        step(world, holding(&[PING]));
+        step(world, Input::NONE);
+        world.in_throwing_hand(1).expect("something to throw").0
+    };
+    assert!(world.listens(1));
+    assert_eq!(press(&mut world), first);
+    assert!(world.crew.get(1).kit.rig.ping.is_some() && !world.listens(1));
+    assert_ne!(press(&mut world), first);
+}
+
+#[test]
 fn a_headlamp_lights_with_no_lamp_and_reaches_further_with_one() {
     let mut world = wearing(&[Good::Headlamp]);
     let tuning = world.tuning.supply.clone();

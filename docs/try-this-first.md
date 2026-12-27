@@ -36,6 +36,13 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 2. `start = "ring"`: at the GRAMPUS's helm with a pack round her. The right button fires the arc ring. Is it plain now what it did?
 3. The new sounds, the blast above all: nobody has heard them.
 
+The MARLIN:
+
+1. `start = "fishing"`: on the deck of the fishing boat, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough?
+2. The same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
+3. `start = "giant"`: the same over deep water, with big baits in the stores: the right button at the winch hangs one.
+4. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
+
 ## What only you can check
 
 - **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.

@@ -379,6 +379,13 @@ impl World {
         }
     }
 
+    /// Whether `ping` is a diver's echo mask's now. While it gets ready again, the
+    /// button goes on to the next thing they throw.
+    pub fn listens(&self, member: u8) -> bool {
+        let diver = self.crew.get(member);
+        diver.at == At::Water && diver.kit.works(Good::EchoMask, &self.tuning.supply) && diver.kit.rig.ping_wait <= 1
+    }
+
     /// One step of what is fitted to a diver's suit.
     pub(crate) fn step_rig(&mut self, member: u8, events: &mut Vec<Event>) {
         let at_bay = self.at_the_rig(self.crew.get(member));

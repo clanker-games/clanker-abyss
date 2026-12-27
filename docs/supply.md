@@ -26,7 +26,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
 | 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry |
-| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
+| | Deeper lungs | weave, biogel | the Marlin, twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet |
 | 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
@@ -59,7 +59,9 @@ From the first PIKE on, the line knows her too. Her pilot is told what she can c
 
 The jetski, 400 credits from the second contract on, is never asked for: what she costs is a third of a PIKE, and the line is the way to the PIKE. One who rides her is told where to ride.
 
-A PIKE or a jetski that is lost is replaced for a quarter of her price, `Supply::price`. With no PIKE left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
+The MARLIN, 1,600 credits from Deeper lungs on, is never asked for either: she is a second way to earn, by fighting. A hunt of three waves takes a pot of chum, 3 biogel, and brings 12 to 21 biogel and 2 to 4 prime catch for one alone, about 200 to 400 credits, and twice that for a crew of four; the same water gives nothing more for 8 minutes. Prime catch and the big bait are `Good::hunted`: they lie nowhere in the sea and nothing is made of them.
+
+A PIKE, a jetski or a MARLIN that is lost is replaced for a quarter of her price, `Supply::price`. With no PIKE left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
 
 ## Drops
 

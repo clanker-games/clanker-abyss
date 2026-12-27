@@ -102,7 +102,7 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     }
     if let Some((what, _)) = world.in_throwing_hand(member) {
         hints.push(Hint::key("{decoy}", what.words()));
-        if thrown::may_pick(diver) {
+        if thrown::may_pick(diver) && !world.listens(member) {
             hints.push(Hint::key("{ping}", "next to throw"));
         }
     }
@@ -113,7 +113,7 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     }
     if diver.at == At::Water {
         for (good, key, words) in [(Good::Booster, "{boost}", "boost"), (Good::EchoMask, "{ping}", "listen")] {
-            if diver.kit.works(good, &world.tuning.supply) {
+            if diver.kit.works(good, &world.tuning.supply) && (good != Good::EchoMask || world.listens(member)) {
                 hints.push(Hint::key(key, words));
             }
         }
@@ -204,6 +204,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| c.kind.closed());
     let rides = world.rides(member);
     let wet = diver.at == At::Water || sub.is_some() || rides.is_some();
+    // From the deck of a MARLIN they fight as those in the water do.
+    let (aims, fights) = (world.aims_from_deck(member), world.fights_on_deck(member));
 
     // Ore glints through the water, so it is found from a way off.
     let glints = if eye.z < 0.0 { GLINT_REACH * water::closes_in(-eye.z) } else { 0.0 };
@@ -260,7 +262,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     // the middle by where it is from the diver, ahead at the top, so one
     // behind is known too.
     for creature in &world.life.creatures {
-        if !creature.hunting() || !wet || (creature.pos - body).length() > 500.0 {
+        if !creature.hunting() || !(wet || fights) || (creature.pos - body).length() > 500.0 {
             continue;
         }
         let over = creature.pos + vec3(0.0, 0.0, tuning.life.breed(creature.kind).radius + 4.0);
@@ -310,7 +312,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     compass::draw(world, member, d);
 
     // The cross in the middle, red while what is in hand would strike something.
-    if diver.free() && wet && rides.is_none() {
+    if diver.free() && (wet || aims) && rides.is_none() {
         let color = if world.would_strike(member) { WARN } else { INK };
         for (dx, dy, wide, high) in [(-7.0, -0.5, 5.0, 1.0), (2.0, -0.5, 5.0, 1.0), (-0.5, -7.0, 1.0, 5.0), (-0.5, 2.0, 1.0, 5.0)] {
             d.rect(Rect::new(middle.x + dx, middle.y + dy, wide, high), color)
@@ -328,7 +330,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         At::Ashore if shore::by_camp(diver.pos.ground()) => "THE OLD CAMP",
         At::Ashore if diver.pos.z < -1.5 => "WADING",
         At::Ashore => "ASHORE",
-        _ if wet => Zone::at(body.ground()).title(),
+        _ if wet || world.on_marlin(member) => Zone::at(body.ground()).title(),
         _ => "ABOARD",
     };
     d.text(vec2(15.0, 12.0), place, INK).tag("hud", 0);
@@ -417,7 +419,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     } else {
         // Who rides past sees where they go: the bar says how to get off.
         let quick = world.rides(member).is_some_and(|craft| craft.vel.length() > 16.0);
+        // Nor is it in the way of who aims a gun.
         let prompt = world.prompt(member).filter(|prompt| !quick || !matches!(prompt, Prompt::Slip { .. }));
+        let prompt = prompt.filter(|prompt| !matches!(prompt, Prompt::LeaveMount { .. }) && !(aims && matches!(prompt, Prompt::LeaveHelm { .. })));
         prompt.map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
     };
     if let Some((text, color)) = said.filter(|_| !diver.kit.screen.is_open()) {

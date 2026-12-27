@@ -591,7 +591,7 @@ fn workshop(p: &mut Pencil, view: &View) {
     p.panel(LEFT, 4.0, CARD_OFF);
     for (column, class) in [Class::Raw, Class::Part].into_iter().enumerate() {
         let x = LEFT.x + 3.0 + column as f32 * 45.0;
-        for (place, good) in Good::all().filter(|good| good.class() == class).enumerate() {
+        for (place, good) in Good::all().filter(|good| good.class() == class && !good.hunted()).enumerate() {
             let y = LEFT.y + 5.0 + place as f32 * 21.0;
             let count = stock.count(good);
             p.good(x, y, good);

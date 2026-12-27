@@ -26,6 +26,7 @@ is on the owner's machine.
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |
 | `boost`, `shot`, `jolt` | what a suit bay fitted does its part: the booster, the shoulder gun, the jolt coil. The echo mask has the sonar's `ping`. Not yet heard by the owner |
 | `fitted` | a suit bay's arm sets a thing on a suit; `remove` as it takes one off. Not yet heard by the owner |
+| `harpoon`, `repeater`, `hooked`, `chum` | the MARLIN's bow gun and her side guns, `HuntEvent::Shot`; the harpoon's line holds something; the pot or the big bait goes on the winch's hook. None heard by the owner yet |
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |
 | `wake` | a diver out cold is awake again, in a berth or by a friend |
 | `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck. The first is a PIKE's canopy too, as it comes out of the water and goes under: `VesselEvent::Surfaced` and `Submerged` |
@@ -39,7 +40,8 @@ Levels are times the sound's own, which is already set for one that goes on.
 
 | Voice | While | Level and pitch |
 |---|---|---|
-| `boat_engine` | the TENDER is under way or idling | 0.4 to 1, 0.7 to 1.4 with her speed |
+| `boat_engine` | the TENDER or a MARLIN is under way or idling | 0.4 to 1, 0.7 to 1.4 with her speed |
+| `drum` | what hangs from a MARLIN's winch calls, `Rig::calls`, at its place under her | 1 |
 | `jet_engine` | a jetski is ridden | 0.4 to 1, 0.7 to 1.5 with her speed |
 | `sub_motor` | the PIKE is driven | 0.3 to 1, 0.7 to 1.6 with her speed |
 | `great_motor` | the GRAMPUS is under way | 0.4 to 1, 0.8 to 1.25 with her speed |
