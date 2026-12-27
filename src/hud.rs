@@ -25,6 +25,8 @@ pub const BACK: Color = Color::rgba(4, 14, 24, 150);
 /// middle of the picture the hunters' marks stand.
 const GLINT_REACH: f32 = 420.0;
 const RING: f32 = 64.0;
+/// The steps of air left in a tank at which its diver breathes from a spare lung.
+const ON_SPARE: u32 = 4;
 
 /// The line of what the buttons do, along the bottom.
 pub const BAR: HintBar = HintBar {
@@ -98,12 +100,19 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     } else if hurt(world, member) && diver.kit.pack.count(Good::Medgel) > 0 {
         hints.push(Hint::key("hold {use}", "medgel"));
     }
+    if diver.at == At::Water {
+        for (good, key, words) in [(Good::Booster, "{boost}", "boost"), (Good::EchoMask, "{ping}", "listen")] {
+            if diver.kit.works(good, &world.tuning.supply) {
+                hints.push(Hint::key(key, words));
+            }
+        }
+    }
     if diver.at == At::Water && !world.kits().is_empty() {
         hints.push(Hint::key("{build}", "build"));
     }
     if sub.is_none() {
         hints.push(Hint::key("{tablet}", "your pack"));
-        if matches!(diver.at, At::Water | At::Ashore) && diver.kit.stats(&world.tuning.supply).lamp > 0.0 {
+        if matches!(diver.at, At::Water | At::Ashore) && diver.kit.lit(&world.tuning.supply) > 0.0 {
             hints.push(Hint::key("{lamp}", "lamp"));
         }
     }
@@ -276,7 +285,8 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     d.text(vec2(15.0, 12.0), place, INK).tag("hud", 0);
     if wet {
         d.text(vec2(15.0, 24.0), "NOISE", DIM).tag("hud", 0);
-        let noise = world.mining.noise;
+        // A muffler on them is seen to do its part.
+        let noise = world.mining.noise * if sub.is_some() { 1.0 } else { diver.kit.quiet(&tuning.supply) };
         gauge(d, vec2(62.0, 24.0), 86.0, noise, if noise > 0.6 { WARN } else { AMBER });
         let (said, color) = match hunters {
             0 => ("ALL QUIET".to_string(), DIM),
@@ -294,11 +304,15 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         health: diver.health as f32,
         health_most: tuning.diver.health as f32,
         depth,
+        spare: if diver.at == At::Water && diver.air <= ON_SPARE { diver.kit.spare(supply) as f32 } else { 0.0 },
         strain: stats.strain(if diver.at == At::Water { depth } else { 0.0 }, &supply.gear),
     };
     gauges::draw_contract(d, &world.supply, &diver.kit);
     gauges::draw_notes(d, &diver.kit);
     gauges::draw_vitals(d, &vitals, &stats, world.tick);
+    if matches!(diver.at, At::Water | At::Ashore) {
+        gauges::draw_fitted(d, &diver.kit.ready(supply, world.tick));
+    }
     match sub.or(rides) {
         None => gauges::draw_pack(d, &diver.kit, &stats),
         Some(craft) => {

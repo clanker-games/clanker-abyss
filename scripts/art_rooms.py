@@ -230,8 +230,38 @@ def medbay():
     return s
 
 
+def rig():
+    s = Solid("in_rig", "The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game.")
+    s.lathe([(0, 6.6, 6.6), (0.3, 6.4, 6.4)], 12, lambda span, side: HAZARD if side % 2 == 0 else BLACK, axis="z", ends=(None, STEEL_DARK))
+    # Where the feet go.
+    for y in (-1.5, 1.5):
+        s.box((0.4, y, 0.4), (3.6, 1.5, 0.12), CREAM)
+    for y in (-5.2, 5.2):
+        s.lathe([(0, 1.0, 1.0, 1.6, y), (0.6, 0.8, 0.8, 1.6, y)], 6, IRON, axis="z", ends=(None, IRON))
+        s.tube([(1.6, y, 0.4), (1.6, y, 10.2)], 0.34, 5, STEEL_LIGHT, ends=(None, STEEL_LIGHT))
+        s.tube([(1.6, y, 8.1), (1.6, y, 9.9)], 0.52, 6, BLACK, ends=(BLACK, HAZARD))
+    # The mast in the corner, and what its arms ride on.
+    s.box((-10.2, 0, 9.4), (2.6, 5.4, 18.8), CREAM, top=STEEL)
+    s.box((-8.8, 0, 9.0), (0.5, 2.6, 16.0), IRON)
+    for z in (3.0, 6.0, 9.0, 12.0):
+        s.box((-8.5, 0, z), (0.3, 2.0, 0.6), HAZARD)
+    screen(s, -8.4, 0, 13.6, 2.2, 1.8)
+    s.box((-9.0, 0, 15.0), (2.2, 10.6, 1.8), HAZARD, top=STEEL_LIGHT)
+    for y in (-4.6, 4.6):
+        s.ball((-8.0, y, 15.0), (1.3, 1.2, 1.2), STEEL, sides=6, levels=2)
+    return s
+
+
+def rig_ring():
+    s = Solid("in_rig_ring", "The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's.")
+    s.prism([(-10.6, 18.2), (-4.6, 18.6), (-4.6, 19.4), (-10.6, 20.4)], -1.2, 1.2, STEEL)
+    s.hoop((0, 0, 19.0), 5.0, 0.6, 12, CREAM, axis="z")
+    s.hoop((0, 0, 18.4), 4.9, 0.3, 12, LAMP, axis="z")
+    return s
+
+
 # What stands aboard and on the boat too: only the dark ones are made here.
 SHARED = [art_gear.bench(), art_gear.locker()] + [solid for solid in art_gear.SOLIDS if solid.name.startswith("crate_")]
 
-MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay()]
+MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay(), rig(), rig_ring()]
 SOLIDS = [one for solid in MADE for one in (solid, darkened(solid))] + [darkened(solid) for solid in SHARED]

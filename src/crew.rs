@@ -242,6 +242,8 @@ pub enum Prompt {
     Hook { craft: u32 },
     /// Lift a small sub that lies by the boat's davit out of the water.
     Lift { craft: u32 },
+    /// Step on the rig of a suit bay.
+    Suit,
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -260,7 +262,7 @@ pub const COLORS: [Color; MEMBERS] = [
 impl Prompt {
     /// Whether it is supply's to do, in `Supply::turn`.
     pub const fn supplies(self) -> bool {
-        matches!(self, Prompt::Store | Prompt::Orders | Prompt::Bench | Prompt::Pod)
+        matches!(self, Prompt::Store | Prompt::Orders | Prompt::Bench | Prompt::Pod | Prompt::Suit)
     }
 
     pub const fn words(self) -> &'static str {
@@ -301,6 +303,7 @@ impl Prompt {
             Prompt::Slip { .. } => "slip off into the water",
             Prompt::Hook { .. } => "hook the jetski to the boat",
             Prompt::Lift { .. } => "lift the PIKE out of the water",
+            Prompt::Suit => "fit things to your suit",
         }
     }
 }
@@ -837,10 +840,16 @@ impl World {
                 let gear = diver.gear(&self.tuning);
                 let out = diver.out > 0;
                 let rise = f32::from(u8::from(input.a)) - f32::from(u8::from(input.b));
-                let wanted = facing(diver.heading, diver.tilt) * (drive * gear.swim)
+                let mut wanted = facing(diver.heading, diver.tilt) * (drive * gear.swim)
                     + aside(diver.heading) * (slide * gear.swim * 0.7)
                     + vec3(0.0, 0.0, if out { 6.0 } else { rise * gear.lift });
-                diver.vel = diver.vel + (wanted - diver.vel) * tuning.response;
+                let mut response = tuning.response;
+                // A booster pushes the way they swim, or the way they look.
+                if let Some((speed, gains)) = diver.kit.rushes(&self.tuning.supply) {
+                    let way = if wanted.length() > 1.0 { crate::ways::unit(wanted) } else { facing(diver.heading, diver.tilt) };
+                    (wanted, response) = (way * speed.max(wanted.length()), gains);
+                }
+                diver.vel = diver.vel + (wanted - diver.vel) * response;
                 diver.stride = (diver.stride + 2 + (diver.vel.length() * 0.12) as u32) % 256;
                 let step = diver.vel * DT;
                 let was = stops(crafts, diver.pos, tick);
@@ -1156,13 +1165,22 @@ impl World {
         let mut low = false;
         if breathes {
             diver.air = (diver.air + tuning.breathe).min(gear.air);
+            let supply = &self.tuning.supply;
+            diver.kit.rig.spare = (diver.kit.rig.spare + supply.rig.lung_fills).min(diver.kit.lung(supply));
         } else {
             let was = diver.air;
             // The cold makes a breath cost more, and the deep crushes a suit
             // that is not made for it.
             let worn = diver.kit.stats(&self.tuning.supply);
             let strain = worn.strain(-diver.pos.z, &self.tuning.supply.gear);
-            diver.air = diver.air.saturating_sub(often(strain.air, tick));
+            // The spare lung keeps the last of the tank till it is empty itself.
+            let breath = often(strain.air, tick);
+            let spares = diver.air <= breath.max(1) && diver.kit.draw_spare(breath, &self.tuning.supply);
+            if spares {
+                diver.kit.note("On your spare lung");
+            } else {
+                diver.air = diver.air.saturating_sub(breath);
+            }
             diver.health -= often(strain.crush, tick) as i32;
             low = was > gear.air / 4 && diver.air <= gear.air / 4;
             if diver.air == 0 && tick.is_multiple_of(tuning.drown_every.max(1)) {
@@ -1374,6 +1392,10 @@ impl World {
             let at = craft.pos + facing(craft.heading, craft.tilt) * sub::AIM_AHEAD;
             return (eye, Camera3::look(eye, at).angle(angle));
         }
+        // At a suit bay's rig they see themself.
+        if let Some((eye, at)) = self.rig_view(diver.member) {
+            return (eye, Camera3::look(eye, at).angle(angle).near(0.4));
+        }
         // One who goes through a hatch sees from the side of the wall they are
         // seen on.
         let passing = self.passing(diver.member);
@@ -1515,6 +1537,8 @@ impl World {
             // own, or to one of another who stands in the same place.
             let own = own == Some(diver.member);
             let same = (self.figure_head(diver.member) - eye).length() < 2.5;
+            // At a suit bay's rig one sees oneself.
+            let own = own && !(hull.is_some() && self.at_the_rig(diver));
             if craft.is_some_and(|craft| craft.roomy()) && (within != hull || own || same) {
                 if own && within == hull {
                     self.draw_own_arms(d, diver);

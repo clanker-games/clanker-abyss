@@ -19,6 +19,7 @@ const ABOARD: Place = Place {
     stores: true,
     uplink: true,
     workshop: true,
+    suits: false,
     boat: vec2(500.0, 500.0),
 };
 
@@ -103,7 +104,7 @@ fn every_list_is_in_the_order_of_its_names() {
         assert_eq!(contract.id as usize, place, "{:?}", contract.id);
         assert!(contract.note.len() <= 44, "{}: the note is too long", contract.title);
     }
-    assert_eq!(GOODS.len(), Good::Sentry as usize + 1);
+    assert_eq!(GOODS.len(), Good::Muffler as usize + 1);
 }
 
 #[test]
@@ -203,7 +204,9 @@ fn both_new_ores_go_into_more_than_one_thing() {
         let uses = RECIPES.iter().filter(|recipe| recipe.from.iter().any(|(good, _)| *good == ore)).count();
         assert!(uses >= 2, "{ore:?} goes into {uses}");
         // Each is a way to what is sold already, so no crew needs it to go on.
-        assert!(RECIPES.iter().filter(|r| r.from.iter().any(|(good, _)| *good == ore)).all(|r| r.makes.about().price > 0));
+        // What a suit bay fits is the one thing beside that they are for.
+        let sold = |good: Good| good.about().price > 0 || good.class() == Class::Attachment;
+        assert!(RECIPES.iter().filter(|r| r.from.iter().any(|(good, _)| *good == ore)).all(|r| sold(r.makes)));
         assert!(CONTRACTS.iter().all(|c| c.wants.iter().all(|(good, _)| *good != ore)));
     }
 }

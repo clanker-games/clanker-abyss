@@ -67,6 +67,7 @@ impl Diver {
             stores: self.aboard,
             uplink: self.aboard,
             workshop: self.aboard,
+            suits: false,
             boat: self.at.ground(),
         }
     }

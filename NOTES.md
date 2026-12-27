@@ -11,7 +11,15 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A new room for a base, the suit bay. Step onto its rig and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
+- Headlamp or echo mask on the helmet. The headlamp lights what you look at and leaves your lamp for something else; with the mask Q listens, and shows the ore and creatures near you for a while.
+- Shoulder gun or jolt coil on the shoulder. The gun shoots the nearest thing that hunts you, a light shot every second or so. The coil strikes back at what bites you and stuns it, once in 25 seconds.
+- Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.
+- Magnet or muffler on the belt. The magnet pulls in what floats loose and picks up what lies on the floor. The muffler halves how far your cutter and weapons are heard.
+
 ## Interface
+
+- What you have fitted shows over your air and health in the water, and fills up again as it gets ready.
 
 ## Fixes
 

@@ -106,7 +106,16 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Suits for the graveyard floor.",
         wants: &[(Good::Weave, 8), (Good::Biogel, 4)],
         pays: 350,
-        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Cell, Good::Brace, Good::Bunk],
+        opens: &[
+            Good::TwinTank,
+            Good::PlatedSuit,
+            Good::Cell,
+            Good::SuitBay,
+            Good::Headlamp,
+            Good::SpareLung,
+            Good::Brace,
+            Good::Bunk,
+        ],
     },
     Contract {
         id: ContractId::PowerUp,
@@ -122,6 +131,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::Turbine,
             Good::BaseLamp,
             Good::PowerCells,
+            Good::Magnet,
         ],
     },
     Contract {
@@ -137,6 +147,8 @@ pub const CONTRACTS: &[Contract] = &[
             Good::ShockLance,
             Good::CargoHarness,
             Good::DockPool,
+            Good::ShoulderGun,
+            Good::Booster,
         ],
     },
     Contract {
@@ -180,7 +192,14 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Tap the heat, and plate the hull for it.",
         wants: &[(Good::Sulfur, 12), (Good::Alloy, 8)],
         pays: 2000,
-        opens: &[Good::HeatTap, Good::PlatingTwo, Good::Medbay, Good::Reactor],
+        opens: &[
+            Good::HeatTap,
+            Good::PlatingTwo,
+            Good::Medbay,
+            Good::Reactor,
+            Good::JoltCoil,
+            Good::Muffler,
+        ],
     },
     Contract {
         id: ContractId::LongEars,
@@ -189,7 +208,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Hear the deep before it hears you.",
         wants: &[(Good::Sulfur, 8), (Good::Cell, 8), (Good::Glass, 10)],
         pays: 2000,
-        opens: &[Good::Sonar, Good::DockingBay, Good::JetFins, Good::ArcRing],
+        opens: &[Good::Sonar, Good::DockingBay, Good::JetFins, Good::ArcRing, Good::EchoMask],
     },
     Contract {
         id: ContractId::DeepBreath,

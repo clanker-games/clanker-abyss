@@ -24,6 +24,8 @@ pub enum Station {
     Bench,
     /// The crew's stores.
     Locker,
+    /// The rig of a suit bay.
+    Rig,
 }
 
 /// A diver as this step finds them.
@@ -79,6 +81,7 @@ pub fn offers(supply: &Supply, kit: &Kit, turn: &Turn, tick: u32, tuning: &super
         Station::Terminal => return Some("contracts and orders"),
         Station::Bench => return Some("workshop"),
         Station::Locker => return Some("the crew's stores"),
+        Station::Rig => return Some("fit your suit"),
         Station::None => {}
     }
     let hurt = turn.health < turn.health_most * 0.7;
@@ -143,8 +146,8 @@ impl Supply {
             });
         }
 
-        // The last breath is a flask's, if they have one.
-        if turn.in_water && turn.air <= 1.0 && kit.pack.take(Good::AirFlask, 1) {
+        // The last breath is a flask's, if they have one, after the spare lung's.
+        if turn.in_water && turn.air <= 1.0 && kit.spare(asked.tuning) == 0 && kit.pack.take(Good::AirFlask, 1) {
             kit.note("Air flask used");
             asked.events.push(SupplyEvent::Used {
                 by: turn.by,
@@ -181,6 +184,7 @@ impl Supply {
                 from: turn.hand,
                 way: turn.aim,
                 weapon,
+                quiet: kit.quiet(asked.tuning),
             };
             self.hands.strike(&stroke, &mut fight);
         }
@@ -215,6 +219,11 @@ impl Supply {
             Station::Terminal => kit.screen.last,
             Station::Bench => Page::Workshop,
             Station::Locker => Page::Pack,
+            Station::Rig if !turn.place.suits => {
+                kit.note("The suit bay has no power");
+                return true;
+            }
+            Station::Rig => Page::Rig,
         };
         kit.screen.open(page, self);
         true

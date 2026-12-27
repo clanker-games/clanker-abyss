@@ -31,6 +31,9 @@ const TAPS: u32 = 19;
 /// Where a tablet is held, from the hips, and where the other hand taps it.
 const TABLET: Vec3 = vec3(3.4, -1.9, 2.4);
 const TAPPED: Vec3 = vec3(3.0, -0.5, 3.5);
+/// Where the bars of a suit bay's rig are held, from the footplate's middle: ahead,
+/// to each side and over it. `rig` in `scripts/art_rooms.py` stands them there.
+pub const RIG_BARS: Vec3 = vec3(1.6, 5.2, 9.0);
 /// How far the torch goes round the edge of a hole.
 const EDGE: f32 = 1.3;
 
@@ -59,6 +62,8 @@ pub(crate) enum Work {
     Page,
     /// The cutter, held in both hands.
     Cut,
+    /// The two bars of a suit bay's rig, from the feet of one who stands on it.
+    Rig { feet: Vec3, faces: f32 },
 }
 
 impl Work {
@@ -68,7 +73,7 @@ impl Work {
         match *self {
             Work::Weld { at } => Some(trig::atan2(at.y - pos.y, at.x - pos.x)),
             Work::Wheel | Work::Yoke | Work::Bars => Some(0.0),
-            Work::Console { faces, .. } => Some(faces),
+            Work::Console { faces, .. } | Work::Rig { faces, .. } => Some(faces),
             Work::Page | Work::Cut => None,
         }
     }
@@ -93,7 +98,7 @@ impl Work {
     pub const fn hands(&self) -> ([bool; 2], bool) {
         match self {
             Work::Weld { .. } => ([true, false], true),
-            Work::Wheel | Work::Yoke | Work::Bars | Work::Console { .. } | Work::Page => ([true, true], false),
+            Work::Wheel | Work::Yoke | Work::Bars | Work::Console { .. } | Work::Page | Work::Rig { .. } => ([true, true], false),
             Work::Cut => ([false, false], true),
         }
     }
@@ -111,6 +116,7 @@ impl Work {
             Work::Console { taps: false, .. } => (-0.1, 0.2),
             Work::Yoke => (0.0, 0.06),
             Work::Page => (0.5, 0.0),
+            Work::Rig { .. } => (-0.06, 0.0),
             Work::Wheel | Work::Bars | Work::Cut => (0.0, 0.0),
         }
     }
@@ -153,6 +159,10 @@ impl Work {
                 [tapped, TABLET].map(|at| pos + own.apply(at + vec3(0.0, 0.0, hips)))
             }
             Work::Cut => [Vec3::ZERO; 2],
+            Work::Rig { feet, faces } => {
+                let turn = Turn3::about_z(faces);
+                sides.map(|side| feet + turn.apply(vec3(RIG_BARS.x, side * RIG_BARS.y, RIG_BARS.z)))
+            }
         }
     }
 }
@@ -257,6 +267,9 @@ impl World {
             let by = post(None).filter(|station| (station.feet - diver.pos).length() < 2.0);
             let keys = |station: Station| Work::Console { feet: diver.pos, faces: station.facing, taps: true };
             return Some(by.map_or(Work::Page, keys));
+        }
+        if self.at_the_rig(diver) {
+            return Some(Work::Rig { feet: diver.pos, faces: diver.heading });
         }
         if diver.kit.screen.is_open() {
             return Some(Work::Page);

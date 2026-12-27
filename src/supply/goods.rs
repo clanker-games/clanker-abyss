@@ -98,6 +98,16 @@ pub enum Good {
     DockPool,
     HeatTap,
     Sentry,
+    SuitBay,
+    // Fitted to a suit, at a suit bay: `rig.rs`.
+    Headlamp,
+    EchoMask,
+    ShoulderGun,
+    JoltCoil,
+    Booster,
+    SpareLung,
+    Magnet,
+    Muffler,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -118,6 +128,8 @@ pub enum Class {
     Fitting,
     /// Placed on the seabed.
     Base,
+    /// Fitted to a diver's suit, at a suit bay.
+    Attachment,
 }
 
 impl Class {
@@ -130,6 +142,7 @@ impl Class {
             Class::Vessel => "VESSELS",
             Class::Fitting => "FITTINGS",
             Class::Base => "BASE PARTS",
+            Class::Attachment => "ATTACHMENTS",
         }
     }
 }
@@ -168,7 +181,7 @@ const fn about(
     }
 }
 
-use Class::{Base, Fitting, Gear, Part, Raw, Vessel};
+use Class::{Attachment, Base, Fitting, Gear, Part, Raw, Vessel};
 
 /// Every good, in the order of [`Good`], which a test holds.
 pub const GOODS: &[About] = &[
@@ -252,6 +265,15 @@ pub const GOODS: &[About] = &[
     about(Good::DockPool, "Dock pool", Base, (0, 0, 1200), "Berth and mend a Pike under water."),
     about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
     about(Good::Sentry, "Sentry", Base, (0, 0, 380), "Shoots what hunts near a base."),
+    about(Good::SuitBay, "Suit bay", Base, (0, 0, 420), "A room that fits things to your suit."),
+    about(Good::Headlamp, "Headlamp", Attachment, (0, 0, 0), "A wide light that leaves the lamp free."),
+    about(Good::EchoMask, "Echo mask", Attachment, (0, 0, 0), "Marks ore and creatures round you."),
+    about(Good::ShoulderGun, "Shoulder gun", Attachment, (0, 0, 0), "Shoots by itself at what hunts you."),
+    about(Good::JoltCoil, "Jolt coil", Attachment, (0, 0, 0), "Stuns what bites you, now and then."),
+    about(Good::Booster, "Booster", Attachment, (0, 0, 0), "A short, hard push, then it refills."),
+    about(Good::SpareLung, "Spare lung", Attachment, (0, 0, 0), "30 seconds more when the tank is dry."),
+    about(Good::Magnet, "Magnet", Attachment, (0, 0, 0), "Loose goods near you come to you."),
+    about(Good::Muffler, "Muffler", Attachment, (0, 0, 0), "Your tools are heard half as far."),
 ];
 
 impl Good {
@@ -328,6 +350,7 @@ impl Good {
             Good::DockPool => BasePart::DockPool,
             Good::HeatTap => BasePart::HeatTap,
             Good::Sentry => BasePart::Sentry,
+            Good::SuitBay => BasePart::SuitBay,
             _ => return None,
         })
     }

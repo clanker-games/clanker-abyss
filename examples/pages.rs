@@ -24,6 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         stores: true,
         uplink: true,
         workshop: true,
+        suits: true,
         boat: vec2(500.0, 500.0),
     };
     let mut supply = Supply::new(&tuning);
@@ -172,6 +173,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             health: air / 45.0,
             health_most: 100.0,
             depth,
+            spare: 0.0,
             strain: stats.strain(depth, &tuning.gear),
         };
         let mut list = DrawList::new();

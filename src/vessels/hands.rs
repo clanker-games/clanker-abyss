@@ -142,6 +142,10 @@ impl World {
             Post::Bench => Some(Prompt::Bench),
             // The page of the stores is where gear is put on.
             Post::Suits => Some(Prompt::Store),
+            Post::Rig => {
+                let feet = aboard.station(diver.pos, diver.heading)?.feet;
+                (!self.rig_taken(member, id, feet)).then_some(Prompt::Suit)
+            }
             Post::Medbay => {
                 let whole = diver.gear(&self.tuning).health;
                 (diver.health < whole).then_some(Prompt::Heal { hull: id })

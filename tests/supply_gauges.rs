@@ -74,6 +74,7 @@ fn every_word_of_the_gauges_is_on_the_canvas_whatever_the_crew_has() {
             health: 9.0,
             health_most: 100.0,
             depth,
+            spare: 0.0,
             strain: stats.strain(depth, &tuning.gear),
         };
         assert_eq!((current(&supply), supply.request_in_hand()), (contract, request));

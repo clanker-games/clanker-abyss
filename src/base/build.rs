@@ -159,8 +159,13 @@ pub fn aim(
             }
             Goes::Wall | Goes::Corner => {
                 for piece in &base.pieces {
-                    let takes = piece.part == Part::Room
-                        || (piece.part == Part::Dome && part.goes() == Goes::Corner);
+                    let takes = match piece.part {
+                        Part::Room => true,
+                        Part::Dome => part.goes() == Goes::Corner,
+                        // Its corners are its own.
+                        Part::SuitBay => part.goes() == Goes::Wall,
+                        _ => false,
+                    };
                     // From inside, only the room one stands in; what goes in
                     // a corner only from inside.
                     let here = match sight.room {

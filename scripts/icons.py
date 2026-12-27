@@ -1033,6 +1033,83 @@ def sentry(p):
     p.disc(RED[1], 4, 3.8, 1.8)
 
 
+def suit_bay(p):
+    # A helmet under a robot's arm.
+    p.line(GOLD[1], 1.8, (13, 13), (13, 3), (9, 1))
+    p.disc(GOLD[0], 13, 3, 1.4)
+    p.disc(STEEL[1], 5.5, 8, 5.4)
+    p.disc(INK, 5.5, 8, 3.4)
+    p.disc(PANE[1], 5.5, 8, 2.6)
+    p.box(STEEL[0], 1, 12, 9, 2, 0.6)
+    p.line(GOLD[2], 1.4, (9, 1), (7.4, 2.4))
+
+
+# What a suit bay fits to a suit.
+
+def headlamp(p):
+    p.poly(BRIGHT[2], (7, 2), (14, 0), (14, 11), (7, 9))
+    p.arc(SLATE[1], 5, 8, 5, 150, 330, 2.2)
+    p.disc(GOLD[1], 5.4, 5.6, 3.4)
+    p.disc(INK, 6.4, 5.6, 2.3)
+    p.disc(BRIGHT[1], 6.8, 5.6, 1.6)
+
+
+def echo_mask(p):
+    p.pie(TEAL[0], 4, 7, 4.2, 100, 260, 6)
+    p.box(TEAL[1], 3, 2, 2, 10, 1)
+    for r in (3.4, 6, 8.6):
+        p.arc(TEAL[2], 4, 7, r, -46, 46, 1.4)
+
+
+def shoulder_gun(p):
+    p.poly(SLATE[1], (3, 14), (4.6, 8), (7.4, 8), (9, 14))
+    p.box(GOLD[1], 0, 2, 8, 7, 1.4)
+    p.box(STEEL[1], 8, 4, 6, 2.4, 0.4)
+    p.box(INK, 12.4, 3.6, 1.6, 3.2)
+    p.disc(RED[1], 4, 5.4, 1.5)
+
+
+def jolt_coil(p):
+    p.box(STEEL[1], 6, 3, 2, 10)
+    for y, w in ((11, 12), (8, 9.6), (5, 7.2)):
+        p.box(COPPER[1], 7 - w / 2, y, w, 2, 1)
+    p.poly(BRIGHT[1], (6.4, 0), (9.6, 0), (8, 2.4), (10.2, 2.4), (5.6, 6), (7, 3), (5, 3))
+
+
+def booster(p):
+    p.box(SLATE[1], 2, 1, 10, 3, 0.8)
+    for x in (1, 8):
+        p.box(COPPER[1], x, 0, 5, 6, 1.6)
+        p.poly(STEEL[1], (x + 1, 6), (x + 4, 6), (x + 5, 9), (x, 9))
+        p.poly(TEAL[2], (x + 0.4, 9), (x + 4.6, 9), (x + 2.5, 14))
+
+
+def spare_lung(p):
+    p.line(STEEL[1], 1.4, (6, 3), (6, 1), (11, 1), (13, 5))
+    p.disc(COPPER[1], 6, 9, 5, 5)
+    p.box(CREAM[1], 1, 7.4, 10, 3)
+    p.box(STEEL[2], 4.6, 2.6, 3, 2)
+
+
+def magnet(p):
+    p.pie(RED[1], 7, 7, 7, 180, 360)
+    p.box(RED[1], 0, 7, 5, 4)
+    p.box(RED[1], 9, 7, 5, 4)
+    p.d.ellipse(p.around(7, 7, 2.2), fill=(0, 0, 0, 0))
+    p.d.rectangle((5 * DOTS, 7 * DOTS, 9 * DOTS - 1, 14 * DOTS), fill=(0, 0, 0, 0))
+    p.box(STEEL[2], 0, 11, 5, 3)
+    p.box(STEEL[2], 9, 11, 5, 3)
+
+
+def muffler(p):
+    p.box(SLATE[0], 0, 4, 14, 7, 2.6)
+    for x in (2, 5, 8):
+        p.box(STEEL[1], x, 3, 2, 9, 0.6)
+    p.disc(CREAM[1], 11.6, 7.5, 2.4, 3.6)
+    p.disc(INK, 11.6, 7.5, 1.2, 1.8)
+    p.line(RED[1], 1.6, (1, 13), (13, 1))
+
+
 # Not goods: signs the pages use.
 
 def lock(p):
@@ -1070,7 +1147,8 @@ ICONS = [
     fitting(SCOPE, sonar), fitting(BAY, bay), fitting(ENGINE, silent), fitting(WEAPON, decoys),
     fitting(ENGINE, screws), fitting(POWER, bank), fitting(POWER, reactor), fitting(LIGHTS, lights), fitting(WEAPON, arcs),
     foundation, room, passage, shaft, hatch, window, brace, locker, bunk,
-    fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
+    fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry, suit_bay,
+    headlamp, echo_mask, shoulder_gun, jolt_coil, booster, spare_lung, magnet, muffler,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

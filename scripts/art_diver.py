@@ -384,6 +384,102 @@ def scooter():
     return s
 
 
+# What a suit bay fits to a suit: `src/supply/rig.rs`. `rigged` in `src/figure.rs`
+# has the place of each.
+
+
+def rig_headlamp():
+    s = Solid("rig_headlamp", "A headlamp on its strap. Its origin is at the neck; it goes with the head.")
+    s.lathe([(2.35, 1.42, 1.4), (2.85, 1.3, 1.28)], 8, BLACK, axis="z", phase=TAU / 16, ends=(None, BLACK))
+    s.box((1.35, 0, 2.95), (0.6, 1.3, 0.9), IRON)
+    s.lathe([(1.5, 0.5, 0.5, 0, 3.0), (2.1, 0.8, 0.8, 0, 3.0), (2.02, 0.56, 0.56, 0, 3.0)], 8, HAZARD, ends=(None, LAMP))
+    s.box((-1.35, 0, 2.6), (0.5, 1.1, 0.8), IRON, top=STEEL)
+    return s
+
+
+def rig_echo():
+    s = Solid("rig_echo", "An echo mask: a dish over each ear and a fin that calls. Its origin is at the neck; it goes with the head.")
+    for side in (-1, 1):
+        with s.at(0, side * 1.45, 1.8):
+            s.lathe([(0, 0.35, 0.35), (side * 0.35, 0.95, 0.95), (side * 0.75, 1.15, 1.15), (side * 0.6, 0.8, 0.8)], 8, lambda span, _side: IRON if span == 0 else TEAL_LIGHT, axis="y", ends=(None, SCREEN))
+    s.prism([(-1.3, 2.9), (0.6, 3.2), (-0.3, 4.5), (-1.5, 4.3)], -0.14, 0.14, "5")
+    s.box((-0.35, 0, 3.15), (2.0, 0.5, 0.4), IRON)
+    s.gem((-0.9, 0, 4.5), (0.35, 0.3, 0.3), LAMP)
+    return s
+
+
+def rig_gun():
+    s = Solid("rig_gun", "The foot of a shoulder gun, on top of the right shoulder; its head turns on it, 1.5 over its origin.")
+    s.box((-0.2, 0, 0.2), (1.7, 1.3, 0.5), IRON, taper=(0.8, 0.8))
+    s.lathe([(0.3, 0.55, 0.55), (1.1, 0.4, 0.4)], 6, STEEL, axis="z", ends=(None, STEEL_LIGHT))
+    s.tube([(-0.8, 0, 0.3), (-1.7, -0.4, -0.2), (-1.9, -0.8, -1.4)], 0.17, 4, BLACK)
+    return s
+
+
+def rig_gun_head():
+    s = Solid("rig_gun_head", "The head of a shoulder gun: it points along +x and turns on its origin. Its muzzle is at (3.1, 0, 0.1).")
+    s.soft_box((-0.1, 0, 0.1), (2.3, 1.2, 1.1), HAZARD, cut=0.3)
+    s.box((-0.3, 0, 0.75), (1.3, 0.6, 0.3), IRON)
+    for y in (-0.7, 0.7):
+        s.box((-0.1, y, 0.0), (0.8, 0.25, 0.8), STEEL)
+    s.lathe([(0.9, 0.3, 0.3, 0, 0.1), (2.5, 0.24, 0.24, 0, 0.1), (2.55, 0.38, 0.38, 0, 0.1), (3.1, 0.38, 0.38, 0, 0.1)], 6, STEEL_DARK, ends=(None, BLACK))
+    s.box((1.05, 0, 0.62), (0.35, 0.4, 0.3), RED)
+    return s
+
+
+def rig_coil():
+    s = Solid("rig_coil", "A jolt coil, on top of the right shoulder: three rings about a rod.")
+    s.box((-0.2, 0, 0.2), (1.7, 1.4, 0.5), IRON, taper=(0.8, 0.8))
+    s.tube([(-0.1, 0, 0.3), (-0.1, 0, 2.6)], 0.24, 5, STEEL_LIGHT)
+    for z, r in ((0.8, 0.85), (1.45, 0.7), (2.1, 0.52)):
+        with s.at(-0.1, 0, z):
+            s.lathe([(-0.14, r, r), (0.0, r + 0.16, r + 0.16), (0.14, r, r)], 8, ORANGE, axis="z", ends=(RUST_LIGHT, RUST_LIGHT))
+    s.gem((-0.1, 0, 2.85), (0.42, 0.42, 0.5), LAMP)
+    return s
+
+
+def rig_booster():
+    s = Solid("rig_booster", "A booster: two nozzles low on the back, under the tank. Its origin is at the hips.")
+    s.soft_box((-2.0, 0, 0.0), (1.1, 3.3, 1.5), IRON, cut=0.3)
+    s.box((-2.5, 0, 0.2), (0.3, 1.1, 0.8), HAZARD)
+    for y in (-1.25, 1.25):
+        s.lathe([(0.9, 0.45, 0.45, -2.3, y), (0.5, 0.72, 0.72, -2.3, y), (-0.7, 0.72, 0.72, -2.3, y), (-1.1, 0.48, 0.48, -2.3, y), (-1.9, 0.82, 0.82, -2.3, y), (-1.75, 0.6, 0.6, -2.3, y)], 7, lambda span, _side: ORANGE if span < 2 else (STEEL_LIGHT if span == 2 else STEEL), axis="z", ends=(STEEL, BLACK))
+    return s
+
+
+def rig_booster_fire():
+    s = Solid("rig_booster_fire", "What a booster gives off while it pushes, from its two nozzles. Its origin is the booster's.")
+    for y in (-1.25, 1.25):
+        s.lathe([(-1.8, 0.5, 0.5, -2.3, y), (-2.6, 0.72, 0.72, -2.3, y), (-5.4, 0.12, 0.12, -2.3, y)], 6, lambda span, _side: LAMP if span == 0 else SCREEN, axis="z")
+    return s
+
+
+def rig_lung():
+    s = Solid("rig_lung", "A spare lung: a round flask low on the back, on the left. Its origin is at the hips.")
+    s.ball((-2.1, -1.7, 0.2), (1.05, 1.05, 1.35), lambda span, _side: CREAM if span == 1 else ORANGE, sides=7, levels=3)
+    s.lathe([(1.4, 0.35, 0.35, -2.1, -1.7), (2.0, 0.3, 0.3, -2.1, -1.7)], 5, STEEL_LIGHT, axis="z", ends=(None, STEEL))
+    s.tube([(-2.1, -1.7, 1.8), (-1.6, -2.1, 2.9), (-0.4, -1.9, 3.9), (0.7, -1.1, 4.6)], 0.17, 4, BLACK)
+    s.box((-1.4, -1.5, 0.2), (0.8, 1.0, 1.2), BLACK)
+    return s
+
+
+def rig_magnet():
+    s = Solid("rig_magnet", "A magnet: a red horseshoe on the right hip, its poles ahead. Its origin is on the belt.")
+    s.box((0, 0.1, 0), (0.9, 0.5, 1.2), IRON)
+    with s.at(0, 0.75, 0):
+        s.prism([(-0.9, -1.0), (0.5, -1.0), (0.5, -0.4), (-0.35, -0.4), (-0.35, 0.4), (0.5, 0.4), (0.5, 1.0), (-0.9, 1.0), (-1.3, 0.5), (-1.3, -0.5)], -0.35, 0.35, RED)
+        for z in (-0.7, 0.7):
+            s.box((0.95, 0, z), (0.9, 0.7, 0.6), STEEL_LIGHT)
+    return s
+
+
+def rig_muffler():
+    s = Solid("rig_muffler", "A muffler: a ribbed can on the left hip. Its origin is on the belt.")
+    s.box((0, -0.1, 0), (0.9, 0.5, 1.0), IRON)
+    s.lathe([(-1.4, 0.45, 0.45, -0.85, 0), (-1.2, 0.75, 0.75, -0.85, 0), (-0.5, 0.75, 0.75, -0.85, 0), (-0.4, 0.6, 0.6, -0.85, 0), (0.0, 0.6, 0.6, -0.85, 0), (0.1, 0.75, 0.75, -0.85, 0), (1.2, 0.75, 0.75, -0.85, 0), (1.4, 0.45, 0.45, -0.85, 0)], 7, lambda span, _side: BLACK if span in (1, 5) else ("6" if span == 3 else STEEL_DARK), ends=(STEEL, STEEL))
+    return s
+
+
 SOLIDS = (
     [body(t) for t in range(5)]
     + paints("diver_band", "The yoke over a diver's shoulders, in a crew member's color.", band)
@@ -399,4 +495,5 @@ SOLIDS = (
     + [fin(t) for t in range(3)]
     + [lamp(t) for t in range(3)]
     + [cutter(), knife(), scanner(), welder(), torch(), builder(), tablet(), speargun(), bolt_gun(), shock_lance(), rail_spear(), flare(), dart(), scooter()]
+    + [rig_headlamp(), rig_echo(), rig_gun(), rig_gun_head(), rig_coil(), rig_booster(), rig_booster_fire(), rig_lung(), rig_magnet(), rig_muffler()]
 )

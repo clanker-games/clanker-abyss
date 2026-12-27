@@ -4,10 +4,13 @@
 //! one world, the one `sim` gives for the inputs they held, also when a
 //! friend leaves, another member takes the seat, or one comes in late.
 
+use abyss::crew::At;
+use abyss::life::Kind;
 use abyss::pins::PinKind;
+use abyss::supply::SupplyEvent;
 use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
-use abyss::{Tuning, World};
+use abyss::{Event, Tuning, World};
 use engine::prelude::*;
 use net::{DirectRelay, Message, PacketHub, Relay, Rollback, RollbackLink};
 
@@ -22,7 +25,7 @@ const TOKEN: u64 = 0x00AB_1555;
 /// swims, the second dives off the boat, the third takes the helm, the last
 /// walks about and dives.
 const TRACKS: [&str; SEATS as usize] = [
-    "up~1,0:20 mine~-2,1:30 fire up+a:25 right~7,-2:10 b+up:20",
+    "up~1,0:20 mine~-2,1:30 fire up+a:25 boost right~7,-2:10 ping b+up:20",
     "left:20 up~4,1:30 up+a:30 use up~-3,2:40 fire:5 b:30",
     "~260,0 up:35 use wait:2 up+right~1,0:50 use left+a~-3,0:30",
     "left~2,0:30 right+a:40 up~-5,3:50 mine:20 use tablet:2 ~9,6:12 fire:2 ~-14,3:9 fire:2 tablet:2 mark:2",
@@ -256,6 +259,49 @@ fn two_and_three_friends_settle_on_one_world() {
         let want: Vec<u8> = members.into_iter().filter(|member| *member != 0).collect();
         assert_eq!(world.crew.here(), want);
     }
+}
+
+/// Things from a suit bay on all four, with hunters for the guns and coils to answer:
+/// each works by itself or by a press, and on a guess like all else.
+#[test]
+fn what_is_fitted_to_four_suits_settles_on_one_world() {
+    let mut world = at("fitted");
+    // All in first, for who comes in is put on the boat.
+    let all = [1, 2, 3, 4].map(|member| Input { up: true, ..Input::NONE }.as_member(member));
+    world.step_players(&all, &mut Vec::new());
+    let on = [
+        [Good::JoltCoil, Good::Booster, Good::EchoMask],
+        [Good::ShoulderGun, Good::Booster, Good::Magnet],
+        [Good::ShoulderGun, Good::SpareLung, Good::Muffler],
+        [Good::Headlamp, Good::JoltCoil, Good::Magnet],
+    ];
+    let (by, tuning) = (world.crew.get(1).pos, world.tuning.life.clone());
+    for (member, on) in (1..).zip(on) {
+        let diver = world.crew.get_mut(member);
+        diver.at = At::Water;
+        diver.pos = by + vec3(0.0, 14.0 * (f32::from(member) - 1.0), 10.0);
+        diver.kit.worn.wear(Good::ThermalSuit);
+        diver.kit.rig.on = on.to_vec();
+        // One by each, near enough to bite before the guns have it.
+        let at = by + vec3(26.0, 14.0 * (f32::from(member) - 1.0), 16.0);
+        world.life.loose(&mut world.ids, &tuning, Kind::Lancer, at);
+    }
+    world.life.alert(by, 400.0);
+    let played = played(&world, [1, 2, 3, 4], 700, 5, &[]);
+    let mut script = Script::new();
+    for inputs in &played.settled {
+        script.add(inputs, 1);
+    }
+    let run = Run::from_state(world, 0, script);
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    let count = |is: fn(&SupplyEvent) -> bool| {
+        (runner.events().iter()).filter(|e| matches!(&e.event, Event::Supply { what, .. } if is(what))).count()
+    };
+    let shots = count(|e| matches!(e, SupplyEvent::Shot { .. }));
+    let (jolts, pushes) = (count(|e| matches!(e, SupplyEvent::Jolted { .. })), count(|e| matches!(e, SupplyEvent::Boosted { .. })));
+    println!("{shots} shots, {jolts} jolts, {pushes} pushes");
+    assert!(shots > 0 && jolts > 0 && pushes > 0);
 }
 
 /// A fight with a sub, a hunter and torpedoes, where a wrong guess shows.
