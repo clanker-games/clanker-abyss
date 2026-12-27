@@ -136,8 +136,8 @@ fn view(assets: &Assets, name: &str, start: &str, script: &str) {
         let ship = world.crew.get(1).helm().expect("a helm");
         let diver = world.crew.get_mut(1);
         diver.at = At::Deck { craft: ship };
-        diver.pos = vec3(36.0, -17.0, abyss::craft::grampus::LOWER);
-        diver.heading = 1.05;
+        diver.pos = vec3(47.0, -3.0, abyss::craft::grampus::LOWER);
+        diver.heading = 1.3;
         diver.tilt = 0.08;
     }
     let script = Script::parse_for::<World>(script).expect("a script");
