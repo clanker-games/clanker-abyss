@@ -356,7 +356,8 @@ fn a_vessel_comes_in_a_cradle_and_floats_free() {
 #[test]
 fn two_players_order_in_one_step_from_one_purse() {
     let mut crew = Crew::new();
-    crew.supply.credits = 130;
+    // The first pair, or a copy of it and a flare's pod, but not all three.
+    crew.supply.credits = 114;
     let order = Command::Order(Stock::of(&[(Good::Fins, 1)]));
     assert_eq!(crew.act_at(0, &ABOARD, order.clone()), Ok(()));
     assert_eq!(crew.act_at(1, &ABOARD, order), Err(Refusal::Credits));

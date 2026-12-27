@@ -308,9 +308,11 @@ fn with_a_pike_the_line_goes_on_to_torpedoes_a_base_and_what_only_she_reaches() 
     let said = |world: &World| world.next_for(1).map(|next| next.text).unwrap_or_default();
     // Cobalt lies too deep for a bare diver, and nobody flies the sub.
     assert!(said(&world).starts_with("Take the PIKE down for") && said(&world).contains("cobalt"), "{}", said(&world));
-    // What a first base takes, once there are the credits for it.
-    world.supply.credits = 1000;
-    assert_eq!(said(&world), "Order a foundation, a room and a hatch for a first base");
+    // An extractor, and a first base, once there is what they are made of.
+    world.supply.stores = Stock::of(&[(Good::Plate, 20), (Good::Glass, 10), (Good::Garnet, 2), (Good::Wire, 3)]);
+    assert_eq!(said(&world), "Dive to ore, press {build} and set an extractor on it");
+    world.supply.stores.take(Good::Wire, 3);
+    assert_eq!(said(&world), "Found a base: dive, press {build}, on nearly any ground");
     // Her racks are empty, and there is what a torpedo is made of.
     let id = small(&world).id;
     world.crafts.get_mut(id).expect("the sub").torpedoes = 0;

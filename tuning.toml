@@ -425,10 +425,10 @@ radius = 14.0
 biogel = 2
 
 [life.warden]             # the old one of the trench: rams hulls
-hp = 140
+hp = 240
 speed = 96.0
 damage = 70
-hull = 45
+hull = 26
 sight = 360.0
 radius = 28.0
 biogel = 12
@@ -721,7 +721,7 @@ torpedoes = 0
 [vessels.marlin]          # the fishing boat's, whose handling and guns are [marlin]
 speed = 160.0
 lift = 0.0
-hull = 520
+hull = 640
 rated = 60.0
 power = 200.0
 makes = 5.0

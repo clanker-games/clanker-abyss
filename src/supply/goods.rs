@@ -307,9 +307,9 @@ pub const GOODS: &[About] = &[
     about(Good::Extractor, "Extractor", Base, (0, 0, 280), "Cuts ore by itself. Its hum calls hunters."),
     about(Good::Turret, "Turret", Base, (0, 0, 260), "A gun for the seabed. Plate loads it."),
     about(Good::Rig, "Drill rig", Base, (0, 0, 950), "Cuts all ore near a base, on its power."),
-    about(Good::KeelSection, "Keel section", Part, (0, 0, 0), "The back of a Grampus. Made at a base."),
-    about(Good::HullRing, "Hull ring", Part, (0, 0, 0), "A rib of a Grampus. Made at a base."),
-    about(Good::GreatDrive, "Great drive", Part, (0, 0, 0), "What turns her screw. Made at a base."),
+    about(Good::KeelSection, "Keel section", Part, (4, 360, 0), "The back of a Grampus. Made at a base."),
+    about(Good::HullRing, "Hull ring", Part, (4, 210, 0), "A rib of a Grampus. Made at a base."),
+    about(Good::GreatDrive, "Great drive", Part, (4, 290, 0), "What turns her screw. Made at a base."),
     about(Good::Walker, crate::walker::TITLE, Vessel, (0, 0, 2600), "Walks the sea floor. Fist, drill and jets."),
     about(Good::WalkerPlating, crate::walker::PLATING_TITLE, Fitting, (0, 0, 2200), "The suit walks the trench floor."),
 ];

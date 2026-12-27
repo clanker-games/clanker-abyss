@@ -93,7 +93,7 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::Turret, 1, 180, &[(Good::Plate, 3), (Good::Wire, 3), (Good::Garnet, 2)]),
     // The main parts of a large sub: too big for any bench but a base's.
     at_base(Good::KeelSection, 1, 600, &[(Good::Alloy, 4), (Good::Plate, 6)]),
-    at_base(Good::HullRing, 1, 420, &[(Good::Alloy, 2), (Good::Glass, 4), (Good::Garnet, 2)]),
+    at_base(Good::HullRing, 1, 420, &[(Good::Alloy, 2), (Good::Glass, 6)]),
     at_base(Good::GreatDrive, 1, 600, &[(Good::Cell, 6), (Good::Wire, 6)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
     recipe(Good::SuitBay, 1, 300, &[(Good::Plate, 8), (Good::Wire, 4), (Good::Glass, 4)]),

@@ -595,7 +595,13 @@ impl World {
             let burst = match landed.shot {
                 Shot::Torpedo => self.tuning.torpedo.burst(false),
                 Shot::Sulfur => self.tuning.torpedo.burst(true),
-                Shot::Slug => self.tuning.arms.slug,
+                // The great ones feel little of what a hand does: a slug is a diver's.
+                Shot::Slug => {
+                    let slug = self.tuning.arms.slug;
+                    let great = self.life.creatures.iter().any(|c| Some(c.id) == landed.struck && c.kind.leviathan());
+                    let share = if great { self.tuning.life.leviathan.by_hand } else { 1.0 };
+                    Burst { damage: (slug.damage as f32 * share).ceil() as i32, ..slug }
+                }
                 Shot::Rivet => {
                     self.riveted(&landed, events);
                     continue;
