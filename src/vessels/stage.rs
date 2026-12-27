@@ -228,7 +228,7 @@ impl World {
                     side,
                     ..first.clone()
                 };
-                if let Err(why) = build::may_place(bases.first(), &ghost, &tuning, &nobody, &seabed::hot) { eprintln!("{at:?} {part:?} {cell:?} {why:?}"); return None; }
+                build::may_place(bases.first(), &ghost, &tuning, &nobody, &seabed::hot).ok()?;
                 build::place(&mut bases, &ghost, &mut ids, &tuning);
             }
             Some((bases, ids))
