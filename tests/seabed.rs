@@ -2,7 +2,6 @@
 //! and what it stops.
 
 use abyss::crew::At;
-use abyss::dens::dens;
 use abyss::seabed::{
     BARGES, BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, COLUMNS, EAST, EAST_SITE, ATOLL, LIGHT_ISLE, ROWS, SOUTH, LANE, MARGIN, Ore,
     LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, floor_under,
@@ -237,16 +236,15 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
 }
 
 #[test]
-fn the_spots_and_the_dens_of_v0_8_keep_their_places_in_their_lists() {
+fn the_spots_of_v0_8_keep_their_places_in_the_list() {
     // The sea grew after v0.8: what it had then lies first, each where it lay, though
-    // the ground under a few has sunk where the old rim was opened.
+    // the ground under a few has sunk where the old rim was opened. `tests/giants.rs`
+    // holds its dens.
     let sum_of = |lines: &mut dyn Iterator<Item = String>| {
         lines.flat_map(|line| line.into_bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |sum, byte| (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3))
     };
     let mut spots = all_spots()[..11_664].iter().map(|spot| format!("{} {} {:?} {}\n", spot.x, spot.y, spot.stands, spot.turn));
     assert_eq!(sum_of(&mut spots), 0xbfa8_369d_5d1d_7774, "a new spot goes at the end, src/seabed.rs");
-    let mut dens = dens()[..396].iter().map(|den| format!("{:?} {:.1} {:.1} {:.1} {}\n", den.kind, den.home.x, den.home.y, den.home.z, den.count));
-    assert_eq!(sum_of(&mut dens), 0x7eb6_1adc_e16d_96a3, "a new den goes at the end, src/dens.rs");
 }
 
 #[test]

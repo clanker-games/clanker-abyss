@@ -270,7 +270,7 @@ fn the_dens_of_older_worlds_are_what_and_where_they_were() {
 
 #[test]
 fn small_growth_is_thinner_where_giants_are_and_nothing_gathered_is_gone() {
-    let mut share = [(0, 0); 9];
+    let mut share = [(0, 0); 10];
     for (id, spot) in (0..).zip(abyss::seabed::all_spots()) {
         if spot.stands.gives().is_some() {
             assert!(stands_there(id));

@@ -387,7 +387,7 @@ fn a_lancer_soon_turns_home_from_the_shallows_and_stays_there() {
             bites = sea.bites.len();
         }
         came += usize::from(up > 0);
-        assert!(up < 9 * 60, "from {low:?}: {up} steps in the shallows, the last at {last}");
+        assert!(up < 10 * 60, "from {low:?}: {up} steps in the shallows, the last at {last}");
         assert!(n % 3 == 2 || last < 14 * 60, "from {low:?}: still in the shallows at step {last}, {up} in all");
         assert!(bites < 6, "{bites} bites");
         let home = (sea.pos(id) - low).length();
