@@ -30,7 +30,7 @@ use crate::{World, sub};
 use crate::craft::CraftKind;
 use crate::crew::{At, stops};
 use crate::life::{Around, Breed, Creature, Kind, Mood, body, held, in_way, left, steer, sways};
-use crate::seabed::{CEILING, ground_height, mixed, solid};
+use crate::seabed::{CEILING, ground_height, mixed, solid, solid_but_giants};
 use crate::ways::{facing, heading_tilt, unit, wrapped};
 
 /// A ball of something the crew has in the water: a diver, or a part of a hull.
@@ -275,7 +275,7 @@ fn round() -> &'static [Vec3] {
             .map(|&at| {
                 let ground = (0..9).map(|n| if n == 0 { at } else { at + Vec2::from_angle((n as f32 - 4.0) * TAU / 8.0) * BESIDE });
                 let mut z = ground.map(|at| ground_height(at.x, at.y)).fold(f32::MIN, f32::max).max(LOW - OVER) + OVER;
-                while z < TOP && solid(at.at_height(z), BESIDE) {
+                while z < TOP && solid_but_giants(at.at_height(z), BESIDE) {
                     z += 6.0;
                 }
                 z
@@ -292,6 +292,12 @@ fn round() -> &'static [Vec3] {
         let z = eased(&eased(&most));
         line.iter().zip(z).map(|(at, z)| at.at_height(z.min(TOP))).collect()
     })
+}
+
+/// Whether the round goes by so near a place on the ground that what stands there, up to
+/// a height, would be in the giant's way or in that of its fins.
+pub(crate) fn goes_by(at: Vec2, top: f32) -> bool {
+    round().iter().any(|place| (place.ground() - at).length() < 128.0 && place.z - 40.0 < top)
 }
 
 /// The steps one round takes.

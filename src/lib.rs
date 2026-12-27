@@ -31,6 +31,7 @@ pub mod finds;
 pub mod gait;
 pub mod gardens;
 pub mod ground;
+pub mod giants;
 pub mod haul;
 pub mod heights;
 pub mod hud;
@@ -974,6 +975,10 @@ impl Game for World {
         AssetFile {
             name: "dress.mesh",
             bytes: include_bytes!("../assets/dress.mesh"),
+        },
+        AssetFile {
+            name: "giants.mesh",
+            bytes: include_bytes!("../assets/giants.mesh"),
         },
         AssetFile {
             name: "far.mesh",

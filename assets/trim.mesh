@@ -133309,120 +133309,120 @@ corner i4 53.5 52 2.9
 corner j4 52 49.7 2.46
 corner k4 60 54.9 3.44
 corner l4 63.3 55.3 3.5
-corner m4 64 55.5 3.54
-corner n4 56.9 56.9 3.8
-corner o4 61.6 60 4.4
-corner p4 61.4 61.4 4.66
-corner q4 60 57.9 4
-corner r4 56 57 3.82
-corner s4 59.4 63.4 5.02
-corner t4 54.1 58.1 4.04
-corner u4 60 63 4.96
-corner v4 53.7 60 4.4
-corner w4 56 63.7 5.08
-corner x4 72 56 4.14
-corner y4 76 60 5.14
+corner m4 64 55.3 3.34
+corner n4 64 55.5 3.38
+corner o4 56.9 56.9 3.8
+corner p4 61.6 60 4.4
+corner q4 61.4 61.4 4.66
+corner r4 60 57.9 4
+corner s4 56 57 3.82
+corner t4 59.4 63.4 5.02
+corner u4 54.1 58.1 4.04
+corner v4 60 63 4.96
+corner w4 53.7 60 4.4
+corner x4 56 63.7 5.08
+corner y4 72 56 4.14
 corner z4 80 64 6.14
-corner a5 65.2 56 3.72
-corner b5 68 57.2 4.12
-corner c5 72 58 4.52
-corner d5 75.1 60 5.08
-corner e5 76 60.8 5.3
-corner f5 78.3 64 6.04
-corner g5 88 56 5.14
-corner h5 88 49.5 3.1
-corner i5 90 56 5.26
-corner j5 96 64 8.14
-corner k5 96 60.1 6.76
-corner l5 88 64 7.14
-corner m5 8 72 5.14
-corner n5 9.7 73.7 5.36
-corner o5 12 73.2 5.3
-corner p5 12.9 72.9 5.26
-corner q5 16 71 5.02
-corner r5 16 68 4.64
-corner s5 13.7 73.7 5.36
-corner t5 16 72.9 5.26
-corner u5 12 74.7 5.48
-corner v5 11.2 75.2 5.54
-corner w5 14.7 74.7 5.48
-corner x5 16 74.1 5.4
-corner y5 12 75.6 5.6
-corner z5 11.7 75.7 5.6
-corner a6 12 76 5.64
-corner b6 16 76 5.64
-corner c6 16 80 6.14
-corner d6 4 72 4.9
-corner e6 0 72 4.64
-corner f6 8 73.9 5.26
-corner g6 8.9 76.9 5.5
-corner h6 8 77.5 5.48
-corner i6 10.5 75.8 5.54
-corner j6 4 73.6 5
-corner k6 12 80 5.9
-corner l6 8 80 5.64
-corner m6 6.3 78.3 5.42
-corner n6 4 78.6 5.3
-corner o6 1.6 77.6 5.1
-corner p6 0 76.3 4.9
-corner q6 0 76 4.9
-corner r6 1.6 73.6 4.84
-corner s6 0 73.6 4.74
-corner t6 4 80 5.4
-corner u6 0 80 5.14
-corner v6 20.1 68.1 4.9
-corner w6 22.4 66.4 4.6
-corner x6 23.3 67.3 4.76
-corner y6 23.5 66.2 4.56
-corner z6 23.2 68 4.9
-corner a7 22.2 70.2 5.3
-corner b7 25.5 65.5 4.42
-corner c7 24 68 4.9
-corner d7 32 72 5.64
-corner e7 32 76 6.4
-corner f7 29.9 77.9 6.74
-corner g7 32 78.1 6.78
-corner h7 32 80 7.14
-corner i7 17.6 69.6 4.94
-corner j7 18.2 72.3 5.32
-corner k7 19.1 72 5.34
-corner l7 19.7 71.7 5.34
-corner m7 26.3 78.3 6.58
-corner n7 24 76 6.14
-corner o7 17.2 73.2 5.36
-corner p7 22.9 78.9 6.44
-corner q7 24 78.6 6.46
-corner r7 26 80 6.76
-corner s7 28 80 6.9
-corner t7 24 79.7 6.6
-corner u7 23.7 79.7 6.58
-corner v7 21.3 80 6.48
-corner w7 19.8 79.8 6.36
-corner x7 20 80 6.4
-corner y7 19.5 80 6.36
-corner z7 48 78.1 8.66
-corner a8 47.4 79.4 8.96
-corner b8 48 72 7.14
-corner c8 48 80 9.14
-corner d8 35.5 79.5 7.48
-corner e8 36.4 80 7.7
-corner f8 40 80 8.14
-corner g8 44 80 8.64
-corner h8 46.5 80 8.96
-corner i8 36 80 7.64
-corner j8 62.6 76 8.14
-corner k8 64 76.7 8.32
-corner l8 64 79.2 8.78
-corner m8 63.2 75.2 7.94
-corner n8 64 74.3 7.56
-corner o8 52 72 7.14
-corner p8 56 72 6.98
-corner q8 52 79.8 9.1
-corner r8 52.3 80 9.14
-corner s8 64 80 9
-corner t8 70 70 6.86
-corner u8 72 69.1 6.92
-corner v8 74.5 74.5 8.42
+corner a5 65.7 56 3.74
+corner b5 72 57.9 4.5
+corner c5 78.1 64 6.02
+corner d5 88 56 5.14
+corner e5 88 49.5 3.1
+corner f5 90 56 5.26
+corner g5 96 64 8.14
+corner h5 96 60.1 6.76
+corner i5 88 64 7.14
+corner j5 8 72 5.14
+corner k5 9.7 73.7 5.36
+corner l5 12 73.2 5.3
+corner m5 12.9 72.9 5.26
+corner n5 16 71 5.02
+corner o5 16 68 4.64
+corner p5 13.7 73.7 5.36
+corner q5 16 72.9 5.26
+corner r5 12 74.7 5.48
+corner s5 11.2 75.2 5.54
+corner t5 14.8 74.8 5.5
+corner u5 16 74.1 5.4
+corner v5 11.7 75.7 5.6
+corner w5 16 76 5.64
+corner x5 16 80 6.14
+corner y5 4 72 4.9
+corner z5 0 72 4.64
+corner a6 8 73.9 5.26
+corner b6 8.9 76.9 5.5
+corner c6 8 77.5 5.48
+corner d6 10.5 75.8 5.54
+corner e6 4 73.6 5
+corner f6 12 80 5.9
+corner g6 8 80 5.64
+corner h6 6.3 78.3 5.42
+corner i6 4 78.6 5.3
+corner j6 1.6 77.6 5.1
+corner k6 0 76.3 4.9
+corner l6 0 76 4.9
+corner m6 1.6 73.6 4.84
+corner n6 0 73.6 4.74
+corner o6 4 80 5.4
+corner p6 0 80 5.14
+corner q6 20.1 68.1 4.9
+corner r6 22.4 66.4 4.6
+corner s6 23.3 67.3 4.76
+corner t6 23.5 66.2 4.56
+corner u6 23.2 68 4.9
+corner v6 22.2 70.2 5.3
+corner w6 25.5 65.5 4.42
+corner x6 24 68 4.9
+corner y6 32 72 5.64
+corner z6 32 76 6.4
+corner a7 32 80 7.14
+corner b7 17.6 69.6 4.94
+corner c7 18.2 72.3 5.32
+corner d7 19.1 72 5.34
+corner e7 19.7 71.7 5.34
+corner f7 28 80 6.9
+corner g7 24 80 6.64
+corner h7 17.3 73.3 5.38
+corner i7 48 78.1 8.66
+corner j7 47.4 79.4 8.96
+corner k7 48 72 7.14
+corner l7 48 80 9
+corner m7 40 80 8.14
+corner n7 44 80 8.64
+corner o7 46.5 80 8.96
+corner p7 62.6 76 8.14
+corner q7 64 76.7 8.32
+corner r7 64 79.2 8.78
+corner s7 63.2 75.2 7.94
+corner t7 64 74.3 7.56
+corner u7 52 72 7.14
+corner v7 56 72 6.98
+corner w7 52 79.8 9.1
+corner x7 52.3 80 9.14
+corner y7 64 80 9
+corner z7 70 70 6.86
+corner a8 72 68.9 6.86
+corner b8 74.5 74.5 8.42
+corner c8 75.4 67.4 6.7
+corner d8 80 72 8.14
+corner e8 80 74.9 8.7
+corner f8 79.5 76.9 9.34
+corner g8 79 79 9.66
+corner h8 65.2 73.2 7.52
+corner i8 65 80 9.2
+corner j8 66.7 72 7.3
+corner k8 78.7 80 10.06
+corner l8 64 64 5
+corner m8 64 72 6.98
+corner n8 80 80 10
+corner o8 86 70 8.76
+corner p8 95.2 71.2 10.3
+corner q8 88 72 9.64
+corner r8 89.2 73.2 10.16
+corner s8 96 74.7 11.48
+corner t8 96 71.4 10.46
+corner u8 96 80 13.14
+corner v8 81.5 72 8.42
 triangle a b c M nudge 172 0
 triangle b d c M nudge 172 0
 triangle d e c M nudge 172 0
@@ -133643,628 +133643,389 @@ triangle d0 k4 h4 M nudge 172 0
 triangle d0 l4 k4 M nudge 172 0
 triangle d0 t l4 M nudge 172 0
 triangle t m4 l4 M nudge 172 0
-triangle n4 o4 p4 p
-triangle n4 q4 o4 p
-triangle r4 s4 t4 p
-triangle r4 n4 s4 p
-triangle n4 u4 s4 p
-triangle n4 p4 u4 p
-triangle s4 v4 t4 p
-triangle s4 w4 v4 p
-triangle t g1 x4 M nudge 172 0
-triangle g1 a1 x4 M nudge 172 0
-triangle a1 y4 x4 M nudge 172 0
+triangle m4 n4 l4 M nudge 172 0
+triangle o4 p4 q4 p
+triangle o4 r4 p4 p
+triangle s4 t4 u4 p
+triangle s4 o4 t4 p
+triangle o4 v4 t4 p
+triangle o4 q4 v4 p
+triangle t4 w4 u4 p
+triangle t4 x4 w4 p
+triangle t g1 y4 M nudge 172 0
+triangle g1 a1 y4 M nudge 172 0
 triangle a1 z4 y4 M nudge 172 0
-triangle a5 t b5 M nudge 172 0
+triangle a5 y4 b5 M nudge 172 0
+triangle a5 t y4 M nudge 172 0
 triangle a5 m4 t M nudge 172 0
-triangle t x4 b5 M nudge 172 0
-triangle x4 c5 b5 M nudge 172 0
-triangle x4 d5 c5 M nudge 172 0
-triangle x4 y4 d5 M nudge 172 0
-triangle y4 z4 e5 M nudge 172 0
-triangle z4 f5 e5 M nudge 172 0
-triangle y4 e5 d5 M nudge 172 0
-triangle g5 h5 i5 M nudge 172 0
-triangle g5 a1 h5 M nudge 172 0
-triangle a1 d2 h5 M nudge 172 0
-triangle g5 i5 j5 M nudge 172 0
-triangle i5 k5 j5 M nudge 172 0
-triangle a1 g5 z4 M nudge 172 0
-triangle g5 l5 z4 M nudge 172 0
-triangle g5 j5 l5 M nudge 172 0
-triangle a3 y2 m5 p
+triangle y4 z4 b5 M nudge 172 0
+triangle z4 c5 b5 M nudge 172 0
+triangle d5 e5 f5 M nudge 172 0
+triangle d5 a1 e5 M nudge 172 0
+triangle a1 d2 e5 M nudge 172 0
+triangle d5 f5 g5 M nudge 172 0
+triangle f5 h5 g5 M nudge 172 0
+triangle a1 d5 z4 M nudge 172 0
+triangle d5 i5 z4 M nudge 172 0
+triangle d5 g5 i5 M nudge 172 0
+triangle a3 y2 j5 p
+triangle y2 k5 j5 p
+triangle y2 l5 k5 p
+triangle y2 m5 l5 p
 triangle y2 n5 m5 p
 triangle y2 o5 n5 p
-triangle y2 p5 o5 p
-triangle y2 q5 p5 p
-triangle y2 r5 q5 p
-triangle y2 j2 r5 p
-triangle q5 s5 p5 p
-triangle q5 t5 s5 p
-triangle o5 u5 n5 p
-triangle u5 v5 n5 p
-triangle w5 s5 x5 M nudge 172 0
-triangle w5 u5 s5 M nudge 172 0
-triangle w5 y5 u5 M nudge 172 0
-triangle y5 z5 u5 M nudge 172 0
-triangle z5 v5 u5 M nudge 172 0
-triangle s5 t5 x5 M nudge 172 0
-triangle y5 a6 z5 M
-triangle x5 b6 w5 M
-triangle b6 y5 w5 M
-triangle b6 a6 y5 M
-triangle b6 c6 a6 M
-triangle p5 u5 o5 p
-triangle p5 s5 u5 p
-triangle a3 d6 e6 p
-triangle a3 m5 d6 p
-triangle f6 g6 h6 p
-triangle f6 i6 g6 p
-triangle f6 n5 i6 p
-triangle n5 v5 i6 p
-triangle d6 m5 j6 p
-triangle m5 f6 j6 p
-triangle m5 n5 f6 p
-triangle v5 z5 i6 M nudge 172 0
-triangle k6 a6 c6 M
-triangle k6 z5 a6 M
-triangle k6 i6 z5 M
-triangle k6 g6 i6 M
-triangle g6 k6 h6 M
-triangle k6 l6 h6 M
-triangle m6 j6 h6 p
-triangle m6 n6 j6 p
-triangle n6 o6 j6 p
-triangle o6 p6 j6 p
-triangle p6 q6 j6 p
-triangle q6 r6 j6 p
-triangle q6 s6 r6 p
-triangle j6 f6 h6 p
-triangle e6 r6 s6 p
-triangle m6 t6 n6 M
-triangle m6 l6 t6 M
-triangle o6 u6 p6 M
-triangle o6 t6 u6 M
-triangle n6 t6 o6 M
-triangle h6 l6 m6 M
-triangle d6 r6 e6 p
-triangle d6 j6 r6 p
-triangle j2 d4 v6 p
-triangle d4 w6 v6 p
-triangle w6 x6 v6 p
-triangle w6 y6 x6 p
-triangle x6 z6 v6 p
-triangle z6 a7 v6 p
-triangle d4 b4 w6 p
-triangle b4 y6 w6 p
-triangle x6 b7 c7 M
-triangle x6 y6 b7 M
-triangle b7 d7 c7 M
-triangle d7 e7 c7 M
-triangle b7 b4 a4 M
-triangle b7 y6 b4 M
-triangle a7 e7 f7 M
-triangle a7 c7 e7 M
-triangle a7 z6 c7 M
-triangle e7 g7 f7 M
-triangle x6 c7 z6 M
-triangle b7 a4 d7 M
-triangle a4 q3 d7 M
-triangle g7 h7 f7 M nudge 172 0
-triangle i7 r5 v6 p
-triangle r5 j2 v6 p
-triangle q5 j7 t5 p
-triangle q5 i7 j7 p
-triangle i7 k7 j7 p
-triangle i7 l7 k7 p
-triangle i7 v6 l7 p
-triangle v6 a7 l7 p
-triangle m7 n7 f7 M
-triangle n7 a7 f7 M
-triangle n7 l7 a7 M
-triangle r5 i7 q5 p
-triangle o7 j7 p7 M
-triangle j7 k7 p7 M
-triangle k7 l7 p7 M
-triangle l7 n7 p7 M
-triangle n7 q7 p7 M
-triangle m7 r7 q7 M nudge 172 0
-triangle m7 s7 r7 M nudge 172 0
-triangle m7 f7 s7 M nudge 172 0
-triangle f7 h7 s7 M nudge 172 0
-triangle r7 t7 q7 M nudge 172 0
-triangle u7 r7 v7 p
-triangle u7 t7 r7 p
-triangle n7 m7 q7 M
-triangle o7 t5 j7 M nudge 172 0
-triangle o7 x5 t5 M nudge 172 0
-triangle w7 b6 p7 M
-triangle b6 x5 p7 M
-triangle x5 o7 p7 M
-triangle w7 x7 y7 M nudge 172 0
-triangle w7 p7 x7 M nudge 172 0
-triangle p7 v7 x7 M nudge 172 0
-triangle p7 u7 v7 M nudge 172 0
-triangle b6 y7 c6 M
-triangle b6 w7 y7 M
-triangle q7 u7 p7 M nudge 172 0
-triangle q7 t7 u7 M nudge 172 0
-triangle q3 z7 a8 M
-triangle q3 b8 z7 M
-triangle q3 f4 b8 M
-triangle z7 c8 a8 M
-triangle q3 d8 d7 M
-triangle q3 e8 d8 M
-triangle q3 f8 e8 M
-triangle q3 g8 f8 M
-triangle q3 h8 g8 M
-triangle q3 a8 h8 M
-triangle d8 e7 d7 M
-triangle a8 c8 h8 M
-triangle d8 h7 g7 M nudge 172 0
-triangle d8 i8 h7 M nudge 172 0
-triangle d8 e8 i8 M nudge 172 0
-triangle e7 d8 g7 M
-triangle j8 k8 l8 M nudge 172 0
-triangle j8 m8 k8 M nudge 172 0
-triangle m8 n8 k8 M nudge 172 0
-triangle f4 o8 b8 M
-triangle f4 p8 o8 M
-triangle p8 q8 o8 M
+triangle y2 j2 o5 p
+triangle n5 p5 m5 p
+triangle n5 q5 p5 p
+triangle l5 r5 k5 p
+triangle r5 s5 k5 p
+triangle t5 p5 u5 M nudge 172 0
+triangle t5 r5 p5 M nudge 172 0
+triangle t5 v5 r5 M nudge 172 0
+triangle v5 s5 r5 M nudge 172 0
+triangle p5 q5 u5 M nudge 172 0
+triangle v5 w5 x5 M
+triangle v5 t5 w5 M
+triangle u5 w5 t5 M
+triangle m5 r5 l5 p
+triangle m5 p5 r5 p
+triangle a3 y5 z5 p
+triangle a3 j5 y5 p
+triangle a6 b6 c6 p
+triangle a6 d6 b6 p
+triangle a6 k5 d6 p
+triangle k5 s5 d6 p
+triangle y5 j5 e6 p
+triangle j5 a6 e6 p
+triangle j5 k5 a6 p
+triangle s5 v5 d6 M nudge 172 0
+triangle f6 v5 x5 M
+triangle f6 d6 v5 M
+triangle f6 b6 d6 M
+triangle b6 f6 c6 M
+triangle f6 g6 c6 M
+triangle h6 e6 c6 p
+triangle h6 i6 e6 p
+triangle i6 j6 e6 p
+triangle j6 k6 e6 p
+triangle k6 l6 e6 p
+triangle l6 m6 e6 p
+triangle l6 n6 m6 p
+triangle e6 a6 c6 p
+triangle z5 m6 n6 p
+triangle h6 o6 i6 M
+triangle h6 g6 o6 M
+triangle j6 p6 k6 M
+triangle j6 o6 p6 M
+triangle i6 o6 j6 M
+triangle c6 g6 h6 M
+triangle y5 m6 z5 p
+triangle y5 e6 m6 p
+triangle j2 d4 q6 p
+triangle d4 r6 q6 p
+triangle r6 s6 q6 p
+triangle r6 t6 s6 p
+triangle s6 u6 q6 p
+triangle u6 v6 q6 p
+triangle d4 b4 r6 p
+triangle b4 t6 r6 p
+triangle s6 w6 x6 M
+triangle s6 t6 w6 M
+triangle w6 y6 x6 M
+triangle y6 z6 x6 M
+triangle w6 b4 a4 M
+triangle w6 t6 b4 M
+triangle v6 z6 a7 M
+triangle v6 x6 z6 M
+triangle v6 u6 x6 M
+triangle s6 x6 u6 M
+triangle w6 a4 y6 M
+triangle a4 q3 y6 M
+triangle b7 o5 q6 p
+triangle o5 j2 q6 p
+triangle n5 c7 q5 p
+triangle n5 b7 c7 p
+triangle b7 d7 c7 p
+triangle b7 e7 d7 p
+triangle b7 q6 e7 p
+triangle q6 v6 e7 p
+triangle f7 v6 a7 M
+triangle f7 e7 v6 M
+triangle o5 b7 n5 p
+triangle g7 e7 f7 M
+triangle g7 d7 e7 M
+triangle g7 c7 d7 M
+triangle g7 h7 c7 M
+triangle h7 q5 c7 M nudge 172 0
+triangle h7 u5 q5 M nudge 172 0
+triangle u5 g7 w5 M
+triangle u5 h7 g7 M
+triangle g7 x5 w5 M
+triangle q3 i7 j7 M
+triangle q3 k7 i7 M
+triangle q3 f4 k7 M
+triangle i7 l7 j7 M
+triangle q3 m7 y6 M
+triangle q3 n7 m7 M
+triangle q3 o7 n7 M
+triangle q3 j7 o7 M
+triangle m7 z6 y6 M
+triangle m7 a7 z6 M
+triangle j7 l7 o7 M
+triangle p7 q7 r7 M nudge 172 0
+triangle p7 s7 q7 M nudge 172 0
+triangle s7 t7 q7 M nudge 172 0
+triangle f4 u7 k7 M
+triangle f4 v7 u7 M
+triangle v7 w7 u7 M
+triangle v7 x7 w7 M
+triangle v7 y7 x7 M
+triangle w7 i7 u7 M
+triangle i7 k7 u7 M
+triangle w7 l7 i7 M
+triangle w7 x7 l7 M
+triangle z7 a8 b8 M nudge 172 0
+triangle a8 c8 b8 M nudge 172 0
+triangle c8 d8 b8 M nudge 172 0
+triangle d8 e8 b8 M nudge 172 0
+triangle e8 f8 b8 M nudge 172 0
+triangle f8 g8 b8 M nudge 172 0
+triangle c5 d8 c8 M nudge 172 0
+triangle c5 z4 d8 M nudge 172 0
+triangle h8 b8 i8 M nudge 172 0
+triangle h8 j8 b8 M nudge 172 0
+triangle j8 z7 b8 M nudge 172 0
+triangle b8 g8 i8 M nudge 172 0
+triangle g8 k8 i8 M nudge 172 0
+triangle l8 j8 m8 M
+triangle l8 z7 j8 M
+triangle g8 n8 k8 M
+triangle m8 h8 t7 M
+triangle h8 q7 t7 M
+triangle h8 i8 q7 M
+triangle i8 r7 q7 M
+triangle i8 y7 r7 M
+triangle h8 m8 j8 M
+triangle o8 i5 p8 M nudge 172 0
+triangle o8 z4 i5 M nudge 172 0
+triangle o8 p8 q8 M
 triangle p8 r8 q8 M
 triangle p8 s8 r8 M
-triangle q8 z7 o8 M
-triangle z7 b8 o8 M
-triangle q8 c8 z7 M
-triangle q8 r8 c8 M
-triangle t8 u8 v8 M nudge 172 0
+triangle p8 t8 s8 M
+triangle i5 g5 p8 M nudge 172 0
+triangle g5 t8 p8 M nudge 172 0
+triangle s8 u8 r8 M
+triangle z4 v8 d8 M nudge 172 0
+triangle z4 o8 v8 M nudge 172 0
 
 solid trim3_15_25
-corner a 72 69.1 6.92
-corner b 72.8 68.8 6.9
-corner c 74.5 74.5 8.42
-corner d 76 72 7.9
-corner e 79.5 75.5 8.98
-corner f 79.5 76 9.1
-corner g 79.1 79.1 9.7
-corner h 75.1 67.1 6.6
-corner i 76 68 6.9
-corner j 74 68 6.76
-corner k 76 66.6 6.54
-corner l 78.3 64 6.04
-corner m 80 68 7.14
-corner n 77.6 65.6 6.4
-corner o 80 64 6.14
-corner p 80 74.2 8.54
-corner q 80 72 8.14
-corner r 64 68 5.98
-corner s 64 64 5
-corner t 66.28 68.48 6.4
-corner u 68 68 6.24
-corner v 68 71 7.14
-corner w 67.4 71.4 7.2
-corner x 65.1 73.1 7.48
-corner y 64 74.3 7.56
-corner z 70 70 6.86
-corner a0 64 76.7 8.32
-corner b0 64 79.2 8.78
-corner c0 64.9 80 9.2
-corner d0 78.8 80 10.06
-corner e0 64 72 6.98
-corner f0 80 80 10
-corner g0 64 80 9
-corner h0 86 70 8.76
-corner i0 88 64 7.14
-corner j0 95.2 71.2 10.3
-corner k0 88 72 9.64
-corner l0 89.2 73.2 10.16
-corner m0 96 74.7 11.48
-corner n0 96 71.4 10.46
-corner o0 96 64 8.14
-corner p0 96 80 13.14
-corner q0 81.5 72 8.42
-corner r0 85 77 10.32
-corner s0 80.7 72.7 8.44
-corner t0 88 73.8 10.1
-corner u0 82.6 80 10.62
-corner v0 80 74.9 8.7
-corner w0 5.8 85.8 5.5
-corner x0 8 80 5.64
-corner y0 10.5 86.1 5.8
-corner z0 4 80 5.4
-corner a1 0 80 5.14
-corner b1 12 84.4 5.9
-corner c1 12.2 84.2 5.9
-corner d1 9.1 88 5.7
-corner e1 8 88 5.64
-corner f1 12 80 5.9
-corner g1 14.3 82.3 6.04
-corner h1 16 86.6 6.14
-corner i1 16 81.7 6.14
-corner j1 16 80 6.14
-corner k1 16 96 6.14
-corner l1 8.8 88.8 5.7
-corner m1 4 86.1 5.26
-corner n1 0 86.4 4.74
-corner o1 4 88 5.14
-corner p1 8.2 92.2 5.4
-corner q1 0 96 4.14
-corner r1 4 96 4.64
-corner s1 7.8 96 5.12
-corner t1 17.2 81.2 6.44
-corner u1 17.8 81 6.44
-corner v1 25.2 89.2 8.44
-corner w1 20.3 80.3 6.46
-corner x1 21.3 80 6.48
-corner y1 26 80 6.76
-corner z1 28 80.6 7
-corner a2 29 81 7.14
-corner b2 28 89.8 8.72
-corner c2 32 84 7.9
-corner d2 30.1 90.1 8.92
-corner e2 32 90.3 9.08
-corner f2 20 80 6.4
-corner g2 19.5 80 6.36
-corner h2 28 80 6.9
-corner i2 32 81.9 7.5
-corner j2 32 80 7.14
-corner k2 28 92 9.14
-corner l2 32 92 9.4
-corner m2 32 96 10.14
-corner n2 24 88.9 8.14
-corner o2 19.7 87.7 7.06
-corner p2 24 92 8.14
-corner q2 24 96 8.14
-corner r2 36 82.4 8.24
-corner s2 36 84 8.64
-corner t2 34.3 82.3 8
-corner u2 36 80 7.64
-corner v2 38.2 82.2 8.46
-corner w2 40 87.6 10.04
-corner x2 39.8 87.8 10.06
-corner y2 40 84 9.14
-corner z2 40 82.5 8.76
-corner a3 36.4 80 7.7
-corner b3 40 82 8.64
-corner c3 42.8 82.8 9.2
-corner d3 42.5 83.4 9.3
-corner e3 40 80 8.14
-corner f3 43.6 84 9.6
-corner g3 41.3 85.3 9.62
-corner h3 42.4 83.5 9.32
-corner i3 48 96 13.14
-corner j3 43.7 84 9.6
-corner k3 44 84.2 9.7
-corner l3 44 84.1 9.66
-corner m3 47.7 88 11.1
-corner n3 48 88.6 11.3
-corner o3 44 81.6 9.04
-corner p3 44 84 9.64
-corner q3 44.9 80.9 8.98
-corner r3 44.4 84.4 9.8
-corner s3 48 86.4 10.74
-corner t3 46.5 80 8.96
-corner u3 48 80 9.14
-corner v3 44 80 8.64
-corner w3 48 88 11.14
-corner x3 34.3 90.3 9.5
-corner y3 36 90 9.76
-corner z3 37.4 89.4 9.92
-corner a4 44 96 12.4
-corner b4 40 92 10.9
-corner c4 36 92 10.14
-corner d4 52.3 80 9.14
-corner e4 56 88 11.64
-corner f4 56 81.4 9.58
-corner g4 64 81.8 9.7
-corner h4 64 83.7 10.14
-corner i4 64 96 14
-corner j4 49.6 88 11.24
-corner k4 52 88 11.4
-corner l4 49.3 92 12.22
-corner m4 51.1 91.1 12.1
-corner n4 51.4 92 12.36
-corner o4 52 92 12.4
-corner p4 52 93.7 12.82
-corner q4 52.7 96 13.44
-corner r4 49.8 93.8 12.7
-corner s4 50.1 96 13.28
-corner t4 52 96 13.4
-corner u4 77.9 81.9 10.6
-corner v4 76.4 82.9 10.82
-corner w4 74.4 83.3 10.82
-corner x4 72 83.3 10.68
-corner y4 70.9 82.9 10.48
-corner z4 68 81.8 9.96
-corner a5 67.9 83.9 10.6
-corner b5 68 83.9 10.6
-corner c5 72 83.7 10.8
-corner d5 71.8 83.8 10.82
-corner e5 76 83.2 10.9
-corner f5 75.4 83.4 10.92
-corner g5 80 80.8 10.4
-corner h5 80 81.7 10.52
-corner i5 80 81.8 10.7
-corner j5 78.5 82.5 10.82
-corner k5 96 96 18
-corner l5 81 81 10.48
-corner m5 80.5 80.5 10.4
-corner n5 80.5 81.3 10.64
-triangle a b c M nudge 172 0
-triangle b d c M nudge 172 0
-triangle d e c M nudge 172 0
-triangle e f c M nudge 172 0
-triangle f g c M nudge 172 0
-triangle h i j M nudge 172 0
-triangle h k i M nudge 172 0
-triangle l m n M nudge 172 0
-triangle l o m M nudge 172 0
-triangle d p e M nudge 172 0
-triangle d q p M nudge 172 0
-triangle d i q M nudge 172 0
-triangle i m q M nudge 172 0
-triangle i k m M nudge 172 0
-triangle k n m M nudge 172 0
-triangle i d j M nudge 172 0
-triangle d b j M nudge 172 0
-triangle r s t M
-triangle s u t M
-triangle u v t M
-triangle v w t M
-triangle w r t M
-triangle x c y M nudge 172 0
-triangle x w c M nudge 172 0
-triangle w v c M nudge 172 0
-triangle v z c M nudge 172 0
-triangle c a0 y M nudge 172 0
-triangle c b0 a0 M nudge 172 0
-triangle c c0 b0 M nudge 172 0
-triangle c g c0 M nudge 172 0
-triangle g d0 c0 M nudge 172 0
-triangle u z v M
-triangle e0 w x M
-triangle e0 r w M
-triangle g f0 d0 M
-triangle e0 x y M
-triangle c0 g0 b0 M
-triangle h0 i0 j0 M nudge 172 0
-triangle h0 o i0 M nudge 172 0
-triangle h0 j0 k0 M
-triangle j0 l0 k0 M
-triangle j0 m0 l0 M
-triangle j0 n0 m0 M
-triangle i0 o0 j0 M nudge 172 0
-triangle o0 n0 j0 M nudge 172 0
-triangle m0 p0 l0 M
-triangle o h0 m M nudge 172 0
-triangle h0 q0 m M nudge 172 0
-triangle q0 q m M nudge 172 0
-triangle q0 r0 s0 M
-triangle q0 t0 r0 M
-triangle q0 k0 t0 M
-triangle q0 h0 k0 M
-triangle r0 p0 u0 M
-triangle r0 t0 p0 M
-triangle t0 l0 p0 M
-triangle k0 l0 t0 M
-triangle q s0 p M nudge 172 0
-triangle s0 v0 p M nudge 172 0
-triangle s0 r0 v0 M
-triangle r0 u0 v0 M
-triangle u0 f0 v0 M
-triangle s0 q q0 M nudge 172 0
-triangle w0 x0 y0 M
-triangle w0 z0 x0 M
-triangle w0 a1 z0 M
-triangle x0 b1 y0 M
-triangle x0 c1 b1 M
-triangle d1 e1 y0 M
-triangle e1 w0 y0 M
-triangle x0 f1 c1 M
-triangle f1 g1 c1 M
-triangle b1 h1 y0 p
-triangle b1 c1 h1 p
-triangle c1 g1 h1 p
-triangle g1 i1 h1 p
-triangle f1 j1 g1 M
-triangle j1 i1 g1 M
-triangle h1 k1 y0 p
-triangle k1 d1 y0 p
-triangle k1 l1 d1 p
-triangle e1 d1 l1 M
-triangle a1 m1 n1 M
-triangle a1 w0 m1 M
-triangle o1 e1 p1 M
-triangle o1 w0 e1 M
-triangle o1 m1 w0 M
-triangle e1 l1 p1 M
-triangle n1 o1 q1 M
-triangle n1 m1 o1 M
-triangle o1 r1 q1 M
-triangle p1 k1 s1 p
-triangle p1 l1 k1 p
-triangle p1 r1 o1 M
-triangle p1 s1 r1 M
-triangle t1 u1 v1 p
-triangle u1 w1 v1 p
-triangle w1 x1 v1 p
-triangle x1 y1 v1 p
-triangle y1 z1 v1 p
-triangle z1 a2 v1 p
-triangle a2 b2 v1 p
-triangle a2 c2 b2 p
-triangle c2 d2 b2 p
-triangle c2 e2 d2 p
-triangle u1 f2 w1 M nudge 172 0
-triangle u1 g2 f2 M nudge 172 0
-triangle j1 u1 t1 M
-triangle j1 g2 u1 M
-triangle f2 x1 w1 M nudge 172 0
-triangle y1 h2 z1 M nudge 172 0
-triangle i2 c2 a2 p
-triangle h2 a2 z1 M nudge 172 0
-triangle h2 j2 a2 M nudge 172 0
-triangle j2 i2 a2 M nudge 172 0
-triangle b2 k2 v1 p
-triangle e2 l2 d2 p
-triangle l2 k2 d2 p
-triangle l2 m2 k2 p
-triangle k2 b2 d2 p
-triangle n2 t1 v1 p
-triangle n2 o2 t1 p
-triangle o2 i1 t1 p
-triangle o2 h1 i1 p
-triangle j1 t1 i1 M
-triangle o2 n2 p2 p
-triangle k1 p2 q2 p
-triangle k1 o2 p2 p
-triangle k1 h1 o2 p
-triangle n2 v1 p2 p
-triangle v1 k2 p2 p
-triangle k2 q2 p2 p
-triangle k2 m2 q2 p
-triangle r2 s2 t2 p
-triangle r2 u2 v2 M nudge 172 0
-triangle r2 t2 u2 M nudge 172 0
-triangle t2 j2 u2 M nudge 172 0
-triangle s2 w2 x2 p
-triangle s2 y2 w2 p
-triangle s2 v2 y2 p
-triangle s2 r2 v2 p
-triangle v2 z2 y2 p
-triangle u2 a3 v2 M nudge 172 0
-triangle a3 b3 v2 M nudge 172 0
-triangle b3 z2 v2 M nudge 172 0
-triangle b3 c3 d3 M
-triangle b3 e3 c3 M
-triangle b3 a3 e3 M
-triangle f3 g3 h3 p
-triangle f3 i3 g3 p
-triangle f3 j3 i3 p
-triangle j3 k3 i3 p
-triangle j3 l3 k3 p
-triangle k3 m3 i3 p
-triangle m3 n3 i3 p
-triangle i3 w2 g3 p
-triangle i3 x2 w2 p
-triangle c3 o3 p3 M
-triangle o3 q3 p3 M
-triangle q3 r3 p3 M
-triangle q3 s3 r3 M
-triangle q3 t3 s3 M
-triangle t3 u3 s3 M
-triangle r3 l3 p3 M
-triangle e3 o3 c3 M
-triangle e3 v3 o3 M
-triangle v3 t3 q3 M
-triangle s3 w3 r3 M nudge 172 0
-triangle v3 q3 o3 M
-triangle m3 w3 n3 M nudge 172 0
-triangle y2 h3 g3 p
-triangle y2 z2 h3 p
-triangle j3 h3 f3 M nudge 172 0
-triangle j3 f3 h3 M nudge 172 0
-triangle h3 d3 f3 M nudge 172 0
-triangle h3 b3 d3 M nudge 172 0
-triangle h3 z2 b3 M nudge 172 0
-triangle d3 c3 f3 M
-triangle c3 j3 f3 M
-triangle c3 p3 j3 M
-triangle c3 l3 p3 M
-triangle c3 p3 l3 M
-triangle r3 m3 k3 M nudge 172 0
-triangle r3 w3 m3 M nudge 172 0
-triangle m3 l3 k3 M nudge 172 0
-triangle m3 k3 l3 M nudge 172 0
-triangle p3 r3 l3 M
-triangle p3 l3 r3 M
-triangle r3 k3 l3 M
-triangle y2 g3 w2 p
-triangle l3 j3 p3 M nudge 172 0
-triangle l3 k3 j3 M nudge 172 0
-triangle k3 l3 j3 M nudge 172 0
-triangle i2 t2 c2 p
-triangle t2 s2 c2 p
-triangle s2 x3 c2 p
-triangle s2 y3 x3 p
-triangle s2 z3 y3 p
-triangle s2 x2 z3 p
-triangle x3 e2 c2 p
-triangle j2 t2 i2 M nudge 172 0
-triangle a4 b4 i3 p
-triangle b4 x2 i3 p
-triangle b4 z3 x2 p
-triangle l2 c4 m2 p
-triangle c4 b4 m2 p
-triangle b4 a4 m2 p
-triangle x3 l2 e2 p
-triangle x3 c4 l2 p
-triangle y3 c4 x3 p
-triangle b4 y3 z3 p
-triangle b4 c4 y3 p
-triangle u3 d4 e4 M
-triangle d4 f4 e4 M
-triangle f4 g4 h4 M
-triangle f4 g0 g4 M
-triangle f4 d4 g0 M
-triangle e4 h4 i4 M
-triangle e4 f4 h4 M
-triangle u3 j4 s3 M
-triangle u3 k4 j4 M
-triangle u3 e4 k4 M
-triangle s3 j4 w3 M nudge 172 0
-triangle j4 n3 w3 M nudge 172 0
-triangle j4 l4 n3 M nudge 172 0
-triangle j4 m4 l4 M nudge 172 0
-triangle m4 n4 l4 M nudge 172 0
-triangle e4 o4 k4 M
-triangle e4 i4 o4 M
-triangle i4 p4 o4 M
-triangle i4 q4 p4 M
-triangle n3 l4 i3 p
-triangle l4 r4 i3 p
-triangle r4 s4 i3 p
-triangle m4 o4 n4 M
-triangle o4 p4 n4 M
-triangle p4 r4 n4 M nudge 172 0
-triangle p4 t4 r4 M nudge 172 0
-triangle p4 q4 t4 M nudge 172 0
-triangle r4 l4 n4 M nudge 172 0
-triangle r4 t4 s4 M nudge 172 0
-triangle k4 m4 j4 M
-triangle k4 o4 m4 M
-triangle u4 v4 d0 M nudge 172 0
-triangle v4 w4 d0 M nudge 172 0
-triangle w4 x4 d0 M nudge 172 0
-triangle x4 y4 d0 M nudge 172 0
-triangle y4 z4 d0 M nudge 172 0
-triangle z4 c0 d0 M nudge 172 0
-triangle g0 c0 a5 M
-triangle c0 z4 a5 M
-triangle z4 b5 a5 M
-triangle x4 c5 y4 M
-triangle c5 d5 y4 M
-triangle y4 b5 z4 M
-triangle y4 d5 b5 M
-triangle v4 e5 w4 M nudge 172 0
-triangle e5 f5 w4 M nudge 172 0
-triangle d0 g5 u4 M
-triangle d0 f0 g5 M
-triangle g5 h5 u4 M
-triangle h5 i5 u4 M
-triangle i5 j5 u4 M
-triangle u4 j5 v4 M
-triangle c5 x4 w4 M
-triangle g0 a5 g4 M
-triangle a5 h4 g4 M
-triangle u0 k5 l5 M
-triangle u0 p0 k5 M
-triangle f0 u0 m5 M
-triangle u0 l5 m5 M
-triangle f0 m5 g5 M
-triangle m5 n5 g5 M
-triangle m5 l5 n5 M
-triangle n5 h5 g5 M
+corner a 81.5 72 8.42
+corner b 85 77 10.32
+corner c 80.7 72.7 8.44
+corner d 88 73.8 10.1
+corner e 88 72 9.64
+corner f 86 70 8.76
+corner g 96 80 13.14
+corner h 82.6 80 10.62
+corner i 89.2 73.2 10.16
+corner j 80 72 8.14
+corner k 80 74.9 8.7
+corner l 80 80 10
+corner m 0 80 5.14
+corner n 4 80 5.4
+corner o 5.8 85.8 5.5
+corner p 8 84 5.64
+corner q 8 80 5.64
+corner r 8 85.9 5.64
+corner s 8 88 5.64
+corner t 12 80 5.9
+corner u 10 86 5.76
+corner v 16 86.6 6.14
+corner w 16 80 6.14
+corner x 16 96 6
+corner y 4 86.1 5.26
+corner z 0 86.4 4.74
+corner a0 4 96 4.64
+corner b0 0 96 4.14
+corner c0 24 80 6.64
+corner d0 25.2 89.2 8.44
+corner e0 28 80 6.9
+corner f0 28 89.8 8.72
+corner g0 32 80 7.14
+corner h0 30.1 90.1 8.92
+corner i0 32 90.3 9.08
+corner j0 28 92 9.14
+corner k0 32 92 9.4
+corner l0 32 96 10
+corner m0 24 88.9 8.14
+corner n0 19.7 87.7 7.06
+corner o0 24 92 8.14
+corner p0 24 96 7.98
+corner q0 40 87.6 10.04
+corner r0 39.8 87.8 10.06
+corner s0 40 84 9.14
+corner t0 40 80 8.14
+corner u0 48 96 13
+corner v0 44 84 9.64
+corner w0 48 88 10.98
+corner x0 42.2 84 9.42
+corner y0 41.3 85.3 9.62
+corner z0 42.8 82.8 9.2
+corner a1 44 81.6 9.04
+corner b1 44.9 80.9 8.98
+corner c1 46.5 80 8.96
+corner d1 48 80 9
+corner e1 44 80 8.64
+corner f1 34.3 90.3 9.5
+corner g1 36 90 9.76
+corner h1 37.4 89.4 9.92
+corner i1 44 96 12.24
+corner j1 40 92 10.9
+corner k1 36 92 10.14
+corner l1 52.3 80 9.14
+corner m1 56 88 11.48
+corner n1 56 81.4 9.58
+corner o1 64 83.5 10.08
+corner p1 64 83.7 10.14
+corner q1 64 81.7 9.68
+corner r1 64 80 9
+corner s1 60 87.28 11.42
+corner t1 64 96 14
+corner u1 75.3 83.3 10.88
+corner v1 78.7 80 10.06
+corner w1 76.1 83.1 10.86
+corner x1 73.5 83.6 10.86
+corner y1 72 83.5 10.74
+corner z1 65 80 9.2
+corner a2 68.4 84.4 10.8
+corner b2 72 83.8 10.82
+corner c2 75.7 83.7 11.02
+corner d2 80 81.7 10.68
+corner e2 96 96 18
+corner f2 81 81 10.48
+corner g2 80.5 80.5 10.4
+triangle a b c M
+triangle a d b M
+triangle a e d M
+triangle a f e M
+triangle b g h M
+triangle b d g M
+triangle d i g M
+triangle e i d M
+triangle j c k M nudge 172 0
+triangle c b k M
+triangle b h k M
+triangle h l k M
+triangle c j a M nudge 172 0
+triangle m n o M
+triangle n p o M
+triangle n q p M
+triangle p r o M
+triangle r s o M
+triangle q t p M
+triangle t u p M
+triangle t v u M
+triangle t w v M
+triangle v x u M
+triangle x s u M
+triangle s r u M
+triangle p u r M
+triangle m y z M
+triangle m o y M
+triangle y o a0 M
+triangle o s a0 M
+triangle s x a0 M
+triangle z a0 b0 M
+triangle z y a0 M
+triangle w c0 d0 M
+triangle c0 e0 d0 M
+triangle e0 f0 d0 M
+triangle e0 g0 f0 M
+triangle g0 h0 f0 M
+triangle g0 i0 h0 M
+triangle f0 j0 d0 M
+triangle i0 k0 h0 M
+triangle k0 j0 h0 M
+triangle k0 l0 j0 M
+triangle j0 f0 h0 M
+triangle m0 w d0 M
+triangle m0 n0 w M
+triangle n0 v w M
+triangle n0 m0 o0 M
+triangle x o0 p0 M
+triangle x n0 o0 M
+triangle x v n0 M
+triangle m0 d0 o0 M
+triangle d0 j0 o0 M
+triangle j0 p0 o0 M
+triangle j0 l0 p0 M
+triangle g0 q0 r0 M
+triangle g0 s0 q0 M
+triangle g0 t0 s0 M
+triangle u0 v0 w0 M
+triangle u0 x0 v0 M
+triangle u0 y0 x0 M
+triangle u0 q0 y0 M
+triangle u0 r0 q0 M
+triangle z0 a1 v0 M
+triangle a1 w0 v0 M
+triangle a1 b1 w0 M
+triangle b1 c1 w0 M
+triangle c1 d1 w0 M
+triangle t0 a1 z0 M
+triangle t0 e1 a1 M
+triangle e1 c1 b1 M
+triangle e1 b1 a1 M
+triangle z0 v0 x0 M
+triangle s0 x0 y0 M
+triangle s0 t0 x0 M
+triangle t0 z0 x0 M
+triangle s0 y0 q0 M
+triangle g0 f1 i0 M
+triangle g0 g1 f1 M
+triangle g0 h1 g1 M
+triangle g0 r0 h1 M
+triangle i1 j1 u0 M
+triangle j1 r0 u0 M
+triangle j1 h1 r0 M
+triangle k0 k1 l0 M
+triangle k1 j1 l0 M
+triangle j1 i1 l0 M
+triangle f1 k0 i0 M
+triangle f1 k1 k0 M
+triangle g1 k1 f1 M
+triangle j1 g1 h1 M
+triangle j1 k1 g1 M
+triangle d1 l1 m1 M
+triangle l1 n1 m1 M
+triangle n1 o1 p1 M
+triangle n1 q1 o1 M
+triangle n1 r1 q1 M
+triangle n1 l1 r1 M
+triangle m1 n1 s1 M
+triangle n1 p1 s1 M
+triangle p1 t1 s1 M
+triangle t1 m1 s1 M
+triangle u1 v1 w1 M nudge 172 0
+triangle u1 x1 v1 M nudge 172 0
+triangle x1 y1 v1 M nudge 172 0
+triangle y1 z1 v1 M nudge 172 0
+triangle r1 z1 a2 M
+triangle z1 y1 a2 M
+triangle y1 b2 a2 M
+triangle w1 c2 u1 M nudge 172 0
+triangle v1 d2 w1 M
+triangle v1 l d2 M
+triangle u1 c2 x1 M nudge 172 0
+triangle b2 y1 x1 M
+triangle r1 a2 q1 M
+triangle a2 o1 q1 M
+triangle h e2 f2 M
+triangle h g e2 M
+triangle l h g2 M
+triangle h f2 g2 M
+triangle l g2 d2 M
+triangle g2 f2 d2 M
 
 solid trim_16_25
 corner a 0 0 0
@@ -139784,516 +139545,181 @@ triangle r0 h1 o1 c
 triangle r0 o1 n1 c
 
 solid trim_15_26
-corner a 7.1 4 1.52
+corner a 0 0 0.14
 corner b 4 0 0.64
-corner c 7.8 0 1.12
-corner d 4 4 1.14
-corner e 0 0 0.14
-corner f 6.8 6.8 1.84
-corner g 16 0 2.14
-corner h 16 16 4.14
-corner i 0 8 -0.36
-corner j 4 8 0.9
-corner k 6.8 7 1.82
-corner l 6.4 8 1.64
-corner m 12 16 2.9
-corner n 8 12 1.9
-corner o 6.9 8 1.8
-corner p 7.3 11.3 1.72
-corner q 8 12.9 1.84
-corner r 7.6 12 1.76
-corner s 10.5 16 2.42
-corner t 8 15.4 1.68
-corner u 8.2 16 1.7
-corner v 4 12 0.64
-corner w 6.9 12 1.54
-corner x 4 14.6 0.48
-corner y 5.8 16 0.96
-corner z 0 12.1 -0.62
-corner a0 0 16 -0.86
-corner b0 6.6 10.6 1.54
-corner c0 24 0 4.14
-corner d0 32 16 10.14
-corner e0 32 0 6.14
-corner f0 48 12 12.9
-corner g0 48 16 14.14
-corner h0 48 8 11.64
-corner i0 44 0 8.4
-corner j0 48 0 9.14
-corner k0 50.1 0 9.28
-corner l0 50.9 2.9 10.04
-corner m0 53.6 4 10.5
-corner n0 53.9 5.9 10.98
-corner o0 53 1 9.7
-corner p0 52 0 9.4
-corner q0 52.7 0 9.44
-corner r0 64 0 10
-corner s0 56 4 10.64
-corner t0 64 12 13.14
-corner u0 56 8 11.64
-corner v0 64 16 14.14
-corner w0 52 10.7 12.48
-corner x0 51.1 11.1 12.6
-corner y0 53.1 9.1 11.98
-corner z0 53 8 11.64
-corner a1 53.8 8 11.64
-corner b1 56 12 12.9
-corner c1 56 16 14.14
-corner d1 50.6 12 12.9
-corner e1 49.4 13.4 13.32
-corner f1 52 12 12.9
-corner g1 53 13 13.2
-corner h1 53.2 12 12.9
-corner i1 51.9 16 14.14
-corner j1 49 16 14.14
-corner k1 53.6 9.6 12.14
-corner l1 80 0 11
-corner m1 80 16 15.14
-corner n1 72 16 14.64
-corner o1 76 16 14.9
-corner p1 96 13.2 17.44
-corner q1 94.1 14.1 17.3
-corner r1 96 8 16.14
-corner s1 96 0 14
-corner t1 96 16 18.14
-corner u1 90.3 16 17.08
-corner v1 8 20 2.64
-corner w1 8 24 3.64
-corner x1 8 18.4 2.24
-corner y1 9.2 19.5 2.9
-corner z1 12 17 3.14
-corner a2 14.1 18.1 4.08
-corner b2 9.7 20 3.18
-corner c2 12 21.8 4.34
-corner d2 16 19.3 4.96
-corner e2 15 24 5.82
-corner f2 16 24.7 6.32
-corner g2 12 24 4.9
-corner h2 16 32 8.14
-corner i2 0 32 3
-corner j2 32 28 13.14
-corner k2 29.2 29.2 12.4
-corner l2 32 29.2 13.44
-corner m2 32 32 14.14
-corner n2 28 29.1 11.92
-corner o2 24 27.9 10.12
-corner p2 23.7 27.7 9.96
-corner q2 23.5 27.6 9.86
-corner r2 19.2 23.2 7.14
-corner s2 17.5 25.5 7.08
-corner t2 20 24.5 7.76
-corner u2 20 26.6 8.3
-corner v2 24 28.6 10.3
-corner w2 28 30.5 12.26
-corner x2 30.6 32 13.62
-corner y2 24 32 11.14
-corner z2 22.4 27.8 9.5
-corner a3 44 26.7 15.82
-corner b3 43 27 15.64
-corner c3 45.9 25.9 16.1
-corner d3 47.7 24 16.06
-corner e3 48 23.6 16.04
-corner f3 48 24 16.14
-corner g3 44 28 16.14
-corner h3 48 28 17.14
-corner i3 48 32 18.14
-corner j3 36 28 14.14
-corner k3 37.8 28 14.6
-corner l3 39.7 27.7 15
-corner m3 36 32 15.14
-corner n3 36.3 28.3 14.3
-corner o3 33.1 29.1 13.7
-corner p3 49 17 14.4
-corner q3 50.3 18.3 14.72
-corner r3 52 20 15.14
-corner s3 64 24 16.14
-corner t3 64 29 17.4
-corner u3 62.4 30.4 17.74
-corner v3 64 32 18.14
-corner w3 49.2 21.2 15.44
-corner x3 49.4 20 15.14
-corner y3 49.3 19 14.9
-corner z3 59.8 31.8 18.1
-corner a4 56 32 18.14
-corner b4 59.3 32 18.14
-corner c4 72 23.4 16.5
-corner d4 71.7 23.7 16.54
-corner e4 72 20 15.64
-corner f4 80 32 19
-corner g4 78.8 18.8 15.76
-corner h4 80 18.2 15.7
-corner i4 73.8 21.8 16.2
-corner j4 68 24 16.4
-corner k4 71.1 24 16.58
-corner l4 76 32 18.9
-corner m4 72 28 17.64
-corner n4 69.2 25.2 16.76
-corner o4 65.4 28 17.22
-corner p4 68 28 17.4
-corner q4 66.8 26.8 17.02
-corner r4 68 26 16.9
-corner s4 88.8 16.8 16.94
-corner t4 88 17 16.82
-corner u4 82.2 18.2 15.96
-corner v4 88 24 18.14
-corner w4 96 24 19.64
-corner x4 96 32 21
-corner y4 16 48 12
-corner z4 32 48 16
-corner a5 32 32.7 14.22
-corner b5 32.9 32.9 14.42
-corner c5 36 34 15.26
-corner d5 40 40 16.64
-corner e5 40 36.5 16.42
-corner f5 41.1 37.1 16.74
-corner g5 44 38.1 17.52
-corner h5 48 36 18.4
-corner i5 46.2 38.2 18.08
-corner j5 48 38.1 18.52
-corner k5 48 40 18.64
-corner l5 44 40 17.64
-corner m5 48 48 19
-corner n5 55.1 35.1 18.52
-corner o5 56 34.3 18.42
-corner p5 54 36 18.64
-corner q5 52 36 18.64
-corner r5 64 44 19.64
-corner s5 53 37 18.76
-corner t5 64 48 20
-corner u5 52 37.3 18.72
-corner v5 49.7 37.7 18.6
-corner w5 52 48 19.24
-corner x5 80 48 21
+corner c 8 8 2.14
+corner d 16 0 2
+corner e 16 16 4.14
+corner f 4 8 0.9
+corner g 0 8 -0.36
+corner h 4 14.6 0.48
+corner i 5.8 16 0.96
+corner j 0 12.1 -0.62
+corner k 0 16 -0.86
+corner l 32 16 10
+corner m 48 0 9
+corner n 64 0 10
+corner o 64 16 14.14
+corner p 48 16 14
+corner q 80 0 11
+corner r 80 16 15.14
+corner s 72 16 14.64
+corner t 96 13.2 17.44
+corner u 94.1 14.1 17.3
+corner v 96 8 16.14
+corner w 96 0 14
+corner x 96 16 18.14
+corner y 90.3 16 17.08
+corner z 15 24 5.82
+corner a0 16 24 6.14
+corner b0 16 24.7 6.32
+corner c0 8 18.4 2.24
+corner d0 8 24 3.64
+corner e0 16 32 8.14
+corner f0 0 32 3
+corner g0 32 32 14.14
+corner h0 17.4 25.4 7.02
+corner i0 30.8 32 13.7
+corner j0 48 32 18.14
+corner k0 64 28.8 17.34
+corner l0 62.4 30.4 17.74
+corner m0 64 24 16.14
+corner n0 64 32 18.14
+corner o0 56 32 18.14
+corner p0 59.3 32 18.14
+corner q0 71.7 23.7 16.54
+corner r0 76.1 20.1 15.92
+corner s0 80 32 19
+corner t0 80 18.2 15.7
+corner u0 66.8 26.8 17.02
+corner v0 88.8 16.8 16.94
+corner w0 88 17 16.82
+corner x0 82.2 18.2 15.96
+corner y0 88 24 18.14
+corner z0 96 24 19.64
+corner a1 96 32 21
+corner b1 16 48 12
+corner c1 32 48 16
+corner d1 32 32.7 14.22
+corner e1 46.2 38.2 18.08
+corner f1 48 38.1 18.52
+corner g1 40 36.7 16.44
+corner h1 32.9 32.9 14.42
+corner i1 40 40 16.64
+corner j1 48 40 18.64
+corner k1 48 48 19
+corner l1 56 34.3 18.42
+corner m1 52.9 36.9 18.76
+corner n1 64 48 20
+corner o1 80 48 21
 triangle a b c M
-triangle a d b M
-triangle d e b M
-triangle f g h p
-triangle f a g p
-triangle a c g p
-triangle d a f M
-triangle e d i M
-triangle d j i M
-triangle d f j M
-triangle f k j M
-triangle k l j M
-triangle m n h p
-triangle n o h p
-triangle n p o p
-triangle o k h p
-triangle k f h p
-triangle k o l M nudge 172 0
-triangle n q r p
-triangle n m q p
-triangle m s q p
-triangle s t q M nudge 172 0
-triangle s u t M nudge 172 0
-triangle v w x M
-triangle w y x M
-triangle w t y M
-triangle t u y M
-triangle x z v M
-triangle z i v M
-triangle i j v M
-triangle x a0 z c
-triangle x y a0 c
-triangle p b0 o M nudge 172 0
-triangle b0 l o M nudge 172 0
-triangle b0 j l M
-triangle r w p M nudge 172 0
-triangle r q w M nudge 172 0
-triangle q t w M nudge 172 0
-triangle w b0 p M nudge 172 0
-triangle n r p p
-triangle w v b0 M
-triangle v j b0 M
-triangle g c0 d0 p
-triangle c0 e0 d0 p
-triangle g d0 h p
-triangle e0 f0 g0 p
-triangle e0 h0 f0 p
-triangle e0 i0 h0 p
-triangle i0 j0 h0 p
-triangle e0 g0 d0 p
-triangle j0 k0 l0 p
-triangle l0 m0 n0 M nudge 172 0
-triangle l0 o0 m0 M nudge 172 0
-triangle l0 p0 o0 M nudge 172 0
-triangle l0 k0 p0 M nudge 172 0
-triangle p0 q0 o0 M nudge 172 0
-triangle o0 r0 s0 M
-triangle o0 q0 r0 M
-triangle r0 t0 s0 M
-triangle n0 s0 u0 M
-triangle n0 m0 s0 M
-triangle s0 t0 u0 M
-triangle t0 v0 u0 M
-triangle o0 s0 m0 M
-triangle h0 w0 x0 p
-triangle h0 y0 w0 p
-triangle h0 z0 y0 p
-triangle h0 l0 z0 p
-triangle h0 j0 l0 p
-triangle l0 n0 z0 M nudge 172 0
-triangle n0 a1 z0 M nudge 172 0
-triangle n0 u0 a1 M
-triangle u0 v0 b1 M
-triangle v0 c1 b1 M
-triangle f0 d1 e1 p
-triangle f0 h0 d1 p
-triangle h0 x0 d1 p
-triangle f1 x0 w0 M nudge 172 0
-triangle f1 d1 x0 M nudge 172 0
-triangle g1 f1 h1 M nudge 172 0
-triangle g1 i1 f1 M nudge 172 0
-triangle i1 d1 f1 M nudge 172 0
-triangle i1 e1 d1 M nudge 172 0
-triangle i1 j1 e1 M nudge 172 0
-triangle g1 c1 i1 M
-triangle f0 e1 g0 p
-triangle e1 j1 g0 p
-triangle k1 y0 a1 M nudge 172 0
-triangle y0 z0 a1 M nudge 172 0
-triangle u0 k1 a1 M
-triangle u0 b1 k1 M
-triangle b1 h1 k1 M
-triangle b1 g1 h1 M
-triangle b1 c1 g1 M
-triangle h1 w0 k1 M nudge 172 0
-triangle h1 f1 w0 M nudge 172 0
-triangle w0 y0 k1 M nudge 172 0
-triangle r0 l1 m1 M
-triangle r0 n1 t0 M
-triangle r0 o1 n1 M
-triangle r0 m1 o1 M
-triangle n1 v0 t0 M
-triangle l1 p1 q1 M
-triangle l1 r1 p1 M
-triangle l1 s1 r1 M
-triangle p1 t1 q1 c
-triangle l1 u1 m1 M
-triangle l1 q1 u1 M
-triangle q1 t1 u1 c
-triangle a0 v1 w1 c
-triangle a0 x1 v1 c
-triangle a0 y x1 c
-triangle y1 x1 u M
-triangle x1 y u M
-triangle z1 m a2 p
-triangle z1 s m p
-triangle b2 z1 c2 M nudge 172 0
-triangle b2 y1 z1 M nudge 172 0
-triangle y1 s z1 M nudge 172 0
-triangle y1 u s M nudge 172 0
-triangle m h a2 p
-triangle h d2 a2 p
-triangle c2 d2 e2 M nudge 172 0
-triangle c2 a2 d2 M nudge 172 0
-triangle c2 z1 a2 M nudge 172 0
-triangle d2 f2 e2 M nudge 172 0
-triangle w1 g2 h2 c
-triangle g2 e2 h2 c
-triangle e2 f2 h2 c
-triangle b2 v1 y1 c
-triangle v1 x1 y1 c
-triangle e2 g2 c2 c
-triangle g2 w1 c2 c
-triangle w1 b2 c2 c
-triangle w1 v1 b2 c
-triangle a0 w1 i2 c
-triangle w1 h2 i2 c
-triangle h j2 k2 p
-triangle h d0 j2 p
-triangle j2 l2 k2 p
-triangle l2 m2 k2 M
-triangle n2 h k2 p
-triangle n2 o2 h p
-triangle o2 p2 h p
-triangle p2 q2 h p
-triangle q2 r2 h p
-triangle r2 d2 h p
-triangle d2 r2 f2 M nudge 172 0
-triangle r2 s2 f2 M nudge 172 0
-triangle r2 t2 s2 M nudge 172 0
-triangle t2 u2 s2 M nudge 172 0
-triangle t2 p2 q2 p
-triangle t2 q2 p2 p
-triangle t2 r2 q2 p
-triangle o2 n2 v2 M
-triangle n2 w2 v2 M
-triangle k2 w2 n2 M
-triangle k2 x2 w2 M
-triangle k2 m2 x2 M
-triangle w2 y2 v2 c
-triangle w2 x2 y2 c
-triangle f2 s2 h2 c
-triangle s2 y2 h2 c
-triangle z2 q2 v2 M
-triangle q2 p2 v2 M
-triangle p2 o2 v2 M
-triangle u2 y2 s2 c
-triangle u2 z2 y2 c
-triangle z2 v2 y2 c
-triangle z2 t2 q2 M nudge 172 0
-triangle z2 u2 t2 M nudge 172 0
-triangle d0 a3 b3 p
-triangle d0 c3 a3 p
-triangle d0 d3 c3 p
-triangle d0 e3 d3 p
-triangle d0 g0 e3 p
-triangle e3 f3 d3 M
-triangle a3 g3 b3 M
-triangle d3 h3 c3 M
-triangle d3 f3 h3 M
-triangle h3 a3 c3 M
-triangle h3 g3 a3 M
-triangle h3 i3 g3 M
-triangle d0 j3 j2 p
-triangle d0 k3 j3 p
-triangle d0 l3 k3 p
-triangle d0 b3 l3 p
-triangle b3 m3 l3 M
-triangle b3 g3 m3 M
-triangle g3 i3 m3 M
-triangle m3 k3 l3 M
-triangle m3 n3 k3 M
-triangle m3 o3 n3 M
-triangle j2 o3 l2 p
-triangle j2 j3 o3 p
-triangle j3 n3 o3 p
-triangle o3 m2 l2 M
-triangle o3 m3 m2 M
-triangle n3 j3 k3 p
-triangle g0 j1 p3 p
-triangle j1 i1 p3 M nudge 172 0
-triangle i1 q3 p3 M nudge 172 0
-triangle q3 i1 r3 M
-triangle i1 c1 r3 M
-triangle c1 s3 r3 M
-triangle c1 v0 s3 M
-triangle s3 t3 r3 M
-triangle t3 u3 r3 M
-triangle t3 v3 u3 c
-triangle g0 w3 e3 p
-triangle g0 x3 w3 p
-triangle g0 y3 x3 p
-triangle g0 p3 y3 p
-triangle p3 q3 y3 M nudge 172 0
-triangle q3 r3 y3 M
-triangle r3 x3 y3 M
-triangle z3 r3 u3 M
-triangle z3 w3 r3 M
-triangle w3 x3 r3 M
-triangle i3 h3 a4 M
-triangle h3 f3 a4 M
-triangle f3 b4 a4 M
-triangle f3 e3 b4 M
-triangle e3 w3 b4 M
-triangle w3 z3 b4 M
-triangle u3 v3 z3 c
-triangle v3 b4 z3 c
-triangle v0 c4 d4 M
-triangle v0 e4 c4 M
-triangle v0 n1 e4 M
-triangle f4 g4 h4 c
-triangle f4 i4 g4 c
-triangle f4 c4 i4 c
-triangle f4 d4 c4 c
-triangle n1 o1 e4 M
-triangle o1 i4 e4 M
-triangle o1 g4 i4 M
-triangle o1 h4 g4 M
-triangle o1 m1 h4 M
-triangle e4 i4 c4 M
-triangle v0 j4 s3 M
-triangle v0 k4 j4 M
-triangle v0 d4 k4 M
-triangle l4 m4 f4 c
-triangle m4 d4 f4 c
-triangle m4 k4 d4 c
-triangle m4 n4 k4 c
-triangle o4 v3 t3 c
-triangle o4 p4 v3 c
-triangle p4 m4 v3 c
-triangle m4 l4 v3 c
-triangle s3 o4 t3 M
-triangle s3 q4 o4 M
-triangle p4 q4 r4 c
-triangle p4 o4 q4 c
-triangle n4 j4 k4 M
-triangle r4 j4 n4 M
-triangle r4 s3 j4 M
-triangle r4 q4 s3 M
-triangle m4 r4 n4 c
-triangle m4 p4 r4 c
-triangle s4 m1 u1 M
-triangle s4 t4 m1 M
-triangle t4 u4 m1 M
-triangle t4 v4 u4 c
-triangle u1 w4 s4 c
-triangle u1 t1 w4 c
-triangle w4 v4 s4 c
-triangle w4 x4 v4 c
-triangle v4 t4 s4 c
-triangle m1 u4 h4 M
-triangle h4 u4 f4 c
-triangle u4 v4 f4 c
-triangle v4 x4 f4 c
-triangle i2 h2 y4 c
-triangle h2 y2 z4 c
-triangle y2 x2 z4 c
-triangle x2 a5 z4 c
-triangle x2 m2 a5 M
-triangle h2 z4 y4 c
-triangle m2 m3 b5 M
-triangle m3 c5 b5 M
-triangle b5 c5 d5 c
-triangle c5 e5 d5 c
-triangle e5 i3 f5 M
-triangle e5 c5 i3 M
-triangle c5 m3 i3 M
-triangle i3 g5 f5 M
-triangle i3 h5 g5 M
-triangle h5 i5 g5 M
-triangle h5 j5 i5 M
-triangle j5 k5 i5 c
-triangle d5 l5 m5 c
-triangle l5 k5 m5 c
-triangle i5 l5 g5 c
-triangle i5 k5 l5 c
-triangle f5 d5 e5 c
-triangle f5 l5 d5 c
-triangle g5 l5 f5 c
-triangle m2 b5 a5 M
-triangle a5 b5 z4 c
-triangle b5 d5 z4 c
-triangle d5 m5 z4 c
-triangle n5 i3 o5 M
-triangle n5 p5 i3 M
-triangle p5 q5 i3 M
-triangle i3 a4 o5 M
-triangle n5 o5 r5 c
-triangle o5 b4 r5 c
-triangle b4 v3 r5 c
-triangle q5 p5 s5 M
-triangle s5 r5 t5 c
-triangle s5 p5 r5 c
-triangle p5 n5 r5 c
-triangle a4 b4 o5 M
-triangle u5 q5 s5 M
-triangle u5 v5 q5 M
-triangle v5 h5 q5 M
-triangle h5 i3 q5 M
-triangle u5 s5 w5 c
-triangle s5 t5 w5 c
-triangle h5 v5 j5 M
-triangle j5 v5 k5 c
-triangle v5 w5 k5 c
-triangle v5 u5 w5 c
-triangle w5 m5 k5 c
-triangle v3 l4 x5 c
-triangle l4 f4 x5 c
-triangle v3 x5 r5 c
-triangle x5 t5 r5 c
+triangle b d c M
+triangle d e c M
+triangle a f g M
+triangle a c f M
+triangle c h f M
+triangle c i h M
+triangle c e i M
+triangle h j f M
+triangle j g f M
+triangle h k j c
+triangle h i k c
+triangle d l e M
+triangle m n o M
+triangle m o p M
+triangle n q r M
+triangle n s o M
+triangle n r s M
+triangle q t u M
+triangle q v t M
+triangle q w v M
+triangle t x u c
+triangle q y r M
+triangle q u y M
+triangle u x y c
+triangle z a0 b0 M
+triangle z e a0 M
+triangle z c0 e M
+triangle c0 i e M
+triangle k c0 d0 c
+triangle k i c0 c
+triangle d0 z e0 c
+triangle z b0 e0 c
+triangle z d0 c0 c
+triangle k d0 f0 c
+triangle d0 e0 f0 c
+triangle e l g0 M
+triangle h0 e i0 M
+triangle h0 a0 e M
+triangle e g0 i0 M
+triangle h0 e0 b0 c
+triangle h0 i0 e0 c
+triangle a0 h0 b0 M
+triangle l p j0 M
+triangle l j0 g0 M
+triangle p k0 l0 M
+triangle p m0 k0 M
+triangle p o m0 M
+triangle k0 n0 l0 c
+triangle p o0 j0 M
+triangle p p0 o0 M
+triangle p l0 p0 M
+triangle l0 n0 p0 c
+triangle q0 s r0 M
+triangle q0 o s M
+triangle q0 r0 s0 c
+triangle r0 t0 s0 c
+triangle s t0 r0 M
+triangle s r t0 M
+triangle m0 q0 u0 M
+triangle m0 o q0 M
+triangle u0 s0 k0 c
+triangle u0 q0 s0 c
+triangle s0 n0 k0 c
+triangle m0 u0 k0 M
+triangle v0 r y M
+triangle v0 w0 r M
+triangle w0 x0 r M
+triangle w0 y0 x0 c
+triangle y z0 v0 c
+triangle y x z0 c
+triangle z0 y0 v0 c
+triangle z0 a1 y0 c
+triangle y0 w0 v0 c
+triangle r x0 t0 M
+triangle t0 x0 s0 c
+triangle x0 y0 s0 c
+triangle y0 a1 s0 c
+triangle f0 e0 b1 c
+triangle e0 i0 c1 c
+triangle i0 d1 c1 c
+triangle i0 g0 d1 M
+triangle e0 c1 b1 c
+triangle e1 j0 f1 M
+triangle e1 g1 j0 M
+triangle g1 h1 j0 M
+triangle h1 g0 j0 M
+triangle g1 i1 h1 c
+triangle f1 j1 e1 c
+triangle j1 i1 e1 c
+triangle j1 k1 i1 c
+triangle i1 g1 e1 c
+triangle g0 h1 d1 M
+triangle d1 h1 c1 c
+triangle h1 i1 c1 c
+triangle i1 k1 c1 c
+triangle j0 l1 m1 M
+triangle j0 o0 l1 M
+triangle m1 l1 n1 c
+triangle l1 p0 n1 c
+triangle p0 n0 n1 c
+triangle o0 p0 l1 M
+triangle j0 m1 f1 M
+triangle f1 m1 j1 c
+triangle m1 n1 j1 c
+triangle n1 k1 j1 c
+triangle n0 s0 o1 c
+triangle n0 o1 n1 c
 
 solid trim_16_26
 corner a 0 0 0

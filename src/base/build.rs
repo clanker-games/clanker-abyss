@@ -14,6 +14,7 @@ use crate::craft::deck::Frame;
 use crate::craft::hull::Hull;
 use crate::craft::look::Paint;
 use crate::crew::FIGURE;
+use crate::giants;
 use crate::seabed;
 use crate::sub::wrapped;
 
@@ -426,7 +427,8 @@ fn clear_of_ground(
         }
     }
     let heart = frame.to_world(middle + vec3(0.0, 0.0, LEVEL / 2.0));
-    if part != Part::Foundation && seabed::blocked(heart, 9.0) {
+    // A platform goes over rocks, but not through what is giant.
+    if giants::in_giant(heart, 20.0) || part != Part::Foundation && seabed::blocked(heart, 9.0) {
         return Err(Why::Ground);
     }
     let level_down = f32::from(cell[2]) * LEVEL;

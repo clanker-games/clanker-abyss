@@ -13,14 +13,15 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::craft::{Craft, CraftKind};
+use crate::craft::deck::Frame;
+use crate::craft::{Craft, CraftKind, drive, grampus};
 use crate::crew::At;
 use crate::mining::Node;
-use crate::seabed::all_spots;
+use crate::seabed::{self, all_spots};
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
-use crate::{Tuning, World, boat};
+use crate::{Tuning, World, boat, giants};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
@@ -177,6 +178,19 @@ impl World {
             let id = world.ids.next_id();
             let (pos, heading) = match craft.kind {
                 CraftKind::Tender => boat::floats_by(craft.pos, craft.heading),
+                // What is giant in the deep came after the first releases.
+                CraftKind::Grampus => {
+                    let frame = |pos: Vec3| Frame::new(pos, craft.heading);
+                    let ball = |pos: Vec3, along: f32| frame(pos).to_world(vec3(along, 0.0, 0.0));
+                    let held = |pos: Vec3| grampus::BALLS.iter().any(|&(along, wide)| giants::in_giant(ball(pos, along), wide));
+                    let stopped = |pos: Vec3| drive::touching(&frame(pos), &grampus::BALLS, &world.tuning.vessels.drive).is_some();
+                    (giants::beside(craft.pos, &held, &stopped), craft.heading)
+                }
+                CraftKind::Pike if craft.vessel.docked.is_none() => {
+                    let wide = world.tuning.sub.radius;
+                    let stopped = |pos: Vec3| seabed::blocked(pos, wide);
+                    (giants::beside(craft.pos, &|pos| giants::in_giant(pos, wide), &stopped), craft.heading)
+                }
                 _ => (craft.pos, craft.heading),
             };
             let mut made = Craft::new(id, craft.kind, pos, heading, &world.tuning);

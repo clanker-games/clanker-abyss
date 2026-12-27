@@ -314,7 +314,7 @@ fn the_pieces_are_the_solids_they_are_cut_from() {
         faces_of(&std::fs::read_to_string(path).expect("a mesh file"))
     };
     let mut whole = std::collections::BTreeMap::new();
-    for file in ["boat", "jetski", "models", "diver", "vessels", "base", "reef"] {
+    for file in ["boat", "jetski", "models", "diver", "vessels", "base", "reef", "giants"] {
         whole.extend(read(file));
     }
     let pieces = read("pieces");
@@ -361,6 +361,8 @@ fn far_solids_are_plainer() {
     assert!(abyss::pieces::FAR.is_sorted_by_key(|(name, _)| *name));
     let whole = faces_of(&std::fs::read_to_string("assets/reef.mesh").expect("a mesh file"));
     let far = faces_of(&std::fs::read_to_string("assets/far.mesh").expect("a mesh file"));
+    // Kelp has a twin made by hand, by it.
+    let far: std::collections::BTreeMap<_, _> = far.into_iter().chain(whole.clone()).collect();
     for (name, plain) in abyss::pieces::FAR {
         assert!(far[*plain].len() * 3 < whole[*name].len() * 2, "{plain} has {} faces", far[*plain].len());
         assert_eq!(abyss::pieces::far(name), *plain);

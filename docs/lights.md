@@ -35,6 +35,7 @@ All round, by reach and strength:
 |---|---|
 | Lumen, a node, less as it is cut, and a loose piece | 56, 0.8 and 24, 0.5 |
 | Crystals; lantern stalks, bulbs and glow caps; glow weed | 56, 1.0; 56, 0.8; 34, 0.5 |
+| A giant tree's lights, in its crown and up its trunk | 190, 0.8 |
 | A vent, a small one, ember rock | 90, 1.0; 50, 0.7; 36, 0.5 |
 | The glowing jelly, the maw's lure, cinder and emberwing, the warden | 50, 0.7; 60, 0.9; 44, 0.7; 110, 1.0 |
 | A flare, a blast, a lance's or rail spear's strike, a spat ember | 200, 0.9; 160, 1.0; 80, 0.6; 50, 0.9 |

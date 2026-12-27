@@ -25,6 +25,7 @@ CUT = [
     ("vessels.mesh", ("grampus",)),
     ("base.mesh", ("base_",)),
     ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container", "glass_sponge", "black_coral", "hulk", "net")),
+    ("giants.mesh", ("fan_giant", "shelf")),
 ]
 
 # The heights a small sub's solids are cut at, in its own frame, and which they are:
@@ -54,6 +55,10 @@ def solids(file):
             elif words[0] == "triangle":
                 found[-1][2].append(words[1:])
     return found
+
+
+# What has a twin made by hand in its place.
+MADE = {"kelp": "kelp_plain"}
 
 
 def cut(places, faces):
@@ -167,7 +172,8 @@ def plainer(places, faces):
 
 def far():
     """Writes `assets/far.mesh` and gives its rows of the table."""
-    out, rows, before, after = [], [], 0, 0
+    out, before, after = [], 0, 0
+    rows = [f'    ("{name}", "{twin}"),\n' for name, twin in MADE.items()]
     for name, places, faces in solids("reef.mesh"):
         if len(faces) <= PLAIN or name.startswith(WHOLE):
             continue
