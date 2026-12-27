@@ -263,6 +263,15 @@ fn its_fist_kills_what_is_before_it() {
     assert_eq!(world.kills, 1);
     assert_eq!(world.supply.hands.loot.len(), 1, "it leaves its goods");
 
+    // What is calm is pushed away, and unhurt.
+    let mut world = on_level(1.0);
+    let turtle = foe(&mut world, Kind::Turtle, vec3(18.0, 0.0, 4.0));
+    let whole = world.tuning.life.breed(Kind::Turtle).hp;
+    step(&mut world, &Input::NONE.holding(FIRE));
+    steps(&mut world, 60);
+    let turtle = world.life.creatures.iter().find(|creature| creature.id == turtle).expect("it lives");
+    assert_eq!((turtle.hp, world.kills), (whole, 0));
+
     let mut world = on_level(1.0);
     let warden = foe(&mut world, Kind::Warden, vec3(46.0, 0.0, 10.0));
     let whole = world.tuning.life.breed(Kind::Warden).hp;
@@ -491,4 +500,29 @@ fn a_run_of_it_is_the_same_again_from_any_step() {
             panic!("frame {}: {problem}", runner.frame());
         }
     }
+}
+
+/// It is boarded by whoever looks at it from a few steps off, all round the front of its
+/// cradle, and not by one who looks away or is at the ladder to go up.
+#[test]
+fn it_is_boarded_from_anywhere_before_its_cradle() {
+    let mut world = started("grampus");
+    let (ship, id) = (large(&world).id, suit(&world).id);
+    let hangs = large(&world).frame().to_local(suit(&world).pos);
+    let mut stand = |feet: Vec3, heading: f32| {
+        let diver = world.crew.get_mut(1);
+        (diver.at, diver.pos, diver.heading) = (At::Deck { craft: ship }, feet, heading);
+        world.prompt(1)
+    };
+    for x in [40.0, 44.0, 48.0, 52.5, 57.0] {
+        for y in [6.0, 2.0, -3.0, -8.0] {
+            let feet = vec3(x, y, grampus::LOWER);
+            let to = hangs - feet;
+            let looks = abyss::ways::heading_tilt(to).0;
+            assert_eq!(stand(feet, looks), Some(Prompt::Board { craft: id }), "from {feet:?}");
+        }
+    }
+    assert_eq!(stand(vec3(47.0, -3.0, grampus::LOWER), -FRAC_PI_2), None);
+    let at_ladder = stand(vec3(40.0, -17.0, grampus::LOWER), 1.1);
+    assert!(matches!(at_ladder, Some(Prompt::Ladder { up: true, .. })), "{at_ladder:?}");
 }

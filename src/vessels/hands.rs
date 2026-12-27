@@ -18,7 +18,7 @@ use crate::craft::fit::Fitting;
 use crate::craft::gear::{self, NoShock};
 use crate::craft::panel::{Order, Panel};
 use crate::craft::station::{Post, Station, station_near};
-use crate::craft::{Aboard, CraftKind, grampus};
+use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Prompt};
 use crate::supply::gauges::METRE;
 use crate::supply::goods::Good;
@@ -65,6 +65,8 @@ const LOOKS_DOWN: f32 = 0.35;
 /// How far to a side of the way they look, in radians, a breach is before one who
 /// stands by a ladder.
 const BEFORE: f32 = 1.2;
+/// How near what is held in a bay is boarded by one who looks at it.
+const BOARDS_FROM: f32 = 30.0;
 /// Units a second a diver climbs.
 const CLIMB: f32 = 26.0;
 
@@ -158,6 +160,22 @@ impl World {
         })
     }
 
+    /// The small craft in the bay of a large sub that a diver there looks at, near by.
+    fn berthed_before(&self, feet: Vec3, look: f32, id: u32) -> Option<&Craft> {
+        let ship = self.crafts.get(id)?;
+        let deck = ship.deck()?;
+        if deck.room_at(feet) != Some(grampus::BAY) {
+            return None;
+        }
+        let held = [self.crafts.cradled_in(id), self.crafts.docked_in(id)].into_iter().flatten();
+        let off = |craft: &Craft| (ship.frame().to_local(craft.pos) - feet).ground();
+        let faced = held.filter(|craft| {
+            let off = off(craft);
+            off.length() < BOARDS_FROM && wrapped(trig::atan2(off.y, off.x) - look).abs() < 0.6
+        });
+        faced.min_by(|a, b| off(a).length().total_cmp(&off(b).length()))
+    }
+
     /// What `use` would do for a diver in the rooms of something.
     pub(crate) fn room_prompt(&self, member: u8, id: u32, aboard: &Aboard) -> Option<Prompt> {
         let diver = self.crew.get(member);
@@ -181,7 +199,17 @@ impl World {
         }
         let dead = matches!(aboard, Aboard::Craft(craft) if craft.dead);
         let free = |at: At| !self.crew.divers.iter().any(|mate| mate.here() && mate.at == at);
-        let post = station?.post;
+        let boards = |sub: &Craft| {
+            let berth = self.crafts.berth_of(sub, self.tick)?;
+            let wet = !seabed::blocked(berth.drop, self.tuning.sub.radius);
+            wet.then_some(Prompt::Board { craft: sub.id })
+        };
+        let Some(station) = station else {
+            // What stands in the bay is boarded by looking at it, from a few steps off.
+            let looked = self.berthed_before(diver.pos, diver.heading, id).filter(|_| !dead)?;
+            return boards(looked);
+        };
+        let post = station.post;
         match post {
             Post::Hatch => Some(Prompt::Out { hull: id }),
             _ if dead => None,
@@ -210,9 +238,7 @@ impl World {
                     (_, Aboard::Base(_)) => self.crafts.docked_in(id).or_else(suit),
                     _ => self.crafts.docked_in(id),
                 }?;
-                (self.crafts.berth_of(sub, self.tick))
-                    .filter(|berth| !seabed::blocked(berth.drop, self.tuning.sub.radius))
-                    .map(|_| Prompt::Board { craft: sub.id })
+                boards(sub)
             }
             Post::Bunk => {
                 let piece = self.bunk_near(id, diver.pos)?;

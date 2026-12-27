@@ -26,7 +26,7 @@ use crate::craft::look::Look;
 use crate::craft::{Block, Craft, CraftKind, Crafts, block};
 use crate::sub::SubTuning;
 use crate::ways::{aside, between, facing, mix, smooth, unit, wrapped};
-use crate::life::Creature;
+use crate::life::{Creature, Mood};
 use crate::{Event, MINE, World, pieces, seabed};
 
 /// What it is called: here for the consoles, and as orbit's list has it. Nothing
@@ -88,6 +88,8 @@ pub const STANDS: f32 = 13.0;
 pub const TOP: f32 = -27.0;
 /// The ball its body is, and the ball its feet feel for the ground with.
 pub const ROUND: f32 = 7.0;
+/// And its hull alone, which nothing solid may be nearer than.
+const HULL: f32 = 5.6;
 /// How fast it steps to a side, as a share of ahead.
 const ASLANT: f32 = 0.7;
 const SOLE: f32 = 3.5;
@@ -296,6 +298,7 @@ fn steer(
     // What lies in the way of its body, or is too high a step for its feet. A thing it
     // is in already, as when a hull was driven over it, holds it from nowhere.
     let caught = solid(craft.pos, ROUND);
+    let before = craft.pos;
     let step = now * DT;
     let goes = |pos: Vec3, by: Vec2| -> Option<Vec3> {
         let next = pos + by.at_height(0.0);
@@ -383,6 +386,12 @@ fn steer(
                 }
             }
         }
+    }
+
+    // Something that leans over it, a root or an arch, holds it where it was.
+    if solid(craft.pos, HULL) && !solid(before, HULL) {
+        craft.pos = before;
+        craft.vel = Vec3::ZERO;
     }
 
     // Its knees give as it lands, and it leans into the way it gains speed.
@@ -871,8 +880,10 @@ const HEAVY: i32 = 30;
 /// not one of the great ones.
 fn hit(creature: &mut Creature, most: i32, damage: i32, thrown: Vec3, stun: u32) {
     // What holds somebody feels it as a hit to let go for, and so do the leviathans.
-    if most >= HEAVY && creature.grips().is_none() && !creature.kind.leviathan() {
-        creature.hp -= damage;
+    // One that lies dazed takes it as such a one does, and what is calm is only pushed.
+    let own_way = creature.grips().is_some() || creature.kind.leviathan() || matches!(creature.mood, Mood::Dazed { .. });
+    if most >= HEAVY && !own_way {
+        creature.nicked(damage);
         creature.vel = creature.vel * 0.6 + thrown * 0.3;
     } else {
         creature.struck(damage, thrown, stun);
@@ -934,7 +945,7 @@ impl World {
                 if let Some(creature) = life.creatures.iter_mut().find(|c| c.id == id && c.hp > 0) {
                     let most = breeds.breed(creature.kind).hp;
                     hit(creature, most, damage, thrown, stun);
-                    if arms::hurt(creature, events) > 0 {
+                    if !creature.kind.calm() && arms::hurt(creature, events) > 0 {
                         killed.push((creature.kind, creature.pos));
                     }
                 }
