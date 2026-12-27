@@ -1800,3 +1800,9 @@ fn one_player_goes_from_the_boat_to_the_large_sub() {
 fn four_players_go_from_the_boat_to_the_large_sub() {
     whole_game(4);
 }
+
+#[test]
+#[ignore = "an hour or more of play: with --release"]
+fn two_players_go_from_the_boat_to_the_large_sub() {
+    whole_game(2);
+}
