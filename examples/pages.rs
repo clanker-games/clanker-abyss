@@ -25,6 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         uplink: true,
         workshop: true,
         suits: true,
+        base: false,
         boat: vec2(500.0, 500.0),
     };
     let mut supply = Supply::new(&tuning);

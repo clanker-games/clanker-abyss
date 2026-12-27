@@ -28,6 +28,7 @@ const ABOARD: Place = Place {
     uplink: true,
     workshop: true,
     suits: false,
+    base: false,
     boat: vec2(500.0, 500.0),
 };
 
