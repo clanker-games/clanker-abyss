@@ -270,6 +270,9 @@ pub struct Supply {
     /// And the jetskis.
     #[serde(default)]
     pub lost_jetskis: u32,
+    /// And the MARLINs.
+    #[serde(default)]
+    pub lost_marlins: u32,
     #[serde(default)]
     pub requests: Requests,
 }
@@ -358,6 +361,7 @@ impl Supply {
             hands: Hands::default(),
             lost_pikes: 0,
             lost_jetskis: 0,
+            lost_marlins: 0,
             requests: Requests::default(),
         }
     }
@@ -404,11 +408,12 @@ impl Supply {
         match good {
             Good::Pike => self.lost_pikes,
             Good::Jetski => self.lost_jetskis,
+            Good::Marlin => self.lost_marlins,
             _ => 0,
         }
     }
 
-    /// What one of a good costs now: orbit replaces a PIKE or a jetski that
+    /// What one of a good costs now: orbit replaces a small vessel that
     /// was lost for a quarter of the price.
     pub fn price(&self, good: Good) -> u32 {
         let price = good.about().price;
@@ -653,6 +658,7 @@ impl Supply {
         self.credits -= cost;
         self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
         self.lost_jetskis -= self.lost_jetskis.min(order.count(Good::Jetski));
+        self.lost_marlins -= self.lost_marlins.min(order.count(Good::Marlin));
         self.drops.append(&mut coming);
         asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
         Ok(())

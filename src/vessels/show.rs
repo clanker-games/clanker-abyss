@@ -161,6 +161,9 @@ impl World {
             hints.push(Hint::key("{build}", "stop building"));
             return Some(hints);
         }
+        if let Some(lines) = self.deck_lines(member) {
+            return Some(lines.hints);
+        }
         let aboard = diver.aboard().and_then(|id| self.crafts.aboard(id)).filter(Aboard::roomy)?;
         let prompt = self.prompt(member);
         if let (Aboard::Craft(_), At::Helm { .. } | At::Guns { .. }) = (aboard, diver.at) {
@@ -223,6 +226,10 @@ impl World {
             return;
         };
         if !aboard.roomy() {
+            if let Some(lines) = self.deck_lines(member) {
+                strip(d, &lines.strip);
+                return;
+            }
             if let Some(craft) = craft {
                 let stats = craft.stats(&self.tuning);
                 let mut lines = if craft.kind == CraftKind::Pike { power_and_depth(craft, &stats) } else { Vec::new() };

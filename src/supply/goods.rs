@@ -98,6 +98,10 @@ pub enum Good {
     DockPool,
     HeatTap,
     Sentry,
+    // The fishing boat's: herself, what the big bait is, and what her hunts bring.
+    Marlin,
+    Bait,
+    Catch,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -252,6 +256,9 @@ pub const GOODS: &[About] = &[
     about(Good::DockPool, "Dock pool", Base, (0, 0, 1200), "Berth and mend a Pike under water."),
     about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
     about(Good::Sentry, "Sentry", Base, (0, 0, 380), "Shoots what hunts near a base."),
+    about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
+    about(Good::Bait, "Big bait", Raw, (4, 90, 0), "On a Marlin's hook, it calls the giant."),
+    about(Good::Catch, "Prime catch", Raw, (1, 60, 0), "What a hunt from the Marlin brings in."),
 ];
 
 impl Good {

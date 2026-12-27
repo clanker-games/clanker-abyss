@@ -14,6 +14,7 @@ use crate::craft::fit::Fits;
 use crate::craft::hull::{Breach, Hull};
 use crate::craft::look::{Look, Paint};
 use crate::craft::{Craft, Crafts};
+use crate::hunt::Load;
 
 /// A hull, its breaches with no ids.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -42,6 +43,9 @@ pub struct KeptVessel {
     /// The craft it is docked in, or the base and the piece of it, each by
     /// its place in the save's lists.
     pub docked: Option<KeptBerth>,
+    /// What is on the line of a MARLIN's winch.
+    #[serde(default)]
+    pub load: Load,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -136,6 +140,7 @@ impl KeptVessel {
             order: craft.order,
             dead: craft.dead,
             docked,
+            load: craft.rig.as_ref().map_or(Load::Nothing, |rig| rig.load),
         }
     }
 
@@ -151,6 +156,9 @@ impl KeptVessel {
         craft.lamps = self.lamps;
         craft.order = self.order.min(crate::craft::drive::ORDERS.len() as u8 - 1);
         craft.dead = self.dead;
+        if let Some(rig) = &mut craft.rig {
+            rig.put_on(self.load, &tuning.marlin.hunt);
+        }
         // A tuning that has changed since does not make an old save wrong.
         let stats = craft.stats(tuning);
         craft.hull.points = craft.hull.points.min(stats.hull);

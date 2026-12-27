@@ -1,5 +1,5 @@
 start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat
-edition = 6               # count it up in a release that changes numbers: worlds of an older one are opened with these
+edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -39,6 +39,59 @@ turn = 1.35               # radians a second it turns at full speed
 turn_still = 1.0          # and at a stand
 slides = 0.955            # the share of a slide to the side that lasts a step
 leans = 0.55              # radians it leans into a turn at full speed
+
+[marlin]                  # the fishing boat's handling, and what is done from her deck
+response = 0.016          # the share of the speed asked for that she gains a step
+turn = 0.95               # radians a second she turns at full speed
+turn_still = 0.6          # and at a stand
+mend_every = 6            # steps a point of her hull takes to mend, by a hand at her pump
+
+[marlin.hunt]
+line_holds = 480          # steps the harpoon's line holds
+line_draws = 9.0          # units a second it draws in what it holds, by itself
+line_reels = 34.0         # and with a hand at the reel
+line_slows = 0.93         # the share of its speed a step that is left to what is held
+line_hurts = 120          # steps between two hurts of what is held
+line_tows = 26.0          # units a second that what is too heavy to draw in tows her at
+heats = 42                # what a shot heats a repeater by, of 1000
+cools = 2                 # and what it cools a step
+charge_sinks = 52.0       # units a second a depth charge sinks
+charge_deep = 80.0        # how deep it bursts at the most
+charge_near = 12.0        # how near a creature it bursts before that
+charge_reach = 48.0       # how far the blast reaches
+charge_damage = 6         # hits it takes at its middle: a lancer has 5
+charge_edge = 2           # and at its edge
+charge_wait = 45          # steps between two
+charge_heard = 380.0      # how far it is heard
+chum = 3                  # biogel a pot of chum takes
+winds = 44.0              # units a second the winch runs
+calls_from = 16.0         # units of line out before anything hears it
+first = 480               # steps to the first wave
+between = 300             # steps from one beaten to the next
+waves = 3                 # how many there are
+from = 260.0              # how far off a wave is first there
+minded = 600              # steps she is still prey after the last
+fished_round = 420.0      # how far round a hunt that is over nothing more comes for chum
+fished_for = 28800        # and for how many steps: 8 minutes
+gaffs = 230.0             # how far off what floats is gaffed
+gaffed_at = 60.0          # units a second it comes in at
+bait_over = 320.0         # how deep the water is at the least for the big bait
+bait_line = 160.0         # units of line it wants
+bait_waits = 900          # steps it hangs before it is found
+
+[marlin.hunt.harpoon]
+speed = 540.0             # units a second
+reach = 640.0             # units it flies
+damage = 6                # hits it takes: a lancer has 5
+wait = 105                # steps between two
+heard = 160.0             # how far it is heard
+
+[marlin.hunt.repeater]
+speed = 720.0
+reach = 460.0
+damage = 1
+wait = 13
+heard = 140.0
 
 [sub]
 response = 0.06           # the share of the speed asked for that it gains a step
@@ -486,6 +539,20 @@ lamp = 130.0
 sonar = 0.0
 hold = 0
 torpedoes = 0
+
+[vessels.marlin]          # the fishing boat's, whose handling and guns are [marlin]
+speed = 160.0
+lift = 0.0
+hull = 520
+rated = 60.0
+power = 200.0
+makes = 5.0
+uses = 1.0
+noise = 1.0
+lamp = 190.0
+sonar = 0.0
+hold = 0
+torpedoes = 8             # depth charges in her rack
 
 [vessels.pike]            # the small sub's
 speed = 85.0              # units per second ahead

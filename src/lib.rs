@@ -35,11 +35,13 @@ pub mod haul;
 pub mod heights;
 pub mod hud;
 pub mod hulls;
+pub mod hunt;
 pub mod jetski;
 pub mod lamps;
 pub mod landmarks;
 pub mod lessons;
 pub mod life;
+pub mod marlin;
 pub mod marks;
 pub mod menu;
 pub mod mining;
@@ -120,6 +122,9 @@ pub struct Tuning {
     /// From v0.4 on, as `vessels.jetski` is.
     #[serde(default = "jetski::handling_since_v0_4")]
     pub jetski: jetski::JetskiTuning,
+    /// From v0.9 on.
+    #[serde(default = "marlin::tuning_since")]
+    pub marlin: marlin::MarlinTuning,
     pub sub: SubTuning,
     pub camera: CameraTuning,
     pub water: WaterTuning,
@@ -205,6 +210,8 @@ pub enum Event {
     Banked { pieces: u32, at: Place3 },
     /// What happened to a craft's hull, its gear or a base.
     Vessel(vessels::VesselEvent),
+    /// What is done from the deck of a MARLIN, and what comes for it.
+    Hunt(hunt::HuntEvent),
     /// Something of supply, and where it is heard from. As JSON its type is
     /// its own: `{"type":"ordered","by":1,"cost":40,"drops":1,"at":[..]}`.
     #[serde(untagged)]
@@ -230,6 +237,8 @@ pub struct World {
     pub life: Life,
     pub mining: Mining,
     pub arms: Arms,
+    /// What is on its way from the deck of a MARLIN.
+    pub hunt: hunt::Hunt,
     pub bubbles: Vec<Bubble>,
     pub marks: Vec<marks::Mark>,
     /// The places the crew has pinned, until somebody takes them off.
@@ -308,7 +317,7 @@ impl World {
                     power: 10,
                 })
             }
-            At::Deck { .. } | At::Guns { .. } | At::Ashore => None,
+            At::Deck { .. } | At::Guns { .. } | At::Mount { .. } | At::Ashore => None,
         }
     }
 
@@ -366,7 +375,7 @@ impl World {
                 },
                 radius: self.tuning.sub.radius,
             });
-        divers.chain(crafts).chain(self.large_prey()).filter(|prey| !self.safe(prey.pos)).collect()
+        divers.chain(crafts).chain(self.large_prey()).chain(self.boat_prey()).filter(|prey| !self.safe(prey.pos)).collect()
     }
 
     /// The crew in the water and all their hulls, as balls: what the calm creatures
@@ -410,7 +419,9 @@ impl World {
     /// with a jetski on the other; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
-    /// sub on the water, away from the boat; `grampus`, in
+    /// sub on the water, away from the boat; `marlin`, on the boat's deck with a MARLIN
+    /// beside her; `fishing`, on a MARLIN's deck where the water is deep, chum in the stores;
+    /// `giant`, there with the big bait; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
     /// base on the seabed, with kits to build more of it.
     fn stage(&mut self, name: &str) {
@@ -423,6 +434,7 @@ impl World {
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
+            "marlin" | "fishing" | "giant" => return self.stage_marlin(name),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -433,7 +445,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, marlin, fishing, giant, grampus or base"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -535,6 +547,7 @@ impl World {
         if fires {
             self.fire(member, events);
         }
+        self.work_deck(member, events);
         let Some(prompt) = prompt.filter(|_| uses) else {
             return;
         };
@@ -776,6 +789,7 @@ impl World {
         water::draw_bubbles(d, &self.bubbles, self.tick);
         self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
         self.draw_vessels(d, eye, reach);
+        self.draw_hunt(d, if which == Which::Wet { Part::Under } else { Part::All }, eye, reach);
         self.draw_welds(d, eye, reach, own);
         self.draw_pins(d, Side::Under, water::over_water(eye, self.tick), eye, reach, hidden);
     }
@@ -799,7 +813,7 @@ impl World {
             if part == Part::Under && craft.pos.z > sub::CLEARS && self.crafts.hangs(craft) && water::over_water(eye, self.tick) {
                 continue;
             }
-            if (part != Part::Over || craft.kind == CraftKind::Tender || craft.pos.z > -14.0) && !hides(craft.pos, round) {
+            if (part != Part::Over || matches!(craft.kind, CraftKind::Tender | CraftKind::Marlin) || craft.pos.z > -14.0) && !hides(craft.pos, round) {
                 craft.draw(d, part, self.tick, eye, reach, self.wheel_of(craft.id));
             }
         }
@@ -810,6 +824,13 @@ impl World {
             }
             self.wakes.show(d, |wakes, d| wakes.draw(d, self.tick));
         }
+    }
+
+    /// The sea and all in it as an eye at a place that looks at another sees it, with no
+    /// lines over it: for a picture of the game.
+    pub fn draw_from(&self, d: &mut DrawList, (eye, at): (Vec3, Vec3)) {
+        self.draw_sea(d, eye, Camera3::look(eye, at).angle(self.tuning.camera.view_angle), 0.0, None);
+        water::finish(d, eye, self.tick, water::Round::Open);
     }
 
     /// What orbit sent, and what goes up to it.
@@ -879,6 +900,7 @@ impl World {
                 }
                 (Side::Over, true) => {
                     self.draw_crafts(d, Part::Over, eye, reach, own, &unseen);
+                    self.draw_hunt(d, Part::Over, eye, reach);
                     self.draw_crabs(d, eye, Which::Dry, &unseen);
                     self.draw_pins(d, Side::Over, true, eye, reach, ahead);
                     self.draw_drops(d, eye, reach);
@@ -1035,6 +1057,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/jetski.mesh"),
         },
         AssetFile {
+            name: "marlin.mesh",
+            bytes: include_bytes!("../assets/marlin.mesh"),
+        },
+        AssetFile {
             name: "diver.mesh",
             bytes: include_bytes!("../assets/diver.mesh"),
         },
@@ -1100,6 +1126,7 @@ impl Game for World {
             life: Life::default(),
             mining: Mining::default(),
             arms: Arms::new(),
+            hunt: hunt::Hunt::default(),
             bubbles: Vec::new(),
             marks: Vec::new(),
             pins: Vec::new(),
@@ -1175,6 +1202,7 @@ impl Game for World {
             }
         }
         self.cut(&here, events);
+        self.step_hunt(events);
 
         // The creatures, and their bites.
         let prey = self.prey();
@@ -1194,7 +1222,7 @@ impl Game for World {
         // What a torpedo kills leaves as much as what a blade does.
         for event in &events[before..] {
             if let Event::Killed { kind, at, .. } = event {
-                let left = Stock::of(&[(Good::Biogel, self.tuning.life.breed(*kind).biogel)]);
+                let left = hunt::remains(*kind, &self.tuning.life);
                 let hands = &mut self.supply.hands;
                 hands.leave(&mut self.ids, vec3(at[0], at[1], at[2]), left, self.tick, false);
                 self.supply.requests.slain(*kind);
@@ -1302,6 +1330,7 @@ impl Game for World {
         self.lessons.check(lessons::LESSONS)?;
         pins::check(&self.pins)?;
         chart::check(self)?;
+        self.check_hunt()?;
         let kits: Vec<_> = self.crew.divers.iter().map(|diver| &diver.kit).collect();
         self.supply.check(&kits, self.tick, &self.tuning.supply)?;
         let tuning = &self.tuning;
@@ -1381,6 +1410,7 @@ impl Game for World {
             Event::Woke { .. } | Event::Revived { .. } => Some("wake"),
             Event::Left { .. } | Event::HoldFull { .. } | Event::Unpinned { .. } => None,
             Event::Vessel(event) => Some(event.sound()),
+            Event::Hunt(event) => event.sound(),
         }
     }
 
@@ -1409,6 +1439,7 @@ impl Game for World {
             // What concerns the whole crew is heard by all of it.
             Event::Supply { ref what, at } => what.placed().then_some(at),
             Event::Vessel(ref event) => Some(event.at()),
+            Event::Hunt(ref event) => Some(event.at()),
             Event::Marked { .. } | Event::Pinned { .. } | Event::Unpinned { .. } | Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
         }
     }

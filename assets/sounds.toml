@@ -551,6 +551,98 @@ hz = [150, 60]
 decay = 0.08
 level = 0.12
 
+# --- The MARLIN's deck.
+[harpoon]            # the bow gun: a charge goes off in the open air, and the line runs out after it
+energy = -25.0
+vary = 0.8
+echo = [[0.35, 0.18, 900]]
+
+[[harpoon.layer]]
+preset = "crack"
+pitch = 0.45
+
+[[harpoon.layer]]
+kind = "thump"
+hz = [170, 55]
+decay = 0.12
+level = 0.2
+
+[[harpoon.layer]]
+kind = "noise"
+filter = "band"
+at = 0.05
+hz = [2600, 1500]
+sweep = 0.5
+attack = 0.03
+decay = 0.35
+level = 0.45
+
+[repeater]           # a round of the side guns: dry and short, for there are four a second
+energy = -28.5
+vary = 1.0
+
+[[repeater.layer]]
+kind = "noise"
+filter = "band"
+hz = [1900, 500]
+sweep = 0.04
+decay = 0.045
+level = 1.2
+
+[[repeater.layer]]
+kind = "thump"
+hz = [190, 80]
+decay = 0.05
+level = 0.14
+
+[hooked]             # the harpoon holds: a blow, and the line comes up taut
+energy = -26.0
+vary = 0.6
+
+[[hooked.layer]]
+preset = "body_hit"
+pitch = 0.8
+
+[[hooked.layer]]
+kind = "modes"
+at = 0.08
+hz = 146.83
+modes = [[1.0, 1.0, 0.35], [2.0, 0.6, 0.22], [3.0, 0.35, 0.12]]
+level = 0.3
+
+[chum]               # the pot is filled, or the big bait hung: a wet armful, and the cage shuts
+energy = -28.0
+vary = 1.0
+
+[[chum.layer]]
+preset = "splat"
+pitch = 0.6
+
+[[chum.layer]]
+kind = "modes"
+at = 0.24
+hz = 520
+modes = [[1.0, 0.8, 0.06], [1.7, 0.6, 0.05], [2.9, 0.4, 0.03]]
+level = 0.25
+
+[drum]               # the call beats on the end of its line: two low blows, over and over
+loop = 1.6
+energy = -30.0
+
+[[drum.layer]]
+kind = "modes"
+hz = 73.42
+modes = [[1.0, 1.0, 0.3], [1.5, 0.5, 0.2], [2.3, 0.4, 0.12]]
+notes = [[0.05, 73.42], [0.42, 65.41]]
+level = 0.6
+
+[[drum.layer]]
+kind = "thump"
+hz = [95, 48]
+at = 0.05
+decay = 0.12
+level = 0.12
+
 [struck]             # it goes home in something alive
 energy = -27.3
 vary = 1.0

@@ -70,6 +70,39 @@ impl World {
         self.stand_by_the_davit(1);
     }
 
+    /// A MARLIN for member 1, chum in the stores: `marlin`, beside the boat they stand
+    /// on; `fishing`, with them on her deck, out where nothing keeps the hunters off;
+    /// `giant`, there over deep water, the big bait in the stores.
+    pub(crate) fn stage_marlin(&mut self, name: &str) {
+        let boat = self.crafts.home().pos.ground();
+        for (good, count) in [(Good::Biogel, 30), (Good::Torpedo, 24), (Good::Bait, u32::from(name == "giant") * 2)] {
+            self.supply.stores.add(good, count);
+        }
+        let (from, deep) = match name {
+            "marlin" => (0.0, 40.0),
+            "fishing" => (self.tuning.boat.safe + 260.0, 180.0),
+            _ => (self.tuning.boat.safe + 260.0, 420.0),
+        };
+        // Room for her to turn, and water that is so deep all round.
+        let found = (2..80).flat_map(|ring| (0..16).map(move |way| (ring, way))).find_map(|(ring, way)| {
+            let at = boat + Vec2::from_angle(way as f32 * std::f32::consts::TAU / 16.0) * (ring as f32 * 60.0);
+            let round = |far: f32| (0..8).map(move |n| at + Vec2::from_angle(n as f32 * std::f32::consts::TAU / 8.0) * far);
+            let clear = round(90.0).chain(round(40.0)).chain([at]).all(|at| {
+                seabed::floor_height(at.x, at.y) < -deep && !seabed::solid(at.at_height(-8.0), 12.0)
+            });
+            ((at - boat).length() >= from.max(150.0) && clear).then_some(at)
+        });
+        let at = found.expect("the sea has such water");
+        let id = self.add_craft(CraftKind::Marlin, at.at_height(0.0), -std::f32::consts::FRAC_PI_2);
+        if name != "marlin" {
+            let diver = self.crew.get_mut(1);
+            diver.at = At::Deck { craft: id };
+            diver.pos = vec3(-34.0, 0.0, crate::marlin::DECK);
+            diver.heading = std::f32::consts::PI;
+            diver.tilt = 0.1;
+        }
+    }
+
     /// Member 1 at the helm of a large sub fitted for work, a small sub in her
     /// bay.
     pub(crate) fn stage_grampus(&mut self) {

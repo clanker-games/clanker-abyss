@@ -377,7 +377,7 @@ impl Voyage {
                     _ => Input { look: (12, 0), ..if held % 60 < 5 { Input::NONE.holding(FIRE) } else { Input::NONE } },
                 }
             }
-            (_, At::Guns { .. }) => Input::NONE.holding(USE),
+            (_, At::Guns { .. } | At::Mount { .. }) => Input::NONE.holding(USE),
             (Goal::Choose | Goal::Swim(_) | Goal::Sail(_), At::Deck { craft }) => {
                 if self.world.crafts.aboard(craft).is_some_and(|aboard| !aboard.roomy()) {
                     // On the boat: off its side, and swim for the crew.

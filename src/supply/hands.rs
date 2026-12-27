@@ -248,8 +248,7 @@ impl Hands {
             let Some(creature) = fight.life.creatures.iter().find(|c| c.id == *id) else {
                 continue;
             };
-            let count = fight.breeds.breed(creature.kind).biogel;
-            self.leave(fight.ids, creature.pos, Stock::of(&[(Good::Biogel, count)]), fight.tick, false);
+            self.leave(fight.ids, creature.pos, crate::hunt::remains(creature.kind, fight.breeds), fight.tick, false);
         }
         fight.life.creatures.retain(|c| !dead.contains(&c.id));
     }

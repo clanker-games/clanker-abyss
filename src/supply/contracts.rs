@@ -106,7 +106,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Suits for the graveyard floor.",
         wants: &[(Good::Weave, 8), (Good::Biogel, 4)],
         pays: 350,
-        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Cell, Good::Brace, Good::Bunk],
+        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Marlin, Good::Cell, Good::Brace, Good::Bunk],
     },
     Contract {
         id: ContractId::PowerUp,

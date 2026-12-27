@@ -179,6 +179,10 @@ impl World {
                     self.add_craft(CraftKind::Jetski, vec3(x, y, 0.0), heading);
                     self.tell("A JETSKI floats free: swim to it");
                 }
+                SupplyEvent::Arrived { good: Good::Marlin, x, y, heading } => {
+                    self.add_craft(CraftKind::Marlin, vec3(x, y, 0.0), heading);
+                    self.tell("The MARLIN floats free: swim to her ladder");
+                }
                 SupplyEvent::Arrived { good: Good::Grampus, x, y, heading } => {
                     let draught = self.tuning.vessels.drive.draught;
                     self.add_craft(CraftKind::Grampus, vec3(x, y, -draught), heading);

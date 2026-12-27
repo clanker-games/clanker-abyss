@@ -85,7 +85,7 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
         let tuning = &world.tuning;
         let driven = world.crew.pilot(craft.id).is_some();
         let sound = match craft.kind {
-            CraftKind::Tender => "boat_engine",
+            CraftKind::Tender | CraftKind::Marlin => "boat_engine",
             CraftKind::Jetski => "jet_engine",
             CraftKind::Pike => "sub_motor",
             CraftKind::Grampus => "great_motor",
@@ -100,6 +100,12 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
             .pitch(0.7 + 0.8 * share)
             .place([craft.pos.x, craft.pos.y, craft.pos.z]);
     }
+    // The nearest call that beats under a MARLIN.
+    let calls = world.crafts.list.iter().filter(|craft| craft.rig.as_ref().is_some_and(|rig| rig.calls > 0));
+    let calls = calls.map(|craft| crate::marlin::call_at(craft, world.tick).1);
+    let call = calls.min_by(|a, b| (*a - ears).length().total_cmp(&(*b - ears).length()));
+    let at = call.unwrap_or(ears);
+    voices.play("drum").level(if call.is_some() { 1.0 } else { 0.0 }).place([at.x, at.y, at.z]);
 
     // Aboard the large sub or in a base: its hum, the water that comes in,
     // and the alarm.

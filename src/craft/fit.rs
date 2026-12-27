@@ -21,6 +21,8 @@ pub enum Class {
     Pike,
     /// The large sub, with rooms to walk in.
     Grampus,
+    /// The fishing boat.
+    Marlin,
 }
 
 /// What a slot takes.
@@ -66,6 +68,7 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Room,
         ],
         Class::Jetski => &[Sort::Lights],
+        Class::Marlin => &[Sort::Hull, Sort::Engine, Sort::Lights],
         Class::Pike => &[
             Sort::Hull,
             Sort::Engine,
@@ -173,15 +176,15 @@ impl Fitting {
             | Fitting::ArcRing
             | Fitting::Medbay
             | Fitting::DockingBay => matches!(class, Class::Grampus),
-            Fitting::PlatingI | Fitting::Hold | Fitting::Workshop => {
+            Fitting::PlatingI => matches!(class, Class::Tender | Class::Grampus | Class::Marlin),
+            Fitting::Hold | Fitting::Workshop => {
                 matches!(class, Class::Tender | Class::Grampus)
             }
             Fitting::Reactor | Fitting::CellBank | Fitting::Tubes | Fitting::Decoys => {
                 matches!(class, Class::Pike | Class::Grampus)
             }
-            Fitting::TwinScrews | Fitting::SilentDrive | Fitting::Sonar => {
-                !matches!(class, Class::Jetski)
-            }
+            Fitting::TwinScrews => !matches!(class, Class::Jetski),
+            Fitting::SilentDrive | Fitting::Sonar => !matches!(class, Class::Jetski | Class::Marlin),
             Fitting::Floodlights => true,
         }
     }
