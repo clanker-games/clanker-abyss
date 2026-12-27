@@ -296,7 +296,7 @@ impl World {
         let from = if boat { home.pos } else { self.body(member) };
         let far = ground.map_or(0.0, |at| (at - from).ground().length());
         if far > SWIM && !flies {
-            let place = ground.map_or("", |at| Zone::at(at.ground()).title()).to_lowercase();
+            let place = ground.map_or("", |at| Zone::title_at(at.ground())).to_lowercase();
             let (go, by) = if boat { ("Sail", "") } else if rides { ("Ride", "") } else { ("Swim", " or sail") };
             return say(format!("{go}{by} to {}{place} for {listed}", if place.starts_with("the ") { "" } else { "the " }), ground);
         }

@@ -53,6 +53,7 @@ pub mod passage;
 pub mod patches;
 pub mod pieces;
 pub mod pins;
+pub mod rim;
 pub mod save;
 pub mod seabed;
 pub mod sharks;
@@ -460,10 +461,11 @@ impl World {
     /// copper, facing it; `dusk` and `deep`, one at cobalt and at lumen in the
     /// gear for it; `jetski`, astride one beside the boat; `sub`, on the boat
     /// with a sub beside it; `davit`, on the boat by a sub that hangs from its crane,
-    /// with a jetski on the other; `ore`,
+    /// with a jetski on the other; `lantern`, on the boat in the second reef's lagoon; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
-    /// sub on the water, away from the boat; `marlin`, on the boat's deck with a MARLIN
+    /// sub on the water, away from the boat; `shore`, on the boat by the land at the
+    /// edge of the map; `marlin`, on the boat's deck with a MARLIN
     /// beside her; `fishing`, on a MARLIN's deck where the water is deep, chum in the stores;
     /// `giant`, there with a maw's heart to hang; `grampus`, in
     /// the large sub under way with a small one in her bay and a walking suit in her
@@ -486,6 +488,7 @@ impl World {
             "suits" => return self.stage_suits(),
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
+            "shore" => return self.stage_shore(),
             "davit" => return self.stage_davit(),
             "marlin" | "fishing" | "giant" => return self.stage_marlin(name),
             "extract" => return self.stage_extract(),
@@ -494,6 +497,7 @@ impl World {
             "sharks" => return self.stage_sharks(),
             "walker" => return self.stage_walker(),
             "tower" => return self.stage_tower(),
+            "lantern" => return self.stage_lantern(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -506,7 +510,8 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, fight, afloat, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
+                 each at night with \" night\" after it"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep" | "fitted");
@@ -574,8 +579,8 @@ impl World {
         let keep = self.tuning.life.lose * 0.5;
         self.life.creatures.retain(|creature| (creature.pos - at).length() > keep);
         if matches!(name, "hunt" | "fitted") {
-            // It comes from the side the basin's middle is on, from behind.
-            let middle = vec2(seabed::LAND / 2.0, seabed::LAND / 2.0);
+            // It comes from the side the first crater's middle is on, from behind.
+            let middle = vec2(3072.0, 3072.0);
             let from = at + (middle - at.ground()).normalized().at_height(0.0) * 150.0;
             self.life.loose(&mut self.ids, &self.tuning.life, Kind::Snapper, from);
         }
@@ -1189,6 +1194,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/trim.mesh"),
         },
         AssetFile {
+            name: "rim.mesh",
+            bytes: include_bytes!("../assets/rim.mesh"),
+        },
+        AssetFile {
             name: "surface.mesh",
             bytes: include_bytes!("../assets/surface.mesh"),
         },
@@ -1239,6 +1248,10 @@ impl Game for World {
         AssetFile {
             name: "reef.mesh",
             bytes: include_bytes!("../assets/reef.mesh"),
+        },
+        AssetFile {
+            name: "atoll.mesh",
+            bytes: include_bytes!("../assets/atoll.mesh"),
         },
         AssetFile {
             name: "sounds.toml",
@@ -1308,8 +1321,13 @@ impl Game for World {
             eyes: Decor::new(),
             close: Decor::new(),
         };
+        // Any start with ` night` after it is that one at night.
+        let start = start.strip_suffix(" night").map_or(start.as_str(), |start| {
+            world.tick = surface::DAY * 8 / 10;
+            start
+        });
         if start != START {
-            world.stage(&start);
+            world.stage(start);
             world.deepest = (-world.body(1).z).max(0.0);
         }
         world.explored.reveal(START_BOAT.ground(), chart::AT_FIRST);
@@ -1426,6 +1444,7 @@ impl Game for World {
         if self.tick.is_multiple_of(chart::EVERY) {
             self.explore();
         }
+        self.told_of_the_light();
         self.service(events);
 
         self.tend(false);

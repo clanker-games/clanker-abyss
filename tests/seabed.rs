@@ -2,8 +2,9 @@
 //! and what it stops.
 
 use abyss::crew::At;
+use abyss::dens::dens;
 use abyss::seabed::{
-    BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, CELLS, LAND, LANE, MARGIN, Ore,
+    BARGES, BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, COLUMNS, EAST, EAST_SITE, ATOLL, LIGHT_ISLE, ROWS, SOUTH, LANE, MARGIN, Ore,
     LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, floor_under,
     from_lane, in_cave, in_rock, roof, solid, spots_near, standing,
 };
@@ -20,8 +21,8 @@ fn depth(at: Vec2) -> f32 {
 fn every_zone_has_a_fair_part_of_the_sea() {
     let mut squares = [0; Zone::ALL.len()];
     let side = 64;
-    for y in 0..LAND as i32 / side {
-        for x in 0..LAND as i32 / side {
+    for y in 0..SOUTH as i32 / side {
+        for x in 0..EAST as i32 / side {
             let at = vec2((x * side + 32) as f32, (y * side + 32) as f32);
             squares[Zone::at(at).index()] += 1;
         }
@@ -43,12 +44,18 @@ fn the_named_places_are_where_and_how_deep_they_say() {
         ("the hollows' door", vec2(4230.0, 3190.0), Zone::Hollows, 280.0, 360.0),
         ("the vents", vec2(1430.0, 1930.0), Zone::Vents, 450.0, 660.0),
         ("the trench", vec2(3072.0, 700.0), Zone::Trench, 900.0, 1100.0),
+        ("the atoll's lagoon", ATOLL, Zone::Lantern, 34.0, 60.0),
+        ("the east's base site", EAST_SITE.ground(), Zone::Flats, 119.0, 121.0),
+        ("the barges", BARGES, Zone::Graveyard, 225.0, 245.0),
+        ("the galleries' door", vec2(7830.0, 2660.0), Zone::Hollows, 280.0, 360.0),
     ] {
         assert_eq!(Zone::at(at), zone, "{name}");
         let depth = depth(at);
         assert!((from..to).contains(&depth), "{name} is {depth} deep");
     }
-    assert!(floor_height(CAY.x, CAY.y) > 3.0, "the cay stands out of the water");
+    for (name, isle) in [("the cay", CAY), ("the light's isle", LIGHT_ISLE)] {
+        assert!(floor_height(isle.x, isle.y) > 3.0, "{name} stands out of the water");
+    }
 }
 
 #[test]
@@ -79,13 +86,13 @@ fn the_reef_round_the_boat_is_shallow_enough_to_free_dive_and_falls_off_in_sight
 }
 
 #[test]
-fn the_base_site_is_level() {
-    for y in -20..=20 {
+fn the_base_sites_are_level() {
+    for (site, y) in [BASE_SITE, EAST_SITE].into_iter().flat_map(|site| (-20..=20).map(move |y| (site, y))) {
         for x in -20..=20 {
             let off = vec2(x as f32, y as f32) * (BASE_LEVEL / 20.0);
             if off.length() < BASE_LEVEL - CELL as f32 {
-                let at = BASE_SITE.ground() + off;
-                assert_eq!(floor_height(at.x, at.y), BASE_SITE.z, "at ({}, {})", at.x, at.y);
+                let at = site.ground() + off;
+                assert_eq!(floor_height(at.x, at.y), site.z, "at ({}, {})", at.x, at.y);
             }
         }
     }
@@ -120,18 +127,17 @@ fn the_floor_under_a_place_is_the_corners_heights_at_the_corners() {
 
 #[test]
 fn the_rim_rises_past_the_surface_all_round_so_nothing_swims_out() {
-    for k in 0..=CELLS {
-        for (i, j) in [(0, k), (CELLS, k), (k, 0), (k, CELLS)] {
-            assert!(corner_height(i, j) > 0, "the edge at {i},{j}");
-        }
+    let down = (0..=ROWS).flat_map(|k| [(0, k), (COLUMNS, k)]);
+    for (i, j) in down.chain((0..=COLUMNS).flat_map(|k| [(k, 0), (k, ROWS)])) {
+        assert!(corner_height(i, j) > 0, "the edge at {i},{j}");
     }
-    for k in 1..CELLS {
+    for k in 1..COLUMNS {
         let along = (k * CELL) as f32;
         for at in [
-            vec3(MARGIN - 1.0, along, CEILING - 1.0),
-            vec3(LAND - MARGIN + 1.0, along, CEILING - 1.0),
+            vec3(MARGIN - 1.0, along.min(SOUTH), CEILING - 1.0),
+            vec3(EAST - MARGIN + 1.0, along.min(SOUTH), CEILING - 1.0),
             vec3(along, MARGIN - 1.0, CEILING - 1.0),
-            vec3(along, LAND - MARGIN + 1.0, CEILING - 1.0),
+            vec3(along, SOUTH - MARGIN + 1.0, CEILING - 1.0),
         ] {
             assert!(blocked(at, 8.0), "open water at ({}, {}) past the margin", at.x, at.y);
         }
@@ -231,20 +237,16 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
 }
 
 #[test]
-fn the_spots_of_older_worlds_keep_their_places_in_the_list() {
-    // A save names a node by its place in the list, so what was laid in v0.4
-    // lies first and as it lay, and after it what came by v0.8: the counts and the
-    // sums are of those versions.
-    for (count, known) in [(6669, 0xdd17_4ba6_2c21_d696), (11664, 0x472a_e688_c99f_dd11)] {
-        let mut sum = 0xcbf2_9ce4_8422_2325_u64;
-        for spot in &all_spots()[..count] {
-            let text = format!("{} {} {:.2} {:?} {} {}", spot.x, spot.y, spot.z, spot.stands, spot.size, spot.turn);
-            for byte in text.bytes() {
-                sum = (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
-            }
-        }
-        assert_eq!(sum, known, "a new grid goes at the end, src/gardens.rs: {count} {sum:#x}");
-    }
+fn the_spots_and_the_dens_of_v0_8_keep_their_places_in_their_lists() {
+    // The sea grew after v0.8: what it had then lies first, each where it lay, though
+    // the ground under a few has sunk where the old rim was opened.
+    let sum_of = |lines: &mut dyn Iterator<Item = String>| {
+        lines.flat_map(|line| line.into_bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |sum, byte| (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3))
+    };
+    let mut spots = all_spots()[..11_664].iter().map(|spot| format!("{} {} {:?} {}\n", spot.x, spot.y, spot.stands, spot.turn));
+    assert_eq!(sum_of(&mut spots), 0xbfa8_369d_5d1d_7774, "a new spot goes at the end, src/seabed.rs");
+    let mut dens = dens()[..396].iter().map(|den| format!("{:?} {:.1} {:.1} {:.1} {}\n", den.kind, den.home.x, den.home.y, den.home.z, den.count));
+    assert_eq!(sum_of(&mut dens), 0x7eb6_1adc_e16d_96a3, "a new den goes at the end, src/dens.rs");
 }
 
 #[test]
@@ -540,7 +542,7 @@ fn a_long_edge_of_a_patch_winds_and_is_not_ruled_along_the_grid() {
     }
     let (mut long, mut wound) = (0, 0);
     let rim = (MARGIN / CELL as f32) as i32 + 30;
-    for (i, j) in (rim..CELLS - rim).flat_map(|j| (rim..CELLS - rim).map(move |i| (i, j))) {
+    for (i, j) in (rim..ROWS - rim).flat_map(|j| (rim..COLUMNS - rim).map(move |i| (i, j))) {
         for level in [true, false] {
             if ruled(land, i, j, level) {
                 long += 1;

@@ -9,7 +9,7 @@ use abyss::dens::dens;
 use abyss::giants::{Giant, Grows, all, in_giant, stalk};
 use abyss::hulls::Hull;
 use abyss::landmarks::in_landmark;
-use abyss::seabed::{LAND, LANE, Zone, floor_height, solid, spots_near, standing, stands_there};
+use abyss::seabed::{EAST, LANE, SOUTH, Zone, floor_height, solid, spots_near, standing, stands_there};
 use abyss::sites::SITES;
 use abyss::ways::facing;
 use abyss::{Tuning, World};
@@ -335,7 +335,7 @@ fn a_small_sub_is_stopped_by_a_trunk_and_goes_round_it() {
 
 #[test]
 fn they_are_found_on_the_whole_sea_and_off_it_without_a_fault() {
-    for at in [vec2(-5.0, 10.0), vec2(LAND + 5.0, 10.0), vec2(0.0, 0.0), vec2(LAND - 0.1, LAND - 0.1)] {
+    for at in [vec2(-5.0, 10.0), vec2(EAST + 5.0, 10.0), vec2(0.0, 0.0), vec2(EAST - 0.1, SOUTH - 0.1)] {
         assert!(!in_giant(at.at_height(-100.0), 5.0));
     }
 }

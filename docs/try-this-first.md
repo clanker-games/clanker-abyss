@@ -1,6 +1,6 @@
 # Try this first
 
-What was built in the night of 2026-12-21 has been played by code and never by a person. This is the order to look at it in, and then what only a person can check.
+What was built since v0.8, in the night of 2026-12-26, has been played by code and never by a person. This is the order to look at it in, then the starts of older versions, and then what only a person can check.
 
 `cargo play` opens the game. WASD swims and walks, the mouse looks, the left button strikes, the right one cuts, E uses, Tab opens your pack, B builds, G marks a thing for the crew, F3 shows the frame's time, Esc quits. Where the game starts is `start` in `tuning.toml`, read again with R.
 
@@ -12,12 +12,45 @@ What was built in the night of 2026-12-21 has been played by code and never by a
 4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
-Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
+Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
 
-## The walking suit, never played by a person
+## New since v0.8, never played by a person
 
-1. `start = "walker"`: in the GURNARD on the sea floor by cobalt. Walk, hold Z for the jets and X to brace, or in a leap to drop hard; the left button punches, the right drills. Does it feel heavy and not slow? Is the view over its shoulder right? Its six sounds have been heard by nobody.
-2. `start = "grampus"`: leave the helm, go down to the bay and board it in the corner. It drops out under her. Come back up to her hull on the jets and press E.
+The fighting:
+
+1. `start = "fight"`: a PIKE with the rivet gun, six hunters coming. The left button is the gun, B a torpedo. Then E to get out, C to throw a noise maker, Q and C for TNT, and the left button for the brimstone gun. Is a blast big enough, is the shake too much, and does a torpedo curve too much or too little?
+2. `start = "ring"`: at the GRAMPUS's helm with a pack round her. The right button fires the arc ring. Is it plain now what it did?
+3. `start = "squid"`: at the helm of the GRAMPUS where the giant squid lives, with a PIKE in her bay and a maw's heart in your pack. V sees her from outside. Let it take her and shock it with the right button; take the PIKE out and shoot at its eyes; then swim out and let it take you. Is it frightening, is there time to see it coming, and does the view swing too hard when it has you?
+4. `start = "sharks"`: a diver with a bolt gun and sharks about. Do they circle too long, or not long enough?
+
+The boat and the walking suit:
+
+5. `start = "fishing"`: on the deck of the MARLIN, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough? Then the same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
+6. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side; the gun there is the one to be at. Hands of code win this alone about seven times in eight and always as two.
+7. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
+8. `start = "walker"`: in the GURNARD on the sea floor by cobalt. Walk, hold Z for the jets and X to brace, or in a leap to drop hard; the left button punches, the right drills. Does it feel heavy and not slow, and is the view over its shoulder right? In `"grampus"` leave the helm and board it in the corner of the bay: it drops out under her, and docks again from her hull with E.
+
+The bases:
+
+9. `start = "extract"`: an extractor at work with a turret by it, and the first wave a few seconds off. Is it a fight, and does it leave you time to do something else? Its numbers are in `[works]`: `first`, `every`, `strength`, `grows`.
+10. `start = "rig"`: the drill rig of a base with three sentries. Are the waves too much for one, or too little for two?
+11. `start = "tower"`: rooms on rooms, set high. B, then Q and C while the first piece of a new base is in hand. Is the lift by the metre right?
+12. `start = "suits"`: in a base with a suit bay, full stores and a thermal suit on. Press E at the footplate, fit three things with the pointer, turn and step off, and go out by the hatch. Does the room feel worth its place, and is three at once the right number?
+13. `start = "fitted"`: in the water with a shoulder gun, a booster and a headlamp on, and something coming. Press Shift while you swim. Is the push enough to like and too little to run with? Does the gun help, or does it take the fight from you?
+
+The sea:
+
+14. `start = "lantern"`: on the boat in the lagoon of the second reef. Dive off her for the lantern coral, walk the isle to the keeper's hut under the lighthouse, and swim out by the Keyhole. Is it as cozy as the first reef, and different enough from it? See it at night too.
+15. `start = "boat"`: sail east through the gap in the islands, about 45 seconds. After nine minutes orbit speaks of the light there. Is that early enough, and do you find the way by the light alone? In a PIKE, the barges north of the second reef and the galleries behind the drop have copper, cobalt and jade: is it worth the way?
+16. `start = "shore"`: the boat by the land at the edge of the map. Drive along it. Do the trees come up too plainly as you near them, and are the mountains too many?
+17. `start = "deck night"`: turn west for the moon. Then `"dive night"`: is it dark enough to want a lamp, and still water? Then `"deep"`: is the dark still tense now that it is blue? The numbers are `[water.moon]`; `sparks` there turns the lights behind a swimmer down or off.
+18. A new game to the GRAMPUS: does the base on the way to her feel like a reason, or an errand?
+
+## New since v0.6, never played by a person
+
+1. `start = "deck"`: E at the chart table, to the left as you come into the wheelhouse. Set a pin with the left button, take it off with the same, choose the sign of the next pin with the right one, then dive and find the pin by its sign. Is the pointer's speed right, and can you read the names over the reef's pale water? In the wheelhouse you now see by your own eyes: is the way the view comes in after you at the door too quick?
+2. `start = "afloat"`: a PIKE on the water. Dive with a look down or X, come up, and drive her at the boat. Is the hop of the view through the surface all right, and is the look down that takes her under, 23 degrees, neither too little nor too much? Drive her low among the rocks too: does the view come nearer too often where one is behind her?
+3. `start = "davit"`: a PIKE hangs from the boat's new crane. Board her from the deck with E, be let down, drive round and come back under the crane, where the mark says DOCK, and press E. Is she let down too slowly, and does the longer boat still turn as you like?
 
 ## New in v0.5, never played by a person
 
@@ -26,37 +59,6 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 3. `start = "dusk"`: the gardens and the jade round the cobalt. The whale shark passes there, seven minutes a round.
 4. `start = "shop"`: the icons, the pointer's speed, `[supply] cursor`, and the REQUESTS tab of the contracts.
 5. How far one sees: `murk_full_shallow` and `murk_full_deep` in `[water]`. More creatures are awake for it, so watch whether the sea got harder.
-
-## New since v0.6, never played by a person
-
-1. `start = "deck"`: E at the chart table, to the left as you come into the wheelhouse. Set a pin with the left button, take it off with the same, choose the sign of the next pin with the right one, then dive and find the pin by its sign. Is the pointer's speed right, and can you read the names over the reef's pale water? In the wheelhouse you now see by your own eyes: is the way the view comes in after you at the door too quick?
-2. `start = "afloat"`: a PIKE on the water. Dive with a look down or X, come up, and drive her at the boat. Is the hop of the view through the surface all right, and is the look down that takes her under, 23 degrees, neither too little nor too much? Drive her low among the rocks too: does the view come nearer too often where one is behind her?
-3. `start = "davit"`: a PIKE hangs from the boat's new crane. Board her from the deck with E, be let down, drive round and come back under the crane, where the mark says DOCK, and press E. Is she let down too slowly, and does the longer boat still turn as you like?
-
-## New since v0.8, never played by a person
-
-1. `start = "suits"`: in a base with a suit bay, full stores and a thermal suit on. Press E at the footplate, fit three things with the pointer, turn and step off, and go out by the hatch. Does the room feel worth its place, and is three at once the right number?
-2. `start = "fitted"`: in the water with a shoulder gun, a booster and a headlamp on, and something coming. Press Shift while you swim. Is the push enough to like and too little to run with? Does the gun help, or does it take the fight from you?
-1. `start = "fight"`: a PIKE with the rivet gun, six hunters coming. The left button is the gun, B a torpedo. Then E to get out, C to throw a noise maker, Q and C for TNT, and the left button for the brimstone gun. Is a blast big enough, is the shake too much, and does a torpedo curve too much or too little?
-2. `start = "ring"`: at the GRAMPUS's helm with a pack round her. The right button fires the arc ring. Is it plain now what it did?
-3. The new sounds, the blast above all: nobody has heard them.
-
-The MARLIN:
-
-1. `start = "fishing"`: on the deck of the fishing boat, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough?
-2. The same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
-3. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side; the gun there is the one to be at.
-4. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
-## The giant squid and the sharks, never played by a person
-
-1. `start = "squid"`: at the helm of the GRAMPUS where the giant squid lives, with a PIKE in her bay and a maw's heart in your pack. V sees her from outside. Let it take her and shock it with the right button; take the PIKE out and shoot at its eyes; then swim out and let it take you. Is it frightening, is there time to see it coming, and does the view swing too hard when it has you?
-2. `start = "sharks"`: a diver with a bolt gun and sharks about. Do they circle too long, or not long enough?
-3. In open deep water, on the surface in a PIKE, let go of the heart from the pack beside her: the squid comes up. Do its arms out of the water look right?
-1. `start = "extract"`: an extractor at work with a turret by it, and the first wave a few seconds off. Is it a fight, and does it leave you time to do something else? Its numbers are in `[works]`: `first`, `every`, `strength`, `grows`.
-2. `start = "rig"`: the drill rig of a base with three sentries. Are the waves too much for one, or too little for two?
-3. `start = "tower"`: rooms on rooms, set high. B, then Q and C while the first piece of a new base is in hand. Is the lift by the metre right?
-4. The sounds of the drill, up and down, and the horn of a wave: nobody has heard them.
-5. A new game to the GRAMPUS: does the base on the way to her feel like a reason, or an errand?
 
 ## What only you can check
 

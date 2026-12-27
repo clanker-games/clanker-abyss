@@ -10,7 +10,7 @@ use std::f32::consts::TAU;
 use engine::prelude::*;
 
 use crate::gardens::Laid;
-use crate::seabed::{Ore, Spot, Stands, Zone, mixed};
+use crate::seabed::{Ore, Pass, Spot, Stands, Zone, mixed};
 
 /// One of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -107,7 +107,7 @@ pub(crate) fn lay(laid: &mut Laid) {
                 pick = pick.wrapping_sub(share);
                 is.then_some(ore)
             });
-            let (Some(ore), Some(z)) = (ore, crate::gardens::ground(at, false, 0.0, 9.5)) else {
+            let (Some(ore), Some(z)) = (ore, crate::gardens::ground(Pass::First, at, false, 0.0, 9.5)) else {
                 continue;
             };
             if !open(at, 4.0) && laid.is_free_by(at.at_height(z), APART - 11.0, 18.0) {

@@ -42,10 +42,14 @@ fn beside(find: usize, script: &str) -> World {
 }
 
 #[test]
-fn each_zone_has_two_boxes_on_open_ground() {
+fn each_zone_has_two_boxes_or_more_on_open_ground() {
     for zone in Zone::ALL {
-        assert_eq!(FINDS.iter().filter(|find| find.zone == zone).count(), 2, "{}", zone.title());
+        assert!(FINDS.iter().filter(|find| find.zone == zone).count() >= 2, "{}", zone.title());
     }
+    // A save keeps which are open as a bit each.
+    assert!(FINDS.len() <= 32);
+    // What the east has, one in each of its parts and two on its reef.
+    assert_eq!(FINDS[18..].iter().filter(|find| find.at.0 > 6144.0).count(), 7);
     for (find, at) in FINDS.iter().zip(places()) {
         // The throat runs under the reef.
         let here = Zone::at(at.ground());

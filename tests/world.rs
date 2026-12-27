@@ -40,6 +40,7 @@ fn the_sea_s_files_are_what_its_shape_gives() {
         ("sea.land", include_str!("../assets/sea.land"), floor.land),
         ("caves.mesh", include_str!("../assets/caves.mesh"), floor.caves),
         ("trim.mesh", include_str!("../assets/trim.mesh"), floor.trim),
+        ("rim.mesh", include_str!("../assets/rim.mesh"), abyss::rim::rim_mesh()),
         ("surface.mesh", include_str!("../assets/surface.mesh"), surface_mesh()),
         ("ship.mesh", include_str!("../assets/ship.mesh"), wreck_mesh()),
     ] {
@@ -57,14 +58,14 @@ fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
     let assets = Assets::load(World::ASSETS).expect("the assets load");
     let sprite = assets.sprite("chart").expect("the chart");
     let picture = abyss::chart::picture();
-    let side = abyss::chart::SIDE;
-    let wrong = (0..side * side).filter(|n| sprite.pixel(0, (n % side) as u32, (n / side) as u32) != picture[*n]).count();
+    let (side, down) = abyss::chart::PICTURE;
+    let wrong = (0..side * down).filter(|n| sprite.pixel(0, (n % side) as u32, (n / side) as u32) != picture[*n]).count();
     assert_eq!(wrong, 0, "run `cargo run -q --release --example seabed`");
 }
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "extract", "rig", "squid", "sharks", "walker"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "shore", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "extract", "rig", "squid", "sharks", "walker", "boat night", "dive night", "afloat night"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");

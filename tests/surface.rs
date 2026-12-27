@@ -1,7 +1,7 @@
 //! The water's surface, the day, and the water's look.
 
 use abyss::seabed::{CAY, CELL, Zone};
-use abyss::surface::{DAY, TILE, daylight, riding, sky_at, swell};
+use abyss::surface::{DAY, ISLE_CELLS, TILE, daylight, riding, sky_at, swell};
 use abyss::water::{Hidden, Side, draw_scene, look, over_water};
 use abyss::{Tuning, World};
 use engine::assets::Assets;
@@ -130,7 +130,7 @@ fn from_over_the_water_the_floor_has_no_edge_and_the_hills_are_not_blue() {
         let dark = low.filter(|&(x, y)| frame.pixel(x, y) == water).count();
         assert!(dark * 10 > 640 * 120 * 8, "{dark} pixels of dark water from {eye:?}");
     }
-    let (piece, isle) = (15.0 * CELL as f32, 12.0 * CELL as f32);
+    let (piece, isle) = (15.0 * CELL as f32, (ISLE_CELLS * CELL) as f32);
     let mut met = 0;
     for (x, y) in [(3072.0, 1000.0), (3072.0, 700.0), (3072.0, 5400.0), (700.0, 4300.0), (900.0, 900.0), (5300.0, 3000.0)] {
         let list = drawn(vec3(x, y, 20.0), 60);

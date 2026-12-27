@@ -595,6 +595,30 @@ What stands on Abyss Miner's seabed.
 | `anchor` | 24 x 11 x 22 | -1 | A ship's anchor, 24 wide and 20 high, one fluke deep in the sand. |
 | `wreck_pipe` | 26 x 7 x 13 | 0 | Ship's pipes with a valve wheel, bent. |
 
+## atoll.mesh
+
+What the second reef of Abyss Miner has of its own.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `rose_coral` | 27 x 28 x 16 | -2 | A coral of whorled plates, as a rose, 28 wide and 15 high. |
+| `rose_coral_c` | 27 x 27 x 17 | -2 | The rose coral in cream. |
+| `candle_coral` | 19 x 17 x 28 | -2 | A bed of upright candles of coral, 26 tall, in honey. |
+| `candle_coral_l` | 19 x 17 x 28 | -2 | The candles in lilac. |
+| `elk_coral` | 26 x 28 x 16 | -2 | Broad flat antlers of coral that reach out, 30 wide and 16 high, in honey. |
+| `elk_coral_c` | 27 x 28 x 16 | -2 | The antlers in cream and rose. |
+| `moon_coral` | 33 x 31 x 19 | -2 | A great low dome of coral in lobes, 35 wide and 17 high, mint. |
+| `moon_coral_r` | 33 x 31 x 19 | -2 | The dome in rose. |
+| `sea_plume` | 11 x 11 x 28 | -1 | Soft plumes that sway, 27 tall, lilac. |
+| `sea_plume_r` | 11 x 10 x 28 | -1 | The plumes in rose. |
+| `glim_coral` | 11 x 11 x 13 | -1 | Short stalks with round lanterns that give a warm light, 10 high. |
+| `glim_coral_r` | 11 x 11 x 13 | -1 | The lanterns in rose. |
+| `kelp_amber` | 18 x 19 x 52 | -1 | The kelp of the east, amber, 50 tall. |
+| `lighthouse` | 26 x 25 x 98 | -6 | The old light on the atoll's isle, 92 tall without its top, its foot in the sand: a white tower with two red bands. Its door is to +x. |
+| `lighthouse_top` | 20 x 19 x 34 | 90 | What stands on the lighthouse, at its place: the gallery and its rail, and the lamp room with its cap. |
+| `lighthouse_lamp` | 7 x 7 x 10 | 98 | The lamp of the lighthouse, at its place on it. |
+| `keeper_hut` | 34 x 27 x 29 | -4 | The keeper's hut on the atoll's isle, 40 wide and 25 high, on short legs: a roof of palm, a porch to +x with a bench, and a line of floats. What stops a walker is `shore::HUT_PARTS`. |
+
 ## giants.mesh
 
 What is giant in the deep of Abyss Miner.

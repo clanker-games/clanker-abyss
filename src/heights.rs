@@ -1,9 +1,11 @@
 //! The shape of the sea: how deep the floor lies everywhere, where each zone
 //! is, and the tunnels under it.
 //!
-//! The sea is a drowned crater [`LAND`] units a side, about 8 units to a
-//! metre, with its rim standing out of the water all round. The north is
-//! deep, the south shallow. [`corner_height`] is the floor's height at a
+//! The sea is two drowned craters side by side, [`EAST`] units wide and [`SOUTH`]
+//! high, about 8 units to a metre, with a rim standing out of the water all
+//! round. The north is deep, the south shallow. The west one was the whole sea
+//! until v0.8, [`FIRST`] units a side, and is as it was; between the two its old
+//! rim stands as a ridge of islands with [`GATES`] through it. [`corner_height`] is the floor's height at a
 //! corner of its cells, a whole number: `sea.land` is written from it by
 //! `cargo run -q --release --example seabed`, and everything else in the game
 //! reads that file through [`crate::seabed`].
@@ -20,11 +22,18 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-/// The floor's cells: [`CELL`] units wide, [`CELLS`] a side, from (0, 0).
+/// The floor's cells: [`CELL`] units wide, so many from west to east and from
+/// north to south, from (0, 0).
 pub const CELL: i32 = 16;
-pub const CELLS: i32 = 384;
-/// The sea's side, in units.
-pub const LAND: f32 = (CELL * CELLS) as f32;
+pub const COLUMNS: i32 = 576;
+pub const ROWS: i32 = 384;
+/// The sea's sides in units: where its east edge is, and its south.
+pub const EAST: f32 = (CELL * COLUMNS) as f32;
+pub const SOUTH: f32 = (CELL * ROWS) as f32;
+/// The side of the first crater, which was the whole sea until v0.8. What is
+/// laid over the sea is laid over this square first and in the order it had, for
+/// a save names a spot and a den by its place in their lists.
+pub const FIRST: i32 = 6144;
 
 /// Where the boat starts, on the surface over the reef.
 pub const START_BOAT: Vec3 = vec3(3072.0, 4352.0, 0.0);
@@ -53,6 +62,26 @@ pub const LANE: [(f32, f32, f32); 9] = [
     (3072.0, 900.0, 1000.0),
 ];
 pub const LANE_HALF: f32 = 150.0;
+
+/// The middle of the atoll in the east, the second shallow reef, and how far off
+/// the crown of its ring is.
+pub const ATOLL: Vec2 = vec2(7680.0, 4470.0);
+pub const RING: f32 = 545.0;
+/// The islet on the atoll's ring with the old lighthouse, in sight of the Gate.
+pub const LIGHT_ISLE: Vec2 = vec2(7215.0, 4180.0);
+/// Level ground in the east's flats, as [`BASE_SITE`] is: its middle on its floor.
+pub const EAST_SITE: Vec3 = vec3(6960.0, 5330.0, -120.0);
+/// Where the old barges lie.
+pub const BARGES: Vec2 = vec2(7060.0, 3330.0);
+
+/// The ways through the ridge between the two craters: from and to, half how wide
+/// each is, and the depth its floor is at least. The Gate, which the boat takes;
+/// the shoals; and the deep gate, for the large sub.
+pub const GATES: [(Vec2, Vec2, f32, f32); 3] = [
+    (vec2(5500.0, 4640.0), vec2(6640.0, 4560.0), 270.0, 132.0),
+    (vec2(5560.0, 3480.0), vec2(6640.0, 3500.0), 110.0, 58.0),
+    (vec2(5480.0, 2240.0), vec2(6640.0, 2280.0), 230.0, 330.0),
+];
 
 /// A whole number from two, mixed: every small rise, and where things stand,
 /// come from it, so they are the same on every machine.
@@ -93,21 +122,22 @@ pub fn noise(x: f64, y: f64, wide: f64, salt: u32) -> f64 {
 }
 
 /// How deep the floor lies, in units, at the points of a grid 512 units
-/// apart, north to south and west to east. The heights run smoothly between.
-const DEPTHS: [[i32; 13]; 13] = [
-    [300, 400, 600, 800, 900, 950, 950, 950, 900, 800, 600, 400, 300],
-    [300, 480, 700, 900, 1000, 1050, 1080, 1050, 1000, 900, 700, 480, 300],
-    [320, 520, 640, 800, 980, 1080, 1100, 1080, 980, 820, 640, 460, 300],
-    [320, 560, 620, 620, 780, 960, 1000, 960, 800, 640, 520, 420, 280],
-    [300, 540, 600, 580, 580, 680, 760, 700, 560, 440, 400, 360, 260],
-    [240, 380, 460, 450, 420, 440, 480, 460, 400, 350, 340, 320, 240],
-    [180, 220, 270, 290, 270, 270, 290, 280, 280, 290, 290, 270, 200],
-    [130, 160, 170, 160, 140, 130, 130, 150, 200, 240, 260, 240, 170],
-    [120, 150, 160, 135, 110, 100, 96, 115, 165, 225, 250, 230, 160],
-    [120, 150, 145, 120, 104, 96, 94, 104, 145, 190, 215, 195, 150],
-    [110, 130, 124, 112, 104, 98, 96, 98, 112, 140, 160, 150, 120],
-    [100, 112, 108, 102, 98, 94, 92, 92, 98, 112, 122, 112, 100],
-    [100, 100, 100, 100, 95, 90, 90, 90, 95, 105, 110, 105, 100],
+/// apart, north to south and west to east. The heights run smoothly between. The
+/// fourteenth column is the thirteenth again, where the first crater ended.
+const DEPTHS: [[i32; 19]; 13] = [
+    [300, 400, 600, 800, 900, 950, 950, 950, 900, 800, 600, 400, 300, 300, 340, 380, 380, 340, 300],
+    [300, 480, 700, 900, 1000, 1050, 1080, 1050, 1000, 900, 700, 480, 300, 300, 400, 460, 460, 400, 320],
+    [320, 520, 640, 800, 980, 1080, 1100, 1080, 980, 820, 640, 460, 300, 300, 460, 540, 560, 480, 360],
+    [320, 560, 620, 620, 780, 960, 1000, 960, 800, 640, 520, 420, 280, 280, 490, 610, 620, 540, 380],
+    [300, 540, 600, 580, 580, 680, 760, 700, 560, 440, 400, 360, 260, 260, 470, 600, 610, 510, 370],
+    [240, 380, 460, 450, 420, 440, 480, 460, 400, 350, 340, 320, 240, 240, 390, 500, 520, 430, 320],
+    [180, 220, 270, 290, 270, 270, 290, 280, 280, 290, 290, 270, 200, 200, 270, 330, 350, 320, 260],
+    [130, 160, 170, 160, 140, 130, 130, 150, 200, 240, 260, 240, 170, 170, 185, 195, 205, 215, 205],
+    [120, 150, 160, 135, 110, 100, 96, 115, 165, 225, 250, 230, 160, 160, 145, 135, 142, 165, 165],
+    [120, 150, 145, 120, 104, 96, 94, 104, 145, 190, 215, 195, 150, 150, 132, 118, 126, 146, 146],
+    [110, 130, 124, 112, 104, 98, 96, 98, 112, 140, 160, 150, 120, 120, 120, 112, 118, 132, 128],
+    [100, 112, 108, 102, 98, 94, 92, 92, 98, 112, 122, 112, 100, 100, 108, 104, 108, 114, 110],
+    [100, 100, 100, 100, 95, 90, 90, 90, 95, 105, 110, 105, 100, 100, 100, 100, 100, 100, 100],
 ];
 const APART: f64 = 512.0;
 
@@ -123,14 +153,14 @@ fn table_depth(x: f64, y: f64) -> f64 {
             t * t * t / 6.0,
         ]
     };
-    let (gx, gy) = ((x / APART).clamp(0.0, 11.999), (y / APART).clamp(0.0, 11.999));
+    let (gx, gy) = ((x / APART).clamp(0.0, 17.999), (y / APART).clamp(0.0, 11.999));
     let (i, j) = (gx.floor(), gy.floor());
     let (wx, wy) = (weights(gx - i), weights(gy - j));
     let mut depth = 0.0;
     for (dj, wy) in wy.into_iter().enumerate() {
         for (di, wx) in wx.into_iter().enumerate() {
             let row = (j as i32 + dj as i32 - 1).clamp(0, 12) as usize;
-            let column = (i as i32 + di as i32 - 1).clamp(0, 12) as usize;
+            let column = (i as i32 + di as i32 - 1).clamp(0, 18) as usize;
             depth += f64::from(DEPTHS[row][column]) * wx * wy;
         }
     }
@@ -164,6 +194,46 @@ fn lane_share(x: f64, y: f64) -> f64 {
     eased((0.17 - wave.abs()) / 0.10)
 }
 
+/// The ways a boat gets in over the atoll's ring: which way from its middle, as a
+/// step of length 1, and half how wide each is. The first faces the Gate.
+const MOUTHS: [((f64, f64), f64); 3] = [((-0.995, 0.1), 80.0), ((0.8, 0.6), 62.0), ((0.28, -0.96), 56.0)];
+
+/// The atoll's ground at a place, over what it stands on: its ring, crowned with
+/// coral heads and cut by [`MOUTHS`], round a lagoon with a floor of pale sand and
+/// a few heads in it. The depth of its top, and how far the place is in it, 0 to 1.
+fn atoll(x: f64, y: f64) -> Option<(f64, f64)> {
+    let (dx, dy) = (x - f64::from(ATOLL.x), y - f64::from(ATOLL.y));
+    // Longer from the north-west to the south-east than across.
+    const DIAGONAL: f64 = std::f64::consts::FRAC_1_SQRT_2;
+    let (along, across) = ((dx + dy) * DIAGONAL, (dy - dx) * DIAGONAL);
+    let far = (along * along / 1.16 + across * across * 1.1).sqrt();
+    if far > 900.0 {
+        return None;
+    }
+    let far = far + 92.0 * noise(x, y, 270.0, 140) + 34.0 * noise(x, y, 95.0, 141);
+    let ring = f64::from(RING);
+    let share = eased((ring + 175.0 - far) / 120.0);
+    if share <= 0.0 {
+        return None;
+    }
+    let lagoon = eased((ring - 85.0 - far) / 90.0);
+    let mut crown = 27.0 + 6.0 * noise(x, y, 150.0, 142) + 3.0 * noise(x, y, 44.0, 143);
+    crown = blend(crown, 12.0, heads(x, y, 104.0, 150, (22.0, 48.0)) * 0.9);
+    let mut floor = 45.0 + 5.0 * noise(x, y, 210.0, 144) + 1.6 * noise(x, y, 60.0, 145);
+    floor = blend(floor, 19.0, heads(x, y, 190.0, 160, (20.0, 58.0)) * 0.95);
+    let mut top = blend(crown, floor, lagoon);
+    // The mouths: straight lanes of sand from the lagoon out over the ring.
+    for ((cos, sin), half) in MOUTHS {
+        let (out, aside) = (dx * cos + dy * sin, (dy * cos - dx * sin).abs());
+        if out > 0.0 {
+            let aside = aside + 14.0 * noise(x, y, 110.0, 146);
+            let open = eased((half + 34.0 - aside) / 44.0) * eased((far - ring + 190.0) / 60.0);
+            top = blend(top, top.max(47.0), open);
+        }
+    }
+    Some((top, share))
+}
+
 /// The height a round thing on a grid adds: the most, over the grid's points
 /// near, of `high` eased off to nothing at its reach.
 fn heads(x: f64, y: f64, apart: f64, salt: u32, wide: (f64, f64)) -> f64 {
@@ -187,7 +257,7 @@ fn heads(x: f64, y: f64, apart: f64, salt: u32, wide: (f64, f64)) -> f64 {
 
 /// A rise of the floor: its middle, its reach, how high its top stands over
 /// the surface (under 0, a depth), and how much of its reach is the slope.
-const RISES: [(f64, f64, f64, f64, f64); 13] = [
+const RISES: [(f64, f64, f64, f64, f64); 20] = [
     // Stacks that stand out of the water, to steer by.
     (1890.0, 3700.0, 84.0, 74.0, 0.75),
     (1965.0, 3772.0, 50.0, 38.0, 0.8),
@@ -205,6 +275,22 @@ const RISES: [(f64, f64, f64, f64, f64); 13] = [
     (1600.0, 1650.0, 120.0, -520.0, 0.8),
     // The massif the hollows run through.
     (4420.0, 2520.0, 620.0, -205.0, 0.55),
+    // The east: the Gate's two posts, a stack off the atoll and one by the kelp.
+    (6130.0, 4255.0, 96.0, 128.0, 0.7),
+    (6170.0, 4985.0, 88.0, 104.0, 0.72),
+    (7010.0, 3890.0, 58.0, 46.0, 0.8),
+    (8560.0, 3920.0, 82.0, 66.0, 0.78),
+    // The massif the galleries run through, and two seamounts beside it.
+    (7980.0, 2260.0, 700.0, -215.0, 0.55),
+    (7060.0, 1420.0, 300.0, -330.0, 0.92),
+    (8420.0, 1130.0, 260.0, -290.0, 0.9),
+];
+/// The isles of the atoll's ring, each its middle, its reach and how high it is. The
+/// first is [`LIGHT_ISLE`].
+const ISLETS: [(f64, f64, f64, f64); 3] = [
+    (LIGHT_ISLE.x as f64, LIGHT_ISLE.y as f64, 232.0, 11.0),
+    (8060.0, 4900.0, 130.0, 6.0),
+    (7905.0, 4015.0, 112.0, 5.0),
 ];
 /// Which of [`RISES`] are the vents' cones, whose tops are sunk.
 const CONES: std::ops::Range<usize> = 8..12;
@@ -243,24 +329,82 @@ const RIM: f64 = 330.0;
 const CORNER: f64 = 1500.0;
 const HEADLAND: f64 = 330.0;
 
-/// How far a place is in from where the rim is highest: under 0 behind it.
-pub(crate) fn from_shore(x: f64, y: f64) -> f64 {
-    let middle = f64::from(LAND) / 2.0;
-    let (dx, dy) = ((x - middle).abs() - middle + CORNER, (y - middle).abs() - middle + CORNER);
+/// How far a place is in from where the rim of a crater is highest that lies from
+/// the sea's west edge to `east`: under 0 behind it.
+fn from_rim(x: f64, y: f64, east: f64) -> f64 {
+    let (wide, high) = (east / 2.0, f64::from(SOUTH) / 2.0);
+    let (dx, dy) = ((x - wide).abs() - wide + CORNER, (y - high).abs() - high + CORNER);
     let out = (dx.max(0.0) * dx.max(0.0) + dy.max(0.0) * dy.max(0.0)).sqrt();
     let edge = CORNER - out - dx.max(dy).min(0.0);
     let wide = 0.5 + 0.62 * noise(x, y, 760.0, 50) + 0.24 * noise(x, y, 260.0, 63);
     edge - HEADLAND * wide.clamp(0.0, 1.0)
 }
 
-/// Whether a place is on the crater's rim: its shore and all that is behind it.
+/// How far a place is in from where the rim round the whole sea is highest: under
+/// 0 behind it. The ridge between the craters is not of it.
+pub(crate) fn from_shore(x: f64, y: f64) -> f64 {
+    from_rim(x, y, f64::from(EAST))
+}
+
+/// How wide the crest of the ridge is, past where the first crater's rim is
+/// highest, and how far it falls away to the east.
+const CREST: f64 = 40.0;
+const FALLS: f64 = 300.0;
+
+/// How much of its height the ridge between the craters has at a place, 0 to 1,
+/// and how far a way through it is open there. West of its crest it is the first
+/// crater's own rim.
+fn ridge(x: f64, y: f64) -> (f64, f64) {
+    let edge = from_rim(x, y, f64::from(FIRST));
+    if edge >= RIM || edge <= -CREST - FALLS {
+        return (0.0, 0.0);
+    }
+    let share = eased((RIM - edge) / RIM) * (1.0 - eased((-edge - CREST) / FALLS));
+    (share, gate(x, y).0)
+}
+
+/// How far a place is in one of [`GATES`], 0 to 1, and how deep that is.
+fn gate(x: f64, y: f64) -> (f64, f64) {
+    let mut most = (0.0, 0.0);
+    for (from, to, half, deep) in GATES {
+        let line = [(from.x, from.y, 0.0), (to.x, to.y, 0.0)];
+        let far = to_line(x, y, &line).0 + 34.0 * noise(x, y, 180.0, 147);
+        let open = eased((f64::from(half) + 130.0 - far) / 130.0);
+        if open > most.0 {
+            most = (open, f64::from(deep));
+        }
+    }
+    most
+}
+
+/// Whether a place is on the rim, which nobody walks on: its shore and all that is
+/// behind it, and the ridge between the craters.
 pub(crate) fn on_the_rim(at: Vec2) -> bool {
-    from_shore(f64::from(at.x), f64::from(at.y)) < RIM
+    let (x, y) = (f64::from(at.x), f64::from(at.y));
+    let (share, open) = ridge(x, y);
+    from_shore(x, y) < RIM || share > 0.0 && open < 0.5
+}
+
+/// Whether a place of the first crater has other ground than until v0.8, when its
+/// rim was whole: a way through it, or the back of what is the ridge now.
+pub(crate) fn opened(at: Vec2) -> bool {
+    let (x, y) = (f64::from(at.x), f64::from(at.y));
+    let edge = from_rim(x, y, f64::from(FIRST));
+    // A cell more each way, for the height of a place comes from the corners round it.
+    x < f64::from(FIRST) && (edge < -CREST + 24.0 || edge < RIM + 24.0 && {
+        let side = f64::from(CELL);
+        [(0.0, 0.0), (side, 0.0), (-side, 0.0), (0.0, side), (0.0, -side), (side, side), (-side, -side)].iter().any(|(dx, dy)| gate(x + dx, y + dy).0 > 0.0)
+    })
 }
 
 /// The ground's height at a place with no tunnel cut in it: the floor, and
 /// the roof of a tunnel.
 pub fn ground(x: f64, y: f64) -> f64 {
+    ground_when(x, y, false)
+}
+
+/// The same, or, of the first crater, as it was `before` the sea grew.
+fn ground_when(x: f64, y: f64, before: bool) -> f64 {
     let bend = |salt: u32| 150.0 * noise(x, y, 560.0, salt) + 45.0 * noise(x, y, 170.0, salt + 1);
     let mut depth = table_depth(x + bend(51), y + bend(53));
     depth += 16.0 * noise(x, y, 330.0, 55);
@@ -284,6 +428,11 @@ pub fn ground(x: f64, y: f64) -> f64 {
         // Patches of coral rock on the flats round it.
         let near = eased((190.0 - depth) / 60.0);
         depth -= 26.0 * near * heads(x, y, 310.0, 70, (30.0, 90.0));
+    }
+
+    // The atoll.
+    if let Some((top, share)) = atoll(x, y) {
+        depth = blend(depth, top.min(depth), share);
     }
 
     // The blue hole: a rim, a shaft, a ledge and the floor.
@@ -315,6 +464,13 @@ pub fn ground(x: f64, y: f64) -> f64 {
         let beach = eased((190.0 - far) / 190.0);
         depth = depth.min(blend(depth, -9.0, beach));
     }
+    // The light's isle, and two bars of sand on the ring, awash at their tops.
+    for (n, (cx, cy, reach, high)) in ISLETS.into_iter().enumerate() {
+        let far = ((x - cx) * (x - cx) + (y - cy) * (y - cy)).sqrt() + 15.0 * noise(x, y, 84.0, 148 + n as u32);
+        if far < reach {
+            depth = depth.min(blend(depth, -high, eased((reach - far) / reach)));
+        }
+    }
 
     // Level ground for a base and for the wreck, and the wreck's long scar.
     let level = |far: f64, wide: f64| eased((wide + 110.0 - far) / 110.0);
@@ -322,6 +478,8 @@ pub fn ground(x: f64, y: f64) -> f64 {
     let (far, floor) = to_line(x, y, &scar);
     depth = blend(depth, floor + 3.0 * noise(x, y, 60.0, 59), eased((130.0 - far) / 70.0));
     depth = blend(depth, 244.0, level(off(x, y, WRECK), 190.0));
+    depth = blend(depth, f64::from(-EAST_SITE.z), level(off(x, y, EAST_SITE.ground()), f64::from(BASE_LEVEL) + 24.0));
+    depth = blend(depth, 236.0 + 3.0 * noise(x, y, 60.0, 59), level(off(x, y, BARGES), 210.0));
     let site = off(x, y, BASE_SITE.ground());
     depth = blend(depth, f64::from(-BASE_SITE.z), level(site, f64::from(BASE_LEVEL) + 24.0));
 
@@ -336,11 +494,21 @@ pub fn ground(x: f64, y: f64) -> f64 {
     // The crater's rim: up out of the water, higher here and lower there.
     // Its corners are round, and its shore runs in and out: headlands and
     // coves, a shelf of shoals before the one and the other.
-    let edge = from_shore(x, y);
-    if edge < RIM {
+    let shore = |edge: f64| eased((RIM - edge) / RIM);
+    let rim = if before {
+        shore(from_rim(x, y, f64::from(FIRST)))
+    } else {
+        let (share, open) = ridge(x, y);
+        // The floor of a way through is no shallower than it says, right through.
+        if share > 0.0 && open > 0.0 {
+            let (_, deep) = gate(x, y);
+            depth = blend(depth, depth.max(deep + 5.0 * noise(x, y, 90.0, 149)), open * eased(share * 4.0));
+        }
+        shore(from_shore(x, y)).max(share * (1.0 - open))
+    };
+    if rim > 0.0 {
         let crest = 95.0 + 75.0 * noise(x, y, 520.0, 52) + 26.0 * noise(x, y, 90.0, 54);
-        let t = eased((RIM - edge) / RIM);
-        depth = blend(depth, -crest.max(22.0), t);
+        depth = blend(depth, -crest.max(22.0), rim);
     }
     -depth
 }
@@ -349,11 +517,12 @@ pub fn ground(x: f64, y: f64) -> f64 {
 /// half its width and its height. Straight between them.
 type Tunnel = &'static [(f32, f32, f32, f32, f32)];
 
-/// Every tunnel. The throat runs from the blue hole's ledge under the reef
+/// Every tunnel, those of the first crater first. The throat runs from the blue hole's ledge under the reef
 /// and out through the wall; the hollows are halls and passages through the
-/// massif in the north-east, with three ways in; the kiln runs under the
-/// vents between two cones.
-const TUNNELS: [Tunnel; 7] = [
+/// massif in the first crater's north-east, with three ways in; the kiln runs
+/// under the vents between two cones. In the east the keyhole is a swim under the
+/// atoll's ring, and the galleries are halls in a massif of their own.
+const TUNNELS: [Tunnel; 11] = [
     // The throat.
     &[
         (2640.0, 4470.0, 312.0, 70.0, 90.0),
@@ -408,7 +577,37 @@ const TUNNELS: [Tunnel; 7] = [
         (1760.0, 2140.0, 612.0, 50.0, 60.0),
         (1960.0, 2160.0, 600.0, 56.0, 60.0),
     ],
+    // The keyhole: from the atoll's lagoon under its ring, out to the south.
+    &[
+        (7640.0, 4800.0, 50.0, 40.0, 40.0),
+        (7620.0, 4905.0, 66.0, 34.0, 36.0),
+        (7650.0, 5010.0, 84.0, 36.0, 40.0),
+        (7640.0, 5130.0, 104.0, 44.0, 50.0),
+    ],
+    // The galleries: the south door, by the way of the barges, to their hall.
+    &[
+        (7760.0, 2890.0, 318.0, 64.0, 80.0),
+        (7830.0, 2660.0, 330.0, 50.0, 70.0),
+        (7800.0, 2440.0, 350.0, 58.0, 78.0),
+        (7950.0, 2260.0, 368.0, 140.0, 124.0),
+    ],
+    // The hall to the west door, over the drop.
+    &[
+        (7950.0, 2260.0, 368.0, 140.0, 124.0),
+        (7710.0, 2160.0, 388.0, 52.0, 70.0),
+        (7480.0, 2190.0, 430.0, 70.0, 84.0),
+        (7300.0, 2120.0, 500.0, 60.0, 74.0),
+    ],
+    // The hall to the east door.
+    &[
+        (7950.0, 2260.0, 368.0, 140.0, 124.0),
+        (8180.0, 2330.0, 380.0, 50.0, 66.0),
+        (8330.0, 2180.0, 402.0, 84.0, 92.0),
+        (8540.0, 2050.0, 440.0, 58.0, 70.0),
+    ],
 ];
+/// How many of them are the first crater's.
+const FIRST_TUNNELS: usize = 7;
 
 /// Where a tunnel is at a place: its floor's height and its roof's, or None
 /// outside every one.
@@ -461,8 +660,8 @@ fn whole(z: f64) -> i32 {
     (z + 0.5).floor() as i32
 }
 
-/// The floor's height at the corner (i, j) of its cells, each from 0 to
-/// [`CELLS`], and what is over it.
+/// The floor's height at the corner (i, j) of its cells, from 0 to [`COLUMNS`] and
+/// to [`ROWS`], and what is over it.
 pub fn corner(i: i32, j: i32) -> (i32, Over) {
     let (x, y) = place(i, j);
     let ground = ground(x, y);
@@ -484,6 +683,13 @@ pub fn corner(i: i32, j: i32) -> (i32, Over) {
 
 pub fn corner_height(i: i32, j: i32) -> i32 {
     corner(i, j).0
+}
+
+/// The floor's height at a corner of the first crater's cells before the sea grew,
+/// where no tunnel is.
+pub(crate) fn corner_before(i: i32, j: i32) -> i32 {
+    let (x, y) = place(i, j);
+    whole(ground_when(x, y, true))
 }
 
 /// [`corner`], but with no height, 0, where no tunnel is: what the game works
@@ -518,10 +724,12 @@ pub enum Zone {
     Vents,
     /// The deep floor along the north.
     Trench,
+    /// The atoll in the east, the second shallow reef.
+    Lantern,
 }
 
 impl Zone {
-    pub const ALL: [Zone; 9] = [
+    pub const ALL: [Zone; 10] = [
         Zone::Reef,
         Zone::Flats,
         Zone::Kelp,
@@ -531,10 +739,30 @@ impl Zone {
         Zone::Hollows,
         Zone::Vents,
         Zone::Trench,
+        Zone::Lantern,
     ];
+
+    /// Whether it is one of the shallow reefs, where a new crew is at home.
+    pub const fn is_reef(self) -> bool {
+        matches!(self, Zone::Reef | Zone::Lantern)
+    }
+
+    /// Whether its floor is near the light: the reefs and what lies round them.
+    pub const fn is_shallow(self) -> bool {
+        matches!(self, Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp)
+    }
 
     /// The zone over a place of the sea, whatever the depth.
     pub fn at(at: Vec2) -> Zone {
+        Zone::when(at, false)
+    }
+
+    /// The same as it was before the sea grew, for what was laid by it.
+    pub(crate) fn before(at: Vec2) -> Zone {
+        Zone::when(at, true)
+    }
+
+    fn when(at: Vec2, before: bool) -> Zone {
         let (x, y) = (f64::from(at.x), f64::from(at.y));
         let ragged = 90.0 * noise(x, y, 210.0, 95) + 34.0 * noise(x, y, 70.0, 96);
         let within = |cx: f64, cy: f64, rx: f64, ry: f64| {
@@ -546,6 +774,21 @@ impl Zone {
         }
         if reef_share(x, y) > 0.35 {
             return Zone::Reef;
+        }
+        if x > f64::from(FIRST) {
+            if atoll(x, y).is_some_and(|(_, share)| share > 0.35) {
+                return Zone::Lantern;
+            }
+            if within(f64::from(BARGES.x), f64::from(BARGES.y), 520.0, 400.0) {
+                return Zone::Graveyard;
+            }
+            if within(7980.0, 2270.0, 700.0, 620.0) {
+                return Zone::Hollows;
+            }
+            if within(8560.0, 4760.0, 400.0, 760.0) {
+                return Zone::Kelp;
+            }
+            return if -ground(x, y) > 185.0 { Zone::Wall } else { Zone::Flats };
         }
         if within(1430.0, 1950.0, 640.0, 560.0) {
             return Zone::Vents;
@@ -559,7 +802,7 @@ impl Zone {
         if within(1330.0, 4130.0, 830.0, 900.0) {
             return Zone::Kelp;
         }
-        let depth = -ground(x, y);
+        let depth = -ground_when(x, y, before);
         if depth > 760.0 || (y < 1100.0 && depth > 300.0) {
             Zone::Trench
         } else if depth > 185.0 {
@@ -580,6 +823,22 @@ impl Zone {
             Zone::Hollows => "THE HOLLOWS",
             Zone::Vents => "EMBER VENTS",
             Zone::Trench => "THE TRENCH",
+            Zone::Lantern => "LANTERN REEF",
+        }
+    }
+
+    /// The name of the zone at a place: those that the east has too have names of
+    /// their own there.
+    pub fn title_at(at: Vec2) -> &'static str {
+        let zone = Zone::at(at);
+        let east = at.x > FIRST as f32;
+        match zone {
+            Zone::Flats if east => "THE EAST FLATS",
+            Zone::Kelp if east => "AMBER KELP",
+            Zone::Graveyard if east => "THE BARGES",
+            Zone::Wall if east => "THE EAST DROP",
+            Zone::Hollows if east => "THE GALLERIES",
+            _ => zone.title(),
         }
     }
 
@@ -591,7 +850,20 @@ impl Zone {
 /// The turns of the tunnels, each a place midway between floor and roof, and
 /// how wide the tunnel is there. One that two tunnels share comes once.
 pub fn tunnel_places() -> impl Iterator<Item = (Vec3, f32)> {
-    let turns = || TUNNELS.iter().flat_map(|tunnel| tunnel.iter());
+    turns_of(&TUNNELS)
+}
+
+/// The same of the first crater's tunnels alone, and of those of the east.
+pub(crate) fn first_tunnel_places() -> impl Iterator<Item = (Vec3, f32)> {
+    turns_of(&TUNNELS[..FIRST_TUNNELS])
+}
+
+pub(crate) fn east_tunnel_places() -> impl Iterator<Item = (Vec3, f32)> {
+    turns_of(&TUNNELS[FIRST_TUNNELS..])
+}
+
+fn turns_of(tunnels: &'static [Tunnel]) -> impl Iterator<Item = (Vec3, f32)> {
+    let turns = || tunnels.iter().flat_map(|tunnel| tunnel.iter());
     turns().enumerate().filter_map(move |(n, &(x, y, depth, wide, high))| {
         let first = turns().take(n).all(|&(a, b, ..)| (a - x).abs() + (b - y).abs() > 1.0);
         first.then(|| (vec3(x, y, high * 0.45 - depth), wide))

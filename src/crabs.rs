@@ -14,14 +14,15 @@ use std::sync::OnceLock;
 use engine::prelude::*;
 
 use crate::ground;
-use crate::heights::CAY;
-use crate::seabed::{CELL, LAND, Zone, floor_height, ground_key, in_rock, mixed, roof};
+use crate::surface::ISLES;
+use crate::seabed::{CELL, EAST, SOUTH, Zone, floor_height, ground_key, in_rock, mixed, roof};
 use crate::shore::in_thing;
 use crate::water::Hides;
 use crate::ways::smooth;
 
 /// The squares of the sea that hold a crab or none, and how deep they live.
 const SQUARE: i32 = 60;
+const SQUARES: (i32, i32) = (EAST as i32 / SQUARE, SOUTH as i32 / SQUARE);
 const DEEPEST: f32 = -72.0;
 /// How many places of the cay are tried, and how far from its middle.
 const ON_CAY: u32 = 90;
@@ -59,8 +60,8 @@ fn sandy(at: Vec2) -> bool {
 fn crabs() -> &'static [Vec<Crab>] {
     static CRABS: OnceLock<Vec<Vec<Crab>>> = OnceLock::new();
     CRABS.get_or_init(|| {
-        let squares = LAND as i32 / SQUARE;
-        let mut all: Vec<Vec<Crab>> = (0..squares * squares).map(|_| Vec::new()).collect();
+        let (squares, rows) = SQUARES;
+        let mut all: Vec<Vec<Crab>> = (0..squares * rows).map(|_| Vec::new()).collect();
         let mut put = |at: Vec2, salt: u32, shore: bool| {
             let line = Vec2::from_angle((salt % 628) as f32 / 100.0 - TAU / 2.0);
             let runs = if shore { RUNS_ASHORE } else { RUNS };
@@ -93,7 +94,7 @@ fn crabs() -> &'static [Vec<Crab>] {
                 let part = |n: u32| (draw(n) % 1000) as f32 / 1000.0;
                 let at = vec2(i as f32 + part(0), j as f32 + part(1)) * SQUARE as f32;
                 let kept = match Zone::at(at) {
-                    Zone::Reef => 80,
+                    Zone::Reef | Zone::Lantern => 80,
                     Zone::Flats => 45,
                     _ => 0,
                 };
@@ -103,10 +104,10 @@ fn crabs() -> &'static [Vec<Crab>] {
                 }
             }
         }
-        for n in 0..ON_CAY {
+        for (isle, n) in ISLES.into_iter().flat_map(|isle| (0..ON_CAY).map(move |n| (isle, n))) {
             let draw = |salt: u32| mixed(n as i32, 5, 770 + salt);
             let way = Vec2::from_angle((draw(0) % 628) as f32 / 100.0 - TAU / 2.0);
-            let at = CAY + way * (CAY_WIDE * (0.25 + (draw(1) % 750) as f32 / 1000.0));
+            let at = isle + way * (CAY_WIDE * (0.25 + (draw(1) % 750) as f32 / 1000.0));
             let floor = floor_height(at.x, at.y);
             // Dry sand, over the reach of the waves.
             if (3.0..12.0).contains(&floor) {
@@ -161,10 +162,10 @@ pub enum Which {
 
 /// The crabs within sight, `who` the crew's middles.
 pub fn draw(d: &mut DrawList, eye: Vec3, tick: u32, who: &[Vec3], which: Which, hides: Hides) {
-    let squares = LAND as i32 / SQUARE;
-    let square = |v: f32| ((v / SQUARE as f32).floor() as i32).clamp(0, squares - 1);
-    for j in square(eye.y - SEEN.0)..=square(eye.y + SEEN.0) {
-        for i in square(eye.x - SEEN.0)..=square(eye.x + SEEN.0) {
+    let (squares, rows) = SQUARES;
+    let square = |v: f32, most: i32| ((v / SQUARE as f32).floor() as i32).clamp(0, most - 1);
+    for j in square(eye.y - SEEN.0, rows)..=square(eye.y + SEEN.0, rows) {
+        for i in square(eye.x - SEEN.0, squares)..=square(eye.x + SEEN.0, squares) {
             for crab in &crabs()[(j * squares + i) as usize] {
                 let floor = floor_height(crab.home.x, crab.home.y);
                 let far = (crab.home.at_height(floor) - eye).length();
