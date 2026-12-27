@@ -721,7 +721,7 @@ torpedoes = 0
 [vessels.marlin]          # the fishing boat's, whose handling and guns are [marlin]
 speed = 160.0
 lift = 0.0
-hull = 520
+hull = 640
 rated = 60.0
 power = 200.0
 makes = 5.0

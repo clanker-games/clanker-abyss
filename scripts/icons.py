@@ -1353,7 +1353,6 @@ ICONS = [
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
-    fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
     walker, fitting(HULL, walker_plating, True),
     # Not goods: signs the pages use.
     lock, tick, credit,
