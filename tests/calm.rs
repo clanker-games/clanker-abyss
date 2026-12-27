@@ -33,7 +33,7 @@ impl Sea {
 
     fn step(&mut self, walls: &dyn Fn(Vec3, f32) -> bool) {
         self.tick += 1;
-        let around = Around { prey: &[], walls, bulks: &self.bulks };
+        let around = Around { prey: &[], walls, bulks: &self.bulks, held: None };
         self.life.step(around, &self.tuning, self.tick, &mut self.rng, &mut self.ids, &mut Vec::new());
     }
 

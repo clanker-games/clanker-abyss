@@ -164,16 +164,19 @@ impl Gear {
         self.arc = Some(tick);
         let mut killed = Vec::new();
         for creature in &mut life.creatures {
-            if from_hull(frame, balls, creature.pos) > tuning.arc_reach {
+            // What has hold of her is shocked wherever the middle of it is.
+            let holds = creature.grips().is_some();
+            if from_hull(frame, balls, creature.pos) > tuning.arc_reach + if holds { 20.0 } else { 0.0 } {
                 continue;
             }
             let axis = frame.to_world(vec3(frame.to_local(creature.pos).x, 0.0, 0.0));
             creature.struck(tuning.arc_damage, unit(creature.pos - axis) * 140.0, 90);
+            creature.loosen();
             if creature.hp <= 0 {
                 killed.push(creature.id);
             }
         }
-        life.creatures.retain(|creature| creature.hp > 0);
+        life.bury();
         Some(killed)
     }
 }

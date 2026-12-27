@@ -37,6 +37,8 @@ pub enum Good {
     Flare,
     Patch,
     Torpedo,
+    /// What a maw leaves: it calls the giant squid.
+    Bait,
     // Worn and carried by a diver.
     RibbedSuit,
     PlatedSuit,
@@ -194,6 +196,7 @@ pub const GOODS: &[About] = &[
     about(Good::Flare, "Flare", Class::Field, (1, 3, 12), "Small hunters keep away while it burns."),
     about(Good::Patch, "Patch kit", Class::Field, (1, 8, 30), "Mends a hull or a wall."),
     about(Good::Torpedo, "Torpedo", Class::Field, (2, 8, 45), "For the tubes of a sub."),
+    about(Good::Bait, "Maw heart", Class::Field, (3, 60, 0), "Bait. The giant squid comes for it."),
     about(Good::RibbedSuit, "Ribbed suit", Gear, (2, 60, 260), "Dive to 25 m. Turns a small bite."),
     about(Good::PlatedSuit, "Plated suit", Gear, (3, 180, 750), "Dive to 40 m. Hard to bite through."),
     about(Good::ThermalSuit, "Thermal suit", Gear, (3, 350, 1400), "Dive to 82 m. Warm in the cold."),

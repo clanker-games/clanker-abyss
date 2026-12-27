@@ -11,7 +11,7 @@ use super::parts::Part;
 use super::{Base, cell_at};
 use crate::Event;
 use crate::arms;
-use crate::life::{Life, Mood};
+use crate::life::Life;
 use crate::seabed;
 use crate::pieces;
 use crate::water;
@@ -74,13 +74,12 @@ pub fn step(base: &mut Base, life: &mut Life, bolts: &mut Vec<Bolt>, tick: u32, 
             continue;
         };
         base.hull.power -= tuning.uses;
-        creature.hp -= tuning.damage;
-        creature.mood = Mood::Recoil { steps: 30 };
+        creature.struck(tuning.damage, creature.vel, 30);
         bolts.push(Bolt { from: id, at, to: creature.pos, born: tick });
         killed += arms::hurt(creature, events);
     }
     if killed > 0 {
-        life.creatures.retain(|creature| creature.hp > 0);
+        life.bury();
     }
     killed
 }

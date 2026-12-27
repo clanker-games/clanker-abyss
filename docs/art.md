@@ -304,6 +304,31 @@ Abyss Miner's creatures.
 | `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
+| `shark` | 38 x 8 x 16 | -5 | A gray shark of the slope: lean, its back dark and its belly white. |
+| `shark_jaw` | 6 x 5 x 3 | -2 | A gray shark's lower jaw, which the game opens about y; it hinges at (13, 0, -0.9). |
+| `shark_tail` | 10 x 2 x 17 | -6 | A gray shark's tail, which the game wags about its origin; it joins at (-17.6, 0, 0.3). |
+| `shark_fin` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, at (7, 3.4, -1.8). |
+| `shark_fin_l` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, for the other side. |
+| `great` | 88 x 24 x 42 | -12 | The great shark: as long as a bus and as deep as a man is tall, scarred. |
+| `great_jaw` | 13 x 14 x 6 | -4 | The great shark's lower jaw; it hinges at (31, 0, -2.4). |
+| `great_tail` | 23 x 4 x 43 | -17 | The great shark's tail; it joins at (-41, 0, 0.6). |
+| `great_fin` | 18 x 27 x 2 | -1 | The great shark's side fin for +y, at (17, 10, -5.4). |
+| `great_fin_l` | 18 x 27 x 2 | -1 | The great shark's side fin for +y, for the other side. |
+| `squid_mantle` | 110 x 38 x 37 | -17 | The giant squid's mantle, 106 long, from its collar behind the head at its origin to its point. |
+| `squid_spots` | 75 x 40 x 17 | -1 | The lights in the giant squid's hide, which run and flash: it goes with `squid_mantle`. |
+| `squid_fin` | 58 x 32 x 0 | 0 | The giant squid's fin for +y, a broad leaf by the mantle's point, from its root at its origin; the game waves it about x. |
+| `squid_fin_l` | 58 x 32 x 0 | 0 | The giant squid's fin for +y, for the other side. |
+| `squid_head` | 26 x 28 x 28 | -17 | The giant squid's head, 28 long, the mantle's collar behind its origin and its arms joined 14 ahead of it. |
+| `squid_eye` | 11 x 3 x 11 | -5 | The giant squid's eye for +y, as wide as a diver is tall: gold, lit, with a black slot, looking along +y from its origin. |
+| `squid_eye_l` | 11 x 3 x 11 | -5 | The giant squid's eye for +y, for the other side. |
+| `squid_beak` | 13 x 10 x 7 | -2 | The giant squid's upper beak, at (17, 0, 1) of its head. |
+| `squid_beak_low` | 13 x 10 x 7 | -5 | The giant squid's lower beak, at (17, 0, -1) of its head. |
+| `squid_link` | 19 x 9 x 9 | -5 | A link of the giant squid's arm, 15 long along +x and thinning by 0.86; its suckers are on its -z side, which is turned inward. |
+| `squid_tip` | 43 x 9 x 10 | -5 | The end of the giant squid's arm, as a link of it is, drawn out to a point. |
+| `squid_cord` | 21 x 5 x 4 | -2 | A length of the giant squid's two long arms, 18 along +x, as thick at one end as at the other. |
+| `squid_club` | 35 x 13 x 8 | -5 | The hooked club at the end of each long arm of the giant squid, 34 along +x; its suckers and hooks are on its -z side. |
+| `bait` | 17 x 8 x 10 | -4 | A maw's heart, the great bait: a lump of dark meat with its lure still alight in it, 9 across. |
+| `ink` | 2 x 2 x 2 | -1 | A ball of a cloud of ink, 1 to each side; the game heaps and swells them. |
 
 ## rooms.mesh
 

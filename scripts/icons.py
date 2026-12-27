@@ -344,6 +344,20 @@ def torpedo(p):
     p.box(RED[2], 10, 5, 2, 1)
 
 
+def bait(p):
+    # A dark heart with its lights still in it, on a hook.
+    p.line(STEEL[1], 1.4, (9.5, 0.8), (9.5, 4.5))
+    p.arc(STEEL[2], 7.4, 4.6, 2.8, 0, 100, 1.4)
+    p.disc(GARNET[0], 4.4, 7.2, 4.2)
+    p.disc(GARNET[0], 9.4, 7.4, 4.2)
+    p.poly(GARNET[0], (0.8, 9), (13, 9), (6.8, 14))
+    p.disc(GARNET[1], 4.2, 6.8, 3.2)
+    p.poly(GARNET[1], (1.6, 8.4), (8, 8.4), (6.4, 12.4))
+    for x, y in ((4, 7), (9.6, 7), (7, 10.6)):
+        p.disc(TEAL[1], x, y, 1.5)
+        p.disc(TEAL[2], x, y, 0.8)
+
+
 # What is worn.
 
 def ribbed_suit(p):
@@ -1058,7 +1072,7 @@ def credit(p):
 ICONS = [
     scrap, kelp, silica, copper, garnet, jade, cobalt, sulfur, lumen, biogel,
     plate, wire, glass, weave, cell, alloy, core,
-    medgel, flask, flare, patch, torpedo,
+    medgel, flask, flare, patch, torpedo, bait,
     ribbed_suit, plated_suit, thermal_suit, abyssal_suit,
     steel_tank, twin_tank, composite_tank, rebreather,
     fins, jet_fins, hand_lamp, arc_lamp, satchel, harness,

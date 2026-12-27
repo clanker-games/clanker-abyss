@@ -39,6 +39,7 @@ pub mod jetski;
 pub mod lamps;
 pub mod landmarks;
 pub mod lessons;
+pub mod leviathans;
 pub mod life;
 pub mod marks;
 pub mod menu;
@@ -50,8 +51,10 @@ pub mod pieces;
 pub mod pins;
 pub mod save;
 pub mod seabed;
+pub mod sharks;
 pub mod shoals;
 pub mod shore;
+pub mod squid;
 pub mod sub;
 pub mod supply;
 pub mod surface;
@@ -80,12 +83,12 @@ use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
 use passage::{Close, Eyes};
 use jetski::Wakes;
+use leviathans::Does;
 use shore::Went;
 use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
 use supply::goods::Good;
-use supply::stock::Stock;
 use supply::{Supply, SupplyEvent, SupplyTuning};
 use water::{Bubble, Side, WaterTuning};
 use ways::facing;
@@ -192,6 +195,10 @@ pub enum Event {
     /// A shard cut in deep water called a creature from out of sight.
     Called { creature: u32, kind: Kind, at: Place3 },
     Bitten { creature: u32, kind: Kind, damage: i32, who: Quarry, at: Place3 },
+    /// One that charged ran into rock, and lies dazed.
+    Stunned { creature: u32, kind: Kind, at: Place3 },
+    /// What a leviathan did, or a coiler that has hold of a diver, and to whom.
+    Leviathan { kind: Kind, does: Does, who: Option<Quarry>, at: Place3 },
     /// A diver's tank is down to a quarter.
     AirLow { member: u8, at: Place3 },
     /// A diver went out cold, with this many pieces of ore lost.
@@ -366,7 +373,7 @@ impl World {
                 },
                 radius: self.tuning.sub.radius,
             });
-        divers.chain(crafts).chain(self.large_prey()).filter(|prey| !self.safe(prey.pos)).collect()
+        divers.chain(crafts).chain(self.large_prey()).chain(self.bait_prey()).filter(|prey| !self.safe(prey.pos)).collect()
     }
 
     /// The crew in the water and all their hulls, as balls: what the calm creatures
@@ -412,7 +419,8 @@ impl World {
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
     /// sub on the water, away from the boat; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
-    /// base on the seabed, with kits to build more of it.
+    /// base on the seabed, with kits to build more of it; `squid`, in the large sub
+    /// by the giant squid's home; `sharks`, a diver by the wall with two about.
     fn stage(&mut self, name: &str) {
         self.come_aboard(1, 0);
         let ore = match name {
@@ -423,6 +431,8 @@ impl World {
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
+            "squid" => return self.stage_squid(),
+            "sharks" => return self.stage_sharks(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -433,7 +443,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus, base, squid or sharks"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -672,6 +682,9 @@ impl World {
                 Quarry::Lure(id) => {
                     if let Some(decoy) = self.crafts.decoys.iter_mut().find(|decoy| decoy.id == id) {
                         decoy.hp -= damage;
+                    }
+                    if let Some(bait) = self.life.baits.iter_mut().find(|bait| bait.id == id) {
+                        bait.hp -= damage;
                     }
                 }
                 // What of the crew's a wave is sent at takes its bites by `at`.
@@ -1177,6 +1190,7 @@ impl Game for World {
             }
         }
         self.cut(&here, events);
+        self.step_baits(events);
 
         // The creatures, and their bites.
         let prey = self.prey();
@@ -1184,10 +1198,12 @@ impl Game for World {
         let walls = |at: Vec3, radius: f32| crafts.walls(at, radius, tick);
         let life = &self.tuning.life;
         let bulks = self.bulks();
-        let around = Around { prey: &prey, walls: &walls, bulks: &bulks };
+        let held: Vec<Quarry> = self.life.creatures.iter().filter_map(|creature| creature.grips()).collect();
+        let around = Around { prey: &prey, walls: &walls, bulks: &bulks, held: Some(&held) };
         let bites = self.life.step(around, life, tick, &mut self.rng, &mut self.ids, events);
         self.bitten(&bites, events);
         self.out_of_the_giant();
+        self.hold_fast();
 
         // The shots.
         let torpedo = &self.tuning.torpedo;
@@ -1196,12 +1212,18 @@ impl Game for World {
         // What a torpedo kills leaves as much as what a blade does.
         for event in &events[before..] {
             if let Event::Killed { kind, at, .. } = event {
-                let left = Stock::of(&[(Good::Biogel, self.tuning.life.breed(*kind).biogel)]);
+                let left = self.tuning.life.leaves(*kind);
                 let hands = &mut self.supply.hands;
                 hands.leave(&mut self.ids, vec3(at[0], at[1], at[2]), left, self.tick, false);
                 self.supply.requests.slain(*kind);
             }
         }
+
+        let told = events.len();
+        self.step_leviathans(events);
+        // Those that the creatures' own step told of are before that.
+        let before = events.iter().position(|event| matches!(event, Event::Leviathan { .. })).unwrap_or(told);
+        self.tell_of_leviathans(&events[before..]);
 
         for &member in &here {
             let (out, woke, low) = self.breathe(member);
@@ -1379,6 +1401,15 @@ impl Game for World {
             Event::Stepped { deep: false, .. } => Some("slap"),
             Event::Stepped { deep: true, .. } => Some("wade"),
             Event::Hit { .. } => Some("struck"),
+            Event::Stunned { .. } => Some("stunned"),
+            Event::Leviathan { does, .. } => Some(match does {
+                Does::Stirs => "stirs",
+                Does::Seizes => "seized",
+                Does::LetsGo => "let_go",
+                Does::Inks => "ink",
+                Does::Dies => "leviathan_dead",
+                Does::Returns => "stirs",
+            }),
                         Event::AirLow { .. } => Some("air_low"),
             Event::Woke { .. } | Event::Revived { .. } => Some("wake"),
             Event::Left { .. } | Event::HoldFull { .. } | Event::Unpinned { .. } => None,
@@ -1403,6 +1434,8 @@ impl Game for World {
             | Event::Spotted { at, .. }
             | Event::Called { at, .. }
             | Event::Bitten { at, .. }
+            | Event::Stunned { at, .. }
+            | Event::Leviathan { does: Does::Seizes | Does::LetsGo | Does::Inks, at, .. }
             | Event::AirLow { at, .. }
             | Event::BlackedOut { at, .. }
             | Event::Revived { at, .. }
@@ -1411,7 +1444,7 @@ impl Game for World {
             // What concerns the whole crew is heard by all of it.
             Event::Supply { ref what, at } => what.placed().then_some(at),
             Event::Vessel(ref event) => Some(event.at()),
-            Event::Marked { .. } | Event::Pinned { .. } | Event::Unpinned { .. } | Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
+            Event::Marked { .. } | Event::Pinned { .. } | Event::Unpinned { .. } | Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } | Event::Leviathan { .. } => None,
         }
     }
 

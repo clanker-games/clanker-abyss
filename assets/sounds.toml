@@ -14,6 +14,12 @@ dry = { preset = "knock", pitch = 0.8, energy = -30 }                       # th
 alerted = { preset = "pipe", pitch = 0.6, stretch = 1.6, energy = -27 }     # something heard that
 bitten = { preset = "body_hit", energy = -25.5, vary = 1.0 }                # the hull is bitten
 killed = { preset = "splat", pitch = 0.7, energy = -27, vary = 1.0 }        # a creature is done for
+stirs = { preset = "thunder", pitch = 0.42, stretch = 1.7, energy = -20 }    # a leviathan has found somebody: the water shakes
+stunned = { preset = "thud", pitch = 0.7, energy = -25, vary = 1.0 }        # one that charged is in the rock
+seized = { preset = "body_hit", pitch = 0.6, stretch = 1.4, energy = -25 }  # arms close
+let_go = { preset = "whoosh", pitch = 0.5, energy = -27 }                   # and open
+ink = { preset = "whoosh", pitch = 0.35, stretch = 2.2, energy = -24 }      # a cloud of it
+leviathan_dead = { preset = "thunder_close", pitch = 0.5, stretch = 1.6, energy = -19 } # one is done for
 lost = { preset = "thunder", pitch = 0.6, energy = -17 }                    # the hull gives way
 banked = { preset = "bar", energy = -24 }                                   # goods go into the stores
 wake = { preset = "pluck", pitch = 0.8, energy = -27 }                      # awake again: three strings, up

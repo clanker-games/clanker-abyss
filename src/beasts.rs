@@ -9,6 +9,7 @@ use std::f32::consts::TAU;
 
 use engine::prelude::*;
 
+use crate::squid::{self, Arms};
 use crate::{pieces, water};
 
 /// A creature that has a figure.
@@ -42,10 +43,15 @@ pub enum Beast {
     /// The giant that harms nothing, 187 long. Its place is its neck: 64 of it are
     /// ahead of that.
     WhaleShark,
+    /// A lean one of the slopes, 46 long, and the great one, 104.
+    Shark,
+    GreatShark,
+    /// 118 long behind its place, and its arms ahead of it ([`crate::squid`]).
+    Squid,
 }
 
 impl Beast {
-    pub const ALL: [Beast; 14] = [
+    pub const ALL: [Beast; 17] = [
         Beast::Snapper,
         Beast::Lancer,
         Beast::Maw,
@@ -60,6 +66,9 @@ impl Beast {
         Beast::Drifter,
         Beast::Turtle,
         Beast::WhaleShark,
+        Beast::Shark,
+        Beast::GreatShark,
+        Beast::Squid,
     ];
 }
 
@@ -76,6 +85,8 @@ pub struct Motion {
     /// The eye it is drawn for and how far that sees, by which each part's
     /// lights shine ([`crate::water::shine`]), or none for lights that are whole.
     pub seen: Option<(Vec3, f32)>,
+    /// How the arms of a squid are, or the coils of a coiler.
+    pub arms: Option<Arms>,
 }
 
 /// A whale shark's links behind its neck: each its solid, what is painted on it, and
@@ -147,6 +158,25 @@ const MAW: Fish = Fish {
     hang: 0.25,
 };
 
+const SHARK: Fish = Fish {
+    body: "shark",
+    jaw: Some(("shark_jaw", vec3(13.0, 0.0, -0.9))),
+    tail: ("shark_tail", vec3(-17.6, 0.0, 0.3)),
+    fin: ("shark_fin", vec3(7.0, 3.4, -1.8)),
+    wag: 0.46,
+    flap: 0.07,
+    hang: 0.24,
+};
+const GREAT_SHARK: Fish = Fish {
+    body: "great",
+    jaw: Some(("great_jaw", vec3(31.0, 0.0, -2.4))),
+    tail: ("great_tail", vec3(-41.0, 0.0, 0.6)),
+    fin: ("great_fin", vec3(17.0, 10.0, -5.4)),
+    wag: 0.4,
+    flap: 0.05,
+    hang: 0.26,
+};
+
 /// Draw a creature with its place at `at`, its nose along +x of `turn`, at
 /// `size` times its solids', each part tagged `kind` and `id`.
 pub fn draw(
@@ -180,6 +210,9 @@ pub fn draw(
             let jaw = Turn3::about(Y, 0.08 + bite * 0.75);
             rig.solid("coiler_jaw", vec3(1.5, 0.0, -0.8), jaw, 1.0, false);
             let links = ["coiler_link"; 9];
+            // Round a diver its body turns in on itself.
+            let round = motion.arms.map_or(0.0, |arms| arms.share);
+            let bend = bend + round * COILED;
             rig.chain(
                 &links,
                 "coiler_tip",
@@ -303,11 +336,21 @@ pub fn draw(
         }
         Beast::Turtle => rig.turtle(beat, motion.beat, bite, bend),
         Beast::WhaleShark => rig.giant(beat, bend),
+        Beast::Shark => rig.fish(&SHARK, beat, bite, bend),
+        Beast::GreatShark => rig.fish(&GREAT_SHARK, beat, bite, bend),
+        // With no arms told of, they open with its mouth.
+        Beast::Squid => {
+            let arms = motion.arms.unwrap_or(Arms { flare: bite, flash: bite, ..Arms::default() });
+            squid::draw(&mut rig, beat, bite, bend, &arms);
+        }
     }
 }
 
+/// How hard a coiler bends that is round a diver: a turn in seven of its links.
+const COILED: f32 = 5.4;
+
 /// A creature being drawn: where its own frame is in the scene.
-struct Rig<'a> {
+pub(crate) struct Rig<'a> {
     d: &'a mut DrawList,
     at: Vec3,
     turn: Turn3,
@@ -319,7 +362,7 @@ struct Rig<'a> {
 
 impl Rig<'_> {
     /// A part at a place and a turn of the creature's own frame.
-    fn solid(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, shadow: bool) {
+    pub(crate) fn solid(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, shadow: bool) {
         let at = self.at + self.turn.apply(place * self.size);
         // The warden is so long that its links fade one by one.
         let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
@@ -330,8 +373,15 @@ impl Rig<'_> {
         solid.tag(self.kind, self.id);
     }
 
+    /// A part that is all light, as strong as `share` of its whole.
+    pub(crate) fn lit(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, share: f32) {
+        let at = self.at + self.turn.apply(place * self.size);
+        let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
+        pieces::solid(self.d, name, at, shine * share).orient(self.turn * turn).scale(self.size * scale).no_shadow().tag(self.kind, self.id);
+    }
+
     /// A part made for the +y side, there, or its mirror on the other side.
-    fn pair(&mut self, name: &'static str, place: Vec3, turn: Turn3, other: bool) {
+    pub(crate) fn pair(&mut self, name: &'static str, place: Vec3, turn: Turn3, other: bool) {
         if other {
             let place = vec3(place.x, -place.y, place.z);
             self.solid(mirrored_name(name), place, mirror(turn), 1.0, true);
@@ -479,7 +529,7 @@ impl Rig<'_> {
 
 /// The turn that does to the other side what `turn` does to this one: its
 /// mirror across the creature's middle.
-fn mirror(turn: Turn3) -> Turn3 {
+pub(crate) fn mirror(turn: Turn3) -> Turn3 {
     // A turn about an axis (x, y, z) mirrors to the opposite turn about
     // (x, -y, z): of its four numbers, those of x and z change sign.
     Turn3 {
@@ -508,6 +558,9 @@ fn mirrored_name(name: &'static str) -> &'static str {
         "turtle_fore" => "turtle_fore_l",
         "turtle_tip" => "turtle_tip_l",
         "turtle_hind" => "turtle_hind_l",
+        "shark_fin" => "shark_fin_l",
+        "great_fin" => "great_fin_l",
+        "squid_eye" => "squid_eye_l",
         _ => name,
     }
 }
