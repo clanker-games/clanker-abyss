@@ -7,6 +7,7 @@
 use abyss::craft::{Craft, CraftKind, Does};
 use abyss::crew::At;
 use abyss::hunt::Load;
+use abyss::life::Quarry;
 use abyss::marlin::{self, HARPOON, MOUNTS, PORT_GUN, STARBOARD_GUN, WINCH};
 use abyss::ways::{heading_tilt, wrapped};
 use abyss::{FIRE, MINE, USE, World};
@@ -89,10 +90,10 @@ impl Hunter {
                 Role::Helm => Does::Helm,
                 Role::Watch if matches!(diver.at, At::Deck { .. }) => return Input::NONE,
                 Role::Watch => Does::Mend,
-                Role::Gun(gun) => Does::Mount(gun),
+                Role::Gun(gun) => Does::Mount(self.side_of(world, boat, gun)),
                 Role::Mender(gun) => {
                     let mending = matches!(diver.at, At::Deck { .. }) && boat.hull.points < whole;
-                    if boat.hull.points * 10 < whole * 7 || mending { Does::Mend } else { Does::Mount(gun) }
+                    if boat.hull.points * 10 < whole * 7 || mending { Does::Mend } else { Does::Mount(self.side_of(world, boat, gun)) }
                 }
                 Role::Alone => self.nearest_gun(world, boat, (diver.at, diver.pos)),
             }
@@ -140,6 +141,18 @@ impl Hunter {
         let mut input = turned(world, self.member, heading, 0.2);
         input.up = wrapped(heading - diver.heading).abs() < 0.4;
         input
+    }
+
+    /// Their own gun, or a side's while something holds her there and nobody else is at
+    /// it.
+    fn side_of(&self, world: &World, boat: &Craft, gun: u8) -> u8 {
+        let holds = world.life.creatures.iter().find(|creature| creature.grips() == Some(Quarry::Craft(boat.id)));
+        let bears = |gun: u8| {
+            let mount = &MOUNTS[usize::from(gun)];
+            holds.is_some_and(|holds| wrapped(heading_tilt(holds.pos - boat.pos).0 - boat.heading - mount.faces).abs() < 1.2)
+        };
+        let mates = |gun: u8| world.crew.divers.iter().any(|mate| mate.here() && mate.member != self.member && mate.at == At::Mount { craft: boat.id, mount: gun });
+        [PORT_GUN, STARBOARD_GUN].into_iter().find(|side| bears(*side) && !mates(*side)).unwrap_or(gun)
     }
 
     /// The gun that bears on what is nearest, and the one they are at if none does.

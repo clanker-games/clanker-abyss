@@ -447,7 +447,7 @@ impl World {
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
     /// sub on the water, away from the boat; `marlin`, on the boat's deck with a MARLIN
     /// beside her; `fishing`, on a MARLIN's deck where the water is deep, chum in the stores;
-    /// `giant`, there with the big bait; `grampus`, in
+    /// `giant`, there with a maw's heart to hang; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
     /// base on the seabed, with kits to build more of it; `suits`, by the rig of a
     /// suit bay with the stores full; `fitted`, a diver at copper with a shoulder gun,

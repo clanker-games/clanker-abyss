@@ -59,7 +59,7 @@ From the first PIKE on, the line knows her too. Her pilot is told what she can c
 
 The jetski, 400 credits from the second contract on, is never asked for: what she costs is a third of a PIKE, and the line is the way to the PIKE. One who rides her is told where to ride.
 
-The MARLIN, 1,600 credits from Deeper lungs on, is never asked for either: she is a second way to earn, by fighting. A hunt of three waves takes a pot of chum, 3 biogel, and brings 12 to 21 biogel and 2 to 4 prime catch for one alone, about 200 to 400 credits, and twice that for a crew of four; the same water gives nothing more for 8 minutes. Prime catch and the big bait are `Good::hunted`: they lie nowhere in the sea and nothing is made of them.
+The MARLIN, 1,600 credits from Deeper lungs on, is never asked for either: she is a second way to earn, by fighting. A hunt of three waves takes a pot of chum, 8 biogel, and leaves one alone 22 to 27 biogel and 2 to 4 prime catch over that, about 370 to 500 credits, and a crew of four twice that. By hands that never miss it is over in 60 to 90 seconds without the way there; nobody has timed people at it. The same water, 112 m round, gives nothing more for 8 minutes. The giant squid pays 3,500 and its cores, once in three of the game's days. Prime catch and the maw's heart are `Good::hunted`: they lie nowhere in the sea and nothing is made of them.
 
 A PIKE, a jetski or a MARLIN that is lost is replaced for a quarter of her price, `Supply::price`. With no PIKE left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
 

@@ -158,7 +158,7 @@ Abyss Miner's fishing boat, the MARLIN.
 | `marlin_drum` | 5 x 7 x 5 | -3 | The winch's drum with its line, which the game turns about y, at (-47.4, 0, 11). |
 | `marlin_screw` | 3 x 8 x 7 | -3 | One of the MARLIN's two screws, which the game spins about x, at (-55.6, 7, -9.7) and the same to port. |
 | `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
-| `marlin_bait` | 9 x 6 x 17 | -17 | The big bait on its hook, a slab off something from the deep: its origin where the line holds it. |
+| `marlin_bait` | 9 x 6 x 17 | -17 | A maw's heart on the winch's hook: its origin where the line holds it. |
 | `marlin_charge` | 4 x 4 x 4 | -2 | A depth charge: a drum on its side, its axis along y. |
 
 ## diver.mesh

@@ -418,6 +418,17 @@ impl Hunt<'_> {
         // Off the line it is long by, on the side it came from, where there is room.
         let square = |way: Vec3| unit(way - axis * way.dot(axis));
         let across = cross(axis, square(away));
+        // A boat on the waves it takes from the side and not from under her keel: so who
+        // is on her deck sees it, and her guns reach it.
+        let afloat = matches!(prey.who, Quarry::Craft(_)) && prey.pos.z > crate::seabed::CEILING;
+        if afloat {
+            let beam = unit(vec3(-axis.y, axis.x, 0.0));
+            let side = if away.dot(beam) >= 0.0 { beam } else { beam * -1.0 };
+            grip.take(&prey, side, axis);
+            creature.mood = Mood::Hunt;
+            self.events.push(Event::Leviathan { kind: creature.kind, does: Does::Seizes, who: Some(prey.who), at: prey.pos.into() });
+            return;
+        }
         let sides = [square(away), square(away + across), square(away - across), across, across * -1.0];
         let radius = body(self.tuning.breed(creature.kind));
         let room = |side: &Vec3| {

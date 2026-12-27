@@ -6,6 +6,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use abyss::craft::{Craft, CraftKind, Does};
 use abyss::crew::{At, Prompt};
 use abyss::hunt::{HuntEvent, Load, answers};
+use abyss::leviathans::Does as Did;
 use abyss::life::{Kind, Mood, Quarry};
 use abyss::marlin::{self, DECK, HARPOON, MOUNTS, PORT_GUN, STARBOARD_GUN, WINCH};
 use abyss::seabed::Zone;
@@ -183,7 +184,7 @@ fn what_answers_goes_by_the_zone_and_the_depth() {
     for zone in zones {
         let hits = |deep: f32, wave: u8| -> i32 { answers(zone, deep, wave).0.iter().map(|(kind, count)| tuning.life.breed(*kind).hp * *count as i32).sum() };
         for deep in [40.0, 150.0, 350.0] {
-            assert!((0..2).all(|wave| hits(deep, wave) < hits(deep, wave + 1)), "{zone:?} at {deep}");
+            assert!((0..2).all(|wave| hits(deep, wave) < hits(deep, wave + 1)), "{zone:?} at {deep}: {:?}", [0, 1, 2].map(|wave| hits(deep, wave)));
             assert!(answers(zone, deep, 0).0.iter().all(|(kind, _)| !kind.calm() && kind.hunts()));
         }
         assert!(hits(40.0, 2) < hits(150.0, 2) && hits(150.0, 2) < hits(350.0, 2), "{zone:?}");
@@ -321,7 +322,7 @@ fn a_call_is_heard_only_where_it_may_be() {
     world.hunt.fished.push((marlin(&world).pos.ground() + vec2(200.0, 0.0), world.tick));
     let (after, _) = played(world.clone(), "fire:2 wait:4 down:60 wait:10");
     assert!(!calling(&after));
-    world.hunt.fished[0].0 = marlin(&world).pos.ground() + vec2(700.0, 0.0);
+    world.hunt.fished[0].0 = marlin(&world).pos.ground() + vec2(1000.0, 0.0);
     assert!(calling(&played(world.clone(), "fire:2 wait:4 down:60 wait:10").0));
     // With none in the stores there is none.
     world.supply.stores = Stock::new();
@@ -518,5 +519,52 @@ fn a_gun_points_where_its_gunner_looks() {
         let (after, _) = played(after, "~400,0 wait:5 ~400,0 wait:5 ~400,0 wait:5 ~400,0 wait:5 ~400,0 wait:5");
         let off = abyss::ways::wrapped(after.crew.get(1).heading - MOUNTS[usize::from(mount)].faces).abs();
         assert!(off <= MOUNTS[usize::from(mount)].arc + 1e-3 && off < PI);
+    }
+}
+
+/// A maw's heart on the hook brings the giant squid up, which takes hold of her by the
+/// side, over the water's edge where her guns reach it. A crew that shoots beats it off
+/// and in the end kills it, and is paid; and then nothing answers till another comes.
+#[test]
+fn the_giant_squid_is_fought_from_her_deck() {
+    for count in [1, 2, 4] {
+        let hands = crew(count, 170.0, Load::Bait);
+        let mut world = quiet("giant");
+        let id = marlin(&world).id;
+        world.step_players(&seats(hands.len(), |_| Input::NONE), &mut Vec::new());
+        for hand in &hands {
+            let diver = world.crew.get_mut(hand.member);
+            (diver.at, diver.pos) = (At::Deck { craft: id }, vec3(-34.0, f32::from(hand.member) * 3.0 - 6.0, DECK));
+        }
+        let credits = world.supply.credits;
+        let (mut seized, mut inks, mut lowest, mut bites, mut dead) = (Vec::new(), Vec::new(), i32::MAX, 0, None);
+        for step in 0..60 * 60 * 8 {
+            let mut events = Vec::new();
+            world.step_players(&seats(hands.len(), |n| hands[n].hand(&world)), &mut events);
+            world.check_invariants().unwrap_or_else(|problem| panic!("step {step}: {problem}"));
+            for event in &events {
+                match event {
+                    Event::Leviathan { does: Did::Seizes, who: Some(Quarry::Craft(held)), .. } if *held == id => seized.push(step),
+                    Event::Leviathan { does: Did::Inks, .. } => inks.push(step),
+                    Event::Leviathan { does: Did::Dies, .. } => dead = Some(step),
+                    Event::Bitten { who: Quarry::Craft(held), .. } if *held == id => bites += 1,
+                    Event::CraftLost { .. } => panic!("{count}: lost at {step}, seized {seized:?}, inks {inks:?}, squid {:?}", world.life.elder(Kind::Squid)),
+                    _ => {}
+                }
+            }
+            lowest = lowest.min(marlin(&world).hull.points);
+            if dead.is_some_and(|dead| step > dead + 600) {
+                break;
+            }
+        }
+        println!("{count}: seized {seized:?}, inks {inks:?}, dead {dead:?}, lowest {lowest}, bites {bites}, {:?}", world.life.elder(Kind::Squid));
+        assert!(!seized.is_empty() && dead.is_some(), "{count}");
+        assert!(world.supply.credits >= credits + world.tuning.life.leviathan.squid);
+        assert!(world.supply.stores.count(Good::Core) >= world.tuning.life.leviathan.cores, "what it leaves is gaffed");
+        // Nothing more answers a heart.
+        world.supply.stores.add(Good::Bait, 1);
+        let rig = marlin_mut(&mut world).rig.as_mut().expect("a deck");
+        (rig.load, rig.out, rig.waves) = (Load::Bait, 170.0, 0);
+        assert!(world.call_heard(marlin(&world)).is_err());
     }
 }

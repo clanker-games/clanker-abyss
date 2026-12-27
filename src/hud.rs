@@ -293,9 +293,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     // The rest of the crew, each a tag in their color.
     for mate in world.crew.divers.iter().filter(|mate| mate.here() && mate.member != member) {
         let over = world.body(mate.member) + world.figure_behind(mate.member) + vec3(0.0, 0.0, 14.0);
-        if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at)) {
+        // None of one who stands right at the eye, as beside a gun of a deck.
+        let far = (over - eye).length() / 8.0;
+        if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at) && far >= 1.5) {
             let color = COLORS[usize::from(mate.member) - 1];
-            let far = (over - eye).length() / 8.0;
             let said = if mate.out > 0 { "HELP".to_string() } else { format!("{}m", far as i32) };
             let wide = said.len() as f32 * 8.0 + 6.0;
             let plate = compass::over_or_under(Rect::new(at.x - wide * 0.5, at.y - 18.0, wide, 13.0), at.y + 2.0);
@@ -326,6 +327,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     if let Some(holder) = world.held_by(member) {
         let words = match diver.at {
             At::Water => "HELD: STRIKE, OR PULL LOOSE WITH {a}",
+            _ if world.on_marlin(member) => "IT HAS HER: SHOOT IT LOOSE",
             _ => "IT HAS THE HULL: STRIKE IT OR SHOCK IT",
         };
         let wide = shown_len(words) as f32 * 8.0 + 14.0;
