@@ -327,6 +327,7 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
             bend: 0.0,
             seen: None,
             arms: None,
+            dry: None,
         };
         let at = at + turn.apply(vec3(back * size, 0.0, 0.0));
         beasts::draw(&mut d, beast, at, turn, size, &motion, ("beast", k as u32));
@@ -357,7 +358,7 @@ fn squid(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
     for (k, arms) in list.into_iter().enumerate() {
         let at = vec3((k % 3) as f32 * 260.0, 0.0, -((k / 3) as f32) * 230.0);
         let turn = tipped * Turn3::about_z(turn.to_radians());
-        let motion = Motion { beat: phase, bite: arms.flare, bend: 0.0, seen: None, arms: Some(arms) };
+        let motion = Motion { beat: phase, bite: arms.flare, bend: 0.0, seen: None, arms: Some(arms), dry: None };
         beasts::draw(&mut d, Beast::Squid, at, turn, 1.0, &motion, ("beast", k as u32));
         if arms.share > 0.0 {
             let long = if arms.wide > 30.0 { 200.0 } else { arms.wide * 3.0 };
@@ -386,7 +387,7 @@ fn stroke(assets: &Assets, out: &str, name: &str, long: f32, turn: f32, tilt: f3
     for k in 0..12_u32 {
         let at = vec3((k % 4) as f32 * 100.0, 0.0, -((k / 4) as f32) * 90.0);
         let bend = if k < 8 { 0.0 } else { 1.0 };
-        let motion = Motion { beat: k * 32, bite: 0.0, bend, seen: None, arms: None };
+        let motion = Motion { beat: k * 32, bite: 0.0, bend, seen: None, arms: None, dry: None };
         let turn = tipped * Turn3::about_z(turn.to_radians()) * Turn3::about(vec3(1.0, 0.0, 0.0), bend * -0.3);
         beasts::draw(&mut d, beast, at, turn, 92.0 / long, &motion, ("beast", k));
     }

@@ -219,7 +219,13 @@ pub(crate) struct Eyes {
     drawn: [f32; MEMBERS],
     /// How far the floor lifts the eye of one in a sub, [`sub::lift`].
     lifts: [Option<f32>; MEMBERS],
+    /// The share of the way back that the eye of one the giant squid has is, so that it
+    /// sees them and it.
+    held: [f32; MEMBERS],
 }
+
+/// The share of the way an eye goes in a step to where it sees one who is held.
+const HELD: f32 = 0.05;
 
 /// The share of the way an eye goes back in a step.
 const DRAWS: f32 = 0.07;
@@ -232,7 +238,7 @@ const SUB_NEARS: f32 = 0.04;
 
 impl Default for Eyes {
     fn default() -> Eyes {
-        Eyes { drawn: [1.0; MEMBERS], lifts: [None; MEMBERS] }
+        Eyes { drawn: [1.0; MEMBERS], lifts: [None; MEMBERS], held: [0.0; MEMBERS] }
     }
 }
 
@@ -240,7 +246,10 @@ impl Eyes {
     /// One step on: `lift` is how far the floor lifts each one's eye, if they are in a
     /// sub, and `free` how far back it may be, or None where that is nothing to keep, by
     /// where it is and how it is lifted now: little by little, where it draws back.
-    pub(crate) fn follow(&mut self, lift: impl Fn(u8) -> Option<f32>, free: impl Fn(u8, f32, Option<f32>) -> Option<f32>) {
+    pub(crate) fn follow(&mut self, lift: impl Fn(u8) -> Option<f32>, held: impl Fn(u8) -> bool, free: impl Fn(u8, f32, Option<f32>) -> Option<f32>) {
+        for (index, share) in self.held.iter_mut().enumerate() {
+            *share += (if held(index as u8 + 1) { 1.0 } else { 0.0 } - *share) * HELD;
+        }
         for (index, (eye, up)) in self.drawn.iter_mut().zip(&mut self.lifts).enumerate() {
             let member = index as u8 + 1;
             *up = lift(member).map(|to| up.map_or(to, |was| to.clamp(was - sub::LIFTS_BY, was + sub::LIFTS_BY)));
@@ -353,6 +362,13 @@ impl World {
         let mut drawn = 1.0;
         self.eyes.show(&mut drawn, |eyes, drawn| *drawn = eyes.drawn[usize::from(member) - 1]);
         drawn
+    }
+
+    /// How far on the way back the eye of a member is for what has them, 0 to 1.
+    pub(crate) fn drawn_by_it(&self, member: u8) -> f32 {
+        let mut share = 0.0;
+        self.eyes.show(&mut share, |eyes, share| *share = eyes.held[usize::from(member) - 1]);
+        share
     }
 
     /// The hatch nearest a place in a hull's own frame, of those within reach

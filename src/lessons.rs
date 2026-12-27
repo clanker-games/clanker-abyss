@@ -271,6 +271,10 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
 
 /// The line of what is next and its mark, for one diver.
 pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
+    // One who is held reads only how they get loose.
+    if world.held_by(member).is_some() {
+        return;
+    }
     let Some((mut said, to, age)) = line(world, member) else {
         return;
     };

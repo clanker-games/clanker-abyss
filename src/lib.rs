@@ -895,6 +895,7 @@ impl World {
                 (Side::Over, true) => {
                     self.draw_crafts(d, Part::Over, eye, reach, own, &unseen);
                     self.draw_crabs(d, eye, Which::Dry, &unseen);
+                    self.life.draw_dry(d, eye, reach, self.tick, &unseen);
                     self.draw_pins(d, Side::Over, true, eye, reach, ahead);
                     self.draw_drops(d, eye, reach);
                     self.draw_crew(d, eye, reach, own, true, &unseen);
@@ -1263,7 +1264,7 @@ impl Game for World {
         self.slides.step(self.tick, Slides::default, |slides| slides.follow(&self.all_door_wants()));
         self.wakes.step(self.tick, Wakes::default, |wakes| wakes.follow(&self.crafts.list, self.tick));
         self.eyes.step(self.tick, Eyes::default, |eyes| {
-            eyes.follow(|member| self.lifts(member), |member, was, lift| self.free_eye(member, was, lift));
+            eyes.follow(|member| self.lifts(member), |member| self.in_its_arms(member), |member, was, lift| self.free_eye(member, was, lift));
         });
         self.close.step(self.tick, Close::default, |close| {
             close.follow(|member| self.off_themself(member, self.view(self.crew.get(member).seat?.into()).0));

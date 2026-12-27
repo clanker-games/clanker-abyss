@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::Event;
 use crate::beasts::Rig;
 use crate::leviathans::Does;
-use crate::life::{Breed, Creature, Hunt, Kind, Mood, Prey, Quarry, body, held, in_way, left, steer};
+use crate::life::{Breed, Creature, Hunt, Kind, Life, Mood, Prey, Quarry, body, held, in_way, left, steer};
 use crate::seabed::rock_between;
 use crate::ways::{between, facing, heading_tilt, mix, pointing, smooth, unit, wrapped};
 
@@ -78,6 +78,8 @@ pub struct GripTuning {
     pub most: u32,
     /// The share of its hits left at which it flees, once.
     pub flees: f32,
+    /// The steps for which it turns a diver to face it.
+    pub turns: u32,
     /// The share of its speed a small craft and a large one keep each step in its arms.
     pub drags: f32,
     pub drags_large: f32,
@@ -105,6 +107,7 @@ pub(crate) fn grip_since_v0_9() -> GripTuning {
         frees_large: 72,
         most: 1080,
         flees: 0.35,
+        turns: 45,
         drags: 0.93,
         drags_large: 0.985,
         coil_frees: 8,
@@ -117,6 +120,8 @@ pub(crate) fn grip_since_v0_9() -> GripTuning {
 const MOUTH: f32 = 27.0;
 /// How far from the hull it holds its middle is.
 const OFF_HULL: f32 = 25.0;
+/// How far behind a diver in its arms their eye is.
+pub(crate) const SEEN_FROM: f32 = 118.0;
 /// How far a diver is drawn in a step.
 const REELS: f32 = 1.5;
 /// How far a coiler's middle is from the diver it is round.
@@ -221,6 +226,21 @@ fn look(creature: &mut Creature, way: Vec3, share: f32) {
     creature.heading = wrapped(creature.heading + turned);
     creature.tilt += ((tilt.clamp(-1.45, 1.45) - creature.tilt) * share).clamp(-0.05, 0.05);
     creature.bend += ((turned * 14.0).clamp(-1.0, 1.0) - creature.bend) * 0.08;
+}
+
+/// How far aside of its head a diver in its arms may look for their stroke to go where
+/// they look: as far as its eyes are.
+const AIMS: f32 = 0.8;
+
+impl Life {
+    /// The way a stroke of a diver goes: of one who is held, to what has them, unless
+    /// they look at its head or an eye of it themself.
+    pub fn struck_from_its_arms(&self, member: u8, from: Vec3, aim: Vec3) -> Vec3 {
+        let holder = self.creatures.iter().find(|creature| creature.grips() == Some(Quarry::Diver(member)));
+        let Some(holder) = holder else { return aim };
+        let to = unit(holder.pos - from);
+        if aim.dot(to) > AIMS { aim } else { to }
+    }
 }
 
 impl Hunt<'_> {
@@ -636,7 +656,15 @@ struct Arm<'a> {
     /// Which it is, 0 to 7, and the way out from the middle of the eight there.
     n: f32,
     out: Vec3,
+    /// How far this one is flung wide, and how much it holds.
+    flare: f32,
+    share: f32,
 }
+
+/// What is no wider than this three arms hold, and the rest are flung round it, so that
+/// a diver is seen in them.
+const SMALL: f32 = 12.0;
+const HOLDERS: [u8; 3] = [1, 4, 6];
 
 impl Arm<'_> {
     fn root(&self) -> Vec3 {
@@ -645,26 +673,26 @@ impl Arm<'_> {
 
     /// Where it is with nothing held: together ahead, or flung wide.
     fn free(&self, far: f32) -> Vec3 {
-        let Arm { arms, beat, n, out } = self;
+        let Arm { beat, n, out, .. } = self;
         // Together, a wave going down each a little after the one beside it.
         let across = vec3(0.0, -out.z, out.y);
         let wave = trig::sin(beat - far * 0.05 + n * 0.8) * far * 0.1;
         let lean = trig::sin(beat * 0.5 - far * 0.02 + n * 1.7) * far * 0.06;
         let belly = 7.0 * trig::sin((far / 95.0).min(1.0) * PI);
         let trail = vec3(far * 0.97, 0.0, 0.0) + *out * (belly + lean) + across * wave;
-        if arms.flare < 0.01 {
+        if self.flare < 0.01 {
             return self.root() + trail;
         }
         // Flung wide: out from the root and curling back, the ends last.
         let (first, curl) = (0.55 + 0.1 * trig::sin(*n * 2.0), 0.021 + 0.003 * trig::sin(beat * 0.5 + n));
         let ((s0, c0), (s1, c1)) = (trig::sin_cos(first), trig::sin_cos(first + curl * far));
         let wide = vec3((s1 - s0) / curl, 0.0, 0.0) + *out * ((c0 - c1) / curl) + across * (wave * 0.6);
-        self.root() + between(trail, wide, smooth(arms.flare))
+        self.root() + between(trail, wide, smooth(self.flare))
     }
 
     /// Where it is round what it holds: to it, and round it.
     fn round(&self, far: f32) -> Vec3 {
-        let Arm { arms, beat, n, out } = self;
+        let Arm { arms, beat, n, out, .. } = self;
         let axis = if arms.axis.length() > 0.5 { arms.axis } else { vec3(0.0, 1.0, 0.0) };
         let to = arms.at * -1.0;
         let near = unit(to - axis * to.dot(axis));
@@ -692,19 +720,19 @@ impl Arm<'_> {
     }
 
     fn at(&self, far: f32) -> Vec3 {
-        if self.arms.share < 0.01 {
+        if self.share < 0.01 {
             return self.free(far);
         }
-        if self.arms.share > 0.99 {
+        if self.share > 0.99 {
             return self.round(far);
         }
-        between(self.free(far), self.round(far), self.arms.share)
+        between(self.free(far), self.round(far), self.share)
     }
 
     /// The way its suckers face there.
     fn inward(&self, at: Vec3) -> Vec3 {
         let held = unit(self.arms.at - at);
-        unit(between(self.out * -1.0, held, self.arms.share))
+        unit(between(self.out * -1.0, held, self.share))
     }
 }
 
@@ -734,9 +762,11 @@ pub(crate) fn draw(rig: &mut Rig, beat: f32, bite: f32, bend: f32, arms: &Arms) 
     rig.solid("squid_beak_low", vec3(17.0, 0.0, -1.0), Turn3::about(y, open), 1.0, false);
 
     for n in 0..8_u8 {
+        let holds = arms.wide > SMALL || HOLDERS.contains(&n);
+        let (share, flare) = if holds { (arms.share, arms.flare) } else { (0.0, arms.flare.max(arms.share * 0.62)) };
         let n = f32::from(n);
         let (sin, cos) = trig::sin_cos((n + 0.5) / 8.0 * TAU);
-        let arm = Arm { arms, beat, n, out: vec3(0.0, cos, sin) };
+        let arm = Arm { arms, beat, n, out: vec3(0.0, cos, sin), flare, share };
         let (mut place, mut far, mut size) = (arm.root(), 0.0, 1.0);
         for link in 0..=LINKS {
             let long = if link == LINKS { 34.0 } else { LINK } * size;
@@ -756,7 +786,8 @@ pub(crate) fn draw(rig: &mut Rig, beat: f32, bite: f32, bend: f32, arms: &Arms) 
         let whole = CORDS as f32 * CORD;
         let target = arms.at + vec3(0.0, side * (arms.wide * 0.6 + 1.0), 0.0);
         let to = target - root;
-        let out = smooth(arms.reach);
+        // It has let go of a small one with them, for its arms have it.
+        let out = smooth(arms.reach * if arms.wide > SMALL { 1.0 } else { 1.0 - arms.share });
         let long = mix(whole * DRAWN, (to.length() - 24.0).clamp(mix(whole * DRAWN, 12.0, arms.share), whole), out);
         let apart = long / CORDS as f32;
         let line = |share: f32| {

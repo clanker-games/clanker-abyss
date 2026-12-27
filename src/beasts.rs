@@ -10,6 +10,7 @@ use std::f32::consts::TAU;
 use engine::prelude::*;
 
 use crate::squid::{self, Arms};
+use crate::surface::swell;
 use crate::{pieces, water};
 
 /// A creature that has a figure.
@@ -87,6 +88,8 @@ pub struct Motion {
     pub seen: Option<(Vec3, f32)>,
     /// How the arms of a squid are, or the coils of a coiler.
     pub arms: Option<Arms>,
+    /// The step of the game, to draw only what of it is out of the water.
+    pub dry: Option<u32>,
 }
 
 /// A whale shark's links behind its neck: each its solid, what is painted on it, and
@@ -194,6 +197,7 @@ pub fn draw(
         turn,
         size,
         seen: motion.seen,
+        dry: motion.dry,
         kind,
         id,
     };
@@ -336,6 +340,8 @@ pub fn draw(
         }
         Beast::Turtle => rig.turtle(beat, motion.beat, bite, bend),
         Beast::WhaleShark => rig.giant(beat, bend),
+        Beast::Shark if motion.dry.is_some() => rig.sail("shark_sail", beat, SHARK.wag),
+        Beast::GreatShark if motion.dry.is_some() => rig.sail("great_sail", beat, GREAT_SHARK.wag),
         Beast::Shark => rig.fish(&SHARK, beat, bite, bend),
         Beast::GreatShark => rig.fish(&GREAT_SHARK, beat, bite, bend),
         // With no arms told of, they open with its mouth.
@@ -356,14 +362,30 @@ pub(crate) struct Rig<'a> {
     turn: Turn3,
     size: f32,
     seen: Option<(Vec3, f32)>,
+    /// The step of the game, where only what of it is out of the water is drawn.
+    dry: Option<u32>,
     kind: &'static str,
     id: u32,
 }
 
 impl Rig<'_> {
+    /// Whether a part is left out, for it is in the water and only the rest is drawn.
+    fn wet(&self, at: Vec3) -> bool {
+        self.dry.is_some_and(|tick| at.z < swell(at.ground(), tick) + 1.0)
+    }
+
+    /// The back fin of a shark, over the water it cuts.
+    fn sail(&mut self, name: &'static str, beat: f32, wag: f32) {
+        let yaw = Turn3::about_z(-trig::sin(beat) * wag * 0.16);
+        self.d.solid(name, self.at).orient(self.turn * yaw).scale(self.size).no_shadow().tag(self.kind, self.id);
+    }
+
     /// A part at a place and a turn of the creature's own frame.
     pub(crate) fn solid(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, shadow: bool) {
         let at = self.at + self.turn.apply(place * self.size);
+        if self.wet(at) {
+            return;
+        }
         // The warden is so long that its links fade one by one.
         let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
         let solid = pieces::solid(self.d, name, at, shine)
@@ -376,6 +398,9 @@ impl Rig<'_> {
     /// A part that is all light, as strong as `share` of its whole.
     pub(crate) fn lit(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, share: f32) {
         let at = self.at + self.turn.apply(place * self.size);
+        if self.wet(at) {
+            return;
+        }
         let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
         pieces::solid(self.d, name, at, shine * share).orient(self.turn * turn).scale(self.size * scale).no_shadow().tag(self.kind, self.id);
     }

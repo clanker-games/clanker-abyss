@@ -12,6 +12,14 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
+- A giant squid lives in the open dark between the wall and the trench. It goes round you before it strikes, and flares its arms: that is the moment to be somewhere else. It takes hold of divers, of a PIKE and of the GRAMPUS, and a wall of ink covers its flight.
+- In its arms, strike it or pull with the rise button to get loose. The large sub's shock frees any hull at once. Its eyes are its weak place: a hit there counts three times.
+- A maw leaves its heart when it dies. Let go of it anywhere over deep water and the squid comes for it, up to the waves if need be.
+- Sharks hunt on the wall, in the kelp and by the wrecks, and three great ones alone. They circle first. Blood in the water, yours or a creature's, makes them bold and brings more, so do not stay where you fought. None comes to the reef where you start.
+- The warden of the trench and the squid are not shaken off by swimming. Get into a sub or a narrow cave, or fight. They keep their wounds, and hands alone do half: they are prey for a sub.
+- A leviathan that dies stays dead, and orbit pays well for it. Three days of the game later the crew hears that another has come.
+- A coiler that bites a diver wraps round them until it is struck a few times. A lancer or the warden that runs into rock lies dazed for two seconds, and every hit on it counts double.
+- Orbit has two new requests: sharks, and the squid.
 
 ## Interface
 

@@ -83,6 +83,29 @@ def fin_fan(s, root_a, root_b, tips, inner, outer):
         s.quad(ma, mb, tips[k + 1], tips[k], outer)
 
 
+def dry_sail(name, note, root_a, root_b, tips, inner, outer, low):
+    """What of a back fin, as `fin_fan` lays it, is over the height `low`: seen over the
+    water while the rest is in it."""
+    s, whole = Solid(name, note), []
+
+    class Kept:
+        def quad(self, *of):
+            whole.append(of)
+
+    fin_fan(Kept(), root_a, root_b, tips, inner, outer)
+    for *corners, color in whole:
+        kept = []
+        for a, b in zip(corners, corners[1:] + corners[:1]):
+            if a[2] >= low:
+                kept.append(a)
+            if (a[2] >= low) != (b[2] >= low):
+                t = (low - a[2]) / (b[2] - a[2])
+                kept.append(tuple(a[n] + (b[n] - a[n]) * t for n in range(3)))
+        for n in range(1, len(kept) - 1):
+            s.flat(kept[0], kept[n], kept[n + 1], color)
+    return s
+
+
 def tail(name, note, back, high, notch, colors, low=None):
     """A tail fin that the game wags about its origin, where it joins."""
     low = high if low is None else low
@@ -945,13 +968,18 @@ def shark_fin(name, note, c, long, wide, sweep):
     return s
 
 
+# The back fins: a root of two places, and the row of tips.
+GRAY_SAIL = ((6.5, 0, 4.0), (-1.5, 0, 3.8), [(1.6, 0, 9.2), (-0.8, 0, 11.6), (-2.2, 0, 11.2), (-3.4, 0, 5.2)])
+GREAT_SAIL = ((14.0, 0, 11.8), (-6.0, 0, 11.4), [(4.0, 0, 23.0), (-3.0, 0, 30.0), (-7.0, 0, 29.4), (-7.4, 0, 21.0), (-11.0, 0, 14.0)])
+
+
 def gray_shark():
     return shark(
         "shark",
         "A gray shark of the slope: lean, its back dark and its belly white.",
         GRAY,
         [(20.5, 0.9, 0.7, 0.5, 0.5), (17.0, 2.5, 1.9, 0.4, 1.0), (12.0, 3.7, 3.3, 0.2, 2.6), (5.0, 4.2, 4.3, 0, 3.7), (-3.0, 3.6, 3.9, 0, 3.3), (-10.5, 2.0, 2.4, 0.1, 2.0), (-16.0, 0.9, 1.2, 0.2, 1.1), (-18.0, 0.8, 0.9, 0.3, 0.9)],
-        ((6.5, 0, 4.0), (-1.5, 0, 3.8), [(1.6, 0, 9.2), (-0.8, 0, 11.6), (-2.2, 0, 11.2), (-3.4, 0, 5.2)]),
+        GRAY_SAIL,
         (((-9.5, 0, 2.4), (-12.5, 0, 1.9), [(-12.0, 0, 4.4), (-13.4, 0, 4.2), (-14.0, 0, 2.8)]), ((-8.0, 0, -2.3), (-11.5, 0, -1.8), [(-10.8, 0, -4.8), (-12.4, 0, -4.6), (-13.0, 0, -2.6)])),
         (15.0, 3.0, 1.0, 0.6),
         (9.4, 4.02, 0.4, 1.5, 0.95, 5),
@@ -965,7 +993,7 @@ def great_shark():
         "The great shark: as long as a bus and as deep as a man is tall, scarred.",
         SLATE,
         [(46.0, 1.6, 1.4, 2.0, 0.8), (41.0, 5.4, 4.4, 1.4, 2.2), (32.0, 9.0, 8.6, 0.6, 6.4), (20.0, 11.6, 12.0, 0, 10.4), (4.0, 12.0, 12.6, 0, 11.2), (-12.0, 9.2, 10.2, 0, 8.8), (-26.0, 5.2, 6.4, 0.2, 5.4), (-37.0, 2.5, 3.2, 0.5, 3.0), (-42.0, 2.2, 2.4, 0.6, 2.4)],
-        ((14.0, 0, 11.8), (-6.0, 0, 11.4), [(4.0, 0, 23.0), (-3.0, 0, 30.0), (-7.0, 0, 29.4), (-7.4, 0, 21.0), (-11.0, 0, 14.0)]),
+        GREAT_SAIL,
         (((-24.0, 0, 6.2), (-30.0, 0, 4.8), [(-28.6, 0, 10.4), (-32.0, 0, 10.0), (-33.4, 0, 6.6)]), ((-20.0, 0, -6.0), (-28.0, 0, -4.8), [(-26.0, 0, -12.0), (-30.0, 0, -11.4), (-31.4, 0, -6.4)])),
         (35.4, 8.0, 3.4, 1.5),
         (24.0, 11.0, 0.6, 4.4, 2.4, 5),
@@ -1214,10 +1242,12 @@ SOLIDS = [
     star(),
     urchin(),
     gray_shark(),
+    dry_sail("shark_sail", "What of a gray shark's back fin is out of the water.", *GRAY_SAIL, GRAY[1], GRAY[2], 6.6),
     shark_jaw("shark_jaw", "A gray shark's lower jaw, which the game opens about y; it hinges at (13, 0, -0.9).", GRAY, 5.6, 2.7, 1.5, 4),
     shark_tail("shark_tail", "A gray shark's tail, which the game wags about its origin; it joins at (-17.6, 0, 0.3).", GRAY, 9.0, 11.0, 6.0),
     shark_fin("shark_fin", "A gray shark's side fin for +y, at (7, 3.4, -1.8).", GRAY, 11.0, 5.2, 6.6),
     great_shark(),
+    dry_sail("great_sail", "What of the great shark's back fin is out of the water.", *GREAT_SAIL, SLATE[1], SLATE[2], 18.0),
     shark_jaw("great_jaw", "The great shark's lower jaw; it hinges at (31, 0, -2.4).", SLATE, 12.6, 7.0, 4.0, 6),
     shark_tail("great_tail", "The great shark's tail; it joins at (-41, 0, 0.6).", SLATE, 21.0, 26.0, 17.0),
     shark_fin("great_fin", "The great shark's side fin for +y, at (17, 10, -5.4).", SLATE, 27.0, 13.0, 15.0),

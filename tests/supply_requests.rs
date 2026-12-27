@@ -130,7 +130,7 @@ fn every_request_is_in_the_order_of_its_name_and_fits_its_places() {
             assert!(kind.hunts() && count > 0 && haunt(kind) != haunt(Kind::Skate), "{}", request.title);
         }
     }
-    assert_eq!(REQUESTS.len(), RequestId::QuietDark as usize + 1);
+    assert_eq!(REQUESTS.len(), RequestId::TallTale as usize + 1);
     let titles: BTreeSet<&str> = REQUESTS.iter().map(|request| request.title).collect();
     assert_eq!(titles.len(), REQUESTS.len());
     // Enough of each that the same does not come back at once.
@@ -219,7 +219,7 @@ fn nothing_is_asked_for_that_the_crew_cannot_reach_at_its_tier() {
         }
         if let Some((kind, count)) = request.prey() {
             let there: u32 = dens().iter().filter(|den| den.kind == kind && den.home.z > -deep).map(|den| den.count).sum();
-            let most = if kind == Kind::Warden { 1 } else { count * 2 };
+            let most = if kind.leviathan() { 1 } else { count * 2 };
             assert!(there >= most, "{}: {there} {kind:?}s above {deep}", request.title);
         }
     }

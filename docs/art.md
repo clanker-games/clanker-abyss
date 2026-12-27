@@ -305,11 +305,13 @@ Abyss Miner's creatures.
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
 | `shark` | 38 x 8 x 16 | -5 | A gray shark of the slope: lean, its back dark and its belly white. |
+| `shark_sail` | 7 x 0 x 5 | 7 | What of a gray shark's back fin is out of the water. |
 | `shark_jaw` | 6 x 5 x 3 | -2 | A gray shark's lower jaw, which the game opens about y; it hinges at (13, 0, -0.9). |
 | `shark_tail` | 10 x 2 x 17 | -6 | A gray shark's tail, which the game wags about its origin; it joins at (-17.6, 0, 0.3). |
 | `shark_fin` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, at (7, 3.4, -1.8). |
 | `shark_fin_l` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, for the other side. |
 | `great` | 88 x 24 x 42 | -12 | The great shark: as long as a bus and as deep as a man is tall, scarred. |
+| `great_sail` | 17 x 0 x 12 | 18 | What of the great shark's back fin is out of the water. |
 | `great_jaw` | 13 x 14 x 6 | -4 | The great shark's lower jaw; it hinges at (31, 0, -2.4). |
 | `great_tail` | 23 x 4 x 43 | -17 | The great shark's tail; it joins at (-41, 0, 0.6). |
 | `great_fin` | 18 x 27 x 2 | -1 | The great shark's side fin for +y, at (17, 10, -5.4). |

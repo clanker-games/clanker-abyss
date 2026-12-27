@@ -1422,7 +1422,7 @@ impl World {
             Some(craft) => (craft.pos + vec3(0.0, 0.0, 40.0), 190.0, 34.0, 400.0),
             // One who comes aboard is on the deck at once, and is seen to come:
             // the eye goes with what is seen.
-            None => (self.eye_root(diver.member), self.back(diver.member), tuning.up, sub::AIM_AHEAD),
+            None => (self.eye_root(diver.member), mix(self.back(diver.member), crate::squid::SEEN_FROM, self.drawn_by_it(diver.member)), tuning.up, sub::AIM_AHEAD),
         };
         let (off, away, over) = self.over_who_boards(diver.member, from, ahead);
         let side = if craft.is_some() { 0.0 } else { tuning.side };

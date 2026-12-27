@@ -1,5 +1,5 @@
 start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat
-edition = 6               # count it up in a release that changes numbers: worlds of an older one are opened with these
+edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -204,6 +204,7 @@ frees_craft = 36          # of a small craft
 frees_large = 72          # of the large sub
 most = 1080               # steps it holds a craft at the most
 flees = 0.35              # the share of its hits left at which it flees, once
+turns = 45                # the steps in which it turns a diver it has to face it
 drags = 0.93              # the share of its speed a small craft keeps each step in its arms
 drags_large = 0.985       # and the large sub
 coil_frees = 8            # a coiler: what frees a diver of it
