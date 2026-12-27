@@ -16,7 +16,6 @@ use crate::base::plan::hatch_out;
 use crate::base::Base;
 use crate::craft::{Craft, CraftKind, Does, grampus};
 use crate::crew::{At, Diver};
-use crate::seabed::BASE_SITE;
 use crate::supply::contracts::ContractId;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
@@ -69,9 +68,13 @@ const FIRST_SUB: Lesson<World> = Lesson::new(
 /// The first base, once the crew has a kit to found it with.
 const FIRST_BASE: Lesson<World> = Lesson::new(
     "first_base",
-    |w| w.supply.stores.count(Good::Foundation) > 0,
+    // A kit for it has come, or what is next is made in one.
+    |w| {
+        w.supply.stores.count(Good::Foundation) > 0
+            || (w.has_met(ContractId::SlopeSurvey) && !w.has_met(ContractId::HeavyKeel) && w.has_part(Part::Foundation) && w.has_part(Part::Room))
+    },
     &[
-        Step::new("base_found", "Dive, press {build} and set a foundation", |w| !w.crafts.bases.is_empty()),
+        Step::new("base_found", "Dive, press {build} and set a foundation, on nearly any ground", |w| !w.crafts.bases.is_empty()),
         Step::new("base_room", "Set a room on it, and a hatch in its wall", |w| {
             let has = |base: &Base, part| base.pieces.iter().any(|piece| piece.part == part);
             w.crafts.bases.iter().any(|base| has(base, Part::Room) && has(base, Part::Hatch))
@@ -100,7 +103,21 @@ const FIRST_LARGE: Lesson<World> = Lesson::new(
     ],
 );
 
-pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, FIRST_SUB, FIRST_BASE, FIRST_LARGE];
+/// The first extractor, once one stands.
+const FIRST_EXTRACTOR: Lesson<World> = Lesson::new(
+    "first_extractor",
+    |w| w.crafts.works.drills.iter().any(|drill| !drill.is_rig()),
+    &[
+        Step::new("works_start", "Start the extractor with {use}: its hum calls hunters", |w| {
+            w.crafts.works.drills.iter().any(|drill| drill.on || drill.pieces > 0) || w.crafts.works.drills.is_empty()
+        }),
+        Step::new("works_take", "Hold them off, then take the ore with {use}", |w| {
+            w.crafts.works.drills.iter().any(|drill| drill.pieces > drill.load()) || w.crafts.works.drills.is_empty()
+        }),
+    ],
+);
+
+pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, FIRST_SUB, FIRST_BASE, FIRST_LARGE, FIRST_EXTRACTOR];
 
 const FIRST: ContractId = ContractId::FirstClaim;
 
@@ -167,12 +184,15 @@ fn place(world: &World, step: &str, body: Vec3) -> Option<Vec3> {
             drops.map(|drop| drop.at.at_height(10.0)).next()
         }
         "sub_board" => pike(world).map(|craft| craft.pos),
-        "base_found" => Some(BASE_SITE),
+        "base_found" => world.good_ground(),
         "base_room" => world.crafts.bases.first().map(|base| base.frame.pos),
         "base_enter" => (world.crafts.bases.iter())
             .flat_map(|base| base.pieces.iter().map(move |piece| (base, piece)))
             .find(|(_, piece)| piece.part == Part::Hatch)
             .map(|(base, hatch)| base.frame.to_world(hatch_out(hatch))),
+        "works_start" | "works_take" => (world.crafts.works.drills.iter())
+            .map(|drill| drill.middle())
+            .min_by(|a, b| (*a - body).length().total_cmp(&(*b - body).length())),
         "large_board" => large(world).and_then(|craft| {
             let ways = grampus::WAYS_OUT.iter().map(|way| craft.frame().to_world(*way));
             ways.min_by(|a, b| (*a - body).length().total_cmp(&(*b - body).length()))
@@ -256,7 +276,7 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
     let body = world.body(member);
     let away = |at: Vec3| (at - body).ground().length() > BY_IT;
     let away = place(world, now.step.name, body).is_some_and(away);
-    if now.step.name.starts_with("base_") && now.step.name != "base_found" && away {
+    if (now.step.name.starts_with("works_") || (now.step.name.starts_with("base_") && now.step.name != "base_found")) && away {
         let next = world.next_for(member).filter(|_| diver.build.is_none())?;
         return Some((next.text, next.at, world.tick));
     }

@@ -10,13 +10,14 @@ use abyss::supply::craft::recipe_of;
 use abyss::supply::goods::{Class, Good};
 use abyss::supply::requests::{Sort, Wants};
 use abyss::supply::stock::Stock;
-use abyss::supply::{Asked, Command, Kit, Place, Supply, SupplyEvent, SupplyTuning};
+use abyss::supply::{COPIES, Asked, Command, Kit, Place, Supply, SupplyEvent, SupplyTuning};
 use engine::prelude::*;
 
 const ABOARD: Place = Place {
     stores: true,
     uplink: true,
     workshop: true,
+    base: false,
     boat: vec2(500.0, 500.0),
 };
 
@@ -106,7 +107,10 @@ impl Evening {
             tuning: &self.tuning,
             events: &mut events,
         };
-        let done = self.supply.act(by as u32, &command, &mut self.kits[by], &ABOARD, &mut asked, &|_, _| true);
+        // What only a base's fabricator makes is made there, with the crew's stores.
+        let at_base = matches!(command, Command::Make(good) if recipe_of(good).is_some_and(|recipe| recipe.at_base));
+        let place = if at_base { Place { uplink: false, base: true, ..ABOARD } } else { ABOARD };
+        let done = self.supply.act(by as u32, &command, &mut self.kits[by], &place, &mut asked, &|_, _| true);
         for event in events {
             match event {
                 SupplyEvent::ContractMet { contract, .. } => {
@@ -336,6 +340,11 @@ fn evening_of(divers: usize, obliges: bool) -> Evening {
                 crew.mark("the first base room".into());
             }
             Id::PowerUp => crew.buy(Good::Pike),
+            // The base wants a fabricator for what is next, and somebody goes there.
+            Id::FleetRefit => {
+                crew.buy(Good::Fabricator);
+                crew.pass(240.0);
+            }
             Id::HeavyKeel => crew.buy(Good::Grampus),
             _ => {}
         }
@@ -396,4 +405,28 @@ fn requests_are_no_short_cut_to_the_subs() {
 fn suits_for_two_or_four_take_no_longer_than_for_one() {
     let minutes = [1, 2, 4].map(|divers| evening(divers).last_minute_at("wear Abyssal suit"));
     println!("ABYSSAL SUITS FOR ALL: alone {}, two {}, four {} min", minutes[0], minutes[1], minutes[2]);
+    assert!(minutes[1] <= minutes[0] && minutes[2] <= minutes[0], "{minutes:?}");
+    assert!(minutes[2] * 2 > minutes[0], "four are not dressed at once: {minutes:?}");
+}
+
+/// The first of a piece of gear makes its pattern, and the rest cost a quarter,
+/// whoever is here: nothing is won by coming, going, or selling them again.
+#[test]
+fn orbit_keeps_the_pattern_of_gear_it_has_sold() {
+    let mut crew = Evening::new(2);
+    crew.supply.credits = 10_000;
+    crew.supply.contracts.met.extend(ContractId::all());
+    let suit = Good::ThermalSuit;
+    let fee = crew.tuning.drop.fee;
+    let price = suit.about().price;
+    let cost = |crew: &Evening, count: u32| crew.supply.cost(&Stock::of(&[(suit, count)]), &crew.tuning).0;
+    assert_eq!(cost(&crew, 1), price + fee);
+    assert_eq!(cost(&crew, 2), price + price / COPIES + fee);
+    crew.buy(suit);
+    assert_eq!(crew.supply.price(suit), price / COPIES);
+    assert_eq!(cost(&crew, 1), price / COPIES + fee);
+    assert_eq!(crew.supply.price(Good::AbyssalSuit), Good::AbyssalSuit.about().price);
+    for about in Good::all().map(Good::about).filter(|about| about.class == Class::Gear) {
+        assert!(about.worth <= about.price / COPIES, "{} sells for more than its copy costs", about.title);
+    }
 }

@@ -19,6 +19,8 @@ pub struct Recipe {
     pub steps: u32,
     /// Whether it can be made by hand, away from a workshop.
     pub by_hand: bool,
+    /// Whether it is made nowhere but at the fabricator of a base.
+    pub at_base: bool,
 }
 
 const fn recipe(makes: Good, count: u32, steps: u32, from: &'static [(Good, u32)]) -> Recipe {
@@ -28,6 +30,14 @@ const fn recipe(makes: Good, count: u32, steps: u32, from: &'static [(Good, u32)
         from,
         steps,
         by_hand: false,
+        at_base: false,
+    }
+}
+
+const fn at_base(makes: Good, count: u32, steps: u32, from: &'static [(Good, u32)]) -> Recipe {
+    Recipe {
+        at_base: true,
+        ..recipe(makes, count, steps, from)
     }
 }
 
@@ -38,6 +48,7 @@ const fn by_hand(makes: Good, count: u32, steps: u32, from: &'static [(Good, u32
         from,
         steps,
         by_hand: true,
+        at_base: false,
     }
 }
 
@@ -76,8 +87,14 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::Window, 1, 90, &[(Good::Glass, 3)]),
     recipe(Good::Locker, 1, 90, &[(Good::Plate, 2), (Good::Wire, 1)]),
     recipe(Good::BaseLamp, 1, 60, &[(Good::Glass, 1), (Good::Wire, 1)]),
+    recipe(Good::Fabricator, 1, 240, &[(Good::Plate, 4), (Good::Wire, 4), (Good::Glass, 2)]),
+    recipe(Good::Turbine, 1, 240, &[(Good::Plate, 4), (Good::Wire, 4)]),
     recipe(Good::Extractor, 1, 180, &[(Good::Plate, 4), (Good::Wire, 3), (Good::Glass, 1)]),
     recipe(Good::Turret, 1, 180, &[(Good::Plate, 3), (Good::Wire, 3), (Good::Garnet, 2)]),
+    // The main parts of a large sub: too big for any bench but a base's.
+    at_base(Good::KeelSection, 1, 600, &[(Good::Alloy, 4), (Good::Plate, 6)]),
+    at_base(Good::HullRing, 1, 420, &[(Good::Alloy, 2), (Good::Glass, 4), (Good::Garnet, 2)]),
+    at_base(Good::GreatDrive, 1, 600, &[(Good::Cell, 6), (Good::Wire, 6)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
 ];
 

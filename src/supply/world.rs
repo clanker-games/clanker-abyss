@@ -69,6 +69,7 @@ impl World {
                 stores: true,
                 uplink: true,
                 workshop: true,
+                base: false,
                 boat,
             };
         }
@@ -80,6 +81,7 @@ impl World {
             stores: rooms.is_some(),
             uplink: false,
             workshop: post.is_some_and(|post| post.post == Post::Bench),
+            base: matches!(rooms, Some(Aboard::Base(_))),
             boat,
         }
     }
