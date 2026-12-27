@@ -1,7 +1,8 @@
 //! Draws what a seat sees after a script, HUD and all, to
 //! `out/scene/NAME.png`: `cargo run -q --example scene -- NAME START SCRIPT`,
-//! as many threes as wanted. START is a scenario of `World::stage`; a NAME
-//! that ends in `#2` draws the second seat.
+//! as many threes as wanted. START is a scenario of `World::stage`, and
+//! `deck@69120` begins it at that step of the day, 69120 for the night and
+//! 55728 for dusk; a NAME that ends in `#2` draws the second seat.
 
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::Device;
@@ -17,9 +18,15 @@ fn main() {
         let [name, start, script] = three else {
             panic!("a view is a NAME, a START and a SCRIPT");
         };
-        let tuning = Tuning { start: start.clone(), ..Tuning::default() };
+        let (start, tick) = match start.split_once('@') {
+            Some((start, tick)) => (start, tick.parse().expect("a step of the day")),
+            None => (start.as_str(), 0),
+        };
+        let tuning = Tuning { start: start.to_string(), ..Tuning::default() };
         let script = Script::parse_for::<World>(script).unwrap_or_else(|error| panic!("{name}: {error}"));
-        let run = Run::from_state(World::new(1, tuning), 0, script);
+        let mut world = World::new(1, tuning);
+        world.tick += tick;
+        let run = Run::from_state(world, 0, script);
         let mut runner = run.runner();
         while runner.frame() < run.end() {
             runner.step();

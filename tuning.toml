@@ -72,8 +72,8 @@ night = 0.4               # the same at night near the surface, where lamps are 
 color = [6, 17, 44]       # what the light and the shade sink to
 lit = 185.0               # and how strongly each is laid on, of 255
 shade = 203.0
-clear = 0.3               # share of the way to the murk's end that is clear water
-water = 0.35              # how much darker the water itself is than by day, of 1
+clear = 0.25               # share of the way to the murk's end that is clear water
+water = 0.2                # how much darker the water itself is than by day, of 1
 
 [water.rooms]             # the same for an eye in rooms with a window, which lamps do not light
 most = 0.85
@@ -85,13 +85,24 @@ shade = 196.0
 clear = 0.0
 water = 0.0
 
+[water.moon]              # how the upper water looks at night
+color = [10, 40, 92]      # what the light and the shade sink to
+lit = 200.0               # and how strongly each is laid on, of 255
+shade = 214.0
+far = [5, 28, 66]         # the water far off
+from = 0.0                # units from the eye where its murk starts
+seen = 330.0              # units one sees down into it from over the water; 600 by day
+net = 0.3                 # how bright the moon's net of light on the floor is, of 1
+shafts = 0.26             # and its shafts in the water
+sparks = 1.0              # how bright small life lights about what moves in dark water; 0 for none
+
 [lamps]                   # what lights the floor and the walls near it where it is dark
 most = 28                 # lamps in one picture, the nearest, and 4 more that are soon over: the engine shows 32
 fades = 80.0              # units over which the last of them fade
 first = 200.0             # units nearer than they are that what divers and crafts carry counts, and flares
 night = 0.15              # how strong lamps are at night over the pale sand, of what they are in the deep
 least = 0.3               # how strong flares and blasts are by day, of what they are in the dark
-warm = [255, 216, 156]    # the color of what divers and crafts carry
+warm = [220, 240, 205]    # the color of what divers and crafts carry
 # A carried lamp: how strong it is, of 1, how far it lights, of the reach that is
 # worn or fitted, the degrees from its middle to which it is whole and at which it
 # is gone, the units it is held over its bearer and behind them, and how many

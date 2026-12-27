@@ -6684,6 +6684,113 @@ triangle c0 c9 c10 K nudge 6 4
 triangle c0 c10 c11 K nudge 6 4
 triangle c0 c11 c1 K nudge 6 4
 
+solid moon
+corner c0 0 0 0
+corner c1 0 0.48 0
+corner c2 0 0.44 0.18
+corner c3 0 1 0
+corner c4 0 0.92 0.38
+corner c5 0 0.34 0.34
+corner c6 0 0.71 0.71
+corner c7 0 0.18 0.44
+corner c8 0 0.38 0.92
+corner c9 0 0 0.48
+corner c10 0 0 1
+corner c11 0 -0.18 0.44
+corner c12 0 -0.38 0.92
+corner c13 0 -0.34 0.34
+corner c14 0 -0.71 0.71
+corner c15 0 -0.44 0.18
+corner c16 0 -0.92 0.38
+corner c17 0 -0.48 0
+corner c18 0 -1 0
+corner c19 0 -0.44 -0.18
+corner c20 0 -0.92 -0.38
+corner c21 0 -0.34 -0.34
+corner c22 0 -0.71 -0.71
+corner c23 0 -0.18 -0.44
+corner c24 0 -0.38 -0.92
+corner c25 0 0 -0.48
+corner c26 0 0 -1
+corner c27 0 0.18 -0.44
+corner c28 0 0.38 -0.92
+corner c29 0 0.34 -0.34
+corner c30 0 0.71 -0.71
+corner c31 0 0.44 -0.18
+corner c32 0 0.92 -0.38
+triangle c0 c1 c2 8
+triangle c1 c3 c4 8
+triangle c1 c4 c2 8
+triangle c0 c2 c5 8
+triangle c2 c4 c6 8
+triangle c2 c6 c5 8
+triangle c0 c5 c7 8
+triangle c5 c6 c8 8
+triangle c5 c8 c7 8
+triangle c0 c7 c9 8
+triangle c7 c8 c10 8
+triangle c7 c10 c9 8
+triangle c0 c9 c11 8
+triangle c9 c10 c12 8
+triangle c9 c12 c11 8
+triangle c0 c11 c13 8
+triangle c11 c12 c14 8
+triangle c11 c14 c13 8
+triangle c0 c13 c15 8
+triangle c13 c14 c16 8
+triangle c13 c16 c15 8
+triangle c0 c15 c17 8
+triangle c15 c16 c18 8
+triangle c15 c18 c17 8
+triangle c0 c17 c19 8
+triangle c17 c18 c20 O nudge 0 34
+triangle c17 c20 c19 O nudge 0 34
+triangle c0 c19 c21 8
+triangle c19 c20 c22 O nudge 0 34
+triangle c19 c22 c21 O nudge 0 34
+triangle c0 c21 c23 O nudge 0 34
+triangle c21 c22 c24 O nudge 0 34
+triangle c21 c24 c23 O nudge 0 34
+triangle c0 c23 c25 O nudge 0 34
+triangle c23 c24 c26 O nudge 0 34
+triangle c23 c26 c25 O nudge 0 34
+triangle c0 c25 c27 8
+triangle c25 c26 c28 8
+triangle c25 c28 c27 8
+triangle c0 c27 c29 8
+triangle c27 c28 c30 8
+triangle c27 c30 c29 8
+triangle c0 c29 c31 O nudge 0 34
+triangle c29 c30 c32 8
+triangle c29 c32 c31 8
+triangle c0 c31 c1 O nudge 0 34
+triangle c31 c32 c3 8
+triangle c31 c3 c1 8
+
+solid glint
+corner c0 -1 0 0
+corner c1 1 0 0
+corner c2 0.1 0.2 0
+corner c3 -0.14 -0.18 0
+triangle c0 c1 c2 8
+triangle c0 c3 c1 8
+
+solid spark
+corner c0 1 0 0
+corner c1 0 1 0
+corner c2 0 0 1
+corner c3 0 0 -1
+corner c4 -1 0 0
+corner c5 0 -1 0
+triangle c0 c1 c2 6
+triangle c0 c1 c3 6
+triangle c1 c4 c2 6
+triangle c1 c4 c3 6
+triangle c4 c5 c2 6
+triangle c4 c5 c3 6
+triangle c5 c0 c2 6
+triangle c5 c0 c3 6
+
 solid isle_4_0
 corner c0 160 32 63
 corner c1 192 32 77
