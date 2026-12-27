@@ -17,30 +17,34 @@ use crate::finds;
 use crate::heights::noise;
 use crate::landmarks;
 use crate::sites;
-use crate::seabed::{BASE_LEVEL, BASE_SITE, BLUE_HOLE, LAND, LANE_HALF, Ore, START_BOAT, Spot, Stands, WRECK, Zone, floor_height, from_lane, mixed, roof};
+use crate::seabed::{BASE_LEVEL, BASE_SITE, BLUE_HOLE, EAST, EAST_SITE, LANE_HALF, Ore, Pass, SOUTH, START_BOAT, Spot, Stands, WRECK, Zone, floor_height, from_lane, mixed, roof};
 use crate::wreck;
 
 /// The squares that say what is near a place while it is laid.
 const NEST: i32 = 128;
-const NESTS: i32 = LAND as i32 / NEST;
+/// How many of them from west to east, and from north to south.
+const NESTS: (i32, i32) = (EAST as i32 / NEST, SOUTH as i32 / NEST);
 
 /// The spots so far, and which are in each square.
 pub(crate) struct Laid<'a> {
     all: &'a mut Vec<Spot>,
     nests: Vec<Vec<u32>>,
+    pass: Pass,
+    /// How many spots there were before this pass.
+    before: usize,
 }
 
 impl Laid<'_> {
     pub(crate) fn put(&mut self, spot: Spot) {
-        self.nests[(spot.y / NEST * NESTS + spot.x / NEST) as usize].push(self.all.len() as u32);
+        self.nests[(spot.y / NEST * NESTS.0 + spot.x / NEST) as usize].push(self.all.len() as u32);
         self.all.push(spot);
     }
 
     fn near(&self, at: Vec2, reach: f32) -> impl Iterator<Item = &Spot> {
-        let nest = |v: f32| ((v / NEST as f32).floor() as i32).clamp(0, NESTS - 1);
-        let (left, right) = (nest(at.x - reach), nest(at.x + reach));
-        (nest(at.y - reach)..=nest(at.y + reach))
-            .flat_map(move |j| (left..=right).map(move |i| (j * NESTS + i) as usize))
+        let nest = |v: f32, nests: i32| ((v / NEST as f32).floor() as i32).clamp(0, nests - 1);
+        let (left, right) = (nest(at.x - reach, NESTS.0), nest(at.x + reach, NESTS.0));
+        (nest(at.y - reach, NESTS.1)..=nest(at.y + reach, NESTS.1))
+            .flat_map(move |j| (left..=right).map(move |i| (j * NESTS.0 + i) as usize))
             .flat_map(|nest| self.nests[nest].iter())
             .map(|&id| &self.all[id as usize])
             .filter(move |spot| (spot.pos().ground() - at).length() <= reach)
@@ -69,10 +73,10 @@ impl Laid<'_> {
 }
 
 /// What lies after the grids, in its order.
-pub(crate) fn lay(all: &mut Vec<Spot>) {
-    let mut laid = Laid { all, nests: vec![Vec::new(); (NESTS * NESTS) as usize] };
+pub(crate) fn lay(all: &mut Vec<Spot>, pass: Pass, before: usize) {
+    let mut laid = Laid { all, before, nests: vec![Vec::new(); (NESTS.0 * NESTS.1) as usize], pass };
     for (id, spot) in laid.all.iter().enumerate() {
-        laid.nests[(spot.y / NEST * NESTS + spot.x / NEST) as usize].push(id as u32);
+        laid.nests[(spot.y / NEST * NESTS.0 + spot.x / NEST) as usize].push(id as u32);
     }
     seams(&mut laid);
     hulks(&mut laid);
@@ -80,19 +84,21 @@ pub(crate) fn lay(all: &mut Vec<Spot>) {
     gardens(&mut laid);
     droops(&mut laid);
     nets(&mut laid);
-    hole(&mut laid);
-    sites::lay(&mut laid);
+    // There is one blue hole, and the four sites are in the first crater.
+    if pass == Pass::First {
+        hole(&mut laid);
+        sites::lay(&mut laid);
+    }
 }
 
 /// The ground at a place, in a tunnel or in the open: its height, or None where
 /// nothing may stand. `room` is what must be clear over it in a tunnel, and `steep`
 /// how far the ground may rise or fall in 9 units.
-pub(crate) fn ground(at: Vec2, cave: bool, room: f32, steep: f32) -> Option<f32> {
-    let edge = at.x.min(at.y).min(LAND - at.x).min(LAND - at.y);
-    if edge < 60.0 {
+pub(crate) fn ground(pass: Pass, at: Vec2, cave: bool, room: f32, steep: f32) -> Option<f32> {
+    if pass.edge(at) < 60.0 || !pass.has(at) {
         return None;
     }
-    let floor = floor_height(at.x, at.y);
+    let floor = pass.floor(at.x, at.y);
     let z = match (roof(at.x, at.y), cave) {
         (Some((under, _)), true) if under - floor >= room => floor,
         (Some((_, top)), false) => top,
@@ -101,29 +107,30 @@ pub(crate) fn ground(at: Vec2, cave: bool, room: f32, steep: f32) -> Option<f32>
     };
     let taken = z > -11.0
         || (at - BASE_SITE.ground()).length() < BASE_LEVEL
+        || (at - EAST_SITE.ground()).length() < BASE_LEVEL
         || (at - START_BOAT.ground()).length() < 40.0
         || from_lane(at) < LANE_HALF
         || landmarks::taken(at, 10.0)
         || finds::taken(at, 10.0)
         || (at - WRECK).length() < 440.0 && wreck::in_wreck(at.at_height(z + 9.0), 12.0);
-    if taken || rises(at, z, 9.0) > steep {
+    if taken || rises(pass, at, z, 9.0) > steep {
         return None;
     }
     Some(z)
 }
 
 /// How far the ground at a height rises or falls `off` units away, at most.
-fn rises(at: Vec2, z: f32, off: f32) -> f32 {
+fn rises(pass: Pass, at: Vec2, z: f32, off: f32) -> f32 {
     [vec2(off, 0.0), vec2(-off, 0.0), vec2(0.0, off), vec2(0.0, -off)]
         .into_iter()
-        .map(|way| (ground_by(at + way, z) - z).abs())
+        .map(|way| (ground_by(pass, at + way, z) - z).abs())
         .fold(0.0, f32::max)
 }
 
 /// The height of the ground at a place that goes on from one at `z`: the floor, or
 /// the top of the rock over a tunnel.
-fn ground_by(at: Vec2, z: f32) -> f32 {
-    let floor = floor_height(at.x, at.y);
+fn ground_by(pass: Pass, at: Vec2, z: f32) -> f32 {
+    let floor = pass.floor(at.x, at.y);
     match roof(at.x, at.y) {
         Some((_, top)) if (top - z).abs() < (floor - z).abs() => top,
         _ => floor,
@@ -153,10 +160,9 @@ impl Draws {
     }
 }
 
-/// The squares of a grid of the sea, row by row.
-fn squares(side: i32, salt: u32) -> impl Iterator<Item = Draws> {
-    let count = LAND as i32 / side;
-    (0..count * count).map(move |n| Draws { square: (n % count, n / count), salt })
+/// The squares of a grid of a pass over the sea, row by row.
+fn squares(pass: Pass, side: i32, salt: u32) -> impl Iterator<Item = Draws> {
+    pass.squares(side).map(move |square| Draws { square, salt })
 }
 
 /// As tall as the water over it lets it be, and no taller.
@@ -168,11 +174,14 @@ fn fits(size: i32, stands: Stands, z: f32) -> i32 {
 const SEAM: i32 = 210;
 
 fn seams(laid: &mut Laid) {
-    for draws in squares(SEAM, 1200) {
+    let pass = laid.pass;
+    for draws in squares(pass, SEAM, 1200) {
         let middle = draws.place(SEAM);
-        let zone = Zone::at(middle);
+        let zone = pass.zone(middle);
         let Some((ore, kept)) = (match zone {
             Zone::Reef => Some((Ore::Garnet, 46)),
+            // What a crew comes to it for.
+            Zone::Lantern => Some((Ore::Garnet, 84)),
             Zone::Flats => Some((Ore::Garnet, 50)),
             Zone::Kelp => Some((Ore::Garnet, 34)),
             Zone::Graveyard | Zone::BlueHole => Some((Ore::Jade, 70)),
@@ -194,7 +203,7 @@ fn seams(laid: &mut Laid) {
             // The best of a seam is its first: a node, to cut.
             let node = n == 0 || draws.draw(own + 2, 100) < if ore == Ore::Jade { 60 } else { 34 };
             let stands = if node { Stands::Node(ore) } else { Stands::Loose(ore) };
-            let Some(z) = ground(at, cave, 30.0, 7.5) else {
+            let Some(z) = ground(pass, at, cave, 30.0, 7.5) else {
                 continue;
             };
             // The sand lanes of the reef are bare, and jade is not in the shallow end
@@ -203,7 +212,7 @@ fn seams(laid: &mut Laid) {
             let fit = match ore {
                 // What must be cut is not by a beach, where one stands and cannot;
                 // a loose piece there is a wader's.
-                Ore::Garnet => (if node { 26.0 } else { 0.0 }..if zone == Zone::Reef { 52.0 } else { 185.0 }).contains(&depth),
+                Ore::Garnet => (if node { 26.0 } else { 0.0 }..if zone.is_reef() { 52.0 } else { 185.0 }).contains(&depth),
                 _ => (165.0..640.0).contains(&depth),
             };
             // Two pieces a hand could reach at once would have it take the wrong one.
@@ -219,9 +228,10 @@ fn seams(laid: &mut Laid) {
 const HULK: i32 = 270;
 
 fn hulks(laid: &mut Laid) {
-    for draws in squares(HULK, 1300) {
+    let pass = laid.pass;
+    for draws in squares(pass, HULK, 1300) {
         let at = draws.place(HULK);
-        let kept = match Zone::at(at) {
+        let kept = match pass.zone(at) {
             Zone::Trench => 62,
             Zone::Vents => 90,
             Zone::Hollows | Zone::Wall => 50,
@@ -232,9 +242,9 @@ fn hulks(laid: &mut Laid) {
             (0..8).find_map(|n| {
                 let at = at + Vec2::from_angle(draws.share(20 + n) * TAU) * (n as f32 * 16.0);
                 let at = vec2(at.x.round(), at.y.round());
-                let z = ground(at, false, 0.0, 8.0)?;
+                let z = ground(pass, at, false, 0.0, 8.0)?;
                 // The vents have no level ground to speak of.
-                let level = rises(at, z, 20.0) < if Zone::at(at) == Zone::Vents { 15.0 } else { 9.0 };
+                let level = rises(pass, at, z, 20.0) < if pass.zone(at) == Zone::Vents { 15.0 } else { 9.0 };
                 (level && z < -300.0 && laid.is_free(at.at_height(z), 26.0)).then_some(at.at_height(z))
             })
         });
@@ -247,7 +257,7 @@ fn hulks(laid: &mut Laid) {
             let at = at.ground() + Vec2::from_angle(draws.share(own) * TAU) * (30.0 + 26.0 * draws.share(own + 1));
             let at = vec2(at.x.round(), at.y.round());
             let stands = [Stands::Loose(Ore::Scrap), Stands::Loose(Ore::Scrap), Stands::Plate, Stands::Pipe][draws.draw(own + 2, 4) as usize];
-            let Some(z) = ground(at, false, 0.0, 7.5) else {
+            let Some(z) = ground(pass, at, false, 0.0, 7.5) else {
                 continue;
             };
             if laid.is_free(at.at_height(z), 8.0) {
@@ -264,7 +274,8 @@ const fn is_slope(zone: Zone) -> bool {
 
 /// The feather stars, each on the top of a rock that stands there already.
 fn stars(laid: &mut Laid) {
-    for id in 0..laid.all.len() {
+    let pass = laid.pass;
+    for id in laid.before..laid.all.len() {
         let rock = laid.all[id];
         // Where its top is, in its solid's own frame.
         let top = match rock.stands {
@@ -276,7 +287,7 @@ fn stars(laid: &mut Laid) {
             _ => continue,
         };
         let draws = Draws { square: (rock.x, rock.y), salt: 1400 };
-        if !is_slope(Zone::at(rock.pos().ground())) || rock.z > -165.0 || draws.draw(0, 100) >= 46 {
+        if !is_slope(pass.zone(rock.pos().ground())) || rock.z > -165.0 || draws.draw(0, 100) >= 46 {
             continue;
         }
         let (sin, cos) = trig::sin_cos(rock.angle());
@@ -307,11 +318,11 @@ struct Garden {
 }
 
 /// The garden of a square of [`GARDEN`], in a cave or in the open.
-fn garden(square: (i32, i32), cave: bool) -> Option<Garden> {
+fn garden(pass: Pass, square: (i32, i32), cave: bool) -> Option<Garden> {
     use Stands::{BlackCoral, GlassSponge, Gorgon, SeaPen, TubeAnemone};
     let draws = Draws { square, salt: if cave { 1560 } else { 1500 } };
     let middle = draws.place(GARDEN);
-    let zone = Zone::at(middle);
+    let zone = pass.zone(middle);
     let shares: &[(i32, [Stands; 2])] = match (zone, cave) {
         (_, true) => &[(46, [GlassSponge, TubeAnemone]), (34, [TubeAnemone, GlassSponge]), (20, [SeaPen, TubeAnemone])],
         (Zone::Wall, _) => &[
@@ -342,15 +353,16 @@ fn garden(square: (i32, i32), cave: bool) -> Option<Garden> {
 /// What grows in the gardens. They are thicker on a ledge, where the ground falls
 /// off beside them, and by the cobalt, and a little stands between them.
 fn gardens(laid: &mut Laid) {
-    for (draws, cave) in squares(BED, 1600).map(|draws| (draws, false)).chain(squares(BED, 1700).map(|draws| (draws, true))) {
+    let pass = laid.pass;
+    for (draws, cave) in squares(pass, BED, 1600).map(|draws| (draws, false)).chain(squares(pass, BED, 1700).map(|draws| (draws, true))) {
         let at = draws.place(BED);
-        if cave && roof(at.x, at.y).is_none() || !is_slope(Zone::at(at)) {
+        if cave && roof(at.x, at.y).is_none() || !is_slope(pass.zone(at)) {
             continue;
         }
         let own = (at.x as i32 / GARDEN, at.y as i32 / GARDEN);
         let nearest = (-1..=1)
             .flat_map(|j| (-1..=1).map(move |i| (own.0 + i, own.1 + j)))
-            .filter_map(|square| garden(square, cave))
+            .filter_map(|square| garden(pass, square, cave))
             .map(|garden| ((at - garden.middle).length() / garden.wide, garden))
             .min_by(|a, b| a.0.total_cmp(&b.0));
         let Some((out, garden)) = nearest else {
@@ -365,14 +377,14 @@ fn gardens(laid: &mut Laid) {
             continue;
         }
         // The rock of the blue hole is all but upright, and fans hold to it.
-        let hole = Zone::at(at) == Zone::BlueHole;
-        let Some(z) = ground(at, cave, 40.0, if hole { 24.0 } else { 13.0 }) else {
+        let hole = pass.zone(at) == Zone::BlueHole;
+        let Some(z) = ground(pass, at, cave, 40.0, if hole { 24.0 } else { 13.0 }) else {
             continue;
         };
         if z > -150.0 {
             continue;
         }
-        let ledge = !cave && rises(at, z, 34.0) > 22.0;
+        let ledge = !cave && rises(pass, at, z, 34.0) > 22.0;
         let rich = laid.near(at, 46.0).any(|spot| matches!(spot.stands, Stands::Node(Ore::Cobalt | Ore::Jade)) && (spot.z - z).abs() < 30.0);
         if out < 1.35 {
             share += if ledge { 0.1 } else { 0.0 } + if rich { 0.14 } else { 0.0 };
@@ -382,7 +394,7 @@ fn gardens(laid: &mut Laid) {
         }
         let mut stands = garden.grows[usize::from(draws.draw(3, 100) >= 72)];
         // Pens and anemones want sand they can sink a foot in.
-        let steep = rises(at, z, 9.0);
+        let steep = rises(pass, at, z, 9.0);
         if steep > 6.0 && matches!(stands, Stands::SeaPen | Stands::TubeAnemone) {
             stands = if cave { Stands::GlassSponge } else { Stands::Gorgon };
         }
@@ -412,14 +424,15 @@ const fn is_slope_growth(stands: Stands) -> bool {
 const DROOP: i32 = 24;
 
 fn droops(laid: &mut Laid) {
-    for draws in squares(DROOP, 1800) {
+    let pass = laid.pass;
+    for draws in squares(pass, DROOP, 1800) {
         let at = draws.place(DROOP);
         let Some((under, _)) = roof(at.x, at.y) else {
             continue;
         };
         let room = under - floor_height(at.x, at.y);
         let thick = noise(f64::from(at.x), f64::from(at.y), 95.0, 1810) as f32;
-        if room < 46.0 || draws.share(2) > (thick * 1.5 - 0.12).min(0.6) || Zone::at(at) == Zone::Vents {
+        if room < 46.0 || draws.share(2) > (thick * 1.5 - 0.12).min(0.6) || pass.zone(at) == Zone::Vents {
             continue;
         }
         let roofed = [vec2(12.0, 0.0), vec2(-12.0, 0.0), vec2(0.0, 12.0), vec2(0.0, -12.0)]
@@ -439,19 +452,21 @@ fn droops(laid: &mut Laid) {
 const NET: i32 = 190;
 
 fn nets(laid: &mut Laid) {
-    for draws in squares(NET, 1900) {
+    let pass = laid.pass;
+    for draws in squares(pass, NET, 1900) {
         let at = draws.place(NET);
-        if Zone::at(at) != Zone::Graveyard {
+        if pass.zone(at) != Zone::Graveyard {
             continue;
         }
         let near = (at - WRECK).length() < 620.0;
         if draws.draw(2, 100) >= if near { 85 } else { 40 } {
             continue;
         }
-        let Some(z) = ground(at, false, 0.0, 6.0) else {
+        let Some(z) = ground(pass, at, false, 0.0, 6.0) else {
             continue;
         };
-        if rises(at, z, 20.0) < 8.0 && laid.is_free(at.at_height(z), 16.0) {
+        let alone = !laid.near(at, 20.0).any(|spot| spot.stands == Stands::Net);
+        if alone && rises(pass, at, z, 20.0) < 8.0 && laid.is_free(at.at_height(z), 16.0) {
             laid.put(Spot { x: at.x as i32, y: at.y as i32, z, stands: Stands::Net, size: 85 + draws.draw(3, 40), turn: draws.draw(4, 64) });
         }
     }
@@ -463,30 +478,31 @@ fn nets(laid: &mut Laid) {
 const HOLE: i32 = 17;
 
 fn hole(laid: &mut Laid) {
+    let pass = laid.pass;
     use Stands::{BlackCoral, GlassSponge, Gorgon, TubeAnemone};
     let of_hole = |draws: Draws, side: i32| {
         let at = draws.place(side);
-        ((at - BLUE_HOLE).length() < 170.0 && Zone::at(at) == Zone::BlueHole && roof(at.x, at.y).is_none()).then_some(at)
+        ((at - BLUE_HOLE).length() < 170.0 && pass.zone(at) == Zone::BlueHole && roof(at.x, at.y).is_none()).then_some(at)
     };
-    for draws in squares(48, 2000) {
+    for draws in squares(pass, 48, 2000) {
         let Some(at) = of_hole(draws, 48) else {
             continue;
         };
-        let Some(z) = ground(at, false, 0.0, 7.5).filter(|z| *z < -200.0) else {
+        let Some(z) = ground(pass, at, false, 0.0, 7.5).filter(|z| *z < -200.0) else {
             continue;
         };
         if draws.draw(2, 100) < 60 && laid.is_free_by(at.at_height(z), 14.0, 24.0) {
             laid.put(Spot { x: at.x as i32, y: at.y as i32, z, stands: Stands::Node(Ore::Jade), size: 85, turn: draws.draw(3, 64) });
         }
     }
-    for draws in squares(HOLE, 2100) {
+    for draws in squares(pass, HOLE, 2100) {
         let Some(at) = of_hole(draws, HOLE) else {
             continue;
         };
-        let Some(z) = ground(at, false, 0.0, 80.0).filter(|z| *z < -70.0) else {
+        let Some(z) = ground(pass, at, false, 0.0, 80.0).filter(|z| *z < -70.0) else {
             continue;
         };
-        let steep = rises(at, z, 9.0);
+        let steep = rises(pass, at, z, 9.0);
         let (share, stands) = match steep {
             // Bunches of fans up the wall, and bare rock between them.
             24.0.. => ((noise(f64::from(at.x), f64::from(at.y), 60.0, 2110) * 1.6) as f32, Gorgon),

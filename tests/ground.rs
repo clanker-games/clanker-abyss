@@ -15,9 +15,9 @@ use engine::prelude::*;
 fn each_zone_s_main_ground_has_tones() {
     for zone in Zone::ALL {
         let mut suns = Vec::new();
-        for n in 40 * 384..344 * 384 {
-            let at = vec2((n % 384) as f32 + 0.6, (n / 384) as f32 + 0.3) * CELL as f32;
-            if (640.0..5500.0).contains(&at.x) && Zone::at(at) == zone && floor_height(at.x, at.y) < -11.0 {
+        for n in 40 * 576..344 * 576 {
+            let at = vec2((n % 576) as f32 + 0.6, (n / 576) as f32 + 0.3) * CELL as f32;
+            if (640.0..8600.0).contains(&at.x) && Zone::at(at) == zone && floor_height(at.x, at.y) < -11.0 {
                 suns.extend(tone_at(at).map(|tone| tone.sun));
             }
         }

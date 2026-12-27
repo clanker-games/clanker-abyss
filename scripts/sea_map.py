@@ -12,8 +12,8 @@ from PIL import Image
 root = Path(__file__).resolve().parent.parent
 lines = (root / "assets/sea.land").read_text().split("\n")
 first = next(n for n, line in enumerate(lines) if line.startswith("heights"))
-across = int(lines[first].split()[1])
-z = np.array([[int(v) for v in line.split()] for line in lines[first + 1 : first + 1 + across]], float)
+across, down = (int(n) for n in lines[first].split()[1:3])
+z = np.array([[int(v) for v in line.split()] for line in lines[first + 1 : first + 1 + down]], float)
 stops = np.array([[-1100, 8, 10, 30], [-700, 20, 30, 80], [-350, 30, 80, 130], [-180, 50, 140, 170],
                   [-90, 110, 200, 200], [-45, 200, 230, 190], [-10, 250, 245, 200], [0, 230, 210, 150],
                   [200, 120, 110, 100]], float)

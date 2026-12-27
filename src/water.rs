@@ -143,6 +143,8 @@ const UP_DEEP: Color = Color::rgb(10, 44, 72);
 const fn cast(zone: Zone) -> (Color, f32, f32) {
     match zone {
         Zone::Reef => (Color::rgb(52, 178, 196), 0.45, 1.1),
+        // Greener and paler, as over white sand.
+        Zone::Lantern => (Color::rgb(78, 200, 190), 0.55, 1.12),
         Zone::Flats => (Color::rgb(40, 150, 178), 0.2, 1.0),
         Zone::Kelp => (Color::rgb(46, 118, 84), 0.62, 0.7),
         Zone::Graveyard => (Color::rgb(58, 92, 96), 0.5, 0.85),
@@ -487,7 +489,7 @@ pub fn draw_scene(
         if tuning.shadow_steps > 0 {
             scene.shadows(tuning.shadow_reach.min(SHADES_OVER)).shadow_steps(tuning.shadow_steps);
         }
-        surface::draw_over(d, eye, tick);
+        surface::draw_over(d, &camera, eye, tick);
         things(d, Side::Over, 2600.0);
         d.end_scene();
         return;

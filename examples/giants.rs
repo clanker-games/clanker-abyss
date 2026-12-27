@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use abyss::craft::CraftKind;
 use abyss::crew::At;
 use abyss::giants::{Grows, all};
-use abyss::seabed::{LAND, Zone, floor_height};
+use abyss::seabed::{EAST, SOUTH, Zone, floor_height};
 use abyss::ways::heading_tilt;
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::assets::Assets;
@@ -118,9 +118,11 @@ fn map() {
         println!("{:?} at {:.0}, {:.0}, {:.0}, turned {:.2}, {:.0} high", giant.grows, giant.at.x, giant.at.y, giant.at.z, giant.turn, giant.high);
     }
     // From above: the depth, and each giant as a dot of its size.
-    let side = 768usize;
-    let mut pixels = vec![Color::rgb(0, 0, 0); side * side];
-    let step = LAND / side as f32;
+    let side = 1152usize;
+    let step = EAST / side as f32;
+    let down = (SOUTH / step) as usize;
+    let mut pixels = vec![Color::rgb(0, 0, 0); side * down];
+
     for (n, pixel) in pixels.iter_mut().enumerate() {
         let (x, y) = ((n % side) as f32 * step, (n / side) as f32 * step);
         let deep = (-floor_height(x, y) / 1100.0).clamp(0.0, 1.0);
@@ -143,5 +145,5 @@ fn map() {
             }
         }
     }
-    std::fs::write("out/giants/map.png", engine::rgba_png_bytes(side as u32, side as u32, &pixels)).expect("the picture is written");
+    std::fs::write("out/giants/map.png", engine::rgba_png_bytes(side as u32, down as u32, &pixels)).expect("the picture is written");
 }

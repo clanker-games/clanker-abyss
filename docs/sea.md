@@ -1,6 +1,6 @@
 # The sea
 
-A drowned crater 6,144 units a side, 8 units to a metre, so 768 m across and 136 m deep. North is up the map and deeper. `src/heights.rs` is its shape, `src/seabed.rs` what stands on it, `src/dens.rs` who lives in it. `python scripts/sea_map.py` draws it from above, and `cargo run -q --release --example view -- list` from its best places.
+Two drowned craters side by side, 9,216 units from west to east and 6,144 from north to south, 8 units to a metre, so 1,152 m by 768 m and 136 m deep. North is up the map and deeper. The west one was the whole sea until v0.8 and every place in it is where it was; between the two its old east rim stands as a ridge of islands with three ways through, `heights::GATES`. `src/heights.rs` is its shape, `src/seabed.rs` what stands on it, `src/dens.rs` who lives in it. `python scripts/sea_map.py` draws it from above, and `cargo run -q --release --example view -- list` from its best places.
 
 ## Zones, and what each is for
 
@@ -18,9 +18,36 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 | The vents | 480 to 670 | Smoke, tube worms, hot rock; the kiln under them | Sulfur, a little lumen | Cinders, emberwings | The thermal suit's tier |
 | The trench | 420 to 1090 | Black water, lit trees 366 to 460 tall, great skeletons, an arch over the lane | Lumen | Maws, lancers in packs, and one warden | The last tier, in the large sub |
 
+## The east
+
+What a crew needs first and in the middle of the game lies here a second time, so that not all of it is round the boat; the vents' sulfur, the trench's lumen and the warden are only in the west. Its zones look and give as those of the west do and have names of their own, `Zone::title_at`.
+
+| Part | Where, in units | Depth | What is there |
+| --- | --- | --- | --- |
+| Lantern reef, `Zone::Lantern` | An atoll round (7680, 4470) | 12 to 60, its lagoon 45 | A ring of rose, candle, antler, dome, plume and lantern corals, `scripts/art_atoll.py`; three mouths a boat goes in by, the widest toward the Gate; twice the garnet of the first reef, more loose scrap; jellies, skates, turtles, hardly a snapper |
+| The light's isle | (7215, 4180), on the ring | Dry | The old lighthouse, which flashes twice in seven seconds and is seen from past the Gate, and the keeper's hut, where one mends as at the camp of the cay |
+| East flats | Round the atoll | 90 to 150 | Level ground for a base at `heights::EAST_SITE`, (6960, 5330); copper, silica, garnet |
+| Amber kelp | (8560, 4760) | 105 to 160 | Kelp, copper, garnet |
+| The barges | (7060, 3330) | 236 | Two old wrecks: scrap, cobalt, jade |
+| The east drop | North of y 3000 | 200 to 620 | Cobalt, jade, torn hulls |
+| The galleries | A massif round (7980, 2260) | 320 to 440 | Three halls and passages, doors south, west and east |
+
+- The Gate, about (6070, 4600), is the boat's way: between two tall islands, 130 deep. The shoals, (6100, 3490), are a narrow way for a PIKE. The deep gate, (6060, 2260), is the large sub's, 330 deep.
+- Nine minutes into a world a crew that has not been there is told of the light, `World::told_of_the_light`.
+
+## Lists that a save goes by
+
+A save names a spot and a den by its place in its list. So the lists are laid in two passes, `seabed::Pass`: first the first crater's square as it was in v0.8, by the ground it had then, and after all of it what the sea has gained since. A test in `tests/seabed.rs` holds the first 11,664 spots and 396 dens to what v0.8 had. What stood where the old rim is open now went down with the ground.
+
+## Rules of the west
+
 - The large sub's lane, `heights::LANE`, runs from the base's ground to the trench, 300 wide and free of anything that stands.
 - The cay is the one place above the water to walk on, `src/shore.rs`: tanks fill there, one on the sand mends, by the camp as fast as aboard, and nothing hunts who has stood up in the shallows. The land round the crater is a wall.
 - Nothing that hunts lives within 480 units of where the boat starts, or 340 of the base's ground.
+
+## The edge
+
+The rim is a coast, `src/rim.rs`: beach, grass, woods and rock in layers, up to eight streams that fall to the sea, foam along the shore, hills behind it and peaks up to 1,100 units high behind those. Nobody lands there but on the cay. Under the water its wall is one dark rock with gardens on it: table corals and fans to 75 units down, great fans, sponges and whips to 190, black coral and glass sponges below, to 620. They are soft, stop nobody, and are not spots, so no save knows of them. All of it is worked from the shape of the sea and follows the map where that changes.
 
 ## Taking things
 
@@ -54,7 +81,7 @@ What is small stands thinner in the giants' zones, `thins` in `src/seabed.rs`, i
 
 ## The earlier crew's boxes
 
-Two in every zone, placed by hand in `src/finds.rs`, eighteen in all: a white box and a flag, with a lamp that blinks twice and waits, seen from 640 units near the surface and 460 at the trench's floor. `use` opens one, once for the whole world: its goods go to whoever opened it, what does not fit floats by it, and the crew reads the two lines in its lid. Read in their order they tell how four divers went down and one was left. `cargo run -q --release --example finds` draws each.
+Two in every zone of the west, placed by hand in `src/finds.rs`, and seven in the east, where a keeper of the light had theirs: twenty-five in all, a white box and a flag, with a lamp that blinks twice and waits, seen from 640 units near the surface and 460 at the trench's floor. `use` opens one, once for the whole world: its goods go to whoever opened it, what does not fit floats by it, and the crew reads the two lines in its lid. Read in their order they tell how four divers went down and one was left. `cargo run -q --release --example finds` draws each.
 
 | Zone | Boxes and what they hold |
 | --- | --- |
@@ -67,6 +94,8 @@ Two in every zone, placed by hand in `src/finds.rs`, eighteen in all: a white bo
 | The hollows | The dry camp, in the great hall: a shock lance. The crack: jet fins |
 | The vents | The drill: alloy, cells. The warm place: a core, sulfur |
 | The trench | Inside the ribs: two cores. The last lamp, by the old stern: a rail spear, a core |
+| Lantern reef | The keeper's locker, in the lagoon by the isle: a steel tank, flares. The keyhole, in the swim under the ring: garnet, medgels |
+| The east's others | The keeper's garden, on the flats: plate, glass. The drying line, in the kelp: weave, air flasks. The bargeman's box: cells, alloy. The long line, on the drop: torpedoes, alloy. The blue rooms, in the galleries: cobalt, a core |
 
 ## Creatures
 
@@ -105,7 +134,7 @@ A noise calls only what lives no more than 50 units under it, so nothing of the 
 
 The crew's fishing boat, the MARLIN, calls hunters up herself: what answers goes by the zone and by how deep her pot hangs, `hunt::answers`. It is sharks first of all, with snappers to 130 units and lancers or coilers below that; from 320 it is lancers with a great shark, and maws over the vents and the trench. A maw's heart on her hook brings the giant squid.
 
-Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 1,060 units of somebody are awake, 760 for one at the trench's floor, which is always past what they see, and a den that was thinned fills again after 5 minutes, unseen. Turtles wake only while 24 places of `life.most` stay free, so they never keep a hunter out.
+Where they live is worked out from the sea, some 1,300 creatures in all. Only the dens within 1,060 units of somebody are awake, 760 for one at the trench's floor, which is always past what they see, and a den that was thinned fills again after 5 minutes, unseen. Turtles wake only while 24 places of `life.most` stay free, so they never keep a hunter out.
 
 ## The surface and the day
 

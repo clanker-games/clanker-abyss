@@ -1,4 +1,4 @@
-start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat, suits, fitted, fight, ring, afloat
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, afloat; "dive night" is that one at night
 edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
@@ -199,6 +199,7 @@ crystal = { reach = 56.0, strength = 1.0 }
 stalk = { reach = 56.0, strength = 0.8 }        # lantern stalks, bulbs and glow caps
 weed = { reach = 34.0, strength = 0.5 }
 tree = { reach = 190.0, strength = 0.8 }       # each of the two of a tree of the trench
+glim = { reach = 40.0, strength = 0.55 }        # the lantern coral of the second reef
 vent = { reach = 90.0, strength = 1.0 }
 small_vent = { reach = 50.0, strength = 0.7 }
 ember_rock = { reach = 36.0, strength = 0.5 }

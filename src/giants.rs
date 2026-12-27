@@ -25,7 +25,7 @@ use crate::heights::noise;
 use crate::hulls::Hull;
 use crate::landmarks;
 use crate::pieces;
-use crate::seabed::{self, LAND, LANE_HALF, START_BOAT, WRECK, Zone, floor_height, from_lane, mixed, roof};
+use crate::seabed::{self, BASE_LEVEL, EAST, EAST_SITE, LANE_HALF, Pass, SOUTH, START_BOAT, WRECK, Zone, floor_height, from_lane, mixed, roof};
 use crate::sites::{self, SITES};
 use crate::water::{self, Hidden};
 use crate::ways::{smooth, unit};
@@ -253,7 +253,8 @@ impl Giant {
 /// The squares they are found by, and how far round a solid it is known in a square
 /// beside its own: no ball that is asked about is larger.
 const NEST: f32 = 192.0;
-const NESTS: usize = (LAND / NEST) as usize;
+/// How many of them from west to east, and from north to south.
+const NESTS: (usize, usize) = ((EAST / NEST) as usize, (SOUTH / NEST) as usize);
 const KNOWN: f32 = 60.0;
 
 struct Giants {
@@ -265,8 +266,8 @@ struct Giants {
 }
 
 fn nest_of(at: Vec2) -> usize {
-    let nest = |v: f32| ((v / NEST) as usize).min(NESTS - 1);
-    nest(at.y) * NESTS + nest(at.x)
+    let nest = |v: f32, nests: usize| ((v / NEST) as usize).min(nests - 1);
+    nest(at.y, NESTS.1) * NESTS.0 + nest(at.x, NESTS.0)
 }
 
 fn giants() -> &'static Giants {
@@ -277,8 +278,8 @@ fn giants() -> &'static Giants {
         trees(&mut all);
         corals(&mut all);
         groves(&mut all);
-        let mut nests = vec![Vec::new(); NESTS * NESTS];
-        let mut solids = vec![Vec::new(); NESTS * NESTS];
+        let mut nests = vec![Vec::new(); NESTS.0 * NESTS.1];
+        let mut solids = vec![Vec::new(); NESTS.0 * NESTS.1];
         let mut own = Vec::new();
         for (id, giant) in all.iter().enumerate() {
             nests[nest_of(giant.at.ground())].push(id as u32);
@@ -286,10 +287,10 @@ fn giants() -> &'static Giants {
             giant.solids(&mut own);
             for solid in &own {
                 let (low, high) = solid.bounds();
-                let nest = |v: f32| ((v / NEST).floor().max(0.0) as usize).min(NESTS - 1);
-                for j in nest(low.y - KNOWN)..=nest(high.y + KNOWN) {
-                    for i in nest(low.x - KNOWN)..=nest(high.x + KNOWN) {
-                        solids[j * NESTS + i].push(*solid);
+                let nest = |v: f32, nests: usize| ((v / NEST).floor().max(0.0) as usize).min(nests - 1);
+                for j in nest(low.y - KNOWN, NESTS.1)..=nest(high.y + KNOWN, NESTS.1) {
+                    for i in nest(low.x - KNOWN, NESTS.0)..=nest(high.x + KNOWN, NESTS.0) {
+                        solids[j * NESTS.0 + i].push(*solid);
                     }
                 }
             }
@@ -312,19 +313,24 @@ pub fn all() -> &'static [Giant] {
 
 /// Whether a ball of `radius` at `at` is in one, no larger than [`KNOWN`].
 pub fn in_giant(at: Vec3, radius: f32) -> bool {
-    let inside = (0.0..LAND).contains(&at.x) && (0.0..LAND).contains(&at.y);
+    let inside = (0.0..EAST).contains(&at.x) && (0.0..SOUTH).contains(&at.y);
     inside && giants().solids[nest_of(at.ground())].iter().any(|solid| solid.off(at) < radius.min(KNOWN) * 0.85)
 }
 
 // Where they stand.
+
+/// The squares of a grid over the whole sea, row by row.
+fn squares(side: i32) -> impl Iterator<Item = (i32, i32)> {
+    let (across, down) = (EAST as i32 / side, SOUTH as i32 / side);
+    (0..across * down).map(move |n| (n % across, n / across))
+}
 
 /// Whether one has a place to itself, `wide` round its foot: the height of the ground
 /// there. Not over a tunnel, by what was placed by hand, on what is gathered or in a
 /// rock, in the large sub's lane or on the ground of a site, nor where the whale shark
 /// goes by.
 fn free(at: Vec2, wide: f32, high: f32) -> Option<f32> {
-    let edge = at.x.min(at.y).min(LAND - at.x).min(LAND - at.y);
-    if edge < 340.0 || roof(at.x, at.y).is_some() || from_lane(at) < LANE_HALF + wide {
+    if Pass::Since.edge(at) < 340.0 || roof(at.x, at.y).is_some() || from_lane(at) < LANE_HALF + wide {
         return None;
     }
     let taken = landmarks::taken(at, wide + 14.0)
@@ -332,6 +338,7 @@ fn free(at: Vec2, wide: f32, high: f32) -> Option<f32> {
         || sites::open(at, wide + 8.0)
         || SITES.iter().any(|site| (at - site.field).length() < site.wide + wide)
         || (at - WRECK).length() < 460.0
+        || (at - EAST_SITE.ground()).length() < BASE_LEVEL + wide
         || (at - START_BOAT.ground()).length() < 500.0;
     let z = floor_height(at.x, at.y);
     if taken || z > -60.0 {
@@ -446,8 +453,7 @@ fn tail(k: i32) -> f32 {
 const STAND: i32 = 340;
 
 fn trees(all: &mut Vec<Giant>) {
-    let squares = LAND as i32 / STAND;
-    for (i, j) in (0..squares).flat_map(|j| (0..squares).map(move |i| (i, j))) {
+    for (i, j) in squares(STAND) {
         let draw = draws(i, j, 2400);
         if draw(0) > 0.86 {
             continue;
@@ -492,8 +498,7 @@ const CLEAR: f32 = 290.0;
 const LEDGE: i32 = 156;
 
 fn corals(all: &mut Vec<Giant>) {
-    let squares = LAND as i32 / LEDGE;
-    for (i, j) in (0..squares).flat_map(|j| (0..squares).map(move |i| (i, j))) {
+    for (i, j) in squares(LEDGE) {
         let draw = draws(i, j, 2500);
         let place = |n: u32| {
             let at = vec2(i as f32 + 0.1 + 0.8 * draw(20 + n * 2), j as f32 + 0.1 + 0.8 * draw(21 + n * 2)) * LEDGE as f32;
@@ -538,8 +543,7 @@ const GROVE: i32 = 262;
 const STALKS: f32 = 25.0;
 
 fn groves(all: &mut Vec<Giant>) {
-    let squares = LAND as i32 / GROVE;
-    for (i, j) in (0..squares).flat_map(|j| (0..squares).map(move |i| (i, j))) {
+    for (i, j) in squares(GROVE) {
         let draw = draws(i, j, 2600);
         let middle = vec2(i as f32 + 0.2 + 0.6 * draw(1), j as f32 + 0.2 + 0.6 * draw(2)) * GROVE as f32;
         if draw(0) > 0.8 || Zone::at(middle) != Zone::Kelp {
@@ -692,12 +696,12 @@ pub fn shine(at: Vec3, eye: Vec3, reach: f32) -> f32 {
 /// Draws those no farther than `reach` from the eye along the ground.
 pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) {
     let giants = giants();
-    let nest = |v: f32| ((v / NEST).floor().max(0.0) as usize).min(NESTS - 1);
+    let nest = |v: f32, nests: usize| ((v / NEST).floor().max(0.0) as usize).min(nests - 1);
     // One is drawn as long as any of it is within the reach.
     let most = reach + 130.0;
-    for j in nest(eye.y - most)..=nest(eye.y + most) {
-        for i in nest(eye.x - most)..=nest(eye.x + most) {
-            let nest = j * NESTS + i;
+    for j in nest(eye.y - most, NESTS.1)..=nest(eye.y + most, NESTS.1) {
+        for i in nest(eye.x - most, NESTS.0)..=nest(eye.x + most, NESTS.0) {
+            let nest = j * NESTS.0 + i;
             if giants.nests[nest].is_empty() || (hidden.unseen)(giants.balls[nest].0, giants.balls[nest].1) {
                 continue;
             }

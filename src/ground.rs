@@ -16,7 +16,7 @@ use engine::prelude::*;
 
 use crate::heights::{Over, from_shore, noise};
 use crate::patches::{Class, Patches, SHADES};
-use crate::seabed::{self, CELL, CELLS, Zone, mixed};
+use crate::seabed::{self, CELL, COLUMNS, ROWS, Zone, mixed};
 use crate::water::LIGHT;
 
 /// How much lighter the sand of the shallows is, in steps: 0 for the calm look
@@ -110,6 +110,7 @@ pub fn sun_for(key: char, rises: Vec2, level: f32) -> u16 {
 const fn main_tones(zone: Zone) -> [f32; 4] {
     match zone {
         Zone::Reef => [3.85 + SUNNY, 2.65, 2.2, 1.0],
+        Zone::Lantern => [4.0 + SUNNY, 2.9, 2.3, 1.0],
         Zone::BlueHole => [2.5, 2.3, 1.8, 1.15],
         Zone::Flats => [3.8 + SUNNY, 2.45, 2.0, 1.0],
         Zone::Kelp => [2.65 + SUNNY * 0.7, 2.1, 1.6, 1.1],
@@ -165,8 +166,9 @@ pub struct Ground {
 /// The mean of a square of values `reach` each way about each, by sums.
 pub(crate) fn blurred(values: &[f32], across: i32, reach: i32) -> Vec<f32> {
     let side = (across + 1) as usize;
-    let mut sums = vec![0.0_f64; side * side];
-    for j in 0..across as usize {
+    let rows = values.len() as i32 / across;
+    let mut sums = vec![0.0_f64; side * (rows + 1) as usize];
+    for j in 0..rows as usize {
         let mut row = 0.0;
         for i in 0..across as usize {
             row += f64::from(values[j * across as usize + i]);
@@ -174,10 +176,10 @@ pub(crate) fn blurred(values: &[f32], across: i32, reach: i32) -> Vec<f32> {
         }
     }
     let mut out = Vec::with_capacity(values.len());
-    for j in 0..across {
+    for j in 0..rows {
         for i in 0..across {
             let (left, right) = ((i - reach).max(0) as usize, (i + reach + 1).min(across) as usize);
-            let (top, bottom) = ((j - reach).max(0) as usize, (j + reach + 1).min(across) as usize);
+            let (top, bottom) = ((j - reach).max(0) as usize, (j + reach + 1).min(rows) as usize);
             let sum = sums[bottom * side + right] - sums[top * side + right] - sums[bottom * side + left]
                 + sums[top * side + left];
             out.push((sum / ((right - left) * (bottom - top)) as f64) as f32);
@@ -192,25 +194,25 @@ pub const HALVES: [[(i32, i32); 3]; 2] = [[(0, 0), (1, 0), (1, 1)], [(0, 0), (1,
 
 impl Ground {
     pub fn new() -> Ground {
-        let across = CELLS + 1;
+        let across = COLUMNS + 1;
         let corners: Vec<(i32, Over)> =
-            (0..across * across).map(|n| crate::heights::corner(n % across, n / across)).collect();
+            (0..across * (ROWS + 1)).map(|n| crate::heights::corner(n % across, n / across)).collect();
         let tops: Vec<f32> = (corners.iter())
             .map(|&(floor, over)| match over {
                 Over::Rock { top, .. } => top as f32,
                 _ => floor as f32,
             })
             .collect();
-        let cells = (CELLS * CELLS) as usize;
+        let cells = (COLUMNS * ROWS) as usize;
         let top = |i: i32, j: i32| tops[(j * across + i) as usize];
-        let middles: Vec<f32> = (0..CELLS * CELLS)
+        let middles: Vec<f32> = (0..COLUMNS * ROWS)
             .map(|n| {
-                let (i, j) = (n % CELLS, n / CELLS);
+                let (i, j) = (n % COLUMNS, n / COLUMNS);
                 [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|(a, b)| top(i + a, j + b)).sum::<f32>() * 0.25
             })
             .collect();
         let over = |reach: i32| -> Vec<f32> {
-            blurred(&middles, CELLS, reach).iter().zip(&middles).map(|(mean, at)| at - mean).collect()
+            blurred(&middles, COLUMNS, reach).iter().zip(&middles).map(|(mean, at)| at - mean).collect()
         };
         let (over_near, over_far) = (over(4), over(12));
         let mut ground = Ground {
@@ -224,15 +226,15 @@ impl Ground {
             edge: vec![0.0; cells],
             dark: vec![0.0; cells * 2],
         };
-        let zones: Vec<[f32; 4]> = (0..CELLS * CELLS)
+        let zones: Vec<[f32; 4]> = (0..COLUMNS * ROWS)
             .map(|n| {
-                let (x, y) = seabed::middle(n % CELLS, n / CELLS);
+                let (x, y) = seabed::middle(n % COLUMNS, n / COLUMNS);
                 main_tones(Zone::at(vec2(x, y)))
             })
             .collect();
         for which in 0..4 {
             let values: Vec<f32> = zones.iter().map(|zone| zone[which]).collect();
-            ground.tones[which] = blurred(&blurred(&values, CELLS, 5), CELLS, 5);
+            ground.tones[which] = blurred(&blurred(&values, COLUMNS, 5), COLUMNS, 5);
         }
         ground.keys = seabed::floor_keys(&ground);
         ground.edge = ground.edges();
@@ -241,17 +243,17 @@ impl Ground {
     }
 
     fn top(&self, i: i32, j: i32) -> f32 {
-        self.tops[(j * (CELLS + 1) + i) as usize]
+        self.tops[(j * (COLUMNS + 1) + i) as usize]
     }
 
     /// The floor at a corner and what is over it.
     pub fn corner(&self, i: i32, j: i32) -> (i32, Over) {
-        self.corners[(j * (CELLS + 1) + i) as usize]
+        self.corners[(j * (COLUMNS + 1) + i) as usize]
     }
 
     /// How far a cell stands over the ground round it, near by and farther.
     pub fn over(&self, i: i32, j: i32) -> (f32, f32) {
-        let n = (j * CELLS + i) as usize;
+        let n = (j * COLUMNS + i) as usize;
         (self.over_near[n], self.over_far[n])
     }
 
@@ -262,13 +264,17 @@ impl Ground {
 
     /// The key a class of ground has in a cell, by its zone.
     pub fn key_of(&self, class: Class, (i, j): (i32, i32)) -> char {
+        // The rim's wall is one rock all the way up: where a zone of pale rock ends on
+        // it, the change showed as a line of teeth.
+        let (x, y) = seabed::middle(i, j);
+        let wall = crate::heights::on_the_rim(vec2(x, y)) || from_shore(f64::from(x), f64::from(y)) < 520.0;
         match (class, self.patches.zone(i, j)) {
             (Class::Weed, _) => BED,
             (Class::Crust, Zone::Hollows) => '2',
             (Class::Crust, _) => 'p',
-            (Class::Rock | Class::Stain, Zone::Reef | Zone::BlueHole | Zone::Flats) => 'N',
+            (Class::Rock | Class::Stain, Zone::Reef | Zone::Lantern | Zone::BlueHole | Zone::Flats) if !wall => 'N',
             (Class::Rock | Class::Stain, _) => 'M',
-            (_, Zone::Reef | Zone::Flats) => 'd',
+            (_, Zone::Reef | Zone::Lantern | Zone::Flats) => 'd',
             _ => 'c',
         }
     }
@@ -283,15 +289,15 @@ impl Ground {
     /// How near each cell is to another kind of ground.
     fn edges(&self) -> Vec<f32> {
         const REACH: i32 = 2;
-        (0..CELLS * CELLS)
+        (0..COLUMNS * ROWS)
             .map(|n| {
-                let (i, j) = (n % CELLS, n / CELLS);
+                let (i, j) = (n % COLUMNS, n / COLUMNS);
                 let own = kind(self.keys[n as usize]);
                 let mut least = f32::MAX;
                 for dj in -REACH..=REACH {
                     for di in -REACH..=REACH {
                         let (x, y) = (i + di, j + dj);
-                        if (0..CELLS).contains(&x) && (0..CELLS).contains(&y) && kind(self.keys[(y * CELLS + x) as usize]) != own {
+                        if (0..COLUMNS).contains(&x) && (0..ROWS).contains(&y) && kind(self.keys[(y * COLUMNS + x) as usize]) != own {
                             least = least.min(((di * di + dj * dj) as f32).sqrt());
                         }
                     }
@@ -312,13 +318,13 @@ impl Ground {
             let at = vec2(spot.x as f32, spot.y as f32);
             let wide = seabed::foot_of(spot.name()) * spot.scale();
             let reach = wide + 7.0 + wide * 0.8;
-            let cell = |v: f32| ((v / CELL as f32).floor() as i32).clamp(0, CELLS - 1);
-            for j in cell(at.y - reach)..=cell(at.y + reach) {
-                for i in cell(at.x - reach)..=cell(at.x + reach) {
+            let cell = |v: f32, cells: i32| ((v / CELL as f32).floor() as i32).clamp(0, cells - 1);
+            for j in cell(at.y - reach, ROWS)..=cell(at.y + reach, ROWS) {
+                for i in cell(at.x - reach, COLUMNS)..=cell(at.x + reach, COLUMNS) {
                     for half in 0..2 {
                         let off = (centre(i, j, half) - at).length();
                         let share = much * smooth((reach - off) / (reach - wide * 0.5));
-                        let dark = &mut self.dark[(j * CELLS + i) as usize * 2 + half];
+                        let dark = &mut self.dark[(j * COLUMNS + i) as usize * 2 + half];
                         *dark = dark.max(share);
                     }
                 }
@@ -329,7 +335,7 @@ impl Ground {
     /// The place on its ramp that ground of a key is drawn at in a triangle of
     /// a cell, at a place in it, on ground that rises so much a unit each way.
     pub fn level(&self, key: char, (i, j, half): (i32, i32, usize), at: Vec2, rises: Vec2) -> f32 {
-        let n = (j * CELLS + i) as usize;
+        let n = (j * COLUMNS + i) as usize;
         let kind = kind(key);
         let strong = self.tones[3][n];
         let main = match kind {
@@ -390,7 +396,7 @@ impl Ground {
 
     /// The sun of a triangle of the floor.
     pub fn sun(&self, (i, j, half): (i32, i32, usize)) -> u16 {
-        let key = self.keys[(j * CELLS + i) as usize];
+        let key = self.keys[(j * COLUMNS + i) as usize];
         let lowered = SHADES[self.band((i, j, half)) as usize];
         self.sun_of(key, (i, j, half), lowered, |i, j| self.corner(i, j).0 as f32)
     }
@@ -406,12 +412,12 @@ impl Ground {
     /// The lines of `baked.txt` for the floor's pieces.
     pub fn baked_land(&self) -> String {
         const PIECE: i32 = self::PIECE as i32;
-        let pieces = (CELLS + PIECE - 1) / PIECE;
+        let (across, down) = ((COLUMNS + PIECE - 1) / PIECE, (ROWS + PIECE - 1) / PIECE);
         let mut text = String::new();
-        for (row, column) in (0..pieces).flat_map(|row| (0..pieces).map(move |column| (row, column))) {
+        for (row, column) in (0..down).flat_map(|row| (0..across).map(move |column| (row, column))) {
             let mut suns = Vec::new();
-            for j in row * PIECE..(row * PIECE + PIECE).min(CELLS) {
-                for i in column * PIECE..(column * PIECE + PIECE).min(CELLS) {
+            for j in row * PIECE..(row * PIECE + PIECE).min(ROWS) {
+                for i in column * PIECE..(column * PIECE + PIECE).min(COLUMNS) {
                     // Nobody comes behind the crater's crest.
                     let (x, y) = seabed::middle(i, j);
                     let seen = from_shore(f64::from(x), f64::from(y)) > -40.0;
@@ -811,7 +817,7 @@ pub fn draw_litter(d: &mut DrawList, eye: Vec3, hides: &dyn Fn(Vec3, f32) -> boo
         let draw = |salt: u32, of: u32| mixed(i, j, 750 + salt) % of;
         let spread = |salt: u32| (draw(salt, 100) as f32 / 100.0 + 0.5) * 0.9 - 0.45;
         let at = vec2(i as f32 + spread(0), j as f32 + spread(1)) * LITTER;
-        if (at - eye.ground()).length() > LIES_TO || at.x.min(at.y) < 60.0 || at.x.max(at.y) > seabed::LAND - 60.0 {
+        if (at - eye.ground()).length() > LIES_TO || at.x.min(at.y) < 60.0 || at.x > seabed::EAST - 60.0 || at.y > seabed::SOUTH - 60.0 {
             continue;
         }
         let place = seabed::floor_under(at);

@@ -335,12 +335,12 @@ pub fn answers(zone: Zone, deep: f32, wave: u8) -> (Vec<(Kind, u32)>, u32) {
     }
     if deep >= MIDDLE_WATER {
         return match zone {
-            Zone::Reef | Zone::Flats | Zone::Kelp => (vec![(Kind::Shark, 2 + more), (Kind::Coiler, more.min(1))], 2),
+            Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => (vec![(Kind::Shark, 2 + more), (Kind::Coiler, more.min(1))], 2),
             _ => (vec![(Kind::Shark, 2 + more), (Kind::Lancer, 1 + more / 2)], 3),
         };
     }
     match zone {
-        Zone::Reef | Zone::Flats | Zone::Kelp => (vec![(Kind::Snapper, 2), (Kind::Shark, 1 + more)], 1),
+        Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => (vec![(Kind::Snapper, 2), (Kind::Shark, 1 + more)], 1),
         _ => (vec![(Kind::Shark, 2 + more), (Kind::Snapper, 1)], 2),
     }
 }

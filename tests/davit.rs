@@ -9,7 +9,7 @@ use abyss::boat::{BLOCKS, STATIONS};
 use abyss::craft::dock::{self, Host};
 use abyss::craft::{Craft, CraftKind, Does};
 use abyss::crew::{At, Prompt};
-use abyss::seabed::{self, LAND, MARGIN, Ore, floor_height};
+use abyss::seabed::{self, EAST, MARGIN, Ore, SOUTH, floor_height};
 use abyss::supply::goods::Good;
 use abyss::sub::{self, AFLOAT};
 use abyss::surface::swell;
@@ -426,7 +426,7 @@ fn she_is_not_let_down_on_a_shoal() {
     while shoals < 12 {
         tried += 1;
         assert!(tried < 200_000, "{shoals} shoals");
-        let at = vec2(rng.range_f32(edge, LAND - edge), rng.range_f32(edge, LAND - edge));
+        let at = vec2(rng.range_f32(edge, EAST - edge), rng.range_f32(edge, SOUTH - edge));
         // Only the likely ones: the world is not made for each.
         if (0..8).all(|way| floor_height(at.x + trig::cos(way as f32) * 70.0, at.y + trig::sin(way as f32) * 70.0) < -9.0) {
             continue;
@@ -480,7 +480,7 @@ fn she_is_never_left_in_the_air_by_a_shore() {
     let made = started("davit");
     let radius = made.tuning.sub.radius;
     while tried < 360 {
-        let at = vec2(rng.range_f32(edge, LAND - edge), rng.range_f32(edge, LAND - edge));
+        let at = vec2(rng.range_f32(edge, EAST - edge), rng.range_f32(edge, SOUTH - edge));
         let heading = rng.range_f32(-PI, PI);
         let tip = at + Turn3::about_z(heading).apply(dock::PIKE.tip).ground();
         // The likely ones: room right under the crane, and none a little way off.
@@ -605,7 +605,7 @@ fn no_shore_holds_the_boat_with_both_cranes_full() {
     while tried < 40 {
         let mut world = started("davit");
         let edge = MARGIN + 60.0;
-        let at = vec2(rng.range_f32(edge, LAND - edge), rng.range_f32(edge, LAND - edge));
+        let at = vec2(rng.range_f32(edge, EAST - edge), rng.range_f32(edge, SOUTH - edge));
         let thin = (0..16).any(|way| {
             let out = at + Vec2::from_angle(way as f32 * 0.4) * 150.0;
             floor_height(out.x, out.y) > -9.0

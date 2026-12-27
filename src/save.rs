@@ -251,7 +251,7 @@ impl World {
         world.finds = kept.finds;
         world.life.elders = kept.elders;
         world.pins = crate::pins::mended(kept.pins);
-        world.explored = if kept.explored.is_whole() { kept.explored } else { world.charted_by_what_is_kept() };
+        world.explored = kept.explored.grown().unwrap_or_else(|| world.charted_by_what_is_kept());
         Ok(world)
     }
 }

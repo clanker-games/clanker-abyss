@@ -46,10 +46,11 @@ pub struct Bulk {
 
 /// How high a turtle's middle comes, to breathe with its head out.
 pub const BREATHES_AT: f32 = -3.4;
-/// The steps from one breath to the next, and how many of them it is on its way
-/// up and at the top.
+/// The steps from one breath to the next, how many of them it is on its way up and at
+/// the top, and how many more for a unit it is down.
 const BREATHS: u32 = 72 * 60;
-const UP: u32 = 13 * 60;
+const UP: u32 = 10 * 60;
+const UP_FROM: u32 = 5;
 /// The share of its whole speed it goes about at.
 const EASY: f32 = 0.3;
 /// How far from its home it goes, and how far from one place to the next.
@@ -67,7 +68,7 @@ const SINKS: f32 = -90.0;
 
 /// Whether a turtle is on its way up for a breath, or having it.
 fn goes_up(creature: &Creature, tick: u32) -> bool {
-    tick.wrapping_add(creature.id.wrapping_mul(1367)) % BREATHS >= BREATHS - UP
+    tick.wrapping_add(creature.id.wrapping_mul(1367)) % BREATHS + UP + (-creature.pos.z).clamp(0.0, 200.0) as u32 * UP_FROM >= BREATHS
 }
 
 /// One step of a turtle's mind: what it is doing, and the speed it asks for.
@@ -120,7 +121,9 @@ pub(crate) fn glide(creature: &mut Creature, breed: &Breed, around: &Around, tic
     }
     let mut way = creature.goal - creature.pos;
     if up {
-        way.z = BREATHES_AT - creature.pos.z;
+        // On and up, however near the place is that it was on its way to.
+        let level = way.ground();
+        way = (level.normalized() * level.length().max(LEGS.0)).at_height(BREATHES_AT - creature.pos.z);
         // It has the last of the way up slowly, and lies there.
         way.z = way.z.min(way.ground().length() * 0.8);
         if way.z < 6.0 {
@@ -135,6 +138,16 @@ pub(crate) fn glide(creature: &mut Creature, breed: &Breed, around: &Around, tic
     let drive = 1.0 + 0.24 * trig::sin((creature.beat % 256) as f32 / 256.0 * TAU + 2.4);
     // The way is turned to little by little, so it comes round in a curve.
     let now = unit(creature.vel);
+    // One that is asked to turn right round goes round by a side: the straight way there
+    // from its own is over its head or under it, and it dived too deep to be up again
+    // for its breath.
+    let (ahead, asked) = (now.ground(), way.ground().normalized());
+    let way = if ahead.dot(asked) < -0.7 {
+        let side = if vec2(-ahead.y, ahead.x).dot(asked) < 0.0 { vec2(ahead.y, -ahead.x) } else { vec2(-ahead.y, ahead.x) };
+        (side.normalized() * way.ground().length()).at_height(way.z)
+    } else {
+        way
+    };
     let turned = unit(now + (unit(way) - now) * if calm { 0.05 } else { 0.12 });
     let turned = if turned == Vec3::ZERO { facing(creature.heading, 0.0) } else { turned };
     steer(creature, turned * (fast * drive) + push, if calm { 0.09 } else { 0.12 });
