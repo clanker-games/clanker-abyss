@@ -5,6 +5,7 @@
 
 use abyss::arms::Blast;
 use abyss::crew::At;
+use abyss::giants;
 use abyss::life::Kind;
 use abyss::pieces;
 use abyss::pins::PinKind;
@@ -222,6 +223,8 @@ fn every_lit_solid_is_told_how_strongly_and_nothing_shines_past_the_murk() {
                 kinds.extend(tag.map(|tag| tag.kind));
                 // By where the thing is or where its light is, and a part of a
                 // creature or a flame by the whole of it, a little way off.
+                // A tall tree's lights go by how far off the tree is.
+                let shine = if tag.is_some_and(|tag| tag.kind == "giant") { giants::shine } else { shine };
                 let most = places.map(|at| shine(at, eye, full)).into_iter().fold(0.0, f32::max) + SLACK;
                 assert!(strong <= most, "{scene}: {tag:?} shines {strong}, not {most}, at {} of {full}", (places[1] - eye).length());
             }

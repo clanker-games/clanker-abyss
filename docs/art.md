@@ -464,6 +464,7 @@ What stands on Abyss Miner's seabed.
 | `sponge` | 12 x 12 x 18 | -2 | A sponge, 12 wide and 16 high. |
 | `sea_whip` | 6 x 6 x 31 | -1 | Whips of coral, 30 tall, that sway. |
 | `kelp` | 18 x 19 x 52 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
+| `kelp_plain` | 19 x 19 x 51 | -1 | The stalk of kelp for far off. |
 | `sea_grass` | 7 x 7 x 8 | -1 | A tuft of sea grass, 7 tall. |
 | `sea_grass_tall` | 8 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
 | `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
@@ -580,3 +581,34 @@ What the second reef of Abyss Miner has of its own.
 | `lighthouse_top` | 20 x 19 x 34 | 90 | What stands on the lighthouse, at its place: the gallery and its rail, and the lamp room with its cap. |
 | `lighthouse_lamp` | 7 x 7 x 10 | 98 | The lamp of the lighthouse, at its place on it. |
 | `keeper_hut` | 34 x 27 x 29 | -4 | The keeper's hut on the atoll's isle, 40 wide and 25 high, on short legs: a roof of palm, a porch to +x with a bench, and a line of floats. What stops a walker is `shore::HUT_PARTS`. |
+
+## giants.mesh
+
+What is giant in the deep of Abyss Miner.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `kelp_giant_foot` | 41 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem. |
+| `kelp_giant` | 51 x 47 x 45 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end. |
+| `kelp_giant_far` | 51 x 47 x 45 | 0 | The length of giant kelp for far off. |
+| `kelp_giant_top` | 58 x 53 x 35 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface. |
+| `kelp_giant_amber_foot` | 41 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem, in the amber of the east. |
+| `kelp_giant_amber` | 51 x 47 x 45 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end, in the amber of the east. |
+| `kelp_giant_amber_far` | 51 x 47 x 45 | 0 | The length of giant kelp for far off, in the amber of the east. |
+| `kelp_giant_amber_top` | 58 x 53 x 35 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface, in the amber of the east. |
+| `fan_giant` | 214 x 38 x 149 | -12 | A giant sea fan of the wall, 150 high and 190 wide, wine red, that bows over to +y. |
+| `fan_giant_v` | 200 x 38 x 148 | -12 | The giant sea fan in plum. |
+| `fan_giant_g` | 203 x 38 x 151 | -12 | The giant sea fan in gold. |
+| `shelf_trunk` | 49 x 40 x 149 | -14 | The trunk of a giant shelf coral, 134 high, leaning to +x. |
+| `shelf_plate` | 124 x 113 x 24 | -20 | A plate of it, 124 wide, its rim pale. |
+| `shelf_trunk_r` | 49 x 40 x 148 | -14 | The trunk in rose. |
+| `shelf_plate_r` | 124 x 114 x 23 | -19 | The plate in rose. |
+| `tree_trunk` | 112 x 105 x 162 | -11 | The foot of a tree of the trench: roots 120 wide and a trunk to 150, 40 thick, with lit veins that climb it. |
+| `tree_mid` | 39 x 34 x 136 | -1 | The trunk of a tree of the trench from 150, where its origin is, to 280, forked in three at its top. |
+| `tree_bough` | 113 x 42 x 94 | -57 | A bough of a tree of the trench, 105 long along +x, that arches and hangs, with strands of lit pods. |
+| `tree_bough_b` | 83 x 42 x 75 | -45 | A shorter bough, 78 long. |
+| `bones_rib` | 46 x 235 x 235 | -17 | A joint of a leviathan's ribs, from the spine, 180 over its origin, to the floor on both sides, 226 wide. |
+| `bones_rib_broken` | 46 x 204 x 207 | -17 | The joint of ribs with its left one broken off short. |
+| `bones_joint` | 46 x 56 x 40 | -10 | A joint of a leviathan's tail or neck, 46 long, its middle at its origin, with its fins of bone. |
+| `bones_skull` | 235 x 118 x 124 | 8 | A leviathan's skull, 210 long and 104 wide, its jaws open to +x: a small sub fits between them. |
+| `bones_jaw` | 142 x 119 x 31 | 1 | The lower jaw of the skull, at the same place. |

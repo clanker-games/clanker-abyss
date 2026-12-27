@@ -116,7 +116,7 @@ fn foot(at: Vec2, floor: f32) -> f32 {
     const BAND: f32 = 4.0;
     let at = at.at_height(floor + 4.0);
     let hull = wreck::from_hull(at);
-    let met = |room: f32| landmarks::in_landmark(at, room);
+    let met = |room: f32| landmarks::in_placed(at, room);
     let (mut free, mut inside) = (0.0, BAND * 4.0);
     if met(inside) {
         for _ in 0..6 {

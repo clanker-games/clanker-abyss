@@ -38,6 +38,10 @@ v0.3, dated today, and commits nothing. -->
 - The brimstone gun, made with sulfur: its slugs burst among a pack.
 - Sulfur warheads, for the PIKE and the GRAMPUS: torpedoes that hit nearly twice as hard and blast out to 15 m.
 - The shock lance hits harder and reaches 8 m.
+- Giants grow in the deep. The kelp forest is kelp nearly to the surface, thick enough to lose a sub in, and it parts round your hull. Coral fans and shelves as wide as a house stand on the wall, and you can drive under the shelves. In the trench stand glowing trees taller than the GRAMPUS is long.
+- Four skeletons of something huge lie in the deep, with ribs to drive between. A PIKE fits through all of them and the GRAMPUS through three.
+- There are fewer small plants in the kelp, on the wall and in the trench, so the big shapes stand out.
+- Four rich fields of ore, each with level open ground beside it for a base: copper on the flats, cobalt on a ledge of the wall, sulfur by the vents and lumen in the trench.
 
 ## Interface
 

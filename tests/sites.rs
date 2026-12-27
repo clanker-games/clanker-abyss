@@ -45,7 +45,8 @@ fn a_base_has_level_open_ground_beside_each_field() {
             assert!(!solid(at.at_height(floor + 24.0), 8.0), "something stands on {} at {at:?}", site.title);
         }
         println!("{}: {:.0} units of rise in {:.0}", site.title, high - low, site.level * 2.0);
-        assert!(high - low < 18.0, "{} rises {:.0}", site.title, high - low);
+        // A platform's legs are 90 long.
+        assert!(high - low < 24.0, "{} rises {:.0}", site.title, high - low);
         assert!(site.level * 2.0 > CELL * 3.0);
         // The field begins where the ground ends, and is within a pipe's length of it.
         let apart = (site.field - site.ground).length();

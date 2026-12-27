@@ -244,6 +244,21 @@ def kelp():
     return s
 
 
+def kelp_plain():
+    """The same stalk from far off: its blades, each one face, and no floats."""
+    s = Solid("kelp_plain", "The stalk of kelp for far off.")
+    s.placing = ((0.56, 0, 0, 0), (0, 0.56, 0, 0), (0, 0, 0.55, 0))
+    s.tube([(0, 0, -2), (0.4, 0, 45), (0, 0, 90)], [1.1, 0.9, 0.0], 3, "f", ends=(False, None))
+    for k in range(18):
+        z, a = 6 + k * 4.7, k * 2.4
+        c, n = math.cos(a), math.sin(a)
+        long, wide = 19 - abs(k - 7) * 0.7, 4.4
+        x, y, up = c * long * 0.6, n * long * 0.6, z + 4.6
+        s.flat((0, 0, z), (x - n * wide, y + c * wide, up), (c * long, n * long, z + 3.0), "i" if k > 12 else "h" if k % 2 else "g")
+        s.flat((0, 0, z), (c * long, n * long, z + 3.0), (x + n * wide, y - c * wide, up), "i" if k > 12 else "h" if k % 2 else "g")
+    return s
+
+
 def blades(name, note, keys, count, high, lean, wide, bend=0.35):
     """A tuft of blades, each of two joined triangles, one face thick."""
     s = Solid(name, note)
@@ -1068,6 +1083,7 @@ SOLIDS = [
     sponge("sponge", "A sponge, 12 wide and 16 high.", GOLD_C, GOLD_C[0], 16, 5.8, 8),
     whip("sea_whip", "Whips of coral, 30 tall, that sway.", PINK),
     kelp(),
+    kelp_plain(),
     blades("sea_grass", "A tuft of sea grass, 7 tall.", ["h", "i", "g"], 14, 7.5, 3.0, 0.42),
     blades("sea_grass_tall", "Tall sea grass, 16 tall.", ["g", "h", ("h", (-14, 0))], 12, 16, 4.0, 0.5),
     blades("weed_ribbon", "Broad ribbons of brown weed, 22 tall.", [("h", (-48, -8)), ("g", (-52, 0)), ("h", (-40, -2))], 8, 22, 6.0, 1.3),

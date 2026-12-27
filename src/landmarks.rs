@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use engine::prelude::*;
 
+use crate::giants;
 use crate::seabed::floor_height;
 
 /// A line from one place to another and how far round it is solid, in the
@@ -176,8 +177,15 @@ fn from_line(at: Vec3, a: Vec3, b: Vec3) -> f32 {
     (at - (a + way * t)).length()
 }
 
-/// Whether a ball of `radius` at `at` is in one of them.
+/// Whether a ball of `radius` at `at` is in one of them, or in one of the giants
+/// ([`crate::giants`]), which stand as they do.
 pub fn in_landmark(at: Vec3, radius: f32) -> bool {
+    in_placed(at, radius) || giants::in_giant(at, radius)
+}
+
+/// Whether it is in one of those of this module: what the shape of the sea and what
+/// stands on it are worked from, which come before the giants.
+pub(crate) fn in_placed(at: Vec3, radius: f32) -> bool {
     LANDMARKS.iter().zip(places()).any(|(mark, &pos)| {
         let off = at - pos;
         let reach = REACH * mark.scale + radius;

@@ -26,6 +26,7 @@ use crate::patches::{self, Class, Part, SHADES, Tenths};
 use crate::base::Base;
 use crate::finds;
 use crate::gardens;
+use crate::giants;
 use crate::hulls::{self, Given, Growing, Hull};
 use crate::landmarks;
 use crate::shoals;
@@ -2247,20 +2248,40 @@ fn laid() -> &'static [Spot] {
     })
 }
 
+/// How many of 100 of the small growth of a zone are left out, so that what is giant
+/// there stands out and is no slower to draw: in one patch most, in the next few.
+fn thins(zone: Zone, stands: Stands, at: Vec2) -> u32 {
+    let patch = noise(f64::from(at.x), f64::from(at.y), 230.0, 2700);
+    match (zone, stands) {
+        (Zone::Kelp, Stands::Weed | Stands::Grass) => 55,
+        (Zone::Trench, Stands::GlowWeed | Stands::Bulb | Stands::Lit | Stands::Lantern) => if patch > 0.0 { 84 } else { 40 },
+        (Zone::Wall, stands) if stands.folds() => if patch > -0.1 { 78 } else { 18 },
+        _ => 0,
+    }
+}
+
 /// Whether a spot is left out of the sea, though it keeps its number: what stood on
-/// the open ground of a site ([`crate::sites`]). Never what is gathered, since a save
-/// may have some of it cut.
+/// the open ground of a site ([`crate::sites`]), and some of the small growth where
+/// there are giants ([`thins`]). Never what is gathered, since a save may have some
+/// of it cut.
 fn cleared(spot: &Spot) -> bool {
     if spot.stands.gives().is_some() {
         return false;
     }
     let at = spot.pos().ground();
+    if (mixed(spot.x, spot.y, 2701) % 100) < thins(Zone::at(at), spot.stands, at) {
+        return true;
+    }
     // A star goes with the rock it sits on.
     let room = match spot.stands.drum() {
         _ if spot.stands == Stands::FeatherStar => 44.0,
         Some((wide, _)) => wide * spot.scale() + 8.0,
         None => 0.0,
     };
+    // Nor does a rock stand in the way through a skeleton.
+    if room > 0.0 && giants::among_ribs(at, room - 8.0) {
+        return true;
+    }
     sites::open(at, room)
 }
 
@@ -2398,6 +2419,17 @@ pub fn solid(at: Vec3, radius: f32) -> bool {
         return true;
     }
     in_ground(at, radius) || in_rock(at, radius)
+}
+
+/// [`solid`] but for the giants ([`crate::giants`]): what the places of those are worked
+/// from, and the dens', whose numbers a save has.
+pub(crate) fn solid_but_giants(at: Vec3, radius: f32) -> bool {
+    let out = at.x < MARGIN || at.y < MARGIN || at.x > EAST - MARGIN || at.y > SOUTH - MARGIN;
+    out || at.z < floor_height(at.x, at.y) + radius
+        || in_roof(at, radius)
+        || wreck::in_wreck(at, radius)
+        || landmarks::in_placed(at, radius)
+        || in_rock(at, radius)
 }
 
 /// [`solid`] but for the rocks, within the sea's margin.
@@ -2551,6 +2583,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
     }
     wreck::draw(d, eye, reach);
     landmarks::draw(d, eye, reach);
+    giants::draw(d, eye, reach, tick, hidden);
     shoals::draw_smoke(d, eye, reach, tick, hidden.unseen);
     for (id, spot) in spots_seen(eye, reach, hidden) {
         if spot.banked() {
