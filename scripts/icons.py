@@ -1146,6 +1146,74 @@ def muffler(p):
     p.disc(CREAM[1], 11.6, 7.5, 2.4, 3.6)
     p.disc(INK, 11.6, 7.5, 1.2, 1.8)
     p.line(RED[1], 1.6, (1, 13), (13, 1))
+def extractor(p):
+    # A tank on splayed legs, and the bit between them.
+    p.line(STEEL[1], 1.8, (5, 7), (1.2, 13))
+    p.line(STEEL[0], 1.8, (9, 7), (12.8, 13))
+    p.poly(COPPER[1], (5, 8), (9, 8), (7, 14))
+    p.poly(COPPER[2], (5, 8), (7, 8), (7, 14))
+    p.box(CREAM[0], 3, 1, 8, 7, 1)
+    p.box(CREAM[1], 3, 1, 7, 7, 1)
+    p.box(GOLD[1], 2, 0, 10, 2, 0.6)
+    p.box(GREEN[1], 5, 3, 4, 1)
+    p.box(GREEN[1], 5, 5, 4, 1)
+
+
+def turret(p):
+    # One long barrel over a drum on three feet.
+    p.poly(SLATE[1], (6, 10), (8, 10), (13, 14), (10, 14), (7, 12), (4, 14), (1, 14))
+    p.box(STEEL[1], 7, 3, 7, 2, 0.4)
+    p.box(STEEL[2], 9, 2.4, 3, 1)
+    p.box(CREAM[1], 1, 1, 7, 6, 1.2)
+    p.box(TEAL[1], 3, 2, 3, 3, 0.6)
+    p.box(GOLD[1], 4, 7, 6, 4, 0.8)
+    p.box(GOLD[0], 6, 7, 2, 4)
+
+
+def rig(p):
+    # A pump that nods: its frame, its beam and the weight behind.
+    p.line(STEEL[1], 1.8, (7, 5), (4, 12))
+    p.line(STEEL[0], 1.8, (7, 5), (10, 12))
+    p.line(GOLD[1], 2.4, (1.8, 6.4), (12, 2.4))
+    p.box(SLATE[1], 0, 5, 4, 5, 0.6)
+    p.poly(CREAM[1], (11, 0), (14, 1), (14, 5), (12, 5))
+    p.line(STEEL[2], 1, (13, 5), (13, 12))
+    p.box(GOLD[0], 0, 12, 14, 2)
+    p.box(RED[1], 2, 12, 2, 2)
+    p.box(RED[1], 6, 12, 2, 2)
+    p.box(RED[1], 10, 12, 2, 2)
+
+
+def keel_section(p):
+    # A length of spine with its ribs' feet.
+    p.poly(BLUE[0], (0, 9), (14, 5), (14, 9), (0, 13))
+    p.poly(BLUE[1], (0, 8), (14, 4), (14, 6), (0, 10))
+    for x in (1, 5, 9):
+        y = 8 - x * 4 / 14
+        p.poly(CREAM[1], (x, y), (x + 2.4, y - 0.7), (x + 2.4, y - 5), (x, y - 6))
+        p.poly(CREAM[0], (x + 2.4, y - 0.7), (x + 3.4, y - 1), (x + 3.4, y - 4.6), (x + 2.4, y - 5))
+
+
+def hull_ring(p):
+    # A rib of her, with a flat foot.
+    p.disc(STEEL[0], 7, 7, 7)
+    p.disc(STEEL[1], 6.7, 6.7, 6.6)
+    p.disc(SLATE[0], 7, 7, 5.2)
+    p.disc((0, 0, 0, 0), 7, 7, 3.8)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        p.disc(GOLD[1], 7 + 5.9 * math.cos(a), 7 + 5.9 * math.sin(a), 1.2)
+
+
+def great_drive(p):
+    # Her engine, end on: a wheel of coils with a core that glows.
+    p.box(SLATE[1], 1, 11, 12, 3, 0.6)
+    p.disc(SLATE[0], 7, 6.6, 6.6)
+    for k in range(6):
+        a = math.tau * (k + 0.5) / 6
+        p.disc(COPPER[1], 7 + 4.6 * math.cos(a), 6.6 + 4.6 * math.sin(a), 1.7)
+    p.disc(TEAL[0], 7, 6.6, 2.8)
+    p.disc(TEAL[2], 7, 6.6, 1.8)
 
 
 # Not goods: signs the pages use.
@@ -1246,6 +1314,7 @@ ICONS = [
     fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, big_bait, prime_catch,
+    extractor, turret, rig, keel_section, hull_ring, great_drive,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

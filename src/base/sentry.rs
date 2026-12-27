@@ -61,33 +61,73 @@ pub fn step(base: &mut Base, life: &mut Life, bolts: &mut Vec<Bolt>, tick: u32, 
         if !ready || base.hull.dark() || base.hull.power < tuning.uses {
             continue;
         }
-        let far = |pos: Vec3| (pos - at).length();
-        let target = (life.creatures.iter_mut())
-            // What hunts now, and what would, nearer.
-            .filter(|creature| {
-                let reach = if creature.hunting() { tuning.reach } else { tuning.reach * 0.6 };
-                creature.kind.hunts() && far(creature.pos) < reach
-            })
-            .filter(|creature| !seabed::floor_between(at, creature.pos))
-            .min_by(|a, b| far(a.pos).total_cmp(&far(b.pos)));
-        let Some(creature) = target else {
-            continue;
-        };
-        base.hull.power -= tuning.uses;
-        creature.hp -= tuning.damage;
-        creature.mood = Mood::Recoil { steps: 30 };
-        bolts.push(Bolt { from: id, at, to: creature.pos, born: tick });
-        killed += arms::hurt(creature, events);
+        if let Some(dead) = strike(id, at, life, bolts, tick, tuning, events) {
+            base.hull.power -= tuning.uses;
+            killed += dead;
+        }
     }
+    killed
+}
+
+/// One step of a gun that stands at `at` by itself: None while it waits or has
+/// nothing to shoot at, and how many it killed when it shot.
+pub fn shoot(id: u32, at: Vec3, life: &mut Life, bolts: &mut Vec<Bolt>, tick: u32, tuning: &SentryTuning, events: &mut Vec<Event>) -> Option<u32> {
+    let ready = tick.wrapping_add(id * 17).is_multiple_of(tuning.wait.max(1));
+    ready.then(|| strike(id, at, life, bolts, tick, tuning, events)).flatten()
+}
+
+/// A shot at the nearest that hunts, if there is any.
+fn strike(id: u32, at: Vec3, life: &mut Life, bolts: &mut Vec<Bolt>, tick: u32, tuning: &SentryTuning, events: &mut Vec<Event>) -> Option<u32> {
+    let far = |pos: Vec3| (pos - at).length();
+    let creature = (life.creatures.iter_mut())
+        // What hunts now, and what would, nearer.
+        .filter(|creature| {
+            let reach = if creature.hunting() { tuning.reach } else { tuning.reach * 0.6 };
+            creature.kind.hunts() && far(creature.pos) < reach
+        })
+        .filter(|creature| !seabed::floor_between(at, creature.pos))
+        .min_by(|a, b| far(a.pos).total_cmp(&far(b.pos)))?;
+    creature.hp -= tuning.damage;
+    creature.mood = Mood::Recoil { steps: 30 };
+    bolts.push(Bolt { from: id, at, to: creature.pos, born: tick });
+    let killed = arms::hurt(creature, events);
     if killed > 0 {
         life.creatures.retain(|creature| creature.hp > 0);
     }
-    killed
+    Some(killed)
 }
 
 /// Forget the bolts that are over.
 pub fn step_bolts(bolts: &mut Vec<Bolt>, tick: u32) {
     bolts.retain(|bolt| tick.wrapping_sub(bolt.born) < KEPT);
+}
+
+/// A gun's head, toward what it shot last or slowly round, or hanging where it is
+/// `down`. `rest` is the way it stands.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_head(
+    d: &mut DrawList,
+    solid: &'static str,
+    (id, at): (u32, Vec3),
+    (rest, down): (f32, bool),
+    bolts: &[Bolt],
+    shine: f32,
+    tick: u32,
+    tag: (&'static str, u32),
+) {
+    let last = bolts.iter().rev().find(|bolt| bolt.from == id).filter(|_| !down);
+    let (heading, tilt) = match last {
+        Some(bolt) => crate::ways::heading_tilt(bolt.to - at),
+        None if down => (rest, -0.5),
+        None => {
+            let turn = tick.wrapping_add(id * 97) % 1200;
+            let (sin, _) = trig::sin_cos(turn as f32 / 1200.0 * std::f32::consts::TAU);
+            (rest + sin * 2.2, 0.0)
+        }
+    };
+    let kick = last.map_or(0.0, |bolt| (1.0 - tick.wrapping_sub(bolt.born) as f32 / SHOWS as f32).max(0.0) * 2.5);
+    let turn = pointing(heading, tilt);
+    pieces::solid(d, solid, at + turn.apply(vec3(-kick, 0.0, 0.0)), shine).orient(turn).tag(tag.0, tag.1);
 }
 
 /// The guns' heads, each toward what it shot last or slowly round, and the
@@ -99,23 +139,8 @@ pub fn draw(d: &mut DrawList, bases: &[Base], bolts: &[Bolt], eye: Vec3, reach: 
             if (at - eye).length() > reach + 20.0 {
                 continue;
             }
-            let last = bolts.iter().rev().find(|bolt| bolt.from == piece.id);
-            let (heading, tilt) = match last {
-                Some(bolt) => crate::ways::heading_tilt(bolt.to - at),
-                None => {
-                    let turn = tick.wrapping_add(piece.id * 97) % 1200;
-                    let (sin, _) = trig::sin_cos(turn as f32 / 1200.0 * std::f32::consts::TAU);
-                    (base.frame.heading + sin * 2.2, 0.0)
-                }
-            };
-            let kick = last.map_or(0.0, |bolt| {
-                (1.0 - tick.wrapping_sub(bolt.born) as f32 / SHOWS as f32).max(0.0) * 2.5
-            });
-            let turn = pointing(heading, tilt);
             let shine = if base.hull.dark() { 0.0 } else { water::shine(at, eye, reach) };
-            pieces::solid(d, "base_sentry_head", at + turn.apply(vec3(-kick, 0.0, 0.0)), shine)
-                .orient(turn)
-                .tag("base", piece.id);
+            draw_head(d, "base_sentry_head", (piece.id, at), (base.frame.heading, false), bolts, shine, tick, ("base", piece.id));
         }
     }
     for bolt in bolts {

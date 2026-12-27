@@ -11,7 +11,7 @@ use engine::prelude::*;
 
 use super::VesselEvent;
 use crate::base::build::{self, Ghost, Sight, Why};
-use crate::base::parts::Part;
+use crate::base::parts::{Goes, Part};
 use crate::craft::{Aboard, CraftKind, grampus};
 use crate::crew::{At, FIGURE};
 use crate::seabed;
@@ -109,14 +109,15 @@ impl World {
     /// What a builder has in hand, stood where it would go.
     pub fn ghost(&self, member: u8) -> Option<Ghost> {
         let part = self.crew.get(member).build?;
-        build::aim(
-            &self.crafts.bases,
-            part,
-            &self.sight(member),
-            &self.tuning.base,
-            &|middle, half| self.busy(middle, half),
-            &seabed::hot,
-        )
+        let (sight, busy) = (self.sight(member), |middle: Vec3, half: Vec3| self.busy(middle, half));
+        if part.goes() == Goes::Ground {
+            return self.aim_works(part, &sight, &busy);
+        }
+        let mut ghost = build::aim(&self.crafts.bases, part, &sight, &self.tuning.base, &busy, &seabed::hot)?;
+        if part == Part::Rig && ghost.ok.is_ok() && self.crafts.works.rig_spots(ghost.middle(), &self.tuning.works).is_empty() {
+            ghost.ok = Err(Why::NeedsOre);
+        }
+        Some(ghost)
     }
 
     /// The piece a builder would take away, and whether they may.
@@ -173,14 +174,29 @@ impl World {
                 events.push(refused);
                 return true;
             };
-            let World { crafts, ids, tuning, .. } = self;
-            build::place(&mut crafts.bases, &ghost, ids, &tuning.base);
+            if part.goes() == Goes::Ground {
+                self.place_works(&ghost);
+            } else {
+                let World { crafts, ids, tuning, .. } = self;
+                build::place(&mut crafts.bases, &ghost, ids, &tuning.base);
+            }
             let at = ghost.middle().into();
             events.push(Event::Vessel(VesselEvent::Built { member, part, at }));
             if !self.has_part(part) {
                 let next = self.kits().into_iter().find(|part| self.has_part(*part));
                 // With the last one set their hands are their own again.
                 self.crew.get_mut(member).build = next;
+            }
+        } else if diver.presses(MINE)
+            && let Some((_, id, may)) = self.pointed_works(&self.sight(member))
+        {
+            if may.is_err() {
+                events.push(refused);
+            } else if let Some(part) = self.take_works(id) {
+                if let Some(good) = Good::of_part(part) {
+                    self.store_good(good);
+                }
+                events.push(Event::Vessel(VesselEvent::Taken { member, part, at }));
             }
         } else if diver.presses(MINE) {
             let Some((base, id, Ok(()))) = self.pointed(member) else {

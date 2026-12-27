@@ -30,7 +30,7 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 
 ## New since v0.8, never played by a person
 
-1. `start = "suits"`: in a base with a suit bay, full stores and a thermal suit on. Press E at the rig, fit three things with the pointer, turn and step off, and go out by the hatch. Does the room feel worth its place, and is three at once the right number?
+1. `start = "suits"`: in a base with a suit bay, full stores and a thermal suit on. Press E at the footplate, fit three things with the pointer, turn and step off, and go out by the hatch. Does the room feel worth its place, and is three at once the right number?
 2. `start = "fitted"`: in the water with a shoulder gun, a booster and a headlamp on, and something coming. Press Shift while you swim. Is the push enough to like and too little to run with? Does the gun help, or does it take the fight from you?
 1. `start = "fight"`: a PIKE with the rivet gun, six hunters coming. The left button is the gun, B a torpedo. Then E to get out, C to throw a noise maker, Q and C for TNT, and the left button for the brimstone gun. Is a blast big enough, is the shake too much, and does a torpedo curve too much or too little?
 2. `start = "ring"`: at the GRAMPUS's helm with a pack round her. The right button fires the arc ring. Is it plain now what it did?

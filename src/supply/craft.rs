@@ -76,6 +76,8 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::Window, 1, 90, &[(Good::Glass, 3)]),
     recipe(Good::Locker, 1, 90, &[(Good::Plate, 2), (Good::Wire, 1)]),
     recipe(Good::BaseLamp, 1, 60, &[(Good::Glass, 1), (Good::Wire, 1)]),
+    recipe(Good::Extractor, 1, 180, &[(Good::Plate, 4), (Good::Wire, 3), (Good::Glass, 1)]),
+    recipe(Good::Turret, 1, 180, &[(Good::Plate, 3), (Good::Wire, 3), (Good::Garnet, 2)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
     recipe(Good::SuitBay, 1, 300, &[(Good::Plate, 8), (Good::Wire, 4), (Good::Glass, 4)]),
     // Made where they are fitted, at a suit bay, and listed there alone.

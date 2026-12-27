@@ -33,6 +33,7 @@ pub mod station;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::works::Works;
 use crate::base::sentry::Bolt;
 use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
@@ -563,8 +564,11 @@ pub struct Crafts {
     /// The bases on the seabed.
     pub bases: Vec<Base>,
     pub decoys: Vec<Decoy>,
-    /// The sentries' shots.
+    /// The sentries' shots, and the turrets'.
     pub bolts: Vec<Bolt>,
+    /// The extractors, the rigs and the turrets.
+    #[serde(default)]
+    pub works: Works,
 }
 
 /// What a diver is aboard.
@@ -714,6 +718,7 @@ impl Crafts {
     pub fn hold(&self, at: Vec3, radius: f32, tick: u32) -> bool {
         self.list.iter().any(|craft| craft.holds(at, radius, tick))
             || self.bases.iter().any(|base| base.holds(at, radius))
+            || self.works.holds(at, radius)
     }
 
     /// Whether a ball is in what a creature goes round: a base, or the large

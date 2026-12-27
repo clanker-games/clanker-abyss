@@ -20,6 +20,7 @@ use std::f32::consts::TAU;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::works::Work;
 use crate::base::parts::Part;
 use crate::craft::{Aboard, Craft, CraftKind, Crafts, Does, Figure, deck, grampus};
 use crate::seabed::{self, Ore, floor_height};
@@ -260,6 +261,8 @@ pub enum Prompt {
     LeaveMount { craft: u32 },
     /// Held: mend her hull, by the pump.
     Mend { craft: u32 },
+    /// Work an extractor, a rig or a turret, by its id.
+    Work { works: u32, does: Work },
 }
 
 /// Each member's color, that of the paint their suit's yoke has: the mark on
@@ -327,6 +330,7 @@ impl Prompt {
             Prompt::Mount { .. } => "man the repeater",
             Prompt::LeaveMount { .. } => "step away",
             Prompt::Mend { .. } => "hold: mend the hull",
+            Prompt::Work { does, .. } => does.words(),
         }
     }
 }
@@ -1028,6 +1032,11 @@ impl World {
                 // What they look at within reach goes before a ladder over it:
                 // it is gone once they have it, and the ladder is still there.
                 let way = facing(diver.heading, diver.tilt);
+                if diver.at == At::Water
+                    && let Some(prompt) = self.works_prompt(member, body, way)
+                {
+                    return Some(prompt);
+                }
                 let loose = || {
                     if let Some(find) = self.find_in_hand(body, way) {
                         return Some(Prompt::Find { find });
@@ -1143,6 +1152,7 @@ impl World {
                 mate.health = (gear.health / 3).max(1);
                 mate.air = mate.air.max(gear.air / 3);
             }
+            Prompt::Work { works, does } => self.use_works(member, works, does, events),
             // The rest is done by whoever's it is: `World::use_aboard`, and
             // `World::act` for the store.
             _ => {}

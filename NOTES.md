@@ -21,7 +21,7 @@ v0.3, dated today, and commits nothing. -->
 - A maw leaves a big bait. Hang it on the MARLIN's hook over deep water, and something comes for it.
 
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
-- A new room for a base, the suit bay. Step onto its rig and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
+- A new room for a base, the suit bay. Step onto its footplate and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
 - Headlamp or echo mask on the helmet. The headlamp lights what you look at and leaves your lamp for something else; with the mask Q listens, and shows the ore and creatures near you for a while.
 - Shoulder gun or jolt coil on the shoulder. The gun shoots the nearest thing that hunts you, a light shot every second or so. The coil strikes back at what bites you and stuns it, once in 25 seconds.
 - Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.

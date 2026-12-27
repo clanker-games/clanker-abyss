@@ -20,6 +20,7 @@ use crate::seabed::all_spots;
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
+use crate::works::KeptWorks;
 use crate::{Tuning, World, boat, marlin};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -33,6 +34,9 @@ pub struct Kept {
     pub crafts: Vec<KeptCraft>,
     #[serde(default)]
     pub bases: Vec<KeptBase>,
+    /// The extractors, the rigs and the turrets.
+    #[serde(default)]
+    pub works: KeptWorks,
     /// The spots with something gone: the spot, what is left, and the step of
     /// play the last went at.
     pub cut: Vec<(u32, u32, u32)>,
@@ -131,6 +135,7 @@ impl World {
                 })
                 .collect(),
             bases: self.crafts.bases.iter().map(KeptBase::of).collect(),
+            works: KeptWorks::of(&self.crafts.works, &self.crafts.bases),
             cut: (self.mining.touched.iter())
                 .filter(|node| node.left < Node::whole(node.spot).left)
                 .map(|node| (node.spot, node.left, node.gone))
@@ -160,6 +165,7 @@ impl World {
         world.played = kept.played;
         world.supply = kept.supply.from_kept(&mut world.ids);
         world.crafts.bases = kept.bases.into_iter().map(|base| base.base(&mut world.ids)).collect();
+        world.crafts.works = kept.works.works(&world.crafts.bases, &mut world.ids, &world.tuning.works);
         let mut homes = Vec::new();
         for diver in kept.crew {
             if diver.member == 0 || usize::from(diver.member) > crate::crew::MEMBERS {

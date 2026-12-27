@@ -38,6 +38,12 @@ pub enum Part {
     Sentry,
     /// A room with the rig that fits things to a diver's suit.
     SuitBay,
+    /// Set over a node of ore, with no base: it cuts by itself, `src/works.rs`.
+    Extractor,
+    /// A gun set on the floor with no base.
+    Turret,
+    /// Outside: a large extractor on the base's power, that cuts all the ore near.
+    Rig,
 }
 
 /// Where a part goes.
@@ -51,10 +57,12 @@ pub enum Goes {
     Wall,
     /// In a corner of a room.
     Corner,
+    /// On the seabed by itself: a part of no base.
+    Ground,
 }
 
 impl Part {
-    pub const ALL: [Part; 18] = [
+    pub const ALL: [Part; 21] = [
         Part::Foundation,
         Part::Room,
         Part::Tube,
@@ -73,14 +81,18 @@ impl Part {
         Part::Lamp,
         Part::Sentry,
         Part::SuitBay,
+        Part::Extractor,
+        Part::Turret,
+        Part::Rig,
     ];
 
     pub const fn goes(self) -> Goes {
         match self {
             Part::Room | Part::Tube | Part::Shaft | Part::Dome | Part::DockPool | Part::SuitBay => Goes::Cell,
-            Part::Foundation | Part::Turbine | Part::HeatTap | Part::Lamp | Part::Sentry => Goes::Yard,
+            Part::Foundation | Part::Turbine | Part::HeatTap | Part::Lamp | Part::Sentry | Part::Rig => Goes::Yard,
             Part::Hatch | Part::Window | Part::Brace => Goes::Wall,
             Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => Goes::Corner,
+            Part::Extractor | Part::Turret => Goes::Ground,
         }
     }
 
@@ -113,6 +125,9 @@ impl Part {
             Part::Lamp => "LAMP",
             Part::Sentry => "SENTRY",
             Part::SuitBay => "SUIT BAY",
+            Part::Extractor => "EXTRACTOR",
+            Part::Turret => "TURRET",
+            Part::Rig => "DRILL RIG",
         }
     }
 
@@ -137,6 +152,9 @@ impl Part {
             Part::Lamp => "light round the base",
             Part::Sentry => "shoots what hunts near it, on power",
             Part::SuitBay => "fits a gun, a booster and more to your suit",
+            Part::Extractor => "cuts ore by itself; its hum calls hunters",
+            Part::Turret => "shoots what hunts near it; plate loads it",
+            Part::Rig => "cuts all ore near it, on much power",
         }
     }
 }

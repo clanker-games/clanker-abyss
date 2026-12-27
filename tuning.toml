@@ -729,3 +729,46 @@ heat_tap = { makes = 5.0 }
 lamp = { takes = 0.05 }
 sentry = { takes = 0.05 }
 suit_bay = { load = 1.0, bears = 0.4, takes = 0.15 }
+rig = { load = 0.2 }
+
+[works]                   # what works by itself on the seabed, src/works.rs
+most = 8                  # extractors out at once, the rigs of bases left out
+most_turrets = 12
+near = 900.0              # how near one of the crew has to be, or it stands still
+reach = 14.0              # how near a diver works one
+hose = 46.0               # and how near a sub's hull its hose reaches
+holds = 24                # pieces an extractor keeps
+rig_ores = 6              # nodes a rig cuts at the most
+rig_reach = 290.0         # how far off
+rig_share = 0.4           # how much of an extractor's pace it has at each
+rig_uses = 1.4            # power a second it takes of its base while it is on
+extractor_hp = 150        # the bites each takes: a snapper's is 5, a lancer's 11, a maw's 24
+turret_hp = 100
+rig_hp = 400
+mend = 2                  # steps a point takes to mend by hand
+first = 2400              # steps of humming to the first wave
+every = 3000              # and from each to the next
+forgets = 1800            # steps of quiet after which the next is one less
+strength = 2.0            # the hits the first wave takes at the surface
+grows = 2.0               # and each after it more
+worst = 14                # the wave from which on they grow no more
+deep = 250.0              # the depth that brings as much again
+rig_brings = 2.0          # how many times as much a rig brings
+crowd = 0.6               # and each of the crew near but the first, of what one does
+shots = 90                # a turret holds
+plate_shots = 30          # and those one plate makes
+
+[works.ore]               # steps an extractor takes to a piece: about a diver's own pace
+copper = 300
+silica = 260
+garnet = 420
+jade = 660
+cobalt = 720
+sulfur = 660
+lumen = 1200
+
+[works.turret]            # its gun, as a sentry's
+reach = 260.0
+wait = 42
+damage = 1
+uses = 0.0

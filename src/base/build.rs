@@ -48,6 +48,11 @@ pub enum Why {
     Holds,
     /// Parts in its walls and corners come out first.
     NotEmpty,
+    /// An extractor or a rig with no ore to cut, and a node that has one.
+    NeedsOre,
+    HasOne,
+    /// As many as the crew may have out.
+    Enough,
 }
 
 impl Why {
@@ -67,6 +72,9 @@ impl Why {
             Why::Occupied => "someone is in the way",
             Why::Holds => "the base hangs on it",
             Why::NotEmpty => "take out what is in it first",
+            Why::NeedsOre => "it needs ore: look at a node",
+            Why::HasOne => "that ore has one on it",
+            Why::Enough => "you have as many out as you may",
         }
     }
 }
@@ -87,7 +95,7 @@ pub struct Ghost {
 impl Ghost {
     /// Whether it would start a base, and so may be lifted over the ground.
     pub fn starts(&self) -> bool {
-        self.base.is_none()
+        self.base.is_none() && self.part.goes() != Goes::Ground
     }
 
     /// Its middle, in the sea.
@@ -110,7 +118,7 @@ pub struct Sight {
 
 /// How far a place is off the line of sight, less for one nearer. None past
 /// `reach` or behind.
-fn off_sight(sight: &Sight, at: Vec3, reach: f32) -> Option<f32> {
+pub fn off_sight(sight: &Sight, at: Vec3, reach: f32) -> Option<f32> {
     let to = at - sight.eye;
     let along = to.dot(sight.way);
     if along < 1.0 || to.length() > reach {
@@ -130,6 +138,7 @@ pub fn place_of(part: Part, cell: [i8; 3], side: u8) -> Vec3 {
             cell_at(cell) + up + vec3(f32::from(way[0]), f32::from(way[1]), 0.0) * plan::ROOM_HALF
         }
         Goes::Corner => plan::corner(cell_at(cell), side) + vec3(0.0, 0.0, 6.0),
+        Goes::Ground => vec3(0.0, 0.0, if matches!(part, Part::Turret) { 9.0 } else { 17.0 }),
     }
 }
 
@@ -196,6 +205,8 @@ pub fn aim(
                     }
                 }
             }
+            // `World::aim_works`.
+            Goes::Ground => {}
         }
     }
     if let Some((_, id, cell, side)) = best {

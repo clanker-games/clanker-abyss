@@ -65,6 +65,7 @@ pub mod voices;
 pub mod water;
 pub mod ways;
 pub mod work;
+pub mod works;
 pub mod wreck;
 
 use std::f32::consts::PI;
@@ -142,6 +143,9 @@ pub struct Tuning {
     pub base: base::BaseTuning,
     #[serde(default = "arms::since_v0_9")]
     pub arms: ArmsTuning,
+    /// From v0.9 on.
+    #[serde(default = "works::since_v0_9")]
+    pub works: works::WorksTuning,
 }
 
 impl Default for Tuning {
@@ -221,6 +225,8 @@ pub enum Event {
     Vessel(vessels::VesselEvent),
     /// What is done from the deck of a MARLIN, and what comes for it.
     Hunt(hunt::HuntEvent),
+    /// What an extractor, a rig or a turret does, and what is done to it.
+    Works(works::WorksEvent),
     /// Something of supply, and where it is heard from. As JSON its type is
     /// its own: `{"type":"ordered","by":1,"cost":40,"drops":1,"at":[..]}`.
     #[serde(untagged)]
@@ -385,7 +391,9 @@ impl World {
                 },
                 radius: self.tuning.sub.radius,
             });
-        divers.chain(crafts).chain(self.large_prey()).chain(self.boat_prey()).chain(self.rattlers()).filter(|prey| !self.safe(prey.pos)).collect()
+        let crew = divers.chain(crafts).chain(self.large_prey()).chain(self.boat_prey()).chain(self.rattlers());
+        // What stands on the floor is no safer by the boat.
+        crew.filter(|prey| !self.safe(prey.pos)).chain(self.crafts.works.prey()).collect()
     }
 
     /// The crew in the water and all their hulls, as balls: what the calm creatures
@@ -437,7 +445,8 @@ impl World {
     /// suit bay with the stores full; `fitted`, a diver at copper with a shoulder gun,
     /// a booster and a headlamp on, and a snapper coming; `fight`, in a sub armed with
     /// all there is and hunters coming; `ring`, in the large sub with lancers coming at
-    /// her.
+    /// her; `extract`, a diver by an extractor and a turret, the first wave a few seconds
+    /// off; `rig`, one by a base whose rig cuts the copper field.
     fn stage(&mut self, name: &str) {
         self.come_aboard(1, 0);
         let ore = match name {
@@ -450,6 +459,8 @@ impl World {
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
             "marlin" | "fishing" | "giant" => return self.stage_marlin(name),
+            "extract" => return self.stage_extract(),
+            "rig" => return self.stage_rig(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -462,7 +473,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, fight, afloat, marlin, fishing, giant, grampus, ring, base, suits or fitted"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, fight, afloat, marlin, fishing, giant, grampus, ring, base, extract, rig, suits or fitted"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep" | "fitted");
@@ -743,8 +754,7 @@ impl World {
                         thrown.hp -= damage;
                     }
                 }
-                // What of the crew's a wave is sent at takes its bites by `at`.
-                Quarry::Works(_) => {}
+                Quarry::Works(id) => self.hurt_works(id, damage, events),
             }
         }
     }
@@ -857,6 +867,7 @@ impl World {
         self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
         self.draw_vessels(d, eye, reach);
         self.draw_hunt(d, if which == Which::Wet { Part::Under } else { Part::All }, eye, reach);
+        self.draw_works(d, eye, reach, hides);
         self.draw_welds(d, eye, reach, own);
         self.draw_pins(d, Side::Under, water::over_water(eye, self.tick), eye, reach, hidden);
     }
@@ -1201,6 +1212,7 @@ impl Game for World {
             bases: Vec::new(),
             decoys: Vec::new(),
             bolts: Vec::new(),
+            works: works::Works::default(),
         };
         let start = tuning.start.clone();
         let mut world = World {
@@ -1310,6 +1322,7 @@ impl Game for World {
         // What was thrown, the shots, and their blasts.
         self.step_thrown(events);
         self.step_arms(events);
+        self.step_works(events);
 
         for &member in &here {
             let (out, woke, low) = self.breathe(member);
@@ -1409,6 +1422,7 @@ impl Game for World {
 
     fn check_invariants(&self) -> Result<(), String> {
         self.crafts.check(&self.tuning)?;
+        self.crafts.works.check(&self.tuning.works)?;
         self.crew.check(self)?;
         self.lessons.check(lessons::LESSONS)?;
         pins::check(&self.pins)?;
@@ -1500,6 +1514,7 @@ impl Game for World {
             Event::Left { .. } | Event::HoldFull { .. } | Event::Unpinned { .. } => None,
             Event::Vessel(event) => Some(event.sound()),
             Event::Hunt(event) => event.sound(),
+            Event::Works(event) => Some(event.sound()),
         }
     }
 
@@ -1531,6 +1546,7 @@ impl Game for World {
             Event::Supply { ref what, at } => what.placed().then_some(at),
             Event::Vessel(ref event) => Some(event.at()),
             Event::Hunt(ref event) => Some(event.at()),
+            Event::Works(ref event) => Some(event.at()),
             Event::Marked { .. } | Event::Pinned { .. } | Event::Unpinned { .. } | Event::Joined { .. } | Event::Left { .. } | Event::HoldFull { .. } | Event::Woke { .. } => None,
         }
     }

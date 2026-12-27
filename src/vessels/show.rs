@@ -6,7 +6,7 @@ use engine::prelude::*;
 
 use super::hands::Page;
 use crate::base;
-use crate::base::parts::Part;
+use crate::base::parts::{Goes, Part};
 use crate::craft::deck::Frame;
 use crate::craft::drive::ORDERS;
 use crate::craft::fit::{Fitting, Stats};
@@ -254,7 +254,11 @@ impl World {
             self.draw_builder(member, d);
             return;
         }
+        let works = self.works_lines(member);
         let Some(aboard) = diver.aboard().and_then(|id| self.crafts.aboard(id)) else {
+            if !works.is_empty() {
+                strip(d, &works);
+            }
             return;
         };
         // The shock's light comes in by every window, once and gone.
@@ -272,13 +276,16 @@ impl World {
                 strip(d, &lines.strip);
                 return;
             }
+            let mut lines = works;
             if let Some(craft) = craft {
                 let stats = craft.stats(&self.tuning);
-                let mut lines = if craft.kind == CraftKind::Pike { power_and_depth(craft, &stats) } else { Vec::new() };
-                lines.extend(self.gear_lines(diver, craft, &stats));
-                if !lines.is_empty() {
-                    strip(d, &lines);
+                if craft.kind == CraftKind::Pike {
+                    lines.extend(power_and_depth(craft, &stats));
                 }
+                lines.extend(self.gear_lines(diver, craft, &stats));
+            }
+            if !lines.is_empty() && diver.panel.is_none() {
+                strip(d, &lines);
             }
             return;
         }
@@ -325,6 +332,7 @@ impl World {
                 if craft.dead {
                     lines = vec![(craft.look.name(), INK), ("DEAD: PATCH HER FROM OUTSIDE".into(), WARN)];
                 }
+                lines.splice(0..0, works);
                 strip(d, &lines);
                 if matches!(diver.at, At::Helm { .. } | At::Guns { .. }) {
                     cross(d);
@@ -347,6 +355,7 @@ impl World {
                 if !base.hull.breaches.is_empty() {
                     lines.push((format!("BREACHES {}", base.hull.breaches.len()), WARN));
                 }
+                lines.splice(0..0, works);
                 strip(d, &lines);
             }
         }
@@ -452,10 +461,16 @@ impl World {
             (made.unwrap_or_else(|| format!("{} x{left}", part.title())), if has { INK } else { WARN }),
             (part.note().to_uppercase(), DIM),
         ];
+        if let Some(ghost) = &ghost
+            && let Some(said) = self.would_cut(ghost)
+        {
+            lines.push((said, INK));
+        }
         match ghost.as_ref().map(|ghost| ghost.ok) {
             Some(Ok(())) if !has => lines.push(("THE STORES ARE SHORT FOR ONE".into(), WARN)),
             Some(Ok(())) => lines.push(("{fire} SET IT HERE".into(), GOOD)),
             Some(Err(why)) => lines.push((why.title().to_uppercase(), WARN)),
+            None if part.goes() == Goes::Ground => lines.push(("LOOK AT THE GROUND NEAR YOU".into(), AMBER)),
             None if self.crafts.bases.is_empty() => lines.push(("LOOK AT THE GROUND: NEARLY ANY WILL DO".into(), AMBER)),
             None => lines.push(("LOOK AT THE GROUND OR THE BASE".into(), AMBER)),
         }
@@ -465,6 +480,7 @@ impl World {
         }
         if let Some(ghost) = &ghost
             && part != Part::Foundation
+            && part.goes() != Goes::Ground
         {
             // How the base would bear the depth with it.
             let mut after = match ghost.base.and_then(|id| self.crafts.base(id)) {

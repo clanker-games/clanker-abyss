@@ -107,6 +107,17 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
     let at = call.unwrap_or(ears);
     voices.play("drum").level(if call.is_some() { 1.0 } else { 0.0 }).place([at.x, at.y, at.z]);
 
+    for drill in &world.crafts.works.drills {
+        let tuning = &world.tuning.works;
+        let nears = 1.0 - drill.next_wave(tuning) as f32 / tuning.every.max(1) as f32;
+        let at = drill.middle();
+        voices
+            .play("drill")
+            .level(if world.drills_now(drill) { 1.0 } else { 0.0 })
+            .pitch(0.85 + 0.3 * nears.clamp(0.0, 1.0))
+            .place([at.x, at.y, at.z]);
+    }
+
     // Aboard the large sub or in a base: its hum, the water that comes in,
     // and the alarm.
     let aboard = world.crew.seated(seat).and_then(|diver| diver.aboard());

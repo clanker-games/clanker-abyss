@@ -1062,6 +1062,80 @@ glide = "line"
 decay = 0.35
 level = 0.08
 
+[drill_up]           # an extractor starts: the motor winds up, and the bit bites
+energy = -23.0
+
+[[drill_up.layer]]
+kind = "thump"
+hz = [70, 150]
+sweep = 0.6
+glide = "line"
+decay = 0.45
+level = 0.35
+
+[[drill_up.layer]]
+kind = "thump"
+hz = [140, 300]
+sweep = 0.6
+glide = "line"
+decay = 0.45
+level = 0.3
+
+[[drill_up.layer]]
+kind = "grains"
+over = 0.5
+hz = [250, 700]
+count = 22
+decay = 0.012
+each = [0.3, 1.0]
+level = 0.8
+
+[drill_down]         # it stops, or is full: it runs down, and a clunk
+energy = -24.0
+
+[[drill_down.layer]]
+kind = "thump"
+hz = [150, 55]
+sweep = 0.7
+glide = "line"
+decay = 0.4
+level = 0.35
+
+[[drill_down.layer]]
+kind = "thump"
+hz = [300, 110]
+sweep = 0.7
+glide = "line"
+decay = 0.4
+level = 0.25
+
+[[drill_down.layer]]
+preset = "thud"
+pitch = 0.8
+level = 0.5
+
+[wave_horn]          # hunters come for an extractor: its own horn, two low blows and out
+energy = -20.0
+
+[[wave_horn.layer]]
+kind = "modes"
+hz = 110
+modes = [[1.0, 0.7, 5], [2.0, 0.8, 5], [3.0, 0.7, 5], [4.0, 0.4, 5], [1.5, 0.4, 5]]
+attack = 0.04
+hold = 0.32
+release = 0.12
+level = 0.3
+
+[[wave_horn.layer]]
+kind = "modes"
+hz = 110
+modes = [[1.0, 0.7, 5], [2.0, 0.8, 5], [3.0, 0.7, 5], [4.0, 0.4, 5], [1.5, 0.4, 5]]
+attack = 0.04
+hold = 0.6
+release = 0.25
+at = 0.5
+level = 0.34
+
 # --- Voices: what goes on while the state says so. Pitch and level are the
 # game's to move, an engine's with its speed. Grains with `pace` go from their
 # first pitch and level to their last over the whole sound, which in one that
@@ -1159,6 +1233,42 @@ hz = 180
 modes = [[1, 0.5, 10], [2, 0.6, 10], [3, 0.6, 10], [4, 0.5, 10], [5, 0.4, 10], [7, 0.3, 10], [4.05, 0.4, 10]]
 hold = 1.3
 level = 0.35
+
+[drill]              # an extractor at work: a motor that grinds, and the bit's slow knock
+loop = 1.6
+blend = 0.2
+energy = -24.0
+
+[[drill.layer]]
+kind = "modes"
+hz = 65
+modes = [[1, 0.4, 10], [2, 0.7, 10], [3, 0.6, 10], [4.03, 0.5, 10], [6, 0.35, 10], [9, 0.15, 10]]
+hold = 2.0
+level = 0.35
+
+[[drill.layer]]
+kind = "noise"
+filter = "low"
+hz = 420
+decay = 0.3
+hold = 2.0
+level = 0.7
+
+[[drill.layer]]
+kind = "thump"
+hz = [120, 60]
+sweep = 0.05
+decay = 0.09
+at = 0.3
+level = 0.35
+
+[[drill.layer]]
+kind = "thump"
+hz = [110, 55]
+sweep = 0.05
+decay = 0.09
+at = 1.1
+level = 0.3
 
 [glider]             # a diver's sea glider
 loop = 1.0

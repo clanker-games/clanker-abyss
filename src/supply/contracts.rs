@@ -89,7 +89,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Leave to build on the seabed.",
         wants: &[(Good::Kelp, 8), (Good::Silica, 8), (Good::Plate, 4)],
         pays: 240,
-        opens: &[Good::Foundation, Good::Room, Good::Tube, Good::Hatch, Good::Shaft],
+        opens: &[Good::Foundation, Good::Room, Good::Tube, Good::Hatch, Good::Shaft, Good::Extractor],
     },
     Contract {
         id: ContractId::SeaLegs,
@@ -98,7 +98,14 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A sub of your own, if you can feed it.",
         wants: &[(Good::Plate, 8), (Good::Wire, 6), (Good::Glass, 4)],
         pays: 450,
-        opens: &[Good::Pike, Good::Torpedo, Good::RivetGun, Good::Floodlights, Good::Sentry],
+        opens: &[
+            Good::Pike,
+            Good::Torpedo,
+            Good::RivetGun,
+            Good::Floodlights,
+            Good::Sentry,
+            Good::Turret,
+        ],
     },
     Contract {
         id: ContractId::DeeperLungs,
@@ -135,6 +142,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::BaseLamp,
             Good::PowerCells,
             Good::Magnet,
+            Good::Rig,
         ],
     },
     Contract {

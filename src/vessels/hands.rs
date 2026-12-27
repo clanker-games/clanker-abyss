@@ -516,6 +516,7 @@ impl World {
                 }
                 true
             }
+            Some(Prompt::Work { .. }) => self.mend_works(member, events),
             _ => false,
         }
     }

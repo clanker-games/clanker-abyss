@@ -118,6 +118,14 @@ pub enum Good {
     Marlin,
     Bait,
     Catch,
+    // What works on the seabed by itself.
+    Extractor,
+    Turret,
+    Rig,
+    // The main parts of a large sub, made at a base.
+    KeelSection,
+    HullRing,
+    GreatDrive,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -292,6 +300,12 @@ pub const GOODS: &[About] = &[
     about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
     about(Good::Bait, "Big bait", Raw, (4, 60, 0), "On a Marlin's hook, it calls the giant."),
     about(Good::Catch, "Prime catch", Raw, (1, 30, 0), "What a hunt from the Marlin brings in."),
+    about(Good::Extractor, "Extractor", Base, (0, 0, 280), "Cuts ore by itself. Its hum calls hunters."),
+    about(Good::Turret, "Turret", Base, (0, 0, 260), "A gun for the seabed. Plate loads it."),
+    about(Good::Rig, "Drill rig", Base, (0, 0, 950), "Cuts all ore near a base, on its power."),
+    about(Good::KeelSection, "Keel section", Part, (0, 0, 0), "The back of a Grampus. Made at a base."),
+    about(Good::HullRing, "Hull ring", Part, (0, 0, 0), "A rib of a Grampus. Made at a base."),
+    about(Good::GreatDrive, "Great drive", Part, (0, 0, 0), "What turns her screw. Made at a base."),
 ];
 
 impl Good {
@@ -377,6 +391,9 @@ impl Good {
             Good::HeatTap => BasePart::HeatTap,
             Good::Sentry => BasePart::Sentry,
             Good::SuitBay => BasePart::SuitBay,
+            Good::Extractor => BasePart::Extractor,
+            Good::Turret => BasePart::Turret,
+            Good::Rig => BasePart::Rig,
             _ => return None,
         })
     }
