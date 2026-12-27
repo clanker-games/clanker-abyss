@@ -87,6 +87,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 bend: 0.5,
                 seen: None,
                 arms: None,
+                dry: None,
             };
             beasts::draw(
                 d,
@@ -98,7 +99,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 ("beast", 0),
             );
         }
-        for fish in FISH {
+        for fish in FISH.into_iter().chain(["shark_sail", "great_sail"]) {
             d.solid(fish, vec3(0.0, 0.0, 0.0));
         }
     });

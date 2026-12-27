@@ -333,7 +333,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             _ => "IT HAS THE HULL: STRIKE IT OR SHOCK IT",
         };
         let wide = shown_len(words) as f32 * 8.0 + 14.0;
-        let plate = Rect::new(middle.x - wide * 0.5, middle.y + 46.0, wide, 15.0);
+        let plate = Rect::new(middle.x - wide * 0.5, 64.0, wide, 15.0);
         d.round_rect(plate, 4.0, BACK).tag("held", holder.id);
         d.text(vec2(plate.x + 7.0, plate.y + 4.0), words, WARN).tag("held", holder.id);
         if diver.at == At::Water {

@@ -40,10 +40,12 @@ fn add(bases: &mut Vec<Base>, ids: &mut Ids, part: Part, cell: [i8; 3], side: u8
 #[test]
 fn every_part_has_its_numbers_in_the_tuning() {
     let (base, _) = tuning();
-    for part in Part::ALL {
-        assert!(base.part.contains_key(&part), "{} has none", part.title());
+    // What stands on the seabed by itself is of no base: `[works]` has its numbers.
+    let of_a_base: Vec<Part> = Part::ALL.into_iter().filter(|part| part.goes() != Goes::Ground).collect();
+    for part in &of_a_base {
+        assert!(base.part.contains_key(part), "{} has none", part.title());
     }
-    assert_eq!(base.part.len(), Part::ALL.len());
+    assert_eq!(base.part.len(), of_a_base.len());
 }
 
 #[test]

@@ -19,7 +19,7 @@ use crate::craft::grampus;
 use crate::dens::{SQUID, dens};
 use crate::seabed::{self, CEILING, floor_height};
 use crate::supply::SupplyEvent;
-use crate::ways::facing;
+use crate::ways::{facing, heading_tilt, wrapped};
 use crate::squid::drawn_in;
 use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
@@ -212,7 +212,12 @@ impl World {
         let eyes: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
         let World { life, tuning, rng, ids, .. } = self;
         let comes = life.call_squid(at, &eyes, &tuning.life, rng, ids);
-        self.tell(if comes { "Far off, something vast has turned" } else { "Nothing answers: the giant squid is dead" });
+        let dead = self.life.gone(Kind::Squid);
+        self.tell(match (comes, dead) {
+            (true, _) => "Far off, something vast has turned",
+            (false, true) => "Nothing answers: the giant squid is dead",
+            (false, false) => "Nothing that large comes here: try deeper water",
+        });
         comes
     }
 
@@ -232,7 +237,12 @@ impl World {
 
     /// Member 1 in the water over the slope, with a bolt gun and two sharks about.
     pub(crate) fn stage_sharks(&mut self) {
-        let den = dens().iter().find(|den| den.kind == Kind::Shark && den.home.z < -140.0 && den.home.z > -230.0).expect("a den of sharks");
+        let others = |den: &crate::dens::Den| {
+            let near = |other: &&crate::dens::Den| (other.home - den.home).length() < 900.0 && matches!(other.kind, Kind::Lancer | Kind::GreatShark | Kind::Maw | Kind::Coiler | Kind::Snapper);
+            dens().iter().filter(near).count()
+        };
+        let sharks = dens().iter().filter(|den| den.kind == Kind::Shark && den.home.z < -160.0 && den.home.z > -340.0);
+        let den = sharks.min_by_key(|den| others(den)).expect("a den of sharks");
         let ways = (0..16).map(|n| Vec2::from_angle(n as f32 * std::f32::consts::TAU / 16.0 - 3.0));
         let places = ways.map(|way| den.home + (way * 170.0).at_height(0.0));
         let at = places.filter(|at| !seabed::blocked(*at, 12.0)).find(|at| !seabed::rock_between(*at, den.home)).unwrap_or(den.home);
@@ -304,6 +314,9 @@ impl World {
                 _ => elder.away -= 1,
             }
         }
+        let gone = life.elders.iter().filter(|elder| elder.away > 0).map(|elder| elder.kind);
+        self.supply.requests.gone.clear();
+        self.supply.requests.gone.extend(gone);
         for (kind, does, at) in said {
             events.push(Event::Leviathan { kind, does, who: None, at: at.into() });
         }
@@ -360,6 +373,16 @@ impl World {
                         diver.pos = next;
                     }
                     diver.vel = Vec3::ZERO;
+                    // It turns them to face it, and then they look where they like.
+                    let steps = creature.grip.as_ref().map_or(0, |grip| grip.steps);
+                    if creature.kind == Kind::Squid && steps < numbers.turns {
+                        let (heading, tilt) = heading_tilt(creature.pos - diver.pos);
+                        // A little aside, so that they see it past themself.
+                        let side = if wrapped(diver.heading - heading) > 0.0 { 0.85 } else { -0.85 };
+                        let heading = heading + side;
+                        diver.heading = wrapped(diver.heading + wrapped(heading - diver.heading) * 0.12);
+                        diver.tilt += (tilt - 0.12 - diver.tilt) * 0.12;
+                    }
                 }
                 Quarry::Craft(id) => {
                     if let Some(craft) = self.crafts.get_mut(id) {
@@ -370,6 +393,11 @@ impl World {
                 Quarry::Lure(_) | Quarry::Works(_) => {}
             }
         }
+    }
+
+    /// Whether the giant squid has a diver in its arms.
+    pub(crate) fn in_its_arms(&self, member: u8) -> bool {
+        self.held_by(member).is_some_and(|creature| creature.kind == Kind::Squid) && self.crew.get(member).at == At::Water
     }
 
     /// What holds a diver, or the craft they are in.

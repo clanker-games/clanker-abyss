@@ -184,6 +184,10 @@ impl Kind {
     pub const fn top(self) -> f32 {
         match self {
             Kind::Turtle => calm::BREATHES_AT,
+            // With the back fin out of the water.
+            Kind::Shark => -6.5,
+            Kind::GreatShark => -21.0,
+            Kind::Squid => -13.0,
             _ => CEILING,
         }
     }
@@ -540,6 +544,28 @@ pub struct Creature {
 }
 
 impl Creature {
+    /// Where one is drawn, how it lies and how it moves.
+    fn drawn(&self, eye: Vec3, reach: f32, tick: u32) -> (Vec3, Turn3, Motion) {
+        let mut pos = self.pos;
+        let (mut bite, mut roll) = (stroke(self.mood).1, 0.0);
+        if self.kind.calm() {
+            // They lean into a turn; and a turtle that breathes lies on the waves and
+            // lifts its head out of them.
+            roll = self.bend * if self.kind == Kind::Turtle { -0.5 } else { -0.3 };
+            bite = 0.0;
+            if self.kind == Kind::Turtle {
+                bite = smooth((pos.z + 14.0) / 9.0);
+                pos.z += swell(pos.ground(), tick) * bite;
+            }
+        } else if self.kind.way() == Way::Ring || self.kind == Kind::Squid {
+            // Up by the waves it goes with them.
+            pos.z += swell(pos.ground(), tick) * smooth((pos.z + 44.0) / 26.0);
+        }
+        let turn = pointing(self.heading, self.tilt);
+        let motion = Motion { beat: self.beat, bite, bend: self.bend, seen: Some((eye, reach)), arms: Arms::of(self, turn), dry: None };
+        (pos, turn * Turn3::about(vec3(1.0, 0.0, 0.0), roll), motion)
+    }
+
     pub fn hunting(&self) -> bool {
         !matches!(self.mood, Mood::Roam | Mood::Flee { .. })
     }
@@ -707,7 +733,7 @@ pub(crate) fn body(breed: &Breed) -> f32 {
 pub(crate) fn held(at: Vec3, body: f32, top: f32) -> Vec3 {
     let (x, y) = (at.x.clamp(EDGE, LAND - EDGE), at.y.clamp(EDGE, LAND - EDGE));
     let mut low = floor_height(x, y) + body + CLEAR;
-    let mut high = (CEILING - body - CLEAR).max(if top > CEILING { top } else { f32::MIN });
+    let mut high = (CEILING - body - CLEAR).max(if top != CEILING { top } else { f32::MIN });
     if let Some((under, over)) = roof(x, y) {
         if at.z < (under + over) * 0.5 {
             high = under - body - CLEAR;
@@ -745,6 +771,8 @@ pub(crate) fn in_way(at: Vec3, body: f32) -> bool {
         || in_landmark(at, body)
 }
 
+/// How far from a leviathan on the hunt a shark leaves everybody be.
+const KEEPS_OFF: f32 = 300.0;
 /// How high a cave is that a leviathan comes into: the great hall and no less.
 const HALL: f32 = 128.0;
 
@@ -800,6 +828,8 @@ pub(crate) struct Hunt<'a> {
     pub(crate) blood: Vec<Blood>,
     spilt: Vec<Vec3>,
     pub(crate) ink: Vec<Vec3>,
+    /// Where the leviathans hunt: no shark takes from one.
+    greats: Vec<Vec3>,
 }
 
 impl Life {
@@ -1087,6 +1117,7 @@ impl Life {
             blood: std::mem::take(&mut self.blood),
             spilt: Vec::new(),
             ink: Vec::new(),
+            greats: self.creatures.iter().filter(|c| c.kind.leviathan() && c.hunting()).map(|c| c.pos).collect(),
         };
         // Where they all were, so that the order of the list does not matter
         // to how they keep apart.
@@ -1125,6 +1156,26 @@ impl Life {
         bites
     }
 
+    /// What of the creatures is out of the water, for an eye over it: the back fins of
+    /// sharks, and the arms of the squid.
+    pub fn draw_dry(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
+        for creature in &self.creatures {
+            let up = match creature.kind {
+                Kind::Shark => 8.0,
+                Kind::GreatShark => 24.0,
+                Kind::Squid => squid::LONG,
+                _ => continue,
+            };
+            let (pos, turn, motion) = creature.drawn(eye, reach, tick);
+            if pos.z + up < 0.0 || (pos - eye).length() > reach || hides(pos, creature.kind.long()) {
+                continue;
+            }
+            let motion = Motion { seen: None, dry: Some(tick), ..motion };
+            let (beast, size) = creature.kind.beast();
+            beasts::draw(d, beast, pos, turn, size, &motion, (creature.kind.tag(), creature.id));
+        }
+    }
+
     /// The creatures' part of the scene. None farther than `reach` from `eye`.
     pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
         for creature in &self.creatures {
@@ -1132,26 +1183,7 @@ impl Life {
             if (creature.pos - eye).length() > reach + long || hides(creature.pos, long * 1.6) {
                 continue;
             }
-            let mut pos = creature.pos;
-            let (mut bite, mut roll) = (stroke(creature.mood).1, 0.0);
-            if creature.kind.calm() {
-                // They lean into a turn; and a turtle that breathes lies on the
-                // waves and lifts its head out of them.
-                roll = creature.bend * if creature.kind == Kind::Turtle { -0.5 } else { -0.3 };
-                bite = 0.0;
-                if creature.kind == Kind::Turtle {
-                    bite = smooth((pos.z + 14.0) / 9.0);
-                    pos.z += swell(pos.ground(), tick) * bite;
-                }
-            }
-            let motion = Motion {
-                beat: creature.beat,
-                bite,
-                bend: creature.bend,
-                seen: Some((eye, reach)),
-                arms: Arms::of(creature, pointing(creature.heading, creature.tilt)),
-            };
-            let turn = pointing(creature.heading, creature.tilt) * Turn3::about(vec3(1.0, 0.0, 0.0), roll);
+            let (pos, turn, motion) = creature.drawn(eye, reach, tick);
             let tag = (creature.kind.tag(), creature.id);
             let (beast, size) = creature.kind.beast();
             beasts::draw(d, beast, pos, turn, size, &motion, tag);
@@ -1311,7 +1343,7 @@ impl Hunt<'_> {
                 (Some(at), _) => creature.kind.minds(prey) && raided(at),
                 (None, _) => creature.kind.minds(prey),
             };
-            if !minded || creature.raids.is_none() && creature.kind.way() == Way::Ring && sunlit(prey.pos) {
+            if !minded || creature.raids.is_none() && creature.kind.way() == Way::Ring && (sunlit(prey.pos) || self.of_a_great_one(prey.pos)) {
                 continue;
             }
             let rank = match prey.who {
@@ -1339,6 +1371,10 @@ impl Hunt<'_> {
             self.spared.push((who, self.tick));
         }
         self.lands(index, at, kind, creature);
+    }
+
+    fn of_a_great_one(&self, at: Vec3) -> bool {
+        self.greats.iter().any(|great| (*great - at).length() < KEEPS_OFF)
     }
 
     /// What holds a prey squeezes it, whoever else has just bitten it.

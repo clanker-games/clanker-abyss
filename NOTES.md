@@ -25,6 +25,14 @@ v0.3, dated today, and commits nothing. -->
 - Shoulder gun or jolt coil on the shoulder. The gun shoots the nearest thing that hunts you, a light shot every second or so. The coil strikes back at what bites you and stuns it, once in 25 seconds.
 - Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.
 - Magnet or muffler on the belt. The magnet pulls in what floats loose and picks up what lies on the floor. The muffler halves how far your cutter and weapons are heard.
+- A giant squid lives in the open dark between the wall and the trench. It goes round you before it strikes, and flares its arms: that is the moment to be somewhere else. It takes hold of divers, of a PIKE and of the GRAMPUS, and a wall of ink covers its flight.
+- In its arms, strike it or pull with the rise button to get loose. The large sub's shock frees any hull at once. Its eyes are its weak place: a hit there counts three times.
+- A maw leaves its heart when it dies. Let go of it anywhere over deep water and the squid comes for it, up to the waves if need be.
+- Sharks hunt on the wall, in the kelp and by the wrecks, and three great ones alone. They circle first. Blood in the water, yours or a creature's, makes them bold and brings more, so do not stay where you fought. None comes to the reef where you start.
+- The warden of the trench and the squid are not shaken off by swimming. Get into a sub or a narrow cave, or fight. They keep their wounds, and hands alone do half: they are prey for a sub.
+- A leviathan that dies stays dead, and orbit pays well for it. Three days of the game later the crew hears that another has come.
+- A coiler that bites a diver wraps round them until it is struck a few times. A lancer or the warden that runs into rock lies dazed for two seconds, and every hit on it counts double.
+- Orbit has two new requests: sharks, and the squid.
 
 - A torpedo is worth firing. It hits harder than before, its blast reaches 10 m and is a fireball you feel, and it curves after what hunts you. Amber corners show which one it will go for.
 - Torpedoes cost less than half as much, and one round at the workshop makes four.
