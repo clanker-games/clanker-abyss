@@ -11,7 +11,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- Build higher: while you hold the first piece of a base, {ping} lifts it over the ground and {decoy} lowers it, up to 14 metres.
+- Build higher: while you hold the first piece of a base, Q lifts it over the ground and C lowers it, up to 14 metres.
 - Rooms, domes, tubes and shafts stack on one another, with a ladder between them. Guns, lamps and turbines stand on a room's roof.
 - Foundations, rooms, tubes, shafts, windows, lockers and lamps are made on the spot from plate, glass and wire in the stores. No kit from orbit is needed.
 - A base goes on nearly any ground, not only the flats, and the line for a builder says so.
