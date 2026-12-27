@@ -37,6 +37,8 @@ pub enum What {
     Suits,
     /// Water, open to the sea below.
     Pool,
+    /// Where the walking suit stands, over its own hatch.
+    Cradle,
     /// What fills an empty corner of a base's room.
     Nook(Nook),
 }
@@ -880,6 +882,27 @@ impl Inside<'_> {
             What::Nook(nook) => {
                 let to = middle - own;
                 self.solid(d, nook.solid(), own.at_height(low.z), trig::atan2(to.y, to.x) / FRAC_PI_2, 1.0);
+            }
+            What::Cradle => {
+                // A round hatch in the floor it goes out by, two arms that hold it by the
+                // shoulders, and the rail they hang from at its back.
+                let skin = &self.skin;
+                let at = own.at_height(low.z);
+                for (half, high, color) in [(7.2, 0.5, skin.trim), (6.4, 0.7, skin.dark)] {
+                    self.cuboid(d, at - vec3(half, half, 0.0), at + vec3(half, half, high), color);
+                }
+                let back = (own - front * (thick / 2.0 - 1.2)).at_height(low.z);
+                for side in [-1.0, 1.0] {
+                    let post = back + (aside * (side * 6.4)).at_height(0.0);
+                    self.cuboid(d, post - vec3(0.8, 0.8, 0.0), post + vec3(0.8, 0.8, 20.0), skin.steel);
+                    let hold = post + (front * 5.2).at_height(17.2);
+                    let (from, to) = (post + vec3(0.0, 0.0, 16.6), hold);
+                    let (low, high) = (vec3(from.x.min(to.x), from.y.min(to.y), 0.0), vec3(from.x.max(to.x), from.y.max(to.y), 0.0));
+                    self.cuboid(d, vec3(low.x - 0.5, low.y - 0.5, from.z), vec3(high.x + 0.5, high.y + 0.5, to.z), skin.trim);
+                }
+                let (a, b) = (back - (aside * 7.2).at_height(0.0), back + (aside * 7.2).at_height(0.0));
+                let (low, high) = (vec3(a.x.min(b.x), a.y.min(b.y), 0.0), vec3(a.x.max(b.x), a.y.max(b.y), 0.0));
+                self.cuboid(d, vec3(low.x - 0.6, low.y - 0.6, at.z + 19.0), vec3(high.x + 0.6, high.y + 0.6, at.z + 20.6), skin.steel);
             }
             What::Pool => {
                 // A lip round the water, and the water a little under it.

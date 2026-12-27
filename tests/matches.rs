@@ -472,3 +472,37 @@ fn a_crew_that_wants_the_davit_at_once_settles_on_one_world() {
     }
     assert!(boarded >= 2 && let_go >= 1, "boarded {boarded} times, let go {let_go}");
 }
+
+/// One gets out of the walking suit and two who swim by it want it at once, and then it
+/// does all it can: it has one driver on every machine, and every foot of it stands where it
+/// stands on the others.
+#[test]
+fn a_crew_round_a_walking_suit_settles_on_one_world() {
+    use abyss::crew::At;
+    let mut world = at("walker");
+    world.step_players(&[1, 2, 3, 4].map(|member| Input { member, ..Input::NONE }), &mut Vec::new());
+    let suit = world.crafts.list.iter().find(|craft| craft.kind == abyss::craft::CraftKind::Walker).expect("a suit").clone();
+    for (member, off) in [(2, vec3(-20.0, 14.0, 6.0)), (3, vec3(-20.0, -14.0, 6.0)), (4, vec3(-34.0, 0.0, 16.0))] {
+        let diver = world.crew.get_mut(member);
+        (diver.at, diver.pos) = (At::Water, suit.pose(0).to_world(off));
+    }
+    let tracks = [
+        (0, "fire:20 use:1 wait:200 up:60"),
+        (1, "wait:44 use:1 up:40 fire:20 up+a:50 b:50 mine:60 ~5,1:20 down:40"),
+        (2, "wait:45 use:1 right:40 fire:20 up+a:50 b:50 mine:60 ~5,1:20 up:40"),
+        (3, "up:60 wait:200"),
+    ];
+    let happens = [(200, Happens::Leaves(3)), (260, Happens::Comes(3, 8))];
+    let played = played_as(&world, [1, 2, 3, 4], 460, 6, &happens, &tracks);
+    let (mut boarded, mut strode, mut again) = (0, 0, world);
+    for inputs in &played.settled {
+        let mut events = Vec::new();
+        again.step_players(inputs, &mut events);
+        for event in &events {
+            boarded += u32::from(matches!(event, abyss::Event::Boarded { craft, .. } if *craft == suit.id));
+            strode += u32::from(matches!(event, abyss::Event::Vessel(abyss::vessels::VesselEvent::Strode { .. })));
+        }
+    }
+    assert!(strode >= 5, "it strode {strode} times");
+    assert!(boarded >= 1, "boarded {boarded} times");
+}

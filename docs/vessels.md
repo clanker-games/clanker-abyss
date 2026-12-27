@@ -48,6 +48,16 @@ A refit console works on the craft it stands in and on whatever is docked or moo
 
 The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. The boat's is read from anywhere near the table by one who looks at it, `Sight` of its station, which goes before the wheel and the refit console for them and for nobody else. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
 
+## The GURNARD, the walking suit
+
+`src/walker.rs`; its numbers are `[walker]` and `[vessels.walker]`. Its name for players is `walker::NAME` and the three consts by it, so it can be called anything: the code and the saves say `walker`.
+
+- It is `CraftKind::closed`, as the PIKE is, so its driver, its camera and its prey go the PIKE's ways; `CraftKind::small` is either. It moves after every hull that does not give way to it, `walker::step` in `World::step_vessels`, and stands on what a ball as wide as its foot finds under it: floor, rocks, the wreck, a base or the GRAMPUS.
+- `Craft::legs` is all of its own state: where each foot stands, how far through its step the one is that is lifted, the pressure in its jets, a blow and the drill. A foot that is down is not moved until it is lifted, so it never slides; `walker::limbs` works hips, knees, arms and hull from that for the picture alone, and `tests/walker.rs` holds that no part jumps.
+- A blow lands `LANDS` steps after the press, on the nearest thing before it. What has 30 hits or more is not thrown by one. The drill is a `Cutter` of its own, louder work than a laser's and faster, and takes a hit every `drill_every` steps from what it is held to. A landing faster than `STOMPS` hurts all round its feet.
+- It comes up no higher than `walker::TOP`, under the boat's keel. It has no crane on the boat, which mends and empties it as it stands near.
+- Its berths are a cradle in the fore corner of the GRAMPUS's bay, `dock::cradle`, which she has without a fitting, and a base's pool, which holds a PIKE or it. `Berth::free_for` says whether one has room for a kind. Where there is no water under the cradle it is let go beside the hull, the first free one of `grampus::CRADLE_DROPS`.
+
 ## The PIKE on the water
 
 `src/sub.rs`. She has no state for it: how far she is up follows from `pos.z` alone, so a late input, a late friend and a save need nothing more.

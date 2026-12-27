@@ -88,7 +88,7 @@ const fn stand(room: usize, x: (f32, f32), y: (f32, f32)) -> Stand {
 
 /// Everything that stands aboard, each with what it is by the same place in
 /// [`WHATS`]. The bay's pool is the last, there only with a docking bay.
-pub const STANDS: [Stand; 18] = [
+pub const STANDS: [Stand; 19] = [
     stand(HELM, (150.0, 156.0), (-10.0, 10.0)),
     stand(COMMAND, (76.0, 92.0), (-8.0, 8.0)),
     stand(COMMAND, (60.0, 72.0), (20.0, 26.0)),
@@ -106,10 +106,11 @@ pub const STANDS: [Stand; 18] = [
     stand(HOLD, (-60.0, -40.0), (10.0, 26.0)),
     stand(PUMPS, (-136.0, -124.0), (-26.0, -10.0)),
     stand(PUMPS, (-136.0, -124.0), (10.0, 26.0)),
+    stand(BAY, (45.0, 60.0), (11.0, 26.0)),
     stand(BAY, (-14.0, 42.0), (-14.0, 14.0)),
 ];
 
-pub const WHATS: [What; 18] = [
+pub const WHATS: [What; 19] = [
     What::Console,
     What::Chart,
     What::Console,
@@ -127,12 +128,13 @@ pub const WHATS: [What; 18] = [
     What::Crates,
     What::Pump,
     What::Pump,
+    What::Cradle,
     What::Pool,
 ];
 
 /// What stands aboard as she is fitted: the medbay is where the bunks were.
 pub fn whats(fits: &Fits) -> &'static [What] {
-    const FITTED: [What; 18] = {
+    const FITTED: [What; 19] = {
         let mut whats = WHATS;
         whats[6] = What::Medbay;
         whats
@@ -166,7 +168,7 @@ const fn station(post: Post, x: f32, y: f32, floor: f32, facing: f32) -> Station
 
 /// Every station. Those of a fitting, the medbay and the bay, are there only
 /// with it: see `fit::Fitting`.
-pub const STATIONS: [Station; 12] = [
+pub const STATIONS: [Station; 13] = [
     station(Post::Helm, 145.0, 0.0, UPPER, 0.0),
     station(Post::Guns, 66.0, 16.0, UPPER, FRAC_PI_2),
     station(Post::Refit, 66.0, -16.0, UPPER, -FRAC_PI_2),
@@ -179,6 +181,7 @@ pub const STATIONS: [Station; 12] = [
     station(Post::Bay, 14.0, -20.0, LOWER, FRAC_PI_2),
     station(Post::Stores, -50.0, 6.0, LOWER, FRAC_PI_2),
     station(Post::Chart, 84.0, 12.0, UPPER, -FRAC_PI_2),
+    station(Post::Cradle, 52.5, 7.0, LOWER, FRAC_PI_2),
 ];
 
 /// Her stations as she is fitted: the medbay's and the bay's only with them.
@@ -234,6 +237,12 @@ pub const PERISCOPE: Vec3 = vec3(48.0, 0.0, 66.0);
 /// Where a sub in the bay hangs, and where it is let go under the hull.
 pub const BAY_HANG: Vec3 = vec3(14.0, 0.0, -26.0);
 pub const BAY_DROP: Vec3 = vec3(14.0, 0.0, -56.0);
+
+/// Where the walking suit stands in its cradle, in the fore corner of the bay, its
+/// face to the room, and where it is let go: through the floor there, or beside her
+/// hull when she lies too low for that.
+pub const CRADLE_HANG: Vec3 = vec3(52.5, 19.0, LOWER + 9.0);
+pub const CRADLE_DROPS: [Vec3; 3] = [vec3(52.5, 18.0, -52.0), vec3(52.5, 50.0, -12.0), vec3(52.5, -50.0, -12.0)];
 
 const fn window(room: usize, side: Side, along: (f32, f32), z: (f32, f32)) -> Window {
     Window { room, side, along, z, hatch: false }

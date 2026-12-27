@@ -13,7 +13,7 @@ use crate::craft::station::Post;
 use crate::craft::{Aboard, Craft, CraftKind};
 use crate::crew::{At, Prompt};
 use crate::ways::facing;
-use crate::{Event, FIRE, TABLET, USE, World, seabed};
+use crate::{Event, FIRE, TABLET, USE, World, seabed, walker};
 
 /// How deep the water must be where a drop lands: a vessel wants more.
 const POD_WATER: f32 = 14.0;
@@ -163,7 +163,7 @@ impl World {
 
     /// What events of supply do to the rest of the world, and to the feeds of
     /// those they concern.
-    fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
+    pub fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
         for event in said {
             match event {
                 SupplyEvent::Slain { kind, .. } => {
@@ -174,6 +174,11 @@ impl World {
                 SupplyEvent::Arrived { good: Good::Pike, x, y, heading } => {
                     self.add_craft(CraftKind::Pike, vec3(x, y, -FLOATS), heading);
                     self.tell("A PIKE floats free: swim to it");
+                }
+                SupplyEvent::Arrived { good: Good::Walker, x, y, heading } => {
+                    // It sinks from there to its feet.
+                    self.add_craft(CraftKind::Walker, vec3(x, y, walker::TOP), heading);
+                    self.tell(&format!("A {} sinks to the sea floor: swim down to it", walker::NAME));
                 }
                 SupplyEvent::Arrived { good: Good::Jetski, x, y, heading } => {
                     self.add_craft(CraftKind::Jetski, vec3(x, y, 0.0), heading);

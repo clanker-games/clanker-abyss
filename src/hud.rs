@@ -5,6 +5,7 @@
 
 use engine::prelude::*;
 
+use crate::craft::CraftKind;
 use crate::seabed::{Ore, Zone, floor_between};
 use crate::crew::{At, COLORS, Prompt};
 use crate::supply::gauges::{self, Vitals};
@@ -75,17 +76,21 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         }
         At::Deck { .. } | At::Ashore => hints.push(Hint::key(buttons::A, "jump")),
         _ => {
-            hints.push(Hint::key("{fire}", if sub.is_some() { "torpedo" } else { "strike" }));
+            let walks = sub.is_some_and(|craft| craft.kind == CraftKind::Walker);
+            hints.push(Hint::key("{fire}", if walks { "punch" } else if sub.is_some() { "torpedo" } else { "strike" }));
             let cutter = world.cutter(member);
             if cutter.is_some_and(|cutter| world.mining.target(&cutter, &world.tuning.laser).is_some()) {
                 if world.room(member) > 0 {
-                    hints.push(Hint::key("hold {mine}", "cut ore"));
+                    hints.push(Hint::key("hold {mine}", if walks { "drill" } else { "cut ore" }));
                 } else {
                     hints.push(Hint::note("full: stow it aboard"));
                 }
             }
             // A sub on the water is as high as it goes.
-            if sub.is_some_and(pike::up) {
+            if let Some(craft) = sub.filter(|_| walks) {
+                hints.push(Hint::key("hold {a}", "jets"));
+                hints.push(Hint::key("hold {b}", if craft.legs.stands { "brace" } else { "drop hard" }));
+            } else if sub.is_some_and(pike::up) {
                 hints.push(Hint::key(buttons::B, "dive"));
             } else {
                 hints.push(Hint::key(buttons::A, "rise"));
@@ -318,6 +323,12 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
                 row(y + 22.0, "SPEED", speed, INK);
                 let (held, room) = (diver.kit.pack.bulk(), stats.pack);
                 row(y + 38.0, "PACK", format!("{held}/{room}"), if held >= room { AMBER } else { INK });
+            } else if craft.kind == CraftKind::Walker {
+                // The pressure in its jets, in place of torpedoes it has none of.
+                let (held, room) = (craft.held(), has.hold);
+                row(y + 38.0, "HOLD", format!("{held}/{room}"), if held >= room { AMBER } else { INK });
+                row(y + 22.0, "JETS", String::new(), INK);
+                gauge(d, vec2(x + 54.0, y + 22.0), 82.0, craft.legs.fuel, if craft.legs.fuel > 0.25 { GOOD } else { AMBER });
             } else {
                 let low = if craft.torpedoes == 0 { WARN } else { INK };
                 row(y + 22.0, "TORPEDOES", craft.torpedoes.to_string(), low);

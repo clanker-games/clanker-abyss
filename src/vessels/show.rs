@@ -226,7 +226,7 @@ impl World {
         if !aboard.roomy() {
             if let Some(craft) = craft {
                 let stats = craft.stats(&self.tuning);
-                let mut lines = if craft.kind == CraftKind::Pike { power_and_depth(craft, &stats) } else { Vec::new() };
+                let mut lines = if craft.kind.small() { power_and_depth(craft, &stats) } else { Vec::new() };
                 lines.extend(self.gear_lines(diver, craft, &stats));
                 if !lines.is_empty() {
                     strip(d, &lines);
@@ -334,6 +334,7 @@ impl World {
     /// hook for who rides a jetski.
     fn draw_ways_in(&self, member: u8, camera: &Camera3, eye: Vec3, d: &mut DrawList) {
         let diver = self.crew.get(member);
+        let craft = diver.helm().and_then(|id| self.crafts.get(id));
         let mut ways: Vec<(Vec3, &str)> = Vec::new();
         if diver.at == At::Water && diver.awake() {
             for craft in self.crafts.list.iter().filter(|craft| craft.kind == CraftKind::Grampus) {
@@ -348,9 +349,10 @@ impl World {
             }
             let waits = |craft: &&Craft| craft.docked.is_none() && self.may_ride(craft);
             ways.extend(self.crafts.list.iter().filter(waits).map(|craft| (craft.pos, "JETSKI")));
-        } else if diver.helm().and_then(|id| self.crafts.get(id)).is_some_and(|c| c.kind == CraftKind::Pike && c.docked.is_none()) {
+        } else if diver.helm().and_then(|id| self.crafts.get(id)).is_some_and(|c| c.kind.small() && c.docked.is_none()) {
             let taken = self.crafts.taken();
-            let free = self.crafts.berths(self.tick).into_iter().filter(|berth| berth.takes == CraftKind::Pike && !taken.contains(&(berth.host, berth.takes)));
+            let kind = craft.map_or(CraftKind::Pike, |craft| craft.kind);
+            let free = self.crafts.berths(self.tick).into_iter().filter(|berth| berth.free_for(kind, &taken));
             ways.extend(free.map(|berth| (berth.drop, "DOCK")));
         } else if let Some(at) = self.free_hook(member) {
             ways.push((at, "HOOK"));

@@ -468,6 +468,10 @@ impl World {
                         lamps.beam(at, look, &tuning.pike, reach, share, ("sub", craft.id));
                     }
                 }
+                CraftKind::Walker => {
+                    let at = pose.to_world(vec3(5.0, 0.0, 10.0));
+                    lamps.beam(at, look, &tuning.pike, reach, 1.0, ("sub", craft.id));
+                }
                 CraftKind::Grampus => {
                     lamps.beam(pose.to_world(vec3(171.0, 0.0, -27.0)), look, &tuning.grampus, reach, 1.0, ("grampus", craft.id));
                     let down = vec3(0.0, 0.0, -1.0);

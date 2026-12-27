@@ -21,6 +21,8 @@ pub enum Class {
     Pike,
     /// The large sub, with rooms to walk in.
     Grampus,
+    /// The walking suit, for one on the sea floor.
+    Walker,
 }
 
 /// What a slot takes.
@@ -89,6 +91,7 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Room,
             Sort::Bay,
         ],
+        Class::Walker => &[Sort::Hull, Sort::Core, Sort::Lights, Sort::Sonar, Sort::Weapon],
     }
 }
 
@@ -118,10 +121,11 @@ pub enum Fitting {
     Workshop,
     Medbay,
     DockingBay,
+    WalkerPlating,
 }
 
 impl Fitting {
-    pub const ALL: [Fitting; 19] = [
+    pub const ALL: [Fitting; 20] = [
         Fitting::PlatingI,
         Fitting::PlatingII,
         Fitting::PlatingIII,
@@ -141,6 +145,7 @@ impl Fitting {
         Fitting::Workshop,
         Fitting::Medbay,
         Fitting::DockingBay,
+        Fitting::WalkerPlating,
     ];
 
     /// The sort of slot it goes in.
@@ -150,7 +155,8 @@ impl Fitting {
             | Fitting::PlatingII
             | Fitting::PlatingIII
             | Fitting::PikePlating
-            | Fitting::PikeRibs => Sort::Hull,
+            | Fitting::PikeRibs
+            | Fitting::WalkerPlating => Sort::Hull,
             Fitting::TwinScrews | Fitting::SilentDrive => Sort::Engine,
             Fitting::CellBank | Fitting::Reactor => Sort::Core,
             Fitting::Floodlights => Sort::Lights,
@@ -168,6 +174,7 @@ impl Fitting {
             Fitting::PikePlating | Fitting::PikeRibs | Fitting::PikeHold => {
                 matches!(class, Class::Pike)
             }
+            Fitting::WalkerPlating => matches!(class, Class::Walker),
             Fitting::PlatingII
             | Fitting::PlatingIII
             | Fitting::ArcRing
@@ -176,12 +183,14 @@ impl Fitting {
             Fitting::PlatingI | Fitting::Hold | Fitting::Workshop => {
                 matches!(class, Class::Tender | Class::Grampus)
             }
-            Fitting::Reactor | Fitting::CellBank | Fitting::Tubes | Fitting::Decoys => {
-                matches!(class, Class::Pike | Class::Grampus)
+            Fitting::Reactor | Fitting::CellBank | Fitting::Decoys => {
+                matches!(class, Class::Pike | Class::Grampus | Class::Walker)
             }
-            Fitting::TwinScrews | Fitting::SilentDrive | Fitting::Sonar => {
-                !matches!(class, Class::Jetski)
+            Fitting::Tubes => matches!(class, Class::Pike | Class::Grampus),
+            Fitting::TwinScrews | Fitting::SilentDrive => {
+                !matches!(class, Class::Jetski | Class::Walker)
             }
+            Fitting::Sonar => !matches!(class, Class::Jetski),
             Fitting::Floodlights => true,
         }
     }
@@ -208,6 +217,7 @@ impl Fitting {
             Fitting::Workshop => "WORKSHOP",
             Fitting::Medbay => "MEDBAY",
             Fitting::DockingBay => "DOCKING BAY",
+            Fitting::WalkerPlating => crate::walker::PLATING,
         }
     }
 
@@ -233,6 +243,7 @@ impl Fitting {
             Fitting::Workshop => "craft and refit at sea",
             Fitting::Medbay => "mends divers aboard",
             Fitting::DockingBay => "carries a Pike in the belly",
+            Fitting::WalkerPlating => "rated for the trench floor",
         }
     }
 }

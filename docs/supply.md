@@ -30,10 +30,10 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells |
 | 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
-| | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the dome |
+| | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the Gurnard, the dome |
 | 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring |
-| | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
+| | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather, Gurnard plating |
 | 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
 | | Abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |

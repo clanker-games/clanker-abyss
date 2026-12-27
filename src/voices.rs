@@ -89,6 +89,7 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
             CraftKind::Jetski => "jet_engine",
             CraftKind::Pike => "sub_motor",
             CraftKind::Grampus => "great_motor",
+            CraftKind::Walker => "walker_motor",
         };
         let top = craft.stats(tuning).speed;
         let share = (craft.vel.length() / top.max(1.0)).clamp(0.0, 1.0);
@@ -99,6 +100,13 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
             .level(level)
             .pitch(0.7 + 0.8 * share)
             .place([craft.pos.x, craft.pos.y, craft.pos.z]);
+        if craft.kind == CraftKind::Walker {
+            let level = if craft.legs.jets { 1.0 } else { 0.0 };
+            voices.play("walker_jets").level(level).place([craft.pos.x, craft.pos.y, craft.pos.z]);
+            let cuts = world.crew.pilot(craft.id).is_some_and(|driver| world.mining.beams.iter().any(|beam| beam.by == driver.member));
+            let level = craft.legs.drill * if cuts { 1.0 } else { 0.5 };
+            voices.play("walker_drill").level(level).place([craft.pos.x, craft.pos.y, craft.pos.z]);
+        }
     }
 
     // Aboard the large sub or in a base: its hum, the water that comes in,
@@ -141,9 +149,10 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
         }
         let beam = world.mining.beams.iter().find(|beam| beam.by == member);
         let from = beam.map_or(at, |beam| beam.from);
+        let drills = diver.helm().and_then(|id| world.crafts.get(id)).is_some_and(|craft| craft.kind == CraftKind::Walker);
         voices
             .play("cutter")
-            .level(if beam.is_some() { 1.0 } else { 0.0 })
+            .level(if beam.is_some() && !drills { 1.0 } else { 0.0 })
             .place([from.x, from.y, from.z]);
     }
 }

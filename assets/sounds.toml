@@ -482,6 +482,78 @@ modes = [[1.0, 1.0, 0.18], [2.0, 0.3, 0.1]]
 notes = [[0.0, 349.23], [0.08, 523.25]]
 level = 0.25
 
+[walker_step]        # a foot of the walking suit on the sea floor: heavy, soft, and its knee after it
+energy = -30
+vary = 1.0
+
+[[walker_step.layer]]
+kind = "thump"
+hz = [120, 52]
+decay = 0.09
+level = 0.5
+
+[[walker_step.layer]]
+kind = "noise"
+filter = "low"
+hz = [700, 260]
+sweep = 0.12
+decay = 0.08
+level = 0.8
+
+[[walker_step.layer]]
+kind = "modes"
+at = 0.09
+hz = 210
+modes = [[1.0, 0.6, 0.05], [1.62, 0.6, 0.04], [2.4, 0.4, 0.02]]
+level = 0.16
+
+[walker_land]        # both of them at once, out of a leap: the floor shakes, and the silt goes up
+energy = -23
+vary = 0.8
+
+[[walker_land.layer]]
+kind = "thump"
+hz = [110, 38]
+decay = 0.2
+level = 0.7
+
+[[walker_land.layer]]
+kind = "noise"
+filter = "low"
+hz = [900, 200]
+sweep = 0.35
+decay = 0.28
+level = 1.0
+
+[[walker_land.layer]]
+kind = "grains"
+at = 0.12
+over = 0.7
+hz = [260, 900]
+count = 30
+decay = 0.01
+level = 0.7
+
+[walker_fist]        # its fist goes out: the ram lets go, and the water it drives before it
+energy = -25.5
+vary = 0.8
+
+[[walker_fist.layer]]
+kind = "modes"
+hz = 170
+modes = [[1.0, 0.7, 0.07], [1.58, 0.7, 0.05], [2.6, 0.4, 0.03]]
+level = 0.35
+
+[[walker_fist.layer]]
+kind = "noise"
+filter = "band"
+at = 0.05
+hz = [260, 900]
+sweep = 0.16
+rise = 0.07
+decay = 0.12
+level = 1.0
+
 [knife]              # a short cut through water
 energy = -32.4
 vary = 1.0
@@ -925,6 +997,68 @@ hz = 700
 decay = 0.3
 hold = 2.4
 level = 0.9
+
+[walker_motor]       # the walking suit's: a pump that keeps its joints stiff, under a low hum
+loop = 2.0
+blend = 0.25
+energy = -28.0
+
+[[walker_motor.layer]]
+kind = "modes"
+hz = 70
+modes = [[1, 0.6, 10], [2, 0.8, 10], [3, 0.4, 10], [4, 0.35, 10], [4.03, 0.3, 10], [6, 0.16, 10]]
+hold = 2.4
+level = 0.4
+
+[[walker_motor.layer]]
+kind = "noise"
+filter = "low"
+hz = 200
+decay = 0.3
+hold = 2.4
+level = 0.5
+
+[walker_jets]        # its jets: water driven down hard, with a low roar in it
+loop = 2.0
+blend = 0.4
+energy = -22.5
+
+[[walker_jets.layer]]
+kind = "noise"
+filter = "low"
+hz = 620
+decay = 0.4
+hold = 2.6
+level = 1.0
+
+[[walker_jets.layer]]
+kind = "noise"
+filter = "band"
+hz = 150
+decay = 0.4
+hold = 2.6
+level = 0.8
+
+[walker_drill]       # its drill at work: teeth in rock, slow enough to hear each
+loop = 1.0
+blend = 0.2
+energy = -24.5
+
+[[walker_drill.layer]]
+kind = "modes"
+hz = 110
+modes = [[1, 0.6, 10], [2, 0.7, 10], [3, 0.5, 10], [5, 0.3, 10], [5.04, 0.3, 10]]
+hold = 1.3
+level = 0.3
+
+[[walker_drill.layer]]
+kind = "grains"
+over = 1.3
+hz = [520, 520]
+pace = [26, 26]
+decay = 0.012
+each = [0.7, 0.7]
+level = 1.3
 
 [great_motor]        # the GRAMPUS under way: slow and very big
 loop = 4.0

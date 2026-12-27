@@ -180,7 +180,8 @@ impl World {
         }
         let dead = matches!(aboard, Aboard::Craft(craft) if craft.dead);
         let free = |at: At| !self.crew.divers.iter().any(|mate| mate.here() && mate.at == at);
-        match station?.post {
+        let post = station?.post;
+        match post {
             Post::Hatch => Some(Prompt::Out { hull: id }),
             _ if dead => None,
             Post::Helm => free(At::Helm { craft: id }).then_some(Prompt::Helm { craft: id }),
@@ -196,8 +197,14 @@ impl World {
                 let whole = diver.gear(&self.tuning).health;
                 (diver.health < whole).then_some(Prompt::Heal { hull: id })
             }
-            Post::Bay => {
-                let sub = self.crafts.docked_in(id)?;
+            Post::Bay | Post::Cradle => {
+                // A base's pool may hold either.
+                let suit = || self.crafts.cradled_in(id);
+                let sub = match (post, aboard) {
+                    (Post::Cradle, _) => suit(),
+                    (_, Aboard::Base(_)) => self.crafts.docked_in(id).or_else(suit),
+                    _ => self.crafts.docked_in(id),
+                }?;
                 (self.crafts.berth_of(sub, self.tick))
                     .filter(|berth| !seabed::blocked(berth.drop, self.tuning.sub.radius))
                     .map(|_| Prompt::Board { craft: sub.id })
@@ -293,9 +300,9 @@ impl World {
 
     /// The berth a sub at its pilot's hand can take now.
     pub(crate) fn dock_near(&self, sub: u32) -> Option<Berth> {
-        let craft = self.crafts.get(sub).filter(|c| c.kind == CraftKind::Pike && c.whole() && c.docked.is_none())?;
+        let craft = self.crafts.get(sub).filter(|c| c.kind.small() && c.whole() && c.docked.is_none())?;
         let berths = self.crafts.berths(self.tick).into_iter().filter(|berth| self.has_room(berth));
-        dock::berth_near(berths, craft.pos, &self.crafts.taken())
+        dock::berth_near(berths, craft.kind, craft.pos, &self.crafts.taken())
     }
 
     /// Do what a prompt of this file does. Whether it was one.
@@ -395,7 +402,8 @@ impl World {
                     sub.pos = berth.hang;
                     sub.heading = berth.heading;
                     (sub.tilt, sub.vel) = (0.0, Vec3::ZERO);
-                    self.take_post(member, host, Post::Bay);
+                    let cradle = berth.takes == CraftKind::Walker && matches!(berth.host, dock::Host::Craft(_));
+                    self.take_post(member, host, if cradle { Post::Cradle } else { Post::Bay });
                     self.crew.get_mut(member).at = At::Deck { craft: host };
                     tell(VesselEvent::Docked { member, craft, at }, events);
                 }

@@ -57,6 +57,7 @@ pub mod supply;
 pub mod surface;
 pub mod vessels;
 pub mod voices;
+pub mod walker;
 pub mod water;
 pub mod ways;
 pub mod work;
@@ -121,6 +122,9 @@ pub struct Tuning {
     #[serde(default = "jetski::handling_since_v0_4")]
     pub jetski: jetski::JetskiTuning,
     pub sub: SubTuning,
+    /// The walking suit's: a world made before has today's.
+    #[serde(default = "walker::since_v0_9")]
+    pub walker: walker::WalkerTuning,
     pub camera: CameraTuning,
     pub water: WaterTuning,
     #[serde(default = "lamps::since_v0_4")]
@@ -298,7 +302,19 @@ impl World {
                 })
             }
             At::Helm { craft } => {
-                let craft = self.crafts.get(craft).filter(|c| c.kind == CraftKind::Pike && c.whole() && c.docked.is_none())?;
+                let craft = self.crafts.get(craft).filter(|c| c.kind.small() && c.whole() && c.docked.is_none())?;
+                if craft.kind == CraftKind::Walker {
+                    let tuning = &self.tuning.walker;
+                    return Some(Cutter {
+                        by: member,
+                        nose: walker::nose(craft),
+                        from: craft.pos,
+                        facing: facing(craft.heading, craft.tilt),
+                        range: tuning.drill_reach,
+                        // It cuts once the bit is out and turns.
+                        power: if craft.legs.drill > 0.6 { tuning.drill_power } else { 0 },
+                    });
+                }
                 Some(Cutter {
                     by: member,
                     nose: sub::nose(craft, self.tick),
@@ -362,6 +378,7 @@ impl World {
                 // A jetski is bitten from under her, and so is a small sub afloat.
                 pos: match craft.kind {
                     CraftKind::Pike => craft.pos.ground().at_height(craft.pos.z.min(-4.0)),
+                    CraftKind::Walker => craft.pos,
                     _ => craft.pos - vec3(0.0, 0.0, 4.0),
                 },
                 radius: self.tuning.sub.radius,
@@ -410,8 +427,9 @@ impl World {
     /// with a jetski on the other; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
-    /// sub on the water, away from the boat; `grampus`, in
-    /// the large sub under way with a small one in her bay; `base`, in a
+    /// sub on the water, away from the boat; `walker`, in a walking suit on the sea
+    /// floor by a node of cobalt; `grampus`, in the large sub under way with a small
+    /// one in her bay and a walking suit in her cradle; `base`, in a
     /// base on the seabed, with kits to build more of it.
     fn stage(&mut self, name: &str) {
         self.come_aboard(1, 0);
@@ -423,6 +441,7 @@ impl World {
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
+            "walker" => return self.stage_walker(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -433,7 +452,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, walker, grampus or base"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -558,7 +577,7 @@ impl World {
             Prompt::Revive { member: mate } => {
                 events.push(Event::Revived { member: mate, by: member, at });
             }
-            Prompt::LeaveHelm { .. } | Prompt::Slip { .. } if self.crew.get(member).at == At::Water => {
+            Prompt::LeaveHelm { .. } | Prompt::Slip { .. } | Prompt::ClimbOut { .. } if self.crew.get(member).at == At::Water => {
                 events.push(Event::Dived { member, at });
             }
             _ => {}
@@ -571,6 +590,12 @@ impl World {
         let Some(id) = self.crew.get(member).helm() else {
             return;
         };
+        if let Some(craft) = self.crafts.get_mut(id).filter(|craft| craft.kind == CraftKind::Walker) {
+            if craft.whole() && craft.docked.is_none() && walker::strike(craft, &self.tuning.walker) {
+                events.push(Event::Vessel(vessels::VesselEvent::Punched { craft: id, at: craft.pos.into() }));
+            }
+            return;
+        }
         let tuning = &self.tuning.torpedo;
         let Some(craft) = (self.crafts.get_mut(id))
             .filter(|craft| craft.kind == CraftKind::Pike && craft.whole() && craft.docked.is_none() && craft.fire_wait == 0)
@@ -746,6 +771,18 @@ impl World {
                 }
             }
         }
+        for craft in self.crafts.list.iter().filter(|craft| craft.kind == CraftKind::Walker && craft.docked.is_none()) {
+            if craft.legs.jets && tick.is_multiple_of(3) {
+                let [left, right] = walker::jets(craft);
+                water::bubble(&mut self.bubbles, if tick.is_multiple_of(2) { left } else { right }, tick);
+            }
+            if craft.legs.landed > walker::STOMPS {
+                for way in 0..8 {
+                    let out = Vec2::from_angle(way as f32 * PI / 4.0) * 9.0;
+                    water::bubble(&mut self.bubbles, craft.pos + out.at_height(-walker::STANDS + 2.0), tick);
+                }
+            }
+        }
         for diver in self.crew.divers.iter().filter(|diver| diver.awake() && diver.at == At::Water) {
             // A breath now and then, from the mouth.
             let breath = tick.wrapping_add(u32::from(diver.member) * 37) % 150;
@@ -774,7 +811,7 @@ impl World {
         self.arms.draw(d, eye, reach, self.tick);
         self.supply.hands.draw(d, eye, reach, self.tick);
         water::draw_bubbles(d, &self.bubbles, self.tick);
-        self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by));
+        self.mining.draw_beams(d, eye, reach, self.tick, &|by| self.cutter_tip(by), &|by| self.drill_point(by));
         self.draw_vessels(d, eye, reach);
         self.draw_welds(d, eye, reach, own);
         self.draw_pins(d, Side::Under, water::over_water(eye, self.tick), eye, reach, hidden);
@@ -1035,6 +1072,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/jetski.mesh"),
         },
         AssetFile {
+            name: "walker.mesh",
+            bytes: include_bytes!("../assets/walker.mesh"),
+        },
+        AssetFile {
             name: "diver.mesh",
             bytes: include_bytes!("../assets/diver.mesh"),
         },
@@ -1191,7 +1232,8 @@ impl Game for World {
         let torpedo = &self.tuning.torpedo;
         let before = events.len();
         self.kills += self.arms.step(&mut self.life, self.tick, torpedo, &self.tuning.life, events);
-        // What a torpedo kills leaves as much as what a blade does.
+        self.kills += self.walker_blows(events);
+        // What a torpedo or a fist kills leaves as much as what a blade does.
         for event in &events[before..] {
             if let Event::Killed { kind, at, .. } = event {
                 let left = Stock::of(&[(Good::Biogel, self.tuning.life.breed(*kind).biogel)]);

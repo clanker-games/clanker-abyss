@@ -39,7 +39,7 @@ use crate::base::{Base, plan};
 use crate::hulls::Hull as Bottom;
 use crate::ways::{pointing, wrapped};
 use crate::work::boat_wheel;
-use crate::{Tuning, boat, jetski, seabed, sub, water};
+use crate::{Tuning, boat, jetski, seabed, sub, walker, water};
 
 use deck::{Deck, Frame};
 use dock::Host;
@@ -63,6 +63,8 @@ pub struct VesselTuning {
     pub jetski: Stats,
     pub pike: Stats,
     pub grampus: Stats,
+    #[serde(default = "walker::stats_since_v0_9")]
+    pub walker: Stats,
     pub fitting: Effects,
 }
 
@@ -74,6 +76,7 @@ impl VesselTuning {
             Class::Jetski => &self.jetski,
             Class::Pike => &self.pike,
             Class::Grampus => &self.grampus,
+            Class::Walker => &self.walker,
         };
         fits.stats(own, &self.fitting)
     }
@@ -91,6 +94,8 @@ pub enum CraftKind {
     Pike,
     /// The large sub, with rooms to walk in.
     Grampus,
+    /// The walking suit: one driver, on the sea floor.
+    Walker,
 }
 
 /// A box in a craft's own frame, from its least corner to its greatest.
@@ -203,6 +208,7 @@ impl CraftKind {
             CraftKind::Jetski => "JETSKI",
             CraftKind::Pike => "PIKE",
             CraftKind::Grampus => "GRAMPUS",
+            CraftKind::Walker => walker::NAME,
         }
     }
 
@@ -213,6 +219,7 @@ impl CraftKind {
             CraftKind::Jetski => Class::Jetski,
             CraftKind::Pike => Class::Pike,
             CraftKind::Grampus => Class::Grampus,
+            CraftKind::Walker => Class::Walker,
         }
     }
 
@@ -224,13 +231,14 @@ impl CraftKind {
             CraftKind::Jetski => jetski::BLOCKS,
             CraftKind::Pike => sub::BLOCKS,
             CraftKind::Grampus => &[],
+            CraftKind::Walker => walker::BLOCKS,
         }
     }
 
     pub const fn stations(self) -> &'static [Station] {
         match self {
             CraftKind::Tender => boat::STATIONS,
-            CraftKind::Jetski | CraftKind::Pike | CraftKind::Grampus => &[],
+            CraftKind::Jetski | CraftKind::Pike | CraftKind::Grampus | CraftKind::Walker => &[],
         }
     }
 
@@ -242,6 +250,7 @@ impl CraftKind {
             CraftKind::Jetski => jetski::BOTTOMS,
             CraftKind::Pike => sub::BOTTOMS,
             CraftKind::Grampus => grampus::BOTTOMS,
+            CraftKind::Walker => walker::BOTTOMS,
         }
     }
 
@@ -252,19 +261,26 @@ impl CraftKind {
             CraftKind::Jetski => 18.0,
             CraftKind::Pike => 22.0,
             CraftKind::Grampus => 190.0,
+            CraftKind::Walker => 18.0,
         }
     }
 
     /// Whether a diver walks about on it. One that has no deck is boarded
     /// straight to its helm.
     pub const fn walked(self) -> bool {
-        !matches!(self, CraftKind::Pike | CraftKind::Jetski)
+        !matches!(self, CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker)
     }
 
     /// Whether its pilot is shut up inside it: they are not seen, they see out
     /// from behind it, and the mouse turns its hull and not their head.
     pub const fn closed(self) -> bool {
-        matches!(self, CraftKind::Pike)
+        matches!(self, CraftKind::Pike | CraftKind::Walker)
+    }
+
+    /// Whether it is one of the two small ones that a bay, a cradle or a pool
+    /// carries, which a swimmer boards.
+    pub const fn small(self) -> bool {
+        self.closed()
     }
 }
 
@@ -308,6 +324,9 @@ pub struct Craft {
     /// turn. They change nothing but the picture.
     pub prop: u32,
     pub lean: Vec2,
+    /// The legs, the arms and the jets of one that walks.
+    #[serde(default)]
+    pub legs: walker::Legs,
 }
 
 impl Craft {
@@ -338,6 +357,7 @@ impl Craft {
             sinking: 0,
             prop: 0,
             lean: Vec2::ZERO,
+            legs: walker::Legs { heading: wrapped(heading), fuel: 1.0, ..walker::Legs::default() },
         }
     }
 
@@ -380,6 +400,7 @@ impl Craft {
             CraftKind::Tender => boat::pose(self, tick),
             CraftKind::Jetski => jetski::pose(self, tick),
             CraftKind::Pike => sub::pose(self, tick),
+            CraftKind::Walker => Pose { pos: self.pos, turn: Turn3::about_z(self.heading) },
             CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
@@ -440,6 +461,7 @@ impl Craft {
             }
             CraftKind::Jetski => jetski::draw(self, d, part, tick, steer, lamps(self.pos)),
             CraftKind::Pike => sub::draw(self, d, part, tick, &lamps),
+            CraftKind::Walker => walker::draw(&walker::Body::of(self), (&self.fits, &self.look), d, tick, &lamps),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
                 outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id, None);
@@ -718,7 +740,7 @@ impl Crafts {
 
     /// One step of every craft. `helm` is the input of whoever is at a craft's
     /// helm, and `Input::NONE` for one nobody drives. The large sub, what is
-    /// docked, and the jetskis, who keep clear of all the rest, move in
+    /// docked, the walking suits and the jetskis, who keep clear of all the rest, move in
     /// `World::step_vessels`.
     pub fn step(&mut self, helm: impl Fn(u32) -> Input, tuning: &Tuning) {
         let hung: Vec<(Vec3, f32)> = (self.list.iter())
@@ -735,7 +757,7 @@ impl Crafts {
                 }
                 continue;
             }
-            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski) {
+            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski | CraftKind::Walker) {
                 continue;
             }
             let input = helm(craft.id);
@@ -783,6 +805,13 @@ impl Crafts {
                     "craft {} at ({}, {}, {}) is in the floor, a rock or the dock, up in the air or out of the basin",
                     craft.id, at.x, at.y, at.z
                 ));
+            }
+        }
+        for craft in self.list.iter().filter(|craft| craft.kind == CraftKind::Walker && craft.docked.is_none()) {
+            let feet = craft.legs.feet.iter().all(|foot| foot.at.is_finite());
+            if !feet || craft.pos.z > 0.0 || craft.pos.z < seabed::floor_height(craft.pos.x, craft.pos.y) {
+                let at = craft.pos;
+                return Err(format!("craft {} at ({}, {}, {}) is out of the water or under the floor", craft.id, at.x, at.y, at.z));
             }
         }
         if !self.list.iter().any(|craft| craft.kind == CraftKind::Tender) {

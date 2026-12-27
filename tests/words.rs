@@ -8,7 +8,7 @@ use abyss::{Tuning, World};
 use engine::Op;
 use engine::prelude::*;
 
-const STARTS: [&str; 9] = ["deck", "dive", "jetski", "davit", "ore", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 10] = ["deck", "dive", "jetski", "davit", "ore", "hunt", "afloat", "walker", "grampus", "base"];
 
 fn after(start: &str, script: &str) -> World {
     let tuning = Tuning { start: start.into(), ..Tuning::default() };

@@ -27,6 +27,7 @@ is on the owner's machine.
 | `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck. The first is a PIKE's canopy too, as it comes out of the water and goes under: `VesselEvent::Surfaced` and `Submerged` |
 | `slap`, `wade` | a fin comes down on the sand, and in the shallows, of one who walks ashore: `Event::Stepped`. Not yet heard by the owner |
 | `scanned` | the scanner has it; a diver marks a thing, `Event::Marked`, or pins a place, `Event::Pinned`, which all of the crew hear. A pin taken off is silent |
+| `walker_step`, `walker_land`, `walker_fist` | the GURNARD puts a foot down, comes down on both out of the water, strikes: `VesselEvent::Strode`, `Landed` and `Punched`. Not yet heard by the owner |
 | `place`, `remove`, `power_down`, `power_up` | a base's part set down or taken away; its power goes and comes back |
 
 ## Voices
@@ -38,6 +39,9 @@ Levels are times the sound's own, which is already set for one that goes on.
 | `boat_engine` | the TENDER is under way or idling | 0.4 to 1, 0.7 to 1.4 with her speed |
 | `jet_engine` | a jetski is ridden | 0.4 to 1, 0.7 to 1.5 with her speed |
 | `sub_motor` | the PIKE is driven | 0.3 to 1, 0.7 to 1.6 with her speed |
+| `walker_motor` | the GURNARD is driven | 0.4 to 1, 0.7 to 1.5 with its speed. Not yet heard by the owner, nor the two after it |
+| `walker_jets` | its jets burn | 1 |
+| `walker_drill` | its drill is out: whole while it cuts, in place of `cutter` | 0.5 to 1 |
 | `great_motor` | the GRAMPUS is under way | 0.4 to 1, 0.8 to 1.25 with her speed |
 | `cutter` | a laser is on | 1; pitch 1.1 while it cuts |
 | `flare` | a flare burns: the nearest | 1, by its place |

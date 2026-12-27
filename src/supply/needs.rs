@@ -411,7 +411,7 @@ impl World {
     fn goes_down(&self, member: u8) -> f32 {
         let diver = self.crew.get(member);
         let flown = diver.helm().and_then(|id| self.crafts.get(id));
-        match flown.filter(|craft| matches!(craft.kind, CraftKind::Pike | CraftKind::Grampus)) {
+        match flown.filter(|craft| matches!(craft.kind, CraftKind::Pike | CraftKind::Grampus | CraftKind::Walker)) {
             Some(craft) => craft.stats(&self.tuning).rated - 16.0,
             None => diver.kit.stats(&self.tuning.supply).depth,
         }
