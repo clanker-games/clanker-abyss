@@ -15,6 +15,7 @@ use crate::craft::station::{Post, Station};
 use crate::craft::{Aboard, CraftKind, Does, grampus};
 use crate::crew::{At, Diver, Prompt};
 use crate::figure::{self, Grip, Tool};
+use crate::vessels::hands::Page;
 use crate::ways::{heading_tilt, mix, pointing, smooth, unit};
 use crate::{MINE, USE, World, boat, jetski, water};
 
@@ -243,13 +244,13 @@ impl World {
             }
             At::Deck { .. } | At::Water | At::Ashore => {}
         }
-        if diver.panel.is_some() {
+        if let Some(open) = diver.panel {
             // From further off than its keys can be reached, on a tablet.
             // The boat has no rooms: her chart table is to port and her console to
             // starboard of whoever stands at them.
             if let Some(Aboard::Craft(craft)) = &aboard
                 && let Some(station) = craft.station_near(diver.pos).filter(|station| (station.at - diver.pos).length() < 2.0)
-                && matches!(station.does, Does::Chart | Does::Refit)
+                && station.does == (if open.page == Page::Chart { Does::Chart } else { Does::Refit })
             {
                 let faces = if station.does == Does::Chart { -FRAC_PI_2 } else { FRAC_PI_2 };
                 return Some(Work::Console { feet: diver.pos, faces, taps: true });

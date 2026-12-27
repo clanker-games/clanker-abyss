@@ -16,6 +16,8 @@ The order of a step: divers' input, then crafts move, then hulls (water, power, 
 
 `src/craft/deck.rs`. A `Deck` is rooms (boxes of air), doors between two rooms on one floor, ladders between two floors, and stands, what one cannot walk through. A walker may stand where `Deck::stands` says, so `check_invariants` can ask the same question. Doors shut by a bit each: a shut door stops divers and water. The crafts' decks are consts, the bases' are made from their pieces.
 
+A ladder is `use`, `Prompt::Ladder`: one press sets `Diver::climbs`, and `Aboard::taken` brings the diver to the ladder and all the way to its other floor, a second for the GRAMPUS's. The line on screen says up or down by the floor they are on; on a middle floor, with a ladder each way, it is down for who looks down. A press on the way turns them back. `a` and `b` still climb by hand, for one who wants to hang there, and take over from it. One by a ladder welds a breach only while they look at it, so a flooded room is climbed out of. `tests/ladders.rs` holds this.
+
 The view inside is from the diver's own eyes: walls 26 units off leave no room for a camera behind the back. Inside, the hull's outside is not drawn, and the sea shows through the windows, which are openings in the walls.
 
 Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` works out what the eye sees through each window, pool, passage and open door, and the rest is not drawn: `World::sight_out` for the sea and `Inside::looks` for the rooms beside. What it leaves out can never be seen, which `tests/craft_sight.rs` checks by following straight lines. Anything new drawn under the water asks `Hides` with its middle and how far it reaches, or it costs its whole price to an eye aboard. A new kind of opening in a wall goes in `Inside::sight` too, or it shows an empty sea.
@@ -44,7 +46,7 @@ A small sub docks from below, in the large one's bay or a base's pool, with `use
 
 A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, under the starboard window of the wheelhouse, `Does::Refit`, works on every craft beside her.
 
-The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
+The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. The boat's is read from anywhere near the table by one who looks at it, `Sight` of its station, which goes before the wheel and the refit console for them and for nobody else. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
 
 ## The PIKE on the water
 

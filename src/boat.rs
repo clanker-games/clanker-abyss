@@ -13,7 +13,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::fit::Stats;
-use crate::craft::{Block, Craft, Does, Part, Pose, Station, block};
+use crate::craft::{Block, Craft, Does, Part, Pose, Sight, Station, block};
 use crate::pieces;
 use crate::seabed;
 use crate::surface::riding;
@@ -102,12 +102,24 @@ pub const BLOCKS: &[Block] = &[
     block((-70.0, -64.0), (15.0, 21.0), (DECK, 40.0)),
 ];
 
+/// Her chart table, which is read from anywhere in the wheelhouse that is near it by
+/// one who looks at it. One who looks to the bow, on their way in or at the wheel, or at
+/// the refit console, does not.
+const CHART: Sight = Sight {
+    x: (5.5, 13.5),
+    y: (-14.8, -9.5),
+    reach: 15.0,
+    aside: 0.75,
+    from: block((1.5, 41.0), (-14.8, 14.8), (DECK, 31.0)),
+};
+
 pub const STATIONS: &[Station] = &[
     Station {
         does: Does::Chart,
         at: vec3(9.5, -5.5, DECK),
         reach: 7.0,
         to: vec3(9.5, -5.5, DECK),
+        sight: Some(CHART),
     },
     // Out of the reach of one who walks down the middle to the helm.
     Station {
@@ -115,30 +127,35 @@ pub const STATIONS: &[Station] = &[
         at: vec3(22.0, 7.2, DECK),
         reach: 6.5,
         to: vec3(22.0, 7.2, DECK),
+        sight: None,
     },
     Station {
         does: Does::Helm,
         at: vec3(31.0, 0.0, DECK),
         reach: 11.0,
         to: vec3(31.0, 0.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Orders,
         at: vec3(-5.0, -13.0, DECK),
         reach: 11.0,
         to: vec3(-5.0, -12.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Bench,
         at: vec3(-14.0, 11.0, DECK),
         reach: 10.0,
         to: vec3(-14.0, 11.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Store,
         at: vec3(-34.0, 12.0, DECK),
         reach: 10.0,
         to: vec3(-34.0, 12.0, DECK),
+        sight: None,
     },
     // Between the crane and the air bottles, by the rail.
     Station {
@@ -146,6 +163,7 @@ pub const STATIONS: &[Station] = &[
         at: vec3(-46.0, -17.0, DECK),
         reach: 8.0,
         to: vec3(-46.0, -17.0, DECK),
+        sight: None,
     },
     // Aft of the davit, right by the PIKE that hangs from it.
     Station {
@@ -153,12 +171,14 @@ pub const STATIONS: &[Station] = &[
         at: vec3(-80.0, 17.0, DECK),
         reach: 9.0,
         to: vec3(-80.0, 17.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Ladder,
         at: vec3(-109.0, 0.0, -4.0),
         reach: 50.0,
         to: vec3(-103.0, 0.0, PLATFORM),
+        sight: None,
     },
     // Amidships one may haul oneself over the side too, so nobody swims round
     // the boat.
@@ -167,6 +187,7 @@ pub const STATIONS: &[Station] = &[
         at: vec3(-20.0, -29.0, -4.0),
         reach: 52.0,
         to: vec3(-20.0, -14.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Ladder,
@@ -174,6 +195,7 @@ pub const STATIONS: &[Station] = &[
         reach: 52.0,
         // Between the bench and the locker, and clear of both.
         to: vec3(-25.0, 12.0, DECK),
+        sight: None,
     },
 ];
 

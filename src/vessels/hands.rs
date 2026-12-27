@@ -58,6 +58,12 @@ const PATCH_EVERY: u32 = 6;
 const HEAL_USES: f32 = 15.0;
 /// The stride with which one who climbs goes to the ladder, a step.
 const STEP_TO: f32 = 1.0;
+/// How far down from level, in radians, one looks who takes the ladder down where
+/// another goes up.
+const LOOKS_DOWN: f32 = 0.35;
+/// How far to a side of the way they look, in radians, a breach is before one who
+/// stands by a ladder.
+const BEFORE: f32 = 1.2;
 /// Units a second a diver climbs.
 const CLIMB: f32 = 26.0;
 
@@ -86,6 +92,36 @@ impl Aboard<'_> {
             deck.walk(at, go * (slow * DT), deck::DIVER_RADIUS, hull.shut)
         });
         walked.unwrap_or(at)
+    }
+
+    /// One step of a diver whom a ladder takes `way`, up over 0: to it, along it and
+    /// off its other end. Where they are then, and the way it takes them on.
+    pub fn taken(&self, at: Vec3, way: i8) -> (Vec3, i8) {
+        let next = self.go(at, Vec2::ZERO, f32::from(way), 0.0);
+        let off = self.rooms(|deck, _, _| deck.on_ladder(next).is_none()) != Some(false);
+        let there = next == at || (off && next.z != at.z);
+        (next, if there { 0 } else { way })
+    }
+
+    /// The way the ladder in reach of a diver there would take them, up or down, and how
+    /// far off it is. Where one goes up and one down, down is for those who look down.
+    /// `climbs` is the way one takes them already: it would take them back.
+    fn ladder(&self, feet: Vec3, tilt: f32, climbs: i8) -> Option<(bool, f32)> {
+        self.rooms(|deck, _, _| {
+            if deck.on_ladder(feet).is_some() {
+                let up = if climbs == 0 { tilt < LOOKS_DOWN } else { climbs < 0 };
+                return Some((up, 0.0));
+            }
+            let far = |up: bool| Some((up, (deck.ladder_near(feet, up)?.at - feet.ground()).length()));
+            let (first, other) = (tilt < LOOKS_DOWN, tilt >= LOOKS_DOWN);
+            far(first).or_else(|| far(other))
+        })
+        .flatten()
+    }
+
+    /// Whether ladders lead both up and down from where a diver stands.
+    pub fn both_ways(&self, feet: Vec3) -> bool {
+        self.rooms(|deck, _, _| [true, false].into_iter().all(|up| deck.ladder_near(feet, up).is_some())) == Some(true)
     }
 
     /// The station a diver there would use.
@@ -124,13 +160,27 @@ impl World {
     /// What `use` would do for a diver in the rooms of something.
     pub(crate) fn room_prompt(&self, member: u8, id: u32, aboard: &Aboard) -> Option<Prompt> {
         let diver = self.crew.get(member);
-        let breach = aboard.rooms(|_, _, hull| hull.breach_near(diver.pos, WELD_REACH)).flatten();
-        if let Some(breach) = breach {
+        let ladder = aboard.ladder(diver.pos, diver.tilt, diver.climbs);
+        let climb = |up: bool| Some(Prompt::Ladder { hull: id, up });
+        let breach = aboard.rooms(|_, _, hull| {
+            let breach = hull.breach_near(diver.pos, WELD_REACH)?;
+            // One by a ladder welds what they look at, and may climb out of the water.
+            let at = hull.breaches.iter().find(|held| held.id == breach)?.at - diver.pos;
+            let faced = wrapped(trig::atan2(at.y, at.x) - diver.heading).abs() < BEFORE;
+            (faced && diver.climbs == 0 || ladder.is_none()).then_some(breach)
+        });
+        if let Some(breach) = breach.flatten() {
             return Some(Prompt::Weld { hull: id, breach });
+        }
+        let station = aboard.station(diver.pos, diver.heading);
+        if let Some((up, far)) = ladder
+            && station.is_none_or(|station| far <= (station.feet - diver.pos).length())
+        {
+            return climb(up);
         }
         let dead = matches!(aboard, Aboard::Craft(craft) if craft.dead);
         let free = |at: At| !self.crew.divers.iter().any(|mate| mate.here() && mate.at == at);
-        match aboard.station(diver.pos, diver.heading)?.post {
+        match station?.post {
             Post::Hatch => Some(Prompt::Out { hull: id }),
             _ if dead => None,
             Post::Helm => free(At::Helm { craft: id }).then_some(Prompt::Helm { craft: id }),
@@ -276,6 +326,7 @@ impl World {
                 let open = Open { page, at: hull, on, panel: Panel::default() };
                 self.crew.get_mut(member).panel = Some(open);
             }
+            Prompt::Ladder { up, .. } => self.crew.get_mut(member).climbs = if up { 1 } else { -1 },
             Prompt::Chart { hull } => {
                 let at = self.crafts.aboard(hull).map(|aboard| aboard.pose(self.tick).pos.ground());
                 let diver = self.crew.get_mut(member);

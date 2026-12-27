@@ -141,6 +141,37 @@ pub struct Station {
     pub reach: f32,
     /// Where a diver stands who uses it.
     pub to: Vec3,
+    /// From where it is used by looking at it, too.
+    pub sight: Option<Sight>,
+}
+
+/// What of a station one looks at who uses it from farther off than its reach: a
+/// thing as wide as a table is used from any side of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sight {
+    /// The thing, seen from above, and how near its edge one stands.
+    pub x: (f32, f32),
+    pub y: (f32, f32),
+    pub reach: f32,
+    /// How far to a side of it one may look, in radians.
+    pub aside: f32,
+    /// Where one stands: the room it is in.
+    pub from: Block,
+}
+
+impl Sight {
+    /// Whether one there who looks so has it before them.
+    pub fn takes(&self, at: Vec3, heading: f32) -> bool {
+        let Block { min, max } = self.from;
+        let within = at.x > min.x && at.x < max.x && at.y > min.y && at.y < max.y && at.z > min.z - 1.0 && at.z < max.z;
+        let edge = vec2(at.x.clamp(self.x.0, self.x.1), at.y.clamp(self.y.0, self.y.1)) - at.ground();
+        if !within || edge.length() > self.reach {
+            return false;
+        }
+        let to = vec2((self.x.0 + self.x.1) / 2.0, (self.y.0 + self.y.1) / 2.0) - at.ground();
+        let off = |to: Vec2| wrapped(trig::atan2(to.y, to.x) - heading).abs();
+        off(edge).min(off(to)) < self.aside
+    }
 }
 
 /// Where a craft is and how it is turned, the swell in it: the way between its
@@ -379,6 +410,13 @@ impl Craft {
     /// One step of a diver on its deck, in its own frame.
     pub fn walk(&self, figure: Figure, at: Vec3, go: Vec2, fall: f32) -> Walked {
         walk(self.kind.blocks(), figure, at, go, fall)
+    }
+
+    /// The station one uses who stands at a place in its own frame and looks along
+    /// `heading` there: what they look at within its [`Sight`], before the nearest.
+    pub fn station_for(&self, at: Vec3, heading: f32) -> Option<&'static Station> {
+        let seen = (self.kind.stations().iter()).find(|s| s.sight.is_some_and(|sight| sight.takes(at, heading)));
+        seen.or_else(|| self.station_near(at))
     }
 
     /// The station nearest a place in its own frame, of those within reach.
