@@ -262,11 +262,15 @@ impl Ground {
 
     /// The key a class of ground has in a cell, by its zone.
     pub fn key_of(&self, class: Class, (i, j): (i32, i32)) -> char {
+        // The rim's wall is one rock all the way up: where a zone of pale rock ends on
+        // it, the change showed as a line of teeth.
+        let (x, y) = seabed::middle(i, j);
+        let wall = crate::heights::on_the_rim(vec2(x, y));
         match (class, self.patches.zone(i, j)) {
             (Class::Weed, _) => BED,
             (Class::Crust, Zone::Hollows) => '2',
             (Class::Crust, _) => 'p',
-            (Class::Rock | Class::Stain, Zone::Reef | Zone::BlueHole | Zone::Flats) => 'N',
+            (Class::Rock | Class::Stain, Zone::Reef | Zone::BlueHole | Zone::Flats) if !wall => 'N',
             (Class::Rock | Class::Stain, _) => 'M',
             (_, Zone::Reef | Zone::Flats) => 'd',
             _ => 'c',

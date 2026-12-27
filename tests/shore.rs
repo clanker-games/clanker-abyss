@@ -179,7 +179,7 @@ fn feet_stand_on_the_sand_that_is_drawn() {
     let mut met = 0;
     for mesh in assets.meshes() {
         let Some((column, row)) = mesh.name().strip_prefix("isle_").and_then(|rest| rest.split_once('_')) else { continue };
-        let [x, y] = [column, row].map(|n| n.parse::<f32>().expect("a number") * 12.0 * abyss::seabed::CELL as f32);
+        let [x, y] = [column, row].map(|n| n.parse::<f32>().expect("a number") * (abyss::surface::ISLE_CELLS * abyss::seabed::CELL) as f32);
         for facet in mesh.triangles() {
             let [a, b, c] = [0, 1, 2].map(|n| {
                 let corner = &mesh.corners()[facet.corners[n]];

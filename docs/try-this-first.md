@@ -28,6 +28,12 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 2. `start = "afloat"`: a PIKE on the water. Dive with a look down or X, come up, and drive her at the boat. Is the hop of the view through the surface all right, and is the look down that takes her under, 23 degrees, neither too little nor too much? Drive her low among the rocks too: does the view come nearer too often where one is behind her?
 3. `start = "davit"`: a PIKE hangs from the boat's new crane. Board her from the deck with E, be let down, drive round and come back under the crane, where the mark says DOCK, and press E. Is she let down too slowly, and does the longer boat still turn as you like?
 
+## New since v0.8, never played by a person
+
+1. `start = "shore"`: the boat by the land at the edge of the map. Drive along it. Do the trees come up too plainly as you near them, and are the mountains too many?
+2. `start = "deck night"`: turn west for the moon. Then `"dive night"`: is it dark enough to want a lamp, and still water? The numbers are `[water.moon]`.
+3. `start = "deep"`: is the dark still tense now that it is blue? `sparks` in `[water.moon]` turns the lights behind a swimmer down or off.
+
 ## What only you can check
 
 - **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.

@@ -22,9 +22,9 @@ use engine::assets::Piece;
 use engine::prelude::*;
 
 use crate::heights::{CAY, from_shore};
-use crate::night;
+use crate::{night, rim};
 use crate::water::Hides;
-use crate::seabed::{CELL, CELLS, DEEPEST, LAND, corner_height, floor_height, ground_key, mixed, sea};
+use crate::seabed::{CELL, CELLS, DEEPEST, LAND, corner_height, floor_height, mixed, sea};
 
 /// The side of the pattern of the waves, and its cells a side.
 pub const TILE: f32 = 192.0;
@@ -150,13 +150,13 @@ const SWELLS: [&str; SHARES.len()] = [
 const BY_LOOK: [f32; 7] = [7.0, 13.0, 19.0, 25.0, 46.0, 72.0, 100.0];
 
 /// The cells of the sea's land a side of one solid of the land over water.
-const ISLE_CELLS: i32 = 12;
+pub const ISLE_CELLS: i32 = 6;
 
 /// A corner of a solid being written, to hundredths of a unit.
-type Corner = (i32, i32, i32);
+pub(crate) type Corner = (i32, i32, i32);
 
 /// The text of one solid, from its faces: each corner once.
-fn solid_text(name: &str, faces: &[([Corner; 3], String)]) -> String {
+pub(crate) fn solid_text(name: &str, faces: &[([Corner; 3], String)]) -> String {
     let mut text = format!("\nsolid {name}\n");
     let mut named: Vec<Corner> = Vec::new();
     let mut rows = String::new();
@@ -294,32 +294,44 @@ pub fn surface_mesh() -> String {
     for row in 0..CELLS / ISLE_CELLS {
         for column in 0..CELLS / ISLE_CELLS {
             let (ci, cj) = (column * ISLE_CELLS, row * ISLE_CELLS);
-            // The rim, which is seen from far, is cut coarser than a cay.
-            let rim = column < 3 || row < 3 || column >= CELLS / ISLE_CELLS - 3 || row >= CELLS / ISLE_CELLS - 3;
-            let stride = if rim { 2 } else { 1 };
             let mut faces = Vec::new();
-            for j in (cj..cj + ISLE_CELLS).step_by(stride as usize) {
-                for i in (ci..ci + ISLE_CELLS).step_by(stride as usize) {
-                    let at = |di: i32, dj: i32| {
-                        let (i, j) = (i + di * stride, j + dj * stride);
-                        ((i - ci) * CELL * 100, (j - cj) * CELL * 100, height(i, j) * 100)
-                    };
-                    let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
-                    let low = a.2.min(b.2).min(c.2).min(d.2) / 100;
-                    let high = a.2.max(b.2).max(c.2).max(d.2) / 100;
-                    // Nobody sees the land behind the crater's crest.
-                    let place = |v: i32| f64::from(v) * f64::from(CELL);
-                    if high <= 0 || from_shore(place(i), place(j)) < -90.0 {
-                        continue;
+            let mut foam = Vec::new();
+            for (j, i) in (cj..cj + ISLE_CELLS).flat_map(|j| (ci..ci + ISLE_CELLS).map(move |i| (j, i))) {
+                let at = |di: i32, dj: i32| {
+                    let (i, j) = (i + di, j + dj);
+                    let place = vec2((i * CELL) as f32, (j * CELL) as f32);
+                    let up = (rim::lifted(height(i, j), place) * 100.0).round() as i32;
+                    ((i - ci) * CELL * 100, (j - cj) * CELL * 100, up)
+                };
+                let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
+                // Nobody sees the land well behind the crater's crest.
+                let place = |v: i32| f64::from(v) * f64::from(CELL);
+                if a.2.max(b.2).max(c.2).max(d.2) <= 0 || from_shore(place(i), place(j)) < -130.0 {
+                    continue;
+                }
+                let corner = vec2((ci * CELL) as f32, (cj * CELL) as f32);
+                // How steep the land is, the same from each side of an edge.
+                let steep = |at: Vec2| {
+                    let rises = |dx: f32, dy: f32| floor_height(at.x + dx, at.y + dy) - floor_height(at.x - dx, at.y - dy);
+                    vec2(rises(12.0, 0.0), rises(0.0, 12.0)).length() / 24.0
+                };
+                for (half, corners) in [[a, b, d], [a, d, c]].into_iter().enumerate() {
+                    if corners.iter().any(|c| c.2 < 0) && corners.iter().any(|c| c.2 > 0) {
+                        foam.extend(surf(corners, mixed(i, j, 448 + half as u32)));
                     }
-                    let middle = |v: i32| (v as f32 + stride as f32 * 0.5) * CELL as f32;
-                    let key = ground_key(middle(i), middle(j), low.max(1), high / stride, false);
-                    for corners in [[a, b, d], [a, d, c]] {
-                        for face in over_water(corners) {
-                            faces.push((face, key.to_string()));
+                    for shape in over_water(corners) {
+                        let shape = shape.map(|(x, y, z)| vec3(x as f32, y as f32, z as f32) * 0.01 + corner.at_height(0.0));
+                        for (part, key) in rim::land_parts(shape, &steep, mixed(i, j, 446 + half as u32)) {
+                            let part = part.map(|at| rim::corner(at - corner.at_height(0.0)));
+                            if !flat(&part) {
+                                faces.push((part, key));
+                            }
                         }
                     }
                 }
+            }
+            if !foam.is_empty() {
+                text.push_str(&solid_text(&format!("surf_{column}_{row}"), &foam));
             }
             if !faces.is_empty() {
                 text.push_str(&solid_text(&format!("isle_{column}_{row}"), &faces));
@@ -449,6 +461,44 @@ fn cloud(index: i32) -> Vec<([Corner; 3], String)> {
     faces
 }
 
+/// The foam where a triangle of the land goes under the water: a strip along the line
+/// it does so at, wide here and narrow there, and none in some places.
+fn surf(corners: [Corner; 3], draw: u32) -> Vec<([Corner; 3], String)> {
+    if draw % 100 < 12 {
+        return Vec::new();
+    }
+    let of = |c: Corner| vec3(c.0 as f32, c.1 as f32, c.2 as f32);
+    let mut line = Vec::new();
+    for n in 0..3 {
+        let (a, b) = (of(corners[n]), of(corners[(n + 1) % 3]));
+        if (a.z > 0.0) != (b.z > 0.0) {
+            line.push((a + (b - a) * (a.z / (a.z - b.z))).ground());
+        }
+    }
+    let (&[from, to], Some(low)) = (&line[..], corners.into_iter().min_by_key(|c| c.2)) else {
+        return Vec::new();
+    };
+    let along = (to - from).normalized();
+    let mut out = vec2(-along.y, along.x);
+    if out.dot(of(low).ground() - from) < 0.0 {
+        out *= -1.0;
+    }
+    let place = |at: Vec2, off: f32| {
+        let at = at + out * (off * 100.0);
+        (at.x.round() as i32, at.y.round() as i32, 0)
+    };
+    let (near, wide) = (-2.5, 2.0 + (draw / 100 % 40) as f32 * 0.1);
+    let [a, b, c, d] = [place(from, near), place(to, near), place(from, wide), place(to, wide)];
+    [[a, b, d], [a, d, c]].into_iter().filter(|face| !flat(face)).map(|face| (face, "8".to_string())).collect()
+}
+
+/// Whether a face has no area: its corners lie on one line.
+fn flat(face: &[Corner; 3]) -> bool {
+    let [a, b, c] = face.map(|(x, y, z)| [i64::from(x), i64::from(y), i64::from(z)]);
+    let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+    u[1] * v[2] == u[2] * v[1] && u[2] * v[0] == u[0] * v[2] && u[0] * v[1] == u[1] * v[0]
+}
+
 /// The part of a triangle over height 0, as triangles.
 fn over_water(corners: [Corner; 3]) -> Vec<[Corner; 3]> {
     let mut kept: Vec<Corner> = Vec::new();
@@ -466,11 +516,6 @@ fn over_water(corners: [Corner; 3]) -> Vec<[Corner; 3]> {
             kept.push((part(over.0, under.0), part(over.1, under.1), 0));
         }
     }
-    let flat = |face: &[Corner; 3]| {
-        let [a, b, c] = face.map(|(x, y, z)| [i64::from(x), i64::from(y), i64::from(z)]);
-        let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
-        u[1] * v[2] == u[2] * v[1] && u[2] * v[0] == u[0] * v[2] && u[0] * v[1] == u[1] * v[0]
-    };
     (2..kept.len())
         .map(|n| [kept[0], kept[n - 1], kept[n]])
         .filter(|face| !flat(face) && face.iter().any(|corner| corner.2 > 0))
@@ -483,6 +528,12 @@ fn over_water(corners: [Corner; 3]) -> Vec<[Corner; 3]> {
 fn isles() -> &'static [(&'static str, Vec3)] {
     static ISLES: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
     ISLES.get_or_init(|| crate::seabed::named_pieces("isle_", ISLE_CELLS))
+}
+
+/// The solids of the foam along the shores, each with its place.
+fn surfs() -> &'static [(&'static str, Vec3)] {
+    static SURFS: OnceLock<Vec<(&'static str, Vec3)>> = OnceLock::new();
+    SURFS.get_or_init(|| crate::seabed::named_pieces("surf_", ISLE_CELLS))
 }
 
 /// The pieces of the sea's land with a part over the water: what is seen of
@@ -535,7 +586,7 @@ pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3,
         .light(light)
         .soft()
         .tint(tint.0, tint.1)
-        .haze(sky.horizon, 500.0, 5200.0)
+        .haze(sky.horizon, 500.0, 6400.0)
         .sky(sky.top, sky.horizon);
     let middle = LAND / 2.0;
     d.block(vec3(middle, middle, -4.0), vec3(LAND * 3.0, LAND * 3.0, 4.0), sky.sea)
@@ -547,6 +598,7 @@ pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3,
         let name = if far < 900.0 { piece.name } else { piece.coarse[usize::from(far > 1800.0)] };
         d.solid(name, piece.at).no_shadow().tag("shore", piece.index);
     }
+    rim::draw_rim(d, eye, tick, rim::Part::Far, &camera, &|at| near_land(at, eye));
     for n in 0..11 {
         let draw = |salt: i32| (mixed(n, salt, 450) % 1000) as f32 / 1000.0;
         // Each creeps round the sky, all the way in some hours.
@@ -594,19 +646,33 @@ pub fn draw_dark(d: &mut DrawList, eye: Vec3, water: Color) {
     }
 }
 
+/// Whether the land about a place is of the scene of what is over the water: as far as
+/// any of a piece of the floor is drawn in the water's color, or that would show over
+/// the land. It goes by the whole square of the land's solids.
+fn near_land(at: Vec2, eye: Vec3) -> bool {
+    let square = (ISLE_CELLS * CELL) as f32;
+    let side = sea().piece_cells() as f32 * CELL as f32;
+    let middle = |v: f32| ((v / square).floor() + 0.5) * square;
+    let off = vec2(middle(at.x + 0.5), middle(at.y + 0.5)) - eye.ground();
+    off.x.abs().max(off.y.abs()) < SEEN_BELOW + square * 0.5 + side
+}
+
 /// The waves about an eye over the water, and the land that stands out of it
 /// near: for the open scene of what is over the water.
-pub fn draw_over(d: &mut DrawList, eye: Vec3, tick: u32) {
-    let half = (ISLE_CELLS * CELL) as f32 / 2.0;
-    let side = sea().piece_cells() as f32 * CELL as f32;
+pub fn draw_over(d: &mut DrawList, camera: &Camera3, eye: Vec3, tick: u32) {
     for (index, &(name, at)) in isles().iter().enumerate() {
-        // As far as any of a piece of the floor is drawn in the water's color, or that
-        // would show over the land.
-        let off = at.ground() + vec2(half, half) - eye.ground();
-        if off.x.abs().max(off.y.abs()) < SEEN_BELOW + half + side {
+        if near_land(at.ground(), eye) {
             d.solid(name, at).no_shadow().tag("isle", index as u32);
         }
     }
+    // The foam goes up and down the beach as the sea does.
+    let wash = trig::sin((tick % 300) as f32 / 300.0 * TAU);
+    for (index, &(name, at)) in surfs().iter().enumerate() {
+        if near_land(at.ground(), eye) {
+            d.solid(name, at + vec3(0.0, 0.0, 1.1 + wash * 0.9)).no_shadow().tag("surf", index as u32);
+        }
+    }
+    rim::draw_rim(d, eye, tick, rim::Part::Near, camera, &|at| near_land(at, eye));
     if (CAY - eye.ground()).length() < SEEN_BELOW + 400.0 {
         for (index, stood) in ON_THE_CAY.iter().enumerate() {
             let (at, heading, size) = on_the_cay(stood);

@@ -1,6 +1,7 @@
 //! Writes `assets/sea.land`, the floor, `assets/caves.mesh`, the rock over the
 //! tunnels, `assets/trim.mesh`, the cut corners of the floor's patches,
-//! `assets/surface.mesh`, the waves and the land over them,
+//! `assets/surface.mesh`, the waves and the land over them, `assets/rim.mesh`, what
+//! stands on that land and behind it,
 //! `assets/ship.mesh`, and `assets/chart.png`, the picture of the chart. Run it after any change to the shape of
 //! the sea: `cargo run -q --release --example seabed`.
 
@@ -16,6 +17,7 @@ fn main() {
         ("caves.mesh", floor.caves),
         ("trim.mesh", floor.trim),
         ("floor.mesh", abyss::ground::floor_mesh()),
+        ("rim.mesh", abyss::rim::rim_mesh()),
         ("surface.mesh", abyss::surface::surface_mesh()),
         ("ship.mesh", abyss::wreck::wreck_mesh()),
     ] {

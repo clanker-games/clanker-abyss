@@ -1,5 +1,7 @@
 # Lights in the sea
 
+**Changed on 2026-12-27**, after the owner said that dark water did not look like water: "The night by the moon" below. The numbers of this page were measured before that.
+
 Lamps light the floor, the rock and whatever else is near them: the engine's A196, `d.lamp` in its guide. The owner agreed to it with look 1, medium dark. This page says what gives light, how dark it is without, why the numbers are as they are, and what is still open.
 
 Units are the scene's, 8 to a metre. "Before" is the game at 2f6fe28, where a lamp lit all that was in sight a little and nothing in particular. Numbers were measured on 2026-12-23 on drawn frames at 640x360, on the processor unless it says so.
@@ -66,8 +68,8 @@ A lamp goes in by a hatch with its diver and goes out in the dark of the wall, a
 | `night`, the same at night near the surface | 0.7 | 0.4 |
 | `color` the light sinks to | 8, 22, 56 | 6, 17, 44 |
 | `lit` and `shade`, how strongly | 176, 196 | 185, 203 |
-| `clear`, the share of the way that is clear water | 0 | 0.3 |
-| `water`, how much darker the water itself is | 0 | 0.35 |
+| `clear`, the share of the way that is clear water | 0 | 0.25, 0.3 before 2026-12-27 |
+| `water`, how much darker the water itself is | 0 | 0.2, 0.35 before |
 
 Look 1 alone took a third of what tells far rock from the water. `clear` and `water` give it back. The edge of sight is how far apart the water is and what stands just before the murk's end, the middle of all such pixels, before the finish:
 
@@ -85,6 +87,20 @@ Look 1 alone took a third of what tells far rock from the water. `clear` and `wa
 With the murk pushed back on 2026-12-24 the edge is elsewhere and what stands there is other rock. At the places `tests/lamps.rs` looks from now, before and after: over the deep's open floor with an arc lamp 14 and 23, with none 24 and 15, a PIKE in the trench 27 and 22, the foot of the wall 40 and 26.
 
 **At night on the reef and the flats** lamps are weak, `night` 0.15 of the deep's, and the lift is most of what a lamp does. The sand is pale: a pool on it strong enough to see as one burned out before the engine's rule, and no stronger one was tried since. So a better lamp makes the whole view lighter there, as before, and has no crisp pool.
+
+## The night by the moon
+
+At night the reef looked like dry land: brown sand, clear as air for 200 units, with nothing that moved on it. By day the blue, the murk from near by and the net of light say that it is water, so the night now has the same three, by `[water.moon]`:
+
+- **Blue.** What no lamp lights sinks into `color`, a blue, and not into the deep's near black. `moonlit` in `draw_scene` is how much of the dark at the eye is the night's, so it goes over into the deep's by 420 units down.
+- **Murk from the eye on**, `from`, and none of the deep's `clear` water. How far one sees is as it was.
+- **The moon's net and shafts**, 0.3 and 0.26 strong where the sun's are 0.5 and 0.45. So an eye near the surface has the engine's waves at night too, at the graphics card's cost of a day's frame, 0.8 to 1.1 ms on an RTX 3070. A screenshot by the processor takes the 60 to 70 ms more that a day's does.
+
+From over the water one sees 330 units into it at night, `seen`, and more of the waves' facets. The moon stands in the west and its path of glints runs from it, some 150 to 250 solids that stay in place and come and go. From under the water it is a patch of the same.
+
+**In the deep** the water is navy where it was black: `FAR_DEEP` and the trench's color are bluer, `water` is 0.2 and `clear` 0.25. There are three times the specks where it is dark, a third larger, and they sway. What tells rock from water at the edge of sight stays within the four fifths that `tests/lamps.rs` holds. The carried lamps are a little less warm, `warm`, so lit rock is less like the moon's.
+
+**Sparks** light where a diver, a small craft or a torpedo goes through dark water, up to 220 in a frame, none for one who holds still. They tell nothing that is not seen already.
 
 ## What a better lamp buys
 

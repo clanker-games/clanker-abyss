@@ -11,6 +11,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The edge of the map is a coast now: woods, palms, streams and a beach on the shore, with mountains behind them. Under the water, corals, fans and sponges grow down its wall.
+- Night looks like night at sea. The moon leaves a path of light on the waves and throws its light on the sea floor, and the shallows are blue where they were brown.
+- The deep is dark blue in place of black, with more adrift in the light of your lamp. Swim, drive or fire a torpedo in dark water and small life lights up behind it.
+
 ## Interface
 
 ## Fixes

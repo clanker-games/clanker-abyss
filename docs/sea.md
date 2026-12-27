@@ -22,6 +22,10 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 - The cay is the one place above the water to walk on, `src/shore.rs`: tanks fill there, one on the sand mends, by the camp as fast as aboard, and nothing hunts who has stood up in the shallows. The land round the crater is a wall.
 - Nothing that hunts lives within 480 units of where the boat starts, or 340 of the base's ground.
 
+## The edge
+
+The rim is a coast, `src/rim.rs`: beach, grass, woods and rock in layers, up to eight streams that fall to the sea, foam along the shore, hills behind it and peaks up to 1,100 units high behind those. Nobody lands there but on the cay. Under the water its wall is one dark rock with gardens on it: table corals and fans to 75 units down, great fans, sponges and whips to 190, black coral and glass sponges below, to 620. They are soft, stop nobody, and are not spots, so no save knows of them. All of it is worked from the shape of the sea and follows the map where that changes.
+
 ## Taking things
 
 A node of ore is cut, a shard at a time and loudly. A loose piece, scrap and kelp are taken by hand with `use`, and nothing hears it. `Mining` keeps only what has been touched. A torn hull of the deep, `Stands::Hulk`, is cut like a node, and each of its four plates is three pieces of scrap. Kelp has grown again after 8 minutes and the rest after 48, where nobody is near.

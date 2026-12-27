@@ -59,7 +59,7 @@ pub fn sea() -> &'static Land {
 
 /// The files that are worked from the floor's shape and what stands on it, and
 /// that nothing so worked reads.
-const WRITTEN: [&str; 4] = ["baked.txt", "trim.mesh", "floor.mesh", "caves.mesh"];
+const WRITTEN: [&str; 6] = ["surface.mesh", "baked.txt", "trim.mesh", "floor.mesh", "caves.mesh", "rim.mesh"];
 
 /// The assets without [`WRITTEN`], for a program that writes those.
 static UNWRITTEN: OnceLock<Assets> = OnceLock::new();
@@ -198,10 +198,8 @@ const STEEP: i32 = 15;
 /// The palette key of the ground's cell at (x, y), `low` and `high` its
 /// corners' heights: sand, weed or rock by the zone, rock where it is steep.
 pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
-    let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
     let depth = -(low + high) / 2;
     let steep = high - low;
-    let draw = mixed(i, j, 9) % 100;
     // Patches with winding edges: the places the noise is read at are pushed
     // about by another, or every patch would lie along the grid.
     let (x, y) = (f64::from(x), f64::from(y));
@@ -214,8 +212,8 @@ pub fn ground_key(x: f32, y: f32, low: i32, high: i32, tunnel: bool) -> char {
         return match (steep, depth) {
             (13.., _) => 'N',
             (_, -11..) => 'e',
-            _ if draw < 80 => 'h',
-            _ => 'g',
+            _ if crate::rim::is_wooded(vec2(x as f32, y as f32)) => 'g',
+            _ => 'h',
         };
     }
     if tunnel {
@@ -1231,7 +1229,7 @@ fn ball_low(name: &str) -> f32 {
 
 /// How far a solid of the assets reaches from its upright line, along x or y,
 /// and how high its top is.
-fn size_of(name: &str) -> (f32, f32) {
+pub(crate) fn size_of(name: &str) -> (f32, f32) {
     static SIZES: OnceLock<BTreeMap<&'static str, (f32, f32)>> = OnceLock::new();
     let sizes = SIZES.get_or_init(|| {
         (assets().meshes())
@@ -2303,7 +2301,7 @@ pub fn floor_between(a: Vec3, b: Vec3) -> bool {
 
 /// A stalk's lean as the water moves it, by the game's count of steps: a
 /// turn about a level line, back and forth every 256 steps, `share` of it.
-fn sway(tick: u32, salt: i32, share: f32) -> Turn3 {
+pub(crate) fn sway(tick: u32, salt: i32, share: f32) -> Turn3 {
     let phase = ((tick.wrapping_add(salt as u32 * 37)) % 256) as f32 / 256.0 * TAU;
     let (lean, _) = trig::sin_cos(phase);
     let (axis_y, axis_x) = trig::sin_cos(salt as f32);
@@ -2369,6 +2367,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
         }
         draw_spot(d, id, spot, (eye, reach), (hidden.folds, hidden.hulls), tick);
     }
+    crate::rim::draw_wall(d, eye, reach, tick, hidden);
 }
 
 /// The light the waves throw on a shallow floor: how far apart its patches

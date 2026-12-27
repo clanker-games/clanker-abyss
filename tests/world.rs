@@ -40,6 +40,7 @@ fn the_sea_s_files_are_what_its_shape_gives() {
         ("sea.land", include_str!("../assets/sea.land"), floor.land),
         ("caves.mesh", include_str!("../assets/caves.mesh"), floor.caves),
         ("trim.mesh", include_str!("../assets/trim.mesh"), floor.trim),
+        ("rim.mesh", include_str!("../assets/rim.mesh"), abyss::rim::rim_mesh()),
         ("surface.mesh", include_str!("../assets/surface.mesh"), surface_mesh()),
         ("ship.mesh", include_str!("../assets/ship.mesh"), wreck_mesh()),
     ] {
@@ -64,7 +65,7 @@ fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "shore", "boat night", "dive night", "afloat night"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");

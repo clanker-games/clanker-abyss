@@ -487,7 +487,7 @@ pub fn draw_scene(
         if tuning.shadow_steps > 0 {
             scene.shadows(tuning.shadow_reach.min(SHADES_OVER)).shadow_steps(tuning.shadow_steps);
         }
-        surface::draw_over(d, eye, tick);
+        surface::draw_over(d, &camera, eye, tick);
         things(d, Side::Over, 2600.0);
         d.end_scene();
         return;

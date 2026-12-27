@@ -49,6 +49,7 @@ pub mod passage;
 pub mod patches;
 pub mod pieces;
 pub mod pins;
+pub mod rim;
 pub mod save;
 pub mod seabed;
 pub mod shoals;
@@ -411,7 +412,8 @@ impl World {
     /// with a jetski on the other; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
-    /// sub on the water, away from the boat; `grampus`, in
+    /// sub on the water, away from the boat; `shore`, on the boat by the land at the
+    /// edge of the map; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
     /// base on the seabed, with kits to build more of it.
     fn stage(&mut self, name: &str) {
@@ -423,6 +425,7 @@ impl World {
             "base" => return self.stage_base(),
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
+            "shore" => return self.stage_shore(),
             "davit" => return self.stage_davit(),
             "sub" => {
                 let boat = self.crafts.home().pos;
@@ -434,7 +437,8 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, shore, grampus or base, \
+                 each at night with \" night\" after it"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -1029,6 +1033,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/trim.mesh"),
         },
         AssetFile {
+            name: "rim.mesh",
+            bytes: include_bytes!("../assets/rim.mesh"),
+        },
+        AssetFile {
             name: "surface.mesh",
             bytes: include_bytes!("../assets/surface.mesh"),
         },
@@ -1138,8 +1146,13 @@ impl Game for World {
             eyes: Decor::new(),
             close: Decor::new(),
         };
+        // Any start with ` night` after it is that one at night.
+        let start = start.strip_suffix(" night").map_or(start.as_str(), |start| {
+            world.tick = surface::DAY * 8 / 10;
+            start
+        });
         if start != START {
-            world.stage(&start);
+            world.stage(start);
             world.deepest = (-world.body(1).z).max(0.0);
         }
         world.explored.reveal(START_BOAT.ground(), chart::AT_FIRST);

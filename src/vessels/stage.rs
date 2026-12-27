@@ -10,7 +10,7 @@ use crate::craft::dock::{self, Host};
 use crate::craft::fit::Fitting;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::crew::At;
-use crate::{seabed, sub};
+use crate::{boat, seabed, sub};
 use crate::supply::goods::Good;
 
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
@@ -38,6 +38,28 @@ impl World {
             });
             clear.then_some(pos)
         })
+    }
+
+    /// Member 1 on the boat's deck under the shore at the edge of the map: she lies at the
+    /// nearest place to where she starts that is close in, her bow to the land.
+    pub(crate) fn stage_shore(&mut self) {
+        let from = self.crafts.home().pos.ground();
+        let close_in = |at: &Vec2| (380.0..460.0).contains(&crate::heights::from_shore(f64::from(at.x), f64::from(at.y)));
+        let heading = |at: Vec2| {
+            let inland = |way: &Vec2| crate::heights::from_shore(f64::from(at.x + way.x * 200.0), f64::from(at.y + way.y * 200.0));
+            let ways = (0..16).map(|way| Vec2::from_angle(way as f32 * std::f32::consts::TAU / 16.0));
+            ways.min_by(|a, b| inland(a).total_cmp(&inland(b))).map_or(0.0, |way| crate::ways::wrapped(way.angle()))
+        };
+        let found = (1..60)
+            .flat_map(|ring| (0..32).map(move |way| Vec2::from_angle(way as f32 * std::f32::consts::TAU / 32.0) * (ring as f32 * 50.0)))
+            .map(|off| from + off)
+            .find(|at| close_in(at) && !boat::aground(at.at_height(0.0), heading(*at)));
+        let at = found.expect("the boat floats by the shore");
+        let id = self.crafts.home().id;
+        if let Some(boat) = self.crafts.get_mut(id) {
+            (boat.pos, boat.heading) = (at.at_height(boat.pos.z), heading(at));
+        }
+        self.crew.get_mut(1).heading = 0.0;
     }
 
     /// Member 1 in a small sub that floats: at the nearest deep water that is out of
