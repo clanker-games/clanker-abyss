@@ -37,7 +37,7 @@ use engine::assets::Assets;
 use engine::buttons::Names;
 use engine::prelude::*;
 use engine::{Device, Overlay, rasterize_at};
-use pilot::{SIDE, boat_sea, course, middle};
+use pilot::{ALL, boat_sea, course, middle};
 
 /// How near a place of ore the boat is brought.
 const NEAR_ENOUGH: f32 = 110.0;
@@ -1044,7 +1044,7 @@ impl Hand<'_> {
         if fits(boat) {
             return boat;
         }
-        let mut places: Vec<Vec2> = (0..SIDE * SIDE).filter(|place| open[*place]).map(middle).collect();
+        let mut places: Vec<Vec2> = (0..ALL).filter(|place| open[*place]).map(middle).collect();
         places.sort_by(|a, b| (*a - boat).length().total_cmp(&(*b - boat).length()));
         places.into_iter().find(|at| fits(*at)).expect("open water somewhere")
     }

@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::craft::{Aboard, CraftKind};
 use crate::crew::{At, COLORS};
-use crate::heights::{self, BLUE_HOLE, LAND, Over, Zone};
+use crate::heights::{self, ATOLL, BARGES, BLUE_HOLE, EAST, Over, SOUTH, Zone};
 use crate::pins::{self, PinKind};
 use crate::seabed::{self, floor_height};
 use crate::supply::pages::pointer;
@@ -26,9 +26,9 @@ use crate::vessels::VesselEvent;
 use crate::vessels::hands::Page;
 use crate::{Event, FIRE, MINE, World, finds};
 
-/// The picture's side, in pixels, and the units of the sea a pixel is.
-pub const SIDE: usize = 288;
-const UNITS: f32 = LAND / SIDE as f32;
+/// The picture's width and height, in pixels, and the units of the sea a pixel is.
+pub const PICTURE: (usize, usize) = (432, 288);
+pub const UNITS: f32 = EAST / PICTURE.0 as f32;
 
 /// The colors of the depths, each down to so many metres and the last beyond.
 pub const DEPTHS: [(u32, Color); 10] = [
@@ -61,8 +61,8 @@ pub fn color_at(height: f64) -> Color {
 /// where it is open, and is lit from the north-west. Worked as the heights are,
 /// in `f64`, so it is the same on every machine.
 pub fn picture() -> Vec<Color> {
-    let side = heights::CELLS as usize + 1;
-    let tops: Vec<f64> = (0..side * side)
+    let side = heights::COLUMNS as usize + 1;
+    let tops: Vec<f64> = (0..side * (heights::ROWS as usize + 1))
         .map(|at| match heights::corner((at % side) as i32, (at / side) as i32) {
             (_, Over::Rock { top, .. }) => f64::from(top),
             (floor, _) => f64::from(floor),
@@ -70,7 +70,7 @@ pub fn picture() -> Vec<Color> {
         .collect();
     // The middle of a pixel, straight between the corners round it.
     let height = |x: usize, y: usize| {
-        let wide = f64::from(heights::CELLS) / SIDE as f64;
+        let wide = f64::from(heights::COLUMNS) / PICTURE.0 as f64;
         let (gx, gy) = ((x as f64 + 0.5) * wide, (y as f64 + 0.5) * wide);
         let (i, j) = (gx as usize, gy as usize);
         let (fx, fy) = (gx - i as f64, gy - j as f64);
@@ -78,11 +78,12 @@ pub fn picture() -> Vec<Color> {
         let row = |j: usize| at(i, j) + (at(i + 1, j) - at(i, j)) * fx;
         row(j) + (row(j + 1) - row(j)) * fy
     };
-    let all: Vec<f64> = (0..SIDE * SIDE).map(|at| height(at % SIDE, at / SIDE)).collect();
-    let of = |x: usize, y: usize| all[y.min(SIDE - 1) * SIDE + x.min(SIDE - 1)];
-    (0..SIDE * SIDE)
+    let (across, down) = PICTURE;
+    let all: Vec<f64> = (0..across * down).map(|at| height(at % across, at / across)).collect();
+    let of = |x: usize, y: usize| all[y.min(down - 1) * across + x.min(across - 1)];
+    (0..across * down)
         .map(|at| {
-            let (x, y) = (at % SIDE, at / SIDE);
+            let (x, y) = (at % across, at / across);
             let color = color_at(all[at]);
             // Under 0 it falls away to the south-east, from the light.
             let rise = of(x + 1, y + 1) - of(x.saturating_sub(1), y.saturating_sub(1));
@@ -101,10 +102,21 @@ pub fn picture() -> Vec<Color> {
 
 // ---- What the crew has seen of it ----
 
-/// The squares a side, how wide one is in units, and the words of a row.
-const SQUARES: usize = 96;
-const SQUARE: f32 = LAND / SQUARES as f32;
-const WORDS: usize = SQUARES / 32;
+/// The squares from west to east and from north to south, and how wide one is in
+/// units.
+const SQUARES: (usize, usize) = (144, 96);
+const SQUARE: f32 = EAST / SQUARES.0 as f32;
+/// Of these the first so many of a row are the first crater's, which had the whole
+/// chart until v0.8: three words a row, all its rows first, and after them two words a
+/// row for the squares east of it.
+const FIRST: usize = 96;
+const FIRST_WORDS: usize = FIRST / 32 * SQUARES.1;
+const WORDS: usize = FIRST_WORDS + 2 * SQUARES.1;
+
+/// Which word a square's bit is in, and which bit of it.
+const fn bit_of(i: usize, j: usize) -> (usize, usize) {
+    if i < FIRST { (j * (FIRST / 32) + i / 32, i % 32) } else { (FIRST_WORDS + j * 2 + (i - FIRST) / 32, (i - FIRST) % 32) }
+}
 
 /// The steps between two looks round, and how far one charts from where they
 /// swim, walk or ride, from the boat and a PIKE, and from what has rooms.
@@ -127,29 +139,41 @@ pub struct Explored(Vec<u32>);
 impl Explored {
     /// A chart with nothing on it.
     pub fn blank() -> Explored {
-        Explored(vec![0; SQUARES * WORDS])
+        Explored(vec![0; WORDS])
     }
 
     /// Whether it is a whole chart, as a world always has.
     pub fn is_whole(&self) -> bool {
-        self.0.len() == SQUARES * WORDS
+        self.0.len() == WORDS
+    }
+
+    /// A save's chart as one of the whole sea: what was charted before the sea grew
+    /// stays charted, with blank paper east of it. None for one from before there was
+    /// a chart.
+    pub fn grown(mut self) -> Option<Explored> {
+        if self.0.len() == FIRST_WORDS {
+            self.0.resize(WORDS, 0);
+        }
+        self.is_whole().then_some(self)
     }
 
     fn square(&self, i: usize, j: usize) -> bool {
-        self.0.get(j * WORDS + i / 32).is_some_and(|word| word >> (i % 32) & 1 == 1)
+        let (word, bit) = bit_of(i, j);
+        self.0.get(word).is_some_and(|word| word >> bit & 1 == 1)
     }
 
     /// Whether a place is charted.
     pub fn has(&self, at: Vec2) -> bool {
-        let square = |v: f32| (0.0..LAND).contains(&v).then_some((v / SQUARE) as usize);
-        square(at.x).zip(square(at.y)).is_some_and(|(i, j)| self.square(i, j))
+        let square = |v: f32, far: f32| (0.0..far).contains(&v).then_some((v / SQUARE) as usize);
+        square(at.x, EAST).zip(square(at.y, SOUTH)).is_some_and(|(i, j)| self.square(i, j))
     }
 
     /// Chart every square whose middle is within `reach` of a place.
     pub fn reveal(&mut self, at: Vec2, reach: f32) {
         for (i, j) in squares_near(at, reach) {
-            if let Some(word) = self.0.get_mut(j * WORDS + i / 32) {
-                *word |= 1 << (i % 32);
+            let (word, bit) = bit_of(i, j);
+            if let Some(word) = self.0.get_mut(word) {
+                *word |= 1 << bit;
             }
         }
     }
@@ -160,11 +184,9 @@ impl Explored {
         static WATER: OnceLock<Vec<u32>> = OnceLock::new();
         let water = WATER.get_or_init(|| {
             let mut all = Explored::blank();
-            for (at, word) in all.0.iter_mut().enumerate() {
-                for bit in 0..32 {
-                    let middle = middle_of(at % WORDS * 32 + bit, at / WORDS);
-                    *word |= u32::from(floor_height(middle.x, middle.y) < 0.0) << bit;
-                }
+            for (i, j) in (0..SQUARES.1).flat_map(|j| (0..SQUARES.0).map(move |i| (i, j))) {
+                let (middle, (word, bit)) = (middle_of(i, j), bit_of(i, j));
+                all.0[word] |= u32::from(floor_height(middle.x, middle.y) < 0.0) << bit;
             }
             all.0
         });
@@ -180,9 +202,9 @@ fn middle_of(i: usize, j: usize) -> Vec2 {
 
 /// The squares whose middles are within `reach` of a place.
 fn squares_near(at: Vec2, reach: f32) -> impl Iterator<Item = (usize, usize)> {
-    let to = |v: f32| (v / SQUARE).clamp(0.0, SQUARES as f32) as usize;
-    let (left, right) = (to(at.x - reach), (to(at.x + reach) + 1).min(SQUARES));
-    let (top, bottom) = (to(at.y - reach), (to(at.y + reach) + 1).min(SQUARES));
+    let to = |v: f32, most: usize| (v / SQUARE).clamp(0.0, most as f32) as usize;
+    let (left, right) = (to(at.x - reach, SQUARES.0), (to(at.x + reach, SQUARES.0) + 1).min(SQUARES.0));
+    let (top, bottom) = (to(at.y - reach, SQUARES.1), (to(at.y + reach, SQUARES.1) + 1).min(SQUARES.1));
     (top..bottom)
         .flat_map(move |j| (left..right).map(move |i| (i, j)))
         .filter(move |&(i, j)| (middle_of(i, j) - at).length() <= reach)
@@ -197,7 +219,24 @@ const fn charts(kind: CraftKind) -> f32 {
     }
 }
 
+/// The step of play the crew hears of the light in the east at, if nobody has been
+/// there: about when their first dives are behind them.
+const TOLD: u32 = 60 * 60 * 9;
+
 impl World {
+    /// Tell a crew that has not seen the second reef that it is there: a voice from
+    /// orbit, once in a world.
+    pub(crate) fn told_of_the_light(&mut self) {
+        if self.played != TOLD || self.explored.has(ATOLL) {
+            return;
+        }
+        for diver in self.crew.divers.iter_mut().filter(|diver| diver.here()) {
+            for line in ["Orbit: a light flashes in the east,", "past the gap in the islands.", "Shallow water there, and garnet."] {
+                diver.kit.note_for(line, 60 * 14);
+            }
+        }
+    }
+
     /// Chart what the crew is near: each who is awake, by where they are or by
     /// the craft or the base they are in. An empty craft charts nothing.
     pub(crate) fn explore(&mut self) {
@@ -244,16 +283,16 @@ impl World {
 /// Where the parts of the page stand on the canvas.
 const SHEET: Rect = Rect::new(2.0, 1.0, 636.0, 347.0);
 const HEAD: Rect = Rect::new(6.0, 5.0, 628.0, 24.0);
-pub const MAP: Rect = Rect::new(10.0, 33.0, SIDE as f32, SIDE as f32);
-const SIDE_BAR: Rect = Rect::new(306.0, 33.0, 328.0, 288.0);
+pub const MAP: Rect = Rect::new(8.0, 33.0, PICTURE.0 as f32, PICTURE.1 as f32);
+const SIDE_BAR: Rect = Rect::new(446.0, 33.0, 188.0, 288.0);
 const FOOT: Rect = Rect::new(6.0, 325.0, 628.0, 20.0);
 /// The most glyphs the foot has room for.
 pub const FOOT_LONG: usize = 76;
 /// The first line of the crew and their crafts, how far apart they are and how
 /// many there is room for.
-const LIST: f32 = 150.0;
+const LIST: f32 = 142.0;
 const LINE: f32 = 11.0;
-const LINES: usize = 9;
+const LINES: usize = 10;
 
 /// How near a pin the pointer takes hold of it, in pixels.
 const HOLD: f32 = 7.0;
@@ -352,7 +391,7 @@ const fn note(kind: PinKind) -> &'static str {
 
 /// Each zone's name: its middle on the picture, in pixels, and where in the sea
 /// one has to have been, about, for it to show.
-const NAMES: [(Zone, Vec2, Vec2); 9] = [
+const NAMES: [(Zone, Vec2, Vec2); 14] = [
     (Zone::Reef, vec2(128.0, 184.0), vec2(3060.0, 4330.0)),
     (Zone::BlueHole, vec2(98.0, 216.0), BLUE_HOLE),
     (Zone::Kelp, vec2(56.0, 186.0), vec2(1330.0, 4130.0)),
@@ -362,6 +401,11 @@ const NAMES: [(Zone, Vec2, Vec2); 9] = [
     (Zone::Hollows, vec2(214.0, 120.0), vec2(4560.0, 2560.0)),
     (Zone::Vents, vec2(67.0, 91.0), vec2(1430.0, 1950.0)),
     (Zone::Trench, vec2(144.0, 35.0), vec2(3072.0, 747.0)),
+    (Zone::Lantern, vec2(360.0, 210.0), ATOLL),
+    (Zone::Kelp, vec2(402.0, 236.0), vec2(8560.0, 4760.0)),
+    (Zone::Graveyard, vec2(330.0, 156.0), BARGES),
+    (Zone::Wall, vec2(330.0, 82.0), vec2(6900.0, 1900.0)),
+    (Zone::Hollows, vec2(376.0, 106.0), vec2(7980.0, 2270.0)),
 ];
 /// How near a zone's heart is near enough for its name.
 const KNOWN: f32 = 500.0;
@@ -376,8 +420,9 @@ pub fn names(seen: &Explored) -> Vec<(Zone, [(&'static str, Rect); 2])> {
     };
     (NAMES.into_iter())
         .filter(|&(zone, _, heart)| known(zone, heart))
-        .map(|(zone, middle, _)| {
-            let (first, last) = zone.title().rsplit_once(' ').unwrap_or((zone.title(), ""));
+        .map(|(zone, middle, heart)| {
+            let title = Zone::title_at(heart);
+            let (first, last) = title.rsplit_once(' ').unwrap_or((title, ""));
             let line = |text: &'static str, down: f32| {
                 let wide = text.len() as f32 * 8.0;
                 (text, Rect::new((MAP.x + middle.x - wide / 2.0).round(), MAP.y + middle.y + down, wide, 8.0))
@@ -470,7 +515,7 @@ impl World {
         };
         match self.on_chart(member) {
             OnChart::Nothing => ("Point at the sea, or at the sign for your next pin".into(), false),
-            OnChart::Kind(kind) => (format!("{}: {{fire}} makes it the sign of your next pin", kind.title()), false),
+            OnChart::Kind(kind) => (format!("{}, {}: {{fire}} for your next pin", kind.title(), note(kind)), false),
             OnChart::Pin(id) => {
                 let Some(pin) = self.pins.iter().find(|pin| pin.id == id) else {
                     return (String::new(), false);
@@ -487,7 +532,7 @@ impl World {
             OnChart::Sea(at) => {
                 let top = seabed::ground_height(at.x, at.y) / 8.0;
                 let ground = if top < 0.0 {
-                    format!("{}  {}m deep", Zone::at(at).title(), (-top).round() as i32)
+                    format!("{}  {}m deep", Zone::title_at(at), (-top).round() as i32)
                 } else {
                     format!("DRY LAND  {}m high", top.round() as i32)
                 };
@@ -522,11 +567,13 @@ impl World {
         d.sprite("chart", MAP.pos()).tag("chart", 0);
         self.draw_blank(d);
         let mut line = 1024.0;
-        while line < LAND {
+        while line < EAST {
             let far = (line / UNITS).round();
             let color = Color::rgba(230, 244, 241, 28);
             d.rect(Rect::new(MAP.x + far, MAP.y, 1.0, MAP.h), color).tag("chart", 0);
-            d.rect(Rect::new(MAP.x, MAP.y + far, MAP.w, 1.0), color).tag("chart", 0);
+            if line < SOUTH {
+                d.rect(Rect::new(MAP.x, MAP.y + far, MAP.w, 1.0), color).tag("chart", 0);
+            }
             line += 1024.0;
         }
         words(d, vec2(MAP.center().x - 4.0, MAP.y + 3.0), "N", INK);
@@ -591,7 +638,7 @@ impl World {
     fn draw_blank(&self, d: &mut DrawList) {
         let seen = &self.explored;
         let near = |i: usize, j: usize| {
-            let (rows, columns) = (j.saturating_sub(1)..(j + 2).min(SQUARES), i.saturating_sub(1)..(i + 2).min(SQUARES));
+            let (rows, columns) = (j.saturating_sub(1)..(j + 2).min(SQUARES.1), i.saturating_sub(1)..(i + 2).min(SQUARES.0));
             rows.into_iter().any(|j| columns.clone().any(|i| seen.square(i, j)))
         };
         let paper = |i: usize, j: usize| match (seen.square(i, j), near(i, j)) {
@@ -600,11 +647,11 @@ impl World {
             (false, false) => Some(BLANK),
         };
         let wide = SQUARE / UNITS;
-        for j in 0..SQUARES {
+        for j in 0..SQUARES.1 {
             let mut from = 0;
-            while from < SQUARES {
+            while from < SQUARES.0 {
                 let color = paper(from, j);
-                let to = (from + 1..SQUARES).find(|i| paper(*i, j) != color).unwrap_or(SQUARES);
+                let to = (from + 1..SQUARES.0).find(|i| paper(*i, j) != color).unwrap_or(SQUARES.0);
                 if let Some(color) = color {
                     let rect = Rect::new(MAP.x + from as f32 * wide, MAP.y + j as f32 * wide, (to - from) as f32 * wide, wide);
                     d.rect(rect, color).tag("chart_blank", 0);
@@ -629,13 +676,17 @@ impl World {
             }
             pins::icon(d, vec2(x + 6.0, row.y + 7.5), kind, color_of(member), "chart", 0);
             d.text(vec2(x + 18.0, row.y + 4.0), kind.title(), if on { INK } else { DIM }).tag("chart", 0);
-            d.text(vec2(x + 86.0, row.y + 4.0), note(kind), DIM).tag("chart", 0);
         }
         let full = self.pins.len() >= pins::MOST;
         let count = format!("PINS {}/{}", self.pins.len(), pins::MOST);
         d.text(vec2(x, 122.0), count, if full { AMBER } else { INK }).tag("chart", 0);
 
-        let zone = |at: Vec3| Zone::at(at.ground()).title();
+        // Short, since a name stands before it.
+        let zone = |at: Vec3| {
+            let title = Zone::title_at(at.ground());
+            let title = title.strip_prefix("THE ").unwrap_or(title);
+            title.strip_prefix("SHIP ").unwrap_or(title)
+        };
         let mut lines: Vec<(String, &str, Color)> = Vec::new();
         for mate in [member].into_iter().chain(self.crew.here().into_iter().filter(|mate| *mate != member)) {
             let name = if mate == member { "YOU".into() } else { format!("DIVER {mate}") };
@@ -649,26 +700,40 @@ impl World {
                 CraftKind::Tender => (zone(craft.pos), GOOD),
                 _ => (zone(craft.pos), AMBER),
             };
-            lines.push((self.name_of(craft.id), place, color));
+            // One with a long name goes by it alone, without her kind before it.
+            let name = self.name_of(craft.id);
+            let short = name.split_once(' ').map_or(name.as_str(), |(_, own)| own);
+            let name = if name.len() as f32 * 8.0 > SIDE_BAR.w - 16.0 { short.to_string() } else { name };
+            lines.push((name, place, color));
         }
-        let left_out = lines.len().saturating_sub(LINES);
-        for (line, (name, place, color)) in lines.into_iter().take(LINES).enumerate() {
+        // Who is where on one line, or on two where a name is long.
+        let (mut line, mut left_out) = (0, 0);
+        for (name, place, color) in lines {
+            let two = (name.len() + place.len() + 1) as f32 * 8.0 > SIDE_BAR.w - 16.0;
+            if line + 1 + usize::from(two) > LINES {
+                left_out += 1;
+                continue;
+            }
             let y = LIST + line as f32 * LINE;
             d.text(vec2(x, y), name, color).tag("chart", 0);
-            d.text(vec2(SIDE_BAR.right() - 8.0 - place.len() as f32 * 8.0, y), place, DIM).tag("chart", 0);
+            line += 1 + usize::from(two);
+            d.text(vec2(SIDE_BAR.right() - 8.0 - place.len() as f32 * 8.0, y + if two { LINE } else { 0.0 }), place, DIM).tag("chart", 0);
         }
         if left_out > 0 {
             d.text(vec2(SIDE_BAR.right() - 64.0, 122.0), format!("+{left_out} MORE"), DIM).tag("chart", 0);
         }
 
-        d.text(vec2(x, 253.0), "DEPTH", INK).tag("chart", 0);
-        let mut from = 0;
+        // One strip of the colors of the depths, with where some of them end.
+        d.text(vec2(x, 262.0), "DEPTH IN M", INK).tag("chart", 0);
+        let wide = ((SIDE_BAR.w - 16.0) / DEPTHS.len() as f32).floor();
         for (place, (to, color)) in DEPTHS.into_iter().enumerate() {
-            let at = vec2(x + (place / 5) as f32 * 160.0, 265.0 + (place % 5) as f32 * 11.0);
-            d.rect(Rect::new(at.x, at.y, 14.0, 8.0), color).tag("chart", 0);
-            let said = if to == u32::MAX { format!("over {from}m") } else { format!("{from} to {to}m") };
-            d.text(vec2(at.x + 20.0, at.y), said, DIM).tag("chart", 0);
-            from = to;
+            let left = x + place as f32 * wide;
+            d.rect(Rect::new(left, 275.0, wide, 10.0), color).tag("chart", 0);
+            if place % 2 == 1 && to != u32::MAX {
+                let said = to.to_string();
+                d.rect(Rect::new(left + wide - 1.0, 275.0, 1.0, 13.0), DIM).tag("chart", 0);
+                d.text(vec2((left + wide - said.len() as f32 * 4.0).round(), 291.0), said, DIM).tag("chart", 0);
+            }
         }
     }
 }

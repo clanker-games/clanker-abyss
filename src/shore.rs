@@ -20,10 +20,10 @@ use engine::prelude::*;
 use crate::craft::Crafts;
 use crate::crew::{At, DiverTuning, Diver, FIGURE, MIDDLE, SWIM_TOP, often, stops};
 use crate::gait;
-use crate::heights::{CAY, on_the_rim};
+use crate::heights::on_the_rim;
 use crate::landmarks::in_landmark;
 use crate::seabed::{MARGIN, floor_height, in_rock, in_roof};
-use crate::surface::{CAMP, ON_THE_CAY, on_the_cay};
+use crate::surface::{CAMP, HUT, ISLES, LIGHTHOUSE, stood};
 use crate::ways::{aside, between, facing, mix};
 use crate::{seabed, wreck};
 
@@ -96,13 +96,28 @@ const CAMP_PARTS: [Part; 8] = [
     ((22.0, -9.0), (22.0, -9.0), 2.6, 2.3),
 ];
 
-/// The things on the cay.
+/// The old lighthouse's foot, and of the keeper's hut its room, its porch, its bench
+/// and its two steps, as `scripts/art_atoll.py` has them.
+const TOWER: [Part; 1] = [((0.0, 0.0), (0.0, 0.0), 11.6, 120.0)];
+pub const HUT_PARTS: [Part; 5] = [
+    ((-6.0, -2.0), (-6.0, 2.0), 8.6, 60.0),
+    ((6.5, -6.5), (6.5, 6.5), 4.6, 4.8),
+    ((7.4, 4.0), (7.4, 8.0), 1.4, 7.4),
+    ((14.4, -5.0), (14.4, -1.0), 1.4, 3.1),
+    ((17.0, -5.0), (17.0, -1.0), 1.4, 1.3),
+];
+
+/// The things on the cay and on the atoll's isle.
 pub fn things() -> &'static [Thing] {
     static THINGS: OnceLock<Vec<Thing>> = OnceLock::new();
     THINGS.get_or_init(|| {
-        let stood = ON_THE_CAY.into_iter().flat_map(|stood| {
-            let (at, heading, size) = on_the_cay(&stood);
-            let parts: &[Part] = if stood.0 == CAMP { &CAMP_PARTS } else { &PALM };
+        let stood = stood().iter().flat_map(|&(name, at, heading, size)| {
+            let parts: &[Part] = match name {
+                CAMP => &CAMP_PARTS,
+                HUT => &HUT_PARTS,
+                LIGHTHOUSE => &TOWER,
+                _ => &PALM,
+            };
             let place = move |(x, y): (f32, f32)| {
                 at.ground() + Turn3::about_z(heading).apply(vec3(x, y, 0.0)).ground() * size
             };
@@ -122,9 +137,9 @@ pub fn in_thing(at: Vec3, near: f32) -> bool {
     at.z > 0.0 && things().iter().any(|thing| at.z < thing.top + near && thing.off(at.ground()) < thing.round + near)
 }
 
-/// Whether a place is by the cay, on it or off its beach.
+/// Whether a place is by one of the isles, on it or off its beach.
 pub(crate) fn by_the_cay(at: Vec3) -> bool {
-    (at.ground() - CAY).length() < 160.0
+    ISLES.iter().any(|isle| (at.ground() - *isle).length() < 160.0)
 }
 
 /// How far back from `from` to `to` an eye may be for what stands on the cay, as
@@ -137,9 +152,9 @@ pub(crate) fn clear(from: Vec3, to: Vec3) -> f32 {
     free.last().map_or(0.0, |part| part as f32 / 24.0)
 }
 
-/// Whether a place is by the old camp.
+/// Whether a place is by the old camp or the keeper's hut.
 pub fn by_camp(at: Vec2) -> bool {
-    ON_THE_CAY.iter().any(|stood| stood.0 == CAMP && (on_the_cay(stood).0.ground() - at).length() < BY_CAMP)
+    stood().iter().any(|(name, camp, ..)| matches!(*name, CAMP | HUT) && (camp.ground() - at).length() < BY_CAMP)
 }
 
 /// How the floor rises at a place, ahead along x and along y.
@@ -160,9 +175,9 @@ pub(crate) fn lies(feet: Vec3) -> Vec2 {
 /// The floor at a place where one may be on their feet; None where it is too
 /// steep, past the sea's margin or on the crater's rim, whatever its depth.
 pub fn footing(at: Vec2) -> Option<f32> {
-    let within = |v: f32| (MARGIN..=seabed::LAND - MARGIN).contains(&v);
+    let within = |v: f32, far: f32| (MARGIN..=far - MARGIN).contains(&v);
     let floor = floor_height(at.x, at.y);
-    let walked = within(at.x) && within(at.y) && grade(at).length() <= STEEP;
+    let walked = within(at.x, seabed::EAST) && within(at.y, seabed::SOUTH) && grade(at).length() <= STEEP;
     (walked && !on_the_rim(at)).then_some(floor)
 }
 

@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 use engine::prelude::*;
 
-use crate::heights::{CELL, CELLS, Zone, noise};
+use crate::heights::{CELL, COLUMNS, ROWS, Zone, noise};
 use crate::seabed;
 use crate::{landmarks, wreck};
 
@@ -95,6 +95,7 @@ pub struct Patches {
 const fn asks(zone: Zone) -> [f32; 2] {
     match zone {
         Zone::Reef | Zone::BlueHole => [1.15, 1.6],
+        Zone::Lantern => [1.2, 1.45],
         Zone::Flats => [1.0, 0.56],
         Zone::Graveyard => [1.3, 1.6],
         Zone::Kelp => [1.0, 0.02],
@@ -131,23 +132,23 @@ impl Patches {
     /// From the height of the ground at each corner, and how far each cell
     /// stands over the ground round it.
     pub fn new(tops: &[f32], over_near: &[f32]) -> Patches {
-        let across = CELLS + 1;
+        let across = COLUMNS + 1;
         let top = |i: i32, j: i32| tops[(j * across + i) as usize];
-        let zones: Vec<Zone> = (0..CELLS * CELLS)
+        let zones: Vec<Zone> = (0..COLUMNS * ROWS)
             .map(|n| {
-                let (x, y) = seabed::middle(n % CELLS, n / CELLS);
+                let (x, y) = seabed::middle(n % COLUMNS, n / COLUMNS);
                 Zone::at(vec2(x, y))
             })
             .collect();
         // Eased from zone to zone, so a kind thins out where its zone ends.
         let asked: [Vec<f32>; 2] = std::array::from_fn(|which| {
             let values: Vec<f32> = zones.iter().map(|&zone| asks(zone)[which]).collect();
-            crate::ground::blurred(&values, CELLS, 2)
+            crate::ground::blurred(&values, COLUMNS, 2)
         });
         // How steep a cell is: 1 is what counts as a cliff.
-        let slopes: Vec<f32> = (0..CELLS * CELLS)
+        let slopes: Vec<f32> = (0..COLUMNS * ROWS)
             .map(|n| {
-                let (i, j) = (n % CELLS, n / CELLS);
+                let (i, j) = (n % COLUMNS, n / COLUMNS);
                 let four = [top(i, j), top(i + 1, j), top(i, j + 1), top(i + 1, j + 1)];
                 let (low, high) = four.iter().fold((f32::MAX, f32::MIN), |(low, high), &z| (low.min(z), high.max(z)));
                 (high - low) / 15.0
@@ -156,12 +157,12 @@ impl Patches {
         // Along the wreck's slope of sand single cells are as steep as a cliff,
         // which would be scraps of rock on it: there it is the slope of the
         // ground round a cell that says.
-        let around = crate::ground::blurred(&slopes, CELLS, 1);
-        let mut fields: Vec<[f32; 5]> = (0..across * across)
+        let around = crate::ground::blurred(&slopes, COLUMNS, 1);
+        let mut fields: Vec<[f32; 5]> = (0..across * (ROWS + 1))
             .map(|n| {
                 let (i, j) = (n % across, n / across);
                 let round = [(i - 1, j - 1), (i, j - 1), (i - 1, j), (i, j)]
-                    .map(|(i, j)| (j.clamp(0, CELLS - 1) * CELLS + i.clamp(0, CELLS - 1)) as usize);
+                    .map(|(i, j)| (j.clamp(0, ROWS - 1) * COLUMNS + i.clamp(0, COLUMNS - 1)) as usize);
                 let mean = |of: &[f32]| round.iter().map(|&cell| of[cell]).sum::<f32>() * 0.25;
                 let share = |of: &dyn Fn(Zone) -> bool| round.iter().filter(|&&cell| of(zones[cell])).count() as f32 * 0.25;
                 let (slope, near) = (mean(&slopes), mean(over_near));
@@ -173,7 +174,7 @@ impl Patches {
                 // On the reef gentle ground stays sand, however far it stands
                 // over what is round it: the level top of a mound was a sheet of
                 // rock with ruled edges. The ground round about says how gentle.
-                let reef = share(&|zone| zone == Zone::Reef);
+                let reef = share(&Zone::is_reef);
                 let bare = bare + (bare.min((mean(&around) - GENTLE) * 2.2) - bare) * reef;
                 // All of a cliff is rock, whatever lies round it.
                 let wreck = share(&|zone| zone == Zone::Graveyard);
@@ -213,8 +214,8 @@ impl Patches {
         for (way, off) in [(1.0, -0.42), (-1.0, 0.42)] {
             for island in islands(&fields, |at| at[ROCK] * way > 0.0, 24) {
                 let by_wreck = |n: usize| {
-                    let (i, j) = ((n as i32 % across).min(CELLS - 1), (n as i32 / across).min(CELLS - 1));
-                    zones[(j * CELLS + i) as usize] == Zone::Graveyard
+                    let (i, j) = ((n as i32 % across).min(COLUMNS - 1), (n as i32 / across).min(ROWS - 1));
+                    zones[(j * COLUMNS + i) as usize] == Zone::Graveyard
                 };
                 let small = island.len() < 8 && (way < 0.0 || island.iter().all(|&n| fields[n][SLOPE] < 1.0));
                 if small || way > 0.0 && by_wreck(island[0]) {
@@ -224,10 +225,10 @@ impl Patches {
         }
         // Nor any the finer noise would make, away from where the two meet.
         let sides: Vec<bool> = fields.iter().map(|at| at[ROCK] > 0.0).collect();
-        for n in 0..across * across {
+        for n in 0..across * (ROWS + 1) {
             let (i, j) = (n % across, n / across);
             let round = (-1..=1).flat_map(|b| (-1..=1).map(move |a| (i + a, j + b)));
-            let on = round.filter(|(i, j)| (0..across).contains(i) && (0..across).contains(j));
+            let on = round.filter(|(i, j)| (0..across).contains(i) && (0..=ROWS).contains(j));
             let rock = on.filter(|(i, j)| sides[(j * across + i) as usize]).count();
             match rock {
                 0 => fields[n as usize][ROCK] = -0.5,
@@ -245,16 +246,16 @@ impl Patches {
     }
 
     pub fn zone(&self, i: i32, j: i32) -> Zone {
-        self.zones[(j * CELLS + i) as usize]
+        self.zones[(j * COLUMNS + i) as usize]
     }
 
     /// The five fields at a place, before the finer noise.
     fn even(&self, at: Vec2) -> [f32; 5] {
         let (x, y) = (at.x / CELL as f32, at.y / CELL as f32);
-        let last = (CELLS - 1) as f32;
-        let (i, j) = (x.floor().clamp(0.0, last), y.floor().clamp(0.0, last));
+        let (last, lowest) = ((COLUMNS - 1) as f32, (ROWS - 1) as f32);
+        let (i, j) = (x.floor().clamp(0.0, last), y.floor().clamp(0.0, lowest));
         let (u, v) = (x - i, y - j);
-        let corner = |a: i32, b: i32| self.fields[((j as i32 + b) * (CELLS + 1) + i as i32 + a) as usize];
+        let corner = |a: i32, b: i32| self.fields[((j as i32 + b) * (COLUMNS + 1) + i as i32 + a) as usize];
         // By the land's own two triangles.
         let (first, last) = (corner(0, 0), corner(1, 1));
         let (beside, one, two) = if u >= v { (corner(1, 0), u - v, v) } else { (corner(0, 1), v - u, u) };
@@ -270,7 +271,7 @@ impl Patches {
 
     fn by_vent(&self, at: Vec2) -> Option<&Vec<(Vec2, f32)>> {
         let [i, j] = [at.x, at.y].map(|v| (v / CELL as f32).floor() as i32);
-        self.vents.get(&(j * CELLS + i))
+        self.vents.get(&(j * COLUMNS + i))
     }
 
     fn field(&self, which: usize, at: Vec2) -> f32 {
@@ -454,7 +455,7 @@ impl Patches {
 /// The corners of the grid that `lies` says something of, in groups of those that
 /// are side by side, each group of fewer than `under`.
 fn islands(fields: &[[f32; 5]], lies: impl Fn(&[f32; 5]) -> bool, under: usize) -> Vec<Vec<usize>> {
-    let across = (CELLS + 1) as usize;
+    let across = (COLUMNS + 1) as usize;
     let mut seen = vec![false; fields.len()];
     let mut found = Vec::new();
     for first in 0..fields.len() {
@@ -467,7 +468,7 @@ fn islands(fields: &[[f32; 5]], lies: impl Fn(&[f32; 5]) -> bool, under: usize) 
         while let Some(&n) = island.get(next) {
             next += 1;
             let (i, j) = (n % across, n / across);
-            let beside = [(i > 0, -1), (i + 1 < across, 1), (j > 0, -(across as isize)), (j + 1 < across, across as isize)];
+            let beside = [(i > 0, -1), (i + 1 < across, 1), (j > 0, -(across as isize)), (j + 1 < fields.len() / across, across as isize)];
             for (_, off) in beside.into_iter().filter(|(on, _)| *on) {
                 let there = n.wrapping_add_signed(off);
                 if !seen[there] && lies(&fields[there]) {
@@ -651,8 +652,8 @@ fn vents() -> BTreeMap<i32, Vec<(Vec2, f32)>> {
         let cells = (reach * 1.7 / CELL as f32).ceil() as i32;
         let (ci, cj) = (spot.x / CELL, spot.y / CELL);
         for (i, j) in (cj - cells..=cj + cells).flat_map(|j| (ci - cells..=ci + cells).map(move |i| (i, j))) {
-            if (0..CELLS).contains(&i) && (0..CELLS).contains(&j) {
-                by_cell.entry(j * CELLS + i).or_default().push((at, reach));
+            if (0..COLUMNS).contains(&i) && (0..ROWS).contains(&j) {
+                by_cell.entry(j * COLUMNS + i).or_default().push((at, reach));
             }
         }
     }

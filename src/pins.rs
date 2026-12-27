@@ -14,7 +14,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::crew::{COLORS, MEMBERS};
-use crate::heights::{LAND, on_the_rim};
+use crate::heights::{EAST, SOUTH, on_the_rim};
 use crate::marks::WORDS_ON;
 use crate::seabed::floor_height;
 use crate::surface::swell;
@@ -110,8 +110,8 @@ impl World {
         if !(at.x.is_finite() && at.y.is_finite()) {
             return None;
         }
-        let kept = |v: f32| v.clamp(EDGE, LAND - EDGE).round();
-        let at = vec2(kept(at.x), kept(at.y));
+        let kept = |v: f32, far: f32| v.clamp(EDGE, far - EDGE).round();
+        let at = vec2(kept(at.x, EAST), kept(at.y, SOUTH));
         let floor = floor_height(at.x, at.y);
         if dry_rim(at) {
             return None;
@@ -290,11 +290,11 @@ pub fn icon(d: &mut DrawList, at: Vec2, kind: PinKind, color: Color, tag: &'stat
 /// Whether a pin may stand after those before it. The rim's land is not asked:
 /// the sea may change its shape under what an older save holds.
 fn good(pin: &Pin, before: &[Pin]) -> bool {
-    let within = |v: f32| (EDGE..=LAND - EDGE).contains(&v);
+    let within = |v: f32, far: f32| (EDGE..=far - EDGE).contains(&v);
     (1..=MEMBERS).contains(&usize::from(pin.member))
         && (1..=MOST as u32).contains(&pin.id)
-        && within(pin.at.x)
-        && within(pin.at.y)
+        && within(pin.at.x, EAST)
+        && within(pin.at.y, SOUTH)
         && before.iter().all(|had| had.id != pin.id)
 }
 

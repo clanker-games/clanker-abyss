@@ -19,8 +19,8 @@ use engine::Haze;
 use engine::assets::Assets;
 use engine::prelude::*;
 
-const STARTS: [&str; 15] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 16] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
 
 fn assets() -> &'static Assets {
     Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"))
@@ -195,7 +195,8 @@ fn every_lit_solid_is_told_how_strongly_and_nothing_shines_past_the_murk() {
         let full = haze.map_or(f32::MAX, |haze| haze.full);
         for command in d.commands() {
             let tag = command.tag.as_ref();
-            if tag.is_some_and(|tag| tag.kind == "inside") {
+            // Nor the lighthouse, which stands in the air and is there to be seen from afar.
+            if tag.is_some_and(|tag| matches!(tag.kind, "inside" | "lighthouse")) {
                 continue;
             }
             let (places, dress) = match &command.op {

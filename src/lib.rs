@@ -407,7 +407,7 @@ impl World {
     /// copper, facing it; `dusk` and `deep`, one at cobalt and at lumen in the
     /// gear for it; `jetski`, astride one beside the boat; `sub`, on the boat
     /// with a sub beside it; `davit`, on the boat by a sub that hangs from its crane,
-    /// with a jetski on the other; `ore`,
+    /// with a jetski on the other; `lantern`, on the boat in the second reef's lagoon; `ore`,
     /// `slope` and `trench`, in a sub at copper, at cobalt and at lumen;
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
     /// sub on the water, away from the boat; `grampus`, in
@@ -423,6 +423,7 @@ impl World {
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
+            "lantern" => return self.stage_lantern(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -433,7 +434,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, afloat, grampus or base"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep");
@@ -501,8 +502,8 @@ impl World {
         let keep = self.tuning.life.lose * 0.5;
         self.life.creatures.retain(|creature| (creature.pos - at).length() > keep);
         if name == "hunt" {
-            // It comes from the side the basin's middle is on, from behind.
-            let middle = vec2(seabed::LAND / 2.0, seabed::LAND / 2.0);
+            // It comes from the side the first crater's middle is on, from behind.
+            let middle = vec2(3072.0, 3072.0);
             let from = at + (middle - at.ground()).normalized().at_height(0.0) * 150.0;
             self.life.loose(&mut self.ids, &self.tuning.life, Kind::Snapper, from);
         }
@@ -1051,6 +1052,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/reef.mesh"),
         },
         AssetFile {
+            name: "atoll.mesh",
+            bytes: include_bytes!("../assets/atoll.mesh"),
+        },
+        AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
         },
@@ -1229,6 +1234,7 @@ impl Game for World {
         if self.tick.is_multiple_of(chart::EVERY) {
             self.explore();
         }
+        self.told_of_the_light();
         self.service(events);
 
         self.tend(false);

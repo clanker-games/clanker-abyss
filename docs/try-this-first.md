@@ -12,7 +12,7 @@ What was built in the night of 2026-12-21 has been played by code and never by a
 4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
-Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
+Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `lantern` on the boat at the second reef, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
 
 ## New in v0.5, never played by a person
 
@@ -27,6 +27,12 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 1. `start = "deck"`: E at the chart table, to the left as you come into the wheelhouse. Set a pin with the left button, take it off with the same, choose the sign of the next pin with the right one, then dive and find the pin by its sign. Is the pointer's speed right, and can you read the names over the reef's pale water? In the wheelhouse you now see by your own eyes: is the way the view comes in after you at the door too quick?
 2. `start = "afloat"`: a PIKE on the water. Dive with a look down or X, come up, and drive her at the boat. Is the hop of the view through the surface all right, and is the look down that takes her under, 23 degrees, neither too little nor too much? Drive her low among the rocks too: does the view come nearer too often where one is behind her?
 3. `start = "davit"`: a PIKE hangs from the boat's new crane. Board her from the deck with E, be let down, drive round and come back under the crane, where the mark says DOCK, and press E. Is she let down too slowly, and does the longer boat still turn as you like?
+
+## New after v0.8, never played by a person
+
+1. `start = "lantern"`: on the boat in the lagoon of the second reef. Dive off her for the lantern coral, walk the isle to the keeper's hut under the lighthouse, and swim out by the Keyhole. Is it as cozy as the first reef, and different enough from it? See it at night too.
+2. `start = "boat"`: sail east through the gap in the islands, about 45 seconds. After nine minutes orbit speaks of the light there. Is that early enough, and do you find the way by the light alone?
+3. In the PIKE, the barges north of the second reef and the galleries behind the drop: copper, cobalt and jade that are not where the first ones are. Is it worth the way?
 
 ## What only you can check
 

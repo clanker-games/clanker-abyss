@@ -96,6 +96,8 @@ pub struct LampTuning {
     pub crystal: Glow,
     pub stalk: Glow,
     pub weed: Glow,
+    #[serde(default = "glim")]
+    pub glim: Glow,
     pub vent: Glow,
     pub small_vent: Glow,
     pub ember_rock: Glow,
@@ -120,8 +122,14 @@ pub(crate) fn since_v0_4() -> LampTuning {
     crate::Tuning::default().lamps
 }
 
+/// What the tunings of older worlds do not have: the lantern coral.
+fn glim() -> Glow {
+    Glow { reach: 40.0, strength: 0.55 }
+}
+
 /// The colors of what shines, each as its solid has it with its nudge.
 const PALE: Color = Color::hex(0xb8_ff_f2);
+const WARM: Color = Color::hex(0xff_e0_a0);
 const TEAL: Color = Color::hex(0x49_e0_d0);
 const BLUE: Color = Color::hex(0x49_7c_e0);
 const ROSE: Color = Color::hex(0xd8_86_ca);
@@ -270,6 +278,7 @@ impl Lamps {
                 Stands::Lantern => (TEAL, tuning.stalk),
                 Stands::Bulb | Stands::GlowCap => (PALE, tuning.stalk),
                 Stands::GlowWeed => (PALE, tuning.weed),
+                Stands::Glim => (WARM, tuning.glim),
                 Stands::Vent => (HOT, tuning.vent),
                 Stands::SmallVent => (HOT, tuning.small_vent),
                 Stands::Ember => (HOT, tuning.ember_rock),

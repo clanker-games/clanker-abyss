@@ -25,6 +25,7 @@ CUT = [
     ("vessels.mesh", ("grampus",)),
     ("base.mesh", ("base_",)),
     ("reef.mesh", ("rock", "boulder", "spire", "stack", "coral", "clam", "sponge", "scrap", "container", "glass_sponge", "black_coral", "hulk", "net")),
+    ("atoll.mesh", ("rose", "candle", "elk", "moon", "lighthouse", "keeper_hut")),
 ]
 
 # The heights a small sub's solids are cut at, in its own frame, and which they are:
@@ -36,7 +37,7 @@ SPINS = ("sub_prop",)
 # What has a plainer twin for far off, `NAME_far`: every solid of the reef with
 # more triangles than this but those too big or too few to need one.
 PLAIN = 90
-WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light", "gorgon", "net", "droop")
+WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light", "gorgon", "net", "droop", "keeper_hut")
 
 
 def solids(file):
@@ -168,7 +169,7 @@ def plainer(places, faces):
 def far():
     """Writes `assets/far.mesh` and gives its rows of the table."""
     out, rows, before, after = [], [], 0, 0
-    for name, places, faces in solids("reef.mesh"):
+    for name, places, faces in solids("reef.mesh") + solids("atoll.mesh"):
         if len(faces) <= PLAIN or name.startswith(WHOLE):
             continue
         left = plainer(places, faces)

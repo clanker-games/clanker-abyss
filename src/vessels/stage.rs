@@ -1,4 +1,4 @@
-//! The scenarios that start in the large sub, in a base and in a small sub afloat.
+//! The scenarios that start in the large sub, in a base, in a small sub afloat and at the second reef.
 
 use engine::prelude::*;
 
@@ -10,8 +10,10 @@ use crate::craft::dock::{self, Host};
 use crate::craft::fit::Fitting;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::crew::At;
-use crate::{seabed, sub};
+use crate::heights::{ATOLL, LIGHT_ISLE, RING};
+use crate::{boat, seabed, sub};
 use crate::supply::goods::Good;
+use crate::ways::wrapped;
 
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
 /// thousand and more.
@@ -55,6 +57,23 @@ impl World {
         let diver = self.crew.get_mut(1);
         diver.at = At::Helm { craft: id };
         diver.pos = Vec3::ZERO;
+    }
+
+    /// Member 1 on the boat in the lagoon of the second reef, the lighthouse off her bow.
+    pub(crate) fn stage_lantern(&mut self) {
+        let light = LIGHT_ISLE;
+        let there = |at: Vec2| trig::atan2(light.y - at.y, light.x - at.x) + 0.4;
+        let found = rings(light).filter(|at| (*at - ATOLL).length() < RING * 0.8).find(|&at| {
+            let round = |n: u32| there(at) + n as f32 * std::f32::consts::FRAC_PI_4;
+            !(0..8).any(|n| boat::aground(at.at_height(0.0), round(n)))
+        });
+        let at = found.expect("the lagoon has water the boat turns in");
+        let id = self.crafts.home().id;
+        if let Some(boat) = self.crafts.get_mut(id) {
+            boat.pos = at.at_height(boat.pos.z);
+            boat.heading = wrapped(there(at));
+        }
+        self.explore();
     }
 
     /// Member 1 on the boat's deck by the davit, a small sub hanging from it and a

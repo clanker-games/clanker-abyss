@@ -33,7 +33,7 @@ pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
     };
     let clear = |at: Vec2| {
         let edge = seabed::MARGIN;
-        let inside = Rect::new(edge, edge, seabed::LAND - edge * 2.0, seabed::LAND - edge * 2.0).contains(at);
+        let inside = Rect::new(edge, edge, seabed::EAST - edge * 2.0, seabed::SOUTH - edge * 2.0).contains(at);
         inside && seabed::floor_height(at.x, at.y) < -deep && !seabed::solid(at.at_height(-deep / 2.0), deep / 3.0)
     };
     // Near enough to one another that no stack of rock stands between two.

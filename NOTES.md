@@ -11,9 +11,18 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The sea is half as large again. East of the old rim, past a gap between two islands, lies a second reef: a ring of rose and gold coral round a quiet lagoon, with an old lighthouse you can steer by, day or night. It is shallow and safe for a new crew, with more garnet and scrap than the first.
+- Round it are more flats with level ground for a base, a forest of amber kelp, two sunken barges, and a drop with caves for cobalt and jade. So copper, scrap, garnet, kelp, cobalt and jade each lie in two places now. Sulfur and lumen are still only where they were.
+- Seven more boxes to find, left by the keeper of the light. The one in the lagoon has a steel tank in it.
+- Your world goes on as it is: your bases, pins, chart and cut ore are where you left them, and there is more sea to the east.
+
 ## Interface
 
+- The chart shows the whole of the larger sea at the same scale.
+
 ## Fixes
+
+- A turtle that turned round over deep water no longer dives to the floor and misses its breath.
 
 # v0.8 · 2026-12-25
 

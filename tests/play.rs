@@ -8,7 +8,7 @@ use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
 use abyss::craft::Craft;
 use abyss::life::{Kind, Mood, Quarry};
-use abyss::seabed::{CEILING, LAND, Ore, Stands, blocked, floor_height};
+use abyss::seabed::{CEILING, Ore, Stands, blocked, floor_height};
 use abyss::ways::facing;
 use abyss::{Event, FIRE, Tuning, World, sub};
 use engine::prelude::*;
@@ -61,7 +61,7 @@ fn empty_sea(start: &str) -> World {
 #[test]
 fn up_drives_the_sub_the_way_it_faces_and_the_mouse_turns_it() {
     let mut world = empty_sea("ore");
-    let start = vec3(LAND / 2.0, LAND / 2.0 + 200.0, -60.0);
+    let start = vec3(3072.0, 3272.0, -60.0);
     let craft = my_sub_mut(&mut world);
     (craft.pos, craft.heading, craft.tilt) = (start, -PI / 2.0, 0.0);
     let (north, _) = played(world.clone(), "up:90");
@@ -177,7 +177,7 @@ fn cutting_is_heard_further_the_longer_it_lasts() {
     let mut world = empty_sea("ore");
     // A snapper roams well past what it sees and past where cutting is heard
     // as it starts, but within what a long cut is heard.
-    let middle = vec2(LAND / 2.0, LAND / 2.0);
+    let middle = vec2(3072.0, 3072.0);
     let from = my_sub(&world).pos;
     let far = from + (middle - from.ground()).normalized().at_height(0.0) * 280.0;
     let id = world.life.loose(&mut world.ids, &world.tuning.life.clone(), Kind::Snapper, far);

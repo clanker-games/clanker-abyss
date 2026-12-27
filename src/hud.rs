@@ -5,7 +5,7 @@
 
 use engine::prelude::*;
 
-use crate::seabed::{Ore, Zone, floor_between};
+use crate::seabed::{ATOLL, Ore, Zone, floor_between};
 use crate::crew::{At, COLORS, Prompt};
 use crate::supply::gauges::{self, Vitals};
 use crate::supply::goods::Good;
@@ -267,10 +267,11 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     let high = if wet { 44.0 } else { 18.0 };
     d.round_rect(Rect::new(8.0, 6.0, 148.0, high), 5.0, BACK).tag("hud", 0);
     let place = match diver.at {
+        At::Ashore if shore::by_camp(diver.pos.ground()) && diver.pos.x > ATOLL.x - 1000.0 => "THE KEEPER'S HUT",
         At::Ashore if shore::by_camp(diver.pos.ground()) => "THE OLD CAMP",
         At::Ashore if diver.pos.z < -1.5 => "WADING",
         At::Ashore => "ASHORE",
-        _ if wet => Zone::at(body.ground()).title(),
+        _ if wet => Zone::title_at(body.ground()),
         _ => "ABOARD",
     };
     d.text(vec2(15.0, 12.0), place, INK).tag("hud", 0);

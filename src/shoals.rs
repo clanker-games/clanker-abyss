@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use engine::prelude::*;
 
-use crate::seabed::{LAND, Stands, Zone, floor_height, mixed, roof, spots_near};
+use crate::seabed::{EAST, SOUTH, Stands, Zone, floor_height, mixed, roof, spots_near};
 use crate::surface::SMOKE;
 use crate::pieces;
 use crate::water::{self, Hides};
@@ -15,7 +15,8 @@ use crate::ways::{heading_tilt, pointing};
 
 /// The squares shoals live in, one or none to each.
 const SQUARE: f32 = 300.0;
-const SQUARES: i32 = (LAND / SQUARE) as i32;
+/// How many of them from west to east, and from north to south.
+const SQUARES: (i32, i32) = ((EAST / SQUARE) as i32, (SOUTH / SQUARE) as i32);
 
 /// A shoal: its place and the rest of it, by its square.
 struct Shoal {
@@ -34,6 +35,7 @@ struct Shoal {
 const fn kinds(zone: Zone) -> (&'static [&'static str], u32, u32) {
     match zone {
         Zone::Reef => (&["fish_disc", "fish_dart", "fish_blush", "minnow", "fish_puff"], 13, 100),
+        Zone::Lantern => (&["fish_blush", "minnow", "fish_blush", "fish_disc", "fish_dart"], 15, 100),
         Zone::Flats => (&["minnow", "fish_dart", "minnow"], 12, 62),
         Zone::Kelp => (&["fish_disc", "minnow", "fish_blush"], 11, 80),
         Zone::Graveyard => (&["minnow", "fish_puff"], 8, 55),
@@ -47,10 +49,10 @@ const fn kinds(zone: Zone) -> (&'static [&'static str], u32, u32) {
 fn shoals() -> &'static [Vec<Shoal>] {
     static SHOALS: OnceLock<Vec<Vec<Shoal>>> = OnceLock::new();
     SHOALS.get_or_init(|| {
-        (0..SQUARES * SQUARES)
+        (0..SQUARES.0 * SQUARES.1)
             .map(|n| {
-                let (i, j) = (n % SQUARES, n / SQUARES);
-                let on_reef = Zone::at(vec2(i as f32 + 0.5, j as f32 + 0.5) * SQUARE) == Zone::Reef;
+                let (i, j) = (n % SQUARES.0, n / SQUARES.0);
+                let on_reef = Zone::at(vec2(i as f32 + 0.5, j as f32 + 0.5) * SQUARE).is_reef();
                 // The reef is thick with fish: three shoals where others have one.
                 (0..if on_reef { 3 } else { 1 })
                     .filter_map(|part| {
@@ -86,10 +88,10 @@ fn shoals() -> &'static [Vec<Shoal>] {
 /// The shoals within sight, each fish on its round; a shoal gives way to an
 /// eye that comes at it.
 pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
-    let square = |v: f32| ((v / SQUARE).floor() as i32).clamp(0, SQUARES - 1);
-    for j in square(eye.y - reach)..=square(eye.y + reach) {
-        for i in square(eye.x - reach)..=square(eye.x + reach) {
-            for shoal in &shoals()[(j * SQUARES + i) as usize] {
+    let square = |v: f32, most: i32| ((v / SQUARE).floor() as i32).clamp(0, most - 1);
+    for j in square(eye.y - reach, SQUARES.1)..=square(eye.y + reach, SQUARES.1) {
+        for i in square(eye.x - reach, SQUARES.0)..=square(eye.x + reach, SQUARES.0) {
+            for shoal in &shoals()[(j * SQUARES.0 + i) as usize] {
                 let away = shoal.middle - eye;
                 let far = away.length();
                 if far > reach + shoal.wide || hides(shoal.middle, shoal.wide * 1.25 + 80.0) {
