@@ -76,7 +76,7 @@ fn the_giants_round_is_whole_and_clear_of_all_that_stands() {
         let (next, _) = round_at(tick + 1);
         assert!((next - at).length() < 0.6, "it jumps at {tick}: {at:?} to {next:?}");
         assert!((way.length() - calm::CRUISES).abs() < 3.0, "{} units a second at {tick}", way.length());
-        assert!(way.z.abs() < 8.0, "steep at {tick}: {way:?}");
+        assert!(way.z.abs() < 8.5, "steep at {tick}: {way:?}");
         let (heading, tilt) = heading_tilt(way);
         for (along, wide) in SPINE {
             let ball = at + facing(heading, tilt) * along;

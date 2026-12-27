@@ -19,6 +19,7 @@ use crate::hulls::Hull;
 use crate::life::{Kind, Life};
 use crate::mining::Mining;
 use crate::seabed::{self, Ore, Stands};
+use crate::sites;
 use crate::supply::drops::Phase;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
@@ -274,7 +275,10 @@ impl Lamps {
                 Stands::SmallVent => (HOT, tuning.small_vent),
                 Stands::Ember => (HOT, tuning.ember_rock),
                 Stands::Node(Ore::Lumen) | Stands::Loose(Ore::Lumen) => {
-                    if hides(spot.pos()) {
+                    // In a site's field they stand so near that every third lamp is enough,
+                    // and all of them would leave none of the frame's for what is round it.
+                    let crowded = id % 3 != 0 && sites::at(spot.pos().ground()).is_some();
+                    if crowded || hides(spot.pos()) {
                         continue;
                     }
                     let node = mining.at(id);

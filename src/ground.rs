@@ -304,7 +304,7 @@ impl Ground {
     /// The dark at the foot of what stands on the floor and stays there.
     fn darken(&mut self) {
         // Not the wreck and the landmarks, whose dark is cut in bands (`patches`).
-        for spot in seabed::all_spots() {
+        for (_, spot) in seabed::standing() {
             let much = spot.stands.darkens();
             if much <= 0.0 || seabed::roof(spot.x as f32, spot.y as f32).is_some() {
                 continue;

@@ -290,13 +290,14 @@ fn what_comes_at_once_dims_nothing_that_stands() {
     let node = lit.expect("lumen").tag.1;
     loud.mining.beams.push(Beam { node, by: 1, from: loud.body(1) });
     loud.crafts.decoys.push(Decoy { id: 5, pos: loud.mining.at(node).heart() + vec3(4.0, 0.0, 0.0), left: 400, hp: 10 });
-    for (most, allowed) in [(200, 0.001), (28, 0.12)] {
+    for (most, allowed) in [(200, 0.001), (28, 0.2)] {
         (quiet.tuning.lamps.most, loud.tuning.lamps.most) = (most, most);
         let (quiet, loud) = (lamps(&quiet), lamps(&loud));
         assert!(of(&loud, "blast").count() == 1 && of(&loud, "ember").count() >= 2);
         assert!(of(&loud, "beam").count() == 1 && of(&loud, "decoy").count() == 1);
         assert!(quiet.len() >= 5);
-        // The beam and the decoy take a place each of the most, and the farthest fade by it.
+        // The beam and the decoy take a place each of the most, and the farthest fade by it:
+        // more where many stand, as here by the trench's field of ore.
         for was in &quiet {
             let is = loud.iter().find(|lamp| lamp.tag == was.tag).map_or(0.0, |lamp| lamp.strength);
             assert!((is - was.strength).abs() < allowed, "of {most}, {:?} goes from {:.2} to {is:.2}", was.tag, was.strength);

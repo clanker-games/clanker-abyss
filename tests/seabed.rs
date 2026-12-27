@@ -5,7 +5,7 @@ use abyss::crew::At;
 use abyss::seabed::{
     BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, CELLS, LAND, LANE, MARGIN, Ore,
     LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, floor_under,
-    from_lane, in_cave, in_rock, roof, solid, spots_near,
+    from_lane, in_cave, in_rock, roof, solid, spots_near, standing,
 };
 use abyss::water::{Cone, Hidden};
 use abyss::wreck::in_hold;
@@ -209,7 +209,7 @@ fn the_boat_lies_in_open_water() {
 #[test]
 fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
     let mut nodes = [0; Ore::ALL.len()];
-    for spot in all_spots() {
+    for (_, spot) in standing() {
         let pos = spot.pos();
         assert!(pos.z < -10.0, "a {:?} at ({}, {}) stands at {}", spot.stands, spot.x, spot.y, pos.z);
         let floor = floor_height(pos.x, pos.y);
@@ -233,15 +233,18 @@ fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
 #[test]
 fn the_spots_of_older_worlds_keep_their_places_in_the_list() {
     // A save names a node by its place in the list, so what was laid in v0.4
-    // lies first and as it lay: the count and the sum are of that version.
-    let mut sum = 0xcbf2_9ce4_8422_2325_u64;
-    for spot in &all_spots()[..6669] {
-        let text = format!("{} {} {:.2} {:?} {} {}", spot.x, spot.y, spot.z, spot.stands, spot.size, spot.turn);
-        for byte in text.bytes() {
-            sum = (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+    // lies first and as it lay, and after it what came by v0.8: the counts and the
+    // sums are of those versions.
+    for (count, known) in [(6669, 0xdd17_4ba6_2c21_d696), (11664, 0x472a_e688_c99f_dd11)] {
+        let mut sum = 0xcbf2_9ce4_8422_2325_u64;
+        for spot in &all_spots()[..count] {
+            let text = format!("{} {} {:.2} {:?} {} {}", spot.x, spot.y, spot.z, spot.stands, spot.size, spot.turn);
+            for byte in text.bytes() {
+                sum = (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+            }
         }
+        assert_eq!(sum, known, "a new grid goes at the end, src/gardens.rs: {count} {sum:#x}");
     }
-    assert_eq!(sum, 0xdd17_4ba6_2c21_d696, "a new grid goes at the end, src/gardens.rs");
 }
 
 #[test]
@@ -300,9 +303,9 @@ fn the_spots_near_a_place_are_those_of_all_within_its_reach() {
     for at in [vec2(3072.0, 4352.0), vec2(100.0, 90.0), vec2(6000.0, 3000.0)] {
         let mut near: Vec<u32> = spots_near(at, 200.0).map(|(id, _)| id).collect();
         near.sort_unstable();
-        let all: Vec<u32> = (all_spots().iter().enumerate())
+        let all: Vec<u32> = standing()
             .filter(|(_, s)| (s.x as f32 - at.x).abs() <= 200.0 && (s.y as f32 - at.y).abs() <= 200.0)
-            .map(|(id, _)| id as u32)
+            .map(|(id, _)| id)
             .collect();
         assert_eq!(near, all);
     }
