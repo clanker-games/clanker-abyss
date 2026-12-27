@@ -64,7 +64,7 @@ fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "fight", "ring"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");

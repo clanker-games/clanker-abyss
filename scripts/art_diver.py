@@ -363,6 +363,41 @@ def flare():
     return s
 
 
+def brimstone():
+    s = Solid("tool_brimstone", "The brimstone gun: a fat barrel, a glass drum of sulfur over it. Its muzzle is at (9.6, 0, 0.9).")
+    s.box((0, 0, -0.4), (0.8, 0.7, 1.8), BLACK, lean=(0.3, 0))
+    s.soft_box((0.8, 0, 0.8), (5.0, 1.5, 1.7), RUST, cut=0.4)
+    s.box((-2.6, 0, 0.5), (1.8, 0.9, 1.6), IRON)
+    s.lathe([(3.2, 0.9, 0.9, 0, 0.9), (7.6, 0.8, 0.8, 0, 0.9), (8.0, 1.15, 1.15, 0, 0.9), (9.6, 1.25, 1.25, 0, 0.9)], 8, lambda span, _side: [IRON, HAZARD, IRON][span], ends=(None, BLACK))
+    for x in (4.4, 6.0):
+        s.lathe([(x - 0.3, 1.1, 1.1, 0, 0.9), (x + 0.3, 1.1, 1.1, 0, 0.9)], 8, STEEL)
+    # The drum: sulfur behind a band of steel.
+    s.lathe([(-0.8, 0.95, 0.95, 0, 2.3), (2.4, 0.95, 0.95, 0, 2.3)], 8, "s", ends=(STEEL_LIGHT, STEEL_LIGHT))
+    s.lathe([(0.5, 1.05, 1.05, 0, 2.3), (1.1, 1.05, 1.05, 0, 2.3)], 8, IRON)
+    return s
+
+
+def noise():
+    s = Solid("tool_noise", "A noise maker: a tin drum on a clapper, thrown to call what hunts.")
+    s.lathe([(-1.6, 1.5, 1.5), (-1.3, 1.9, 1.9), (1.3, 1.9, 1.9), (1.6, 1.5, 1.5)], 8, lambda span, side: HAZARD if span != 1 else (ORANGE if side % 2 else IRON), axis="z", ends=(STEEL, STEEL_LIGHT), phase=TAU / 16)
+    s.lathe([(1.6, 0.5, 0.5), (2.2, 0.5, 0.5)], 6, IRON, axis="z", ends=(None, STEEL_LIGHT))
+    for side in (-1, 1):
+        s.tube([(side * 1.9, 0, 0.6), (side * 2.9, 0, 0.9)], 0.2, 4, STEEL_LIGHT)
+        s.gem((side * 3.1, 0, 0.9), (0.55, 0.55, 0.55), STEEL_LIGHT)
+    return s
+
+
+def tnt():
+    s = Solid("tool_tnt", "TNT: a bundle of red sticks in two bands, with a clock on it.")
+    for y, z in ((0, 1.0), (-1.05, 1.0), (1.05, 1.0), (-0.55, 0.05), (0.55, 0.05), (-0.55, 1.95), (0.55, 1.95)):
+        s.lathe([(-2.6, 0.55, 0.55, y, z - 1.0), (2.6, 0.55, 0.55, y, z - 1.0)], 6, RED, ends=(CREAM, CREAM))
+    for x in (-1.5, 1.5):
+        s.box((x, 0, 0), (0.5, 3.4, 3.1), BLACK)
+    s.box((0, 0, 1.75), (1.9, 1.7, 0.7), IRON, top=HAZARD)
+    s.tube([(0.8, 0.5, 2.0), (2.0, 0.9, 2.2), (2.7, 0.4, 0.8)], 0.14, 3, STEEL_LIGHT)
+    return s
+
+
 def dart():
     s = Solid("dart", "The dart gun's dart.")
     s.lathe([(-3, 0.16, 0.16), (2, 0.16, 0.16)], 4, STEEL_LIGHT)
@@ -398,5 +433,5 @@ SOLIDS = (
     + [tank(t) for t in range(5)]
     + [fin(t) for t in range(3)]
     + [lamp(t) for t in range(3)]
-    + [cutter(), knife(), scanner(), welder(), torch(), builder(), tablet(), speargun(), bolt_gun(), shock_lance(), rail_spear(), flare(), dart(), scooter()]
+    + [cutter(), knife(), scanner(), welder(), torch(), builder(), tablet(), speargun(), bolt_gun(), shock_lance(), rail_spear(), flare(), dart(), scooter(), brimstone(), noise(), tnt()]
 )

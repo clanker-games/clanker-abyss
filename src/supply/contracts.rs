@@ -60,6 +60,7 @@ pub const OPEN: &[Good] = &[
     Good::Patch,
     Good::AirFlask,
     Good::Fins,
+    Good::NoiseMaker,
 ];
 
 pub const CONTRACTS: &[Contract] = &[
@@ -97,7 +98,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A sub of your own, if you can feed it.",
         wants: &[(Good::Plate, 8), (Good::Wire, 6), (Good::Glass, 4)],
         pays: 450,
-        opens: &[Good::Pike, Good::Torpedo, Good::Floodlights, Good::Sentry],
+        opens: &[Good::Pike, Good::Torpedo, Good::RivetGun, Good::Floodlights, Good::Sentry],
     },
     Contract {
         id: ContractId::DeeperLungs,
@@ -106,7 +107,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Suits for the graveyard floor.",
         wants: &[(Good::Weave, 8), (Good::Biogel, 4)],
         pays: 350,
-        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Cell, Good::Brace, Good::Bunk],
+        opens: &[Good::TwinTank, Good::PlatedSuit, Good::Cell, Good::Tnt, Good::Brace, Good::Bunk],
     },
     Contract {
         id: ContractId::PowerUp,
@@ -180,7 +181,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Tap the heat, and plate the hull for it.",
         wants: &[(Good::Sulfur, 12), (Good::Alloy, 8)],
         pays: 2000,
-        opens: &[Good::HeatTap, Good::PlatingTwo, Good::Medbay, Good::Reactor],
+        opens: &[Good::BrimstoneGun, Good::Warheads, Good::HeatTap, Good::PlatingTwo, Good::Medbay, Good::Reactor],
     },
     Contract {
         id: ContractId::LongEars,

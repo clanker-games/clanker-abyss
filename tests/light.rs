@@ -19,8 +19,8 @@ use engine::Haze;
 use engine::assets::Assets;
 use engine::prelude::*;
 
-const STARTS: [&str; 15] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 17] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "fight", "ring"];
 
 fn assets() -> &'static Assets {
     Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"))
@@ -156,7 +156,7 @@ fn scenes() -> Vec<(&'static str, World)> {
     blast.tick = 100;
     for (far, born) in [(60.0, 96), (150.0, 90), (260.0, 92)] {
         let pos = blast.crafts.list[1].pos + vec3(far, 0.0, 10.0);
-        blast.arms.blasts.push(Blast { pos, born });
+        blast.arms.blasts.push(Blast { pos, reach: 80.0, born });
     }
     all.push(("blast", blast));
     let mut drops = staged("boat");

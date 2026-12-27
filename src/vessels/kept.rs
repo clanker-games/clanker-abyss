@@ -145,7 +145,7 @@ impl KeptVessel {
         if self.fits.class != craft.kind.class() {
             return Err(format!("the save has a {} fitted as another", craft.kind.title()));
         }
-        craft.fits = self.fits;
+        craft.fits = self.fits.grown();
         craft.look = self.look;
         craft.hull = self.hull.hull(ids);
         craft.lamps = self.lamps;

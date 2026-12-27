@@ -1,5 +1,5 @@
-start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat
-edition = 6               # count it up in a release that changes numbers: worlds of an older one are opened with these
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, fight, ring, afloat
+edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -122,7 +122,7 @@ maw = { reach = 60.0, strength = 0.9 }          # its lure
 cinder = { reach = 44.0, strength = 0.7 }       # and the emberwing, over the nose: their backs show in it
 warden = { reach = 110.0, strength = 1.0 }
 flare = { reach = 200.0, strength = 0.9 }
-blast = { reach = 160.0, strength = 1.0 }
+blast = { reach = 220.0, strength = 1.1 }      # of a torpedo: more for a wider one
 arc = { reach = 110.0, strength = 0.9 }
 spark = { reach = 80.0, strength = 0.6 }        # where a lance or a spear strikes
 beam = { reach = 50.0, strength = 0.7 }         # where a cutter cuts
@@ -146,11 +146,38 @@ calls = 0.6               # the chance a shard cut at the trench's floor calls o
 [torpedo]
 speed = 250.0             # units per second
 life = 130                # steps it runs
-damage = 3                # hits it takes from the creature struck
-splash = 36.0             # units round the blast that it hurts others
-splash_damage = 1         # hits it takes from each of those
-wait = 26                 # steps between two shots
-heard = 220.0             # how far a blast is heard
+damage = 5                # hits it takes from what it bursts on or near
+splash = 80.0             # units its blast reaches: 10 m
+splash_damage = 1         # hits left of it there: it falls to that from the middle
+wait = 36                 # steps between two shots
+heard = 260.0             # how far a blast is heard
+throws = 110.0            # speed its middle throws a creature at
+fuse = 7.0                # how near a hunter's skin it bursts
+seek = 1.7                # radians a second it turns after a hunter; 0 for none
+seek_reach = 300.0        # how far off it finds one
+seek_aim = 0.8            # and how near its line: the least cosine
+sulfur_damage = 4         # hits a sulfur warhead adds
+sulfur_splash = 40.0      # and units of reach
+
+[arms]                    # the PIKE's rivet gun, the brimstone gun's slugs, and what is thrown
+rivet_speed = 520.0       # units per second
+rivet_life = 40           # steps a rivet flies: 43 m
+rivet_damage = 1          # hits it takes
+rivet_wait = 9            # steps between two
+rivet_heard = 150.0       # how far the gun is heard
+rivet_uses = 0.25         # power each takes, of the PIKE's 240
+rivet_low = 0.1           # the share of the power it always leaves
+slug_speed = 330.0
+slug = { reach = 34.0, damage = 4, edge = 1, thrown = 60.0, heard = 170.0 }
+throw_speed = 190.0       # units per second out of the hand
+throw_sinks = 14.0        # and how fast it sinks
+throw_wait = 24           # steps between two throws
+noise_life = 900          # steps a noise maker rattles
+noise_every = 90          # steps between its calls
+noise_heard = 480.0       # how far each is heard: 60 m
+noise_hp = 60             # damage it takes, as a decoy does
+tnt_fuse = 210            # steps from the hand to the blast
+tnt = { reach = 95.0, damage = 10, edge = 2, thrown = 130.0, heard = 420.0 }
 
 [life]
 agility = 0.07            # the share of the speed asked for that a creature gains a step
@@ -370,8 +397,8 @@ stun = 8
 heard = 60.0
 
 [supply.hands.lance]
-damage = 2
-reach = 42.0
+damage = 3
+reach = 64.0
 aim = 0.6
 wait = 48
 stun = 130
@@ -384,6 +411,14 @@ aim = 1.0
 wait = 95
 stun = 30
 heard = 260.0
+
+[supply.hands.brimstone]  # its slugs burst: [arms] slug has what they do
+damage = 4
+reach = 300.0
+aim = 1.0
+wait = 52
+stun = 20
+heard = 150.0
 
 [moves]                   # how a diver strikes: the picture only. Each key is where the
                           # body is `at` so many steps after the strike, from rest to
@@ -449,10 +484,10 @@ ping_shows = 420          # steps its marks show for after it has passed them
 ping_wait = 300           # steps between two
 ping_uses = 5.0           # power each takes
 ping_heard = 0.45         # share of its reach it is heard within
-arc_reach = 46.0          # units from the hull the shock reaches
-arc_damage = 5            # hits it takes from each: a lancer has 5
-arc_wait = 360            # steps between two
-arc_uses = 30.0           # power each takes
+arc_reach = 104.0         # units from the hull the shock reaches: 13 m
+arc_damage = 8            # hits it takes from each: a lancer has 5
+arc_wait = 240            # steps between two
+arc_uses = 20.0           # power each takes, and none when nothing is near
 decoy_life = 1200         # steps a decoy calls for
 decoy_most = 3            # out at once
 decoy_hp = 60             # damage it takes
@@ -535,6 +570,8 @@ pike_hold = { hold = 20 }
 workshop = {}
 medbay = {}
 docking_bay = {}
+rivet_gun = {}
+warheads = {}
 
 [base]
 reach = 170.0             # how far a builder reaches

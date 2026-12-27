@@ -284,9 +284,12 @@ fn nothing_harms_the_calm_ones_and_no_hunter_is_among_them() {
         for _ in 0..12 {
             let shot = abyss::arms::Torpedo { id: 0, by: 1, pos: at - vec3(0.0, 0.0, 30.0), way: vec3(0.0, 0.0, 1.0), left: 60, shot: abyss::arms::Shot::Torpedo };
             world.arms.torpedoes.push(shot);
-            for tick in 0..60 {
-                let killed = world.arms.step(&mut world.life, tick, &tuning.torpedo, &tuning.life, &mut events);
-                assert_eq!(killed, 0);
+            for _ in 0..60 {
+                let guns = (&tuning.torpedo, &tuning.arms);
+                for landed in world.arms.step(&world.life, world.tick, guns, &tuning.life) {
+                    let burst = tuning.torpedo.burst(true);
+                    assert_eq!(world.blast(landed.at, &burst, landed.struck, &mut events), 0);
+                }
             }
         }
         assert!(world.life.creatures.iter().any(|c| c.id == id && c.hp > 0), "{kind:?} is dead");

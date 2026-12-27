@@ -40,6 +40,10 @@ Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` wor
 
 `src/vessels/hands.rs`. The helm of the large sub rings orders, astern to full, that stand with nobody there, so one diver alone can set her going and walk aft. With nobody of the crew aboard she stops. The rudder and the ballast are held. Her torpedoes and her shock are the gunner's while one is at the guns, by a periscope over the hull, and the pilot's while none is. `ping`, `decoy` and `lamp` work at the helm of any craft fitted for them, and `view` shows her from outside.
 
+The arc ring, `craft/gear.rs`, answers each shot: `Gear::shock` gives what it struck or why it did not fire, and `hands.rs` tells the one who fired. Its line in the panel says how many are in reach. The bolts to each creature are drawn, from inside through the windows too. One whose eye is in the rooms saw nothing of it before.
+
+The PIKE has a second weapon slot, the last of her slots, so that an old save's stay where they were, `Fits::grown`. With the rivet gun in one `fire` is the gun and `build` the torpedo; without it both are the torpedo. `Fitting::Warheads` makes a craft's torpedoes `Shot::Sulfur`.
+
 A small sub docks from below, in the large one's bay or a base's pool, with `use` at its helm within reach of the berth. Docked it is fed, mended, loaded and refitted, goes where its host goes, and is boarded from inside. The boat has a berth for one too, under her davit: "The boat's cranes" below. A large sub lying still by a pool room is moored, which feeds and mends her too. What feeds it all is the base's own power.
 
 A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, under the starboard window of the wheelhouse, `Does::Refit`, works on every craft beside her.

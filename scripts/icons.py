@@ -1055,6 +1055,62 @@ def credit(p):
     p.arc(GOLD[2], 6.8, 6.8, 3.6, 45, 315, 1.6)
 
 
+def noise_maker(p):
+    # A drum with a face each side, and rings of noise off it.
+    p.box(GOLD[0], 4, 3, 6, 9, 1)
+    p.box(GOLD[1], 4, 3, 5, 9, 1)
+    p.box(VIOLET[1], 4, 6, 6, 3)
+    p.box(GOLD[2], 5, 4, 1, 2)
+    p.box(STEEL[2], 5, 1, 4, 2, 0.5)
+    p.arc(TEAL[2], 7, 7.5, 6.6, 125, 235, 1.4)
+    p.arc(TEAL[2], 7, 7.5, 6.6, -55, 55, 1.4)
+
+
+def tnt(p):
+    # Three sticks in a band, their fuse lit.
+    for x, tones in ((0, 1), (4, 1), (8, 0)):
+        p.box(RED[0], x, 5, 4, 9, 0.6)
+        p.box(RED[tones], x, 5, 3, 9, 0.6)
+        p.box(CREAM[2], x, 4, 4, 2, 0.6)
+    p.box(INK, 0, 8, 12, 3)
+    p.box(GOLD[1], 1, 9, 10, 1)
+    p.line(SLATE[2], 1, (6, 4), (7, 1.6), (10, 1.6))
+    p.disc(GOLD[2], 11.6, 2.2, 2.2)
+    p.disc("#ffffff", 11.6, 2.2, 1.1)
+
+
+def brimstone_gun(p):
+    # A fat barrel, a drum of sulfur over it, and a slug that burns.
+    p.poly(SLATE[1], (2, 8), (5, 8), (4, 14), (1, 14))
+    p.box(COPPER[0], 0, 6, 11, 4, 0.8)
+    p.box(COPPER[1], 0, 6, 11, 2, 0.8)
+    p.box(SLATE[1], 8, 5, 3, 6)
+    p.box(LEMON[0], 1, 2, 7, 4, 1.4)
+    p.box(LEMON[1], 1, 2, 6, 3, 1.4)
+    p.box(LEMON[2], 2, 2, 3, 1)
+    p.disc(RED[1], 12.2, 8, 1.9)
+    p.disc(LEMON[2], 12.2, 8, 1)
+
+
+def rivets(p):
+    # Two barrels, and the rivets that leave them.
+    p.box(STEEL[0], 0, 4, 5, 6, 0.8)
+    p.box(WHITE, 0, 4, 4, 5, 0.8)
+    for y in (3, 9):
+        p.box(STEEL[2], 4, y, 5, 2)
+        p.box(GOLD[2], 11, y, 3, 2)
+
+
+def warhead(p):
+    # A torpedo's nose, full of sulfur, and the burst before it.
+    p.box(WHITE, 0, 4, 5, 6)
+    p.pie(LEMON[1], 5, 7, 4, 270, 450, 3)
+    p.box(INK, 4, 4, 1, 6)
+    for a in (-60, 0, 60):
+        a = math.radians(a)
+        p.line(LEMON[2], 1.4, (6 + 5 * math.cos(a), 7 + 5 * math.sin(a)), (6 + 7.4 * math.cos(a), 7 + 7.4 * math.sin(a)))
+
+
 ICONS = [
     scrap, kelp, silica, copper, garnet, jade, cobalt, sulfur, lumen, biogel,
     plate, wire, glass, weave, cell, alloy, core,
@@ -1071,6 +1127,7 @@ ICONS = [
     fitting(ENGINE, screws), fitting(POWER, bank), fitting(POWER, reactor), fitting(LIGHTS, lights), fitting(WEAPON, arcs),
     foundation, room, passage, shaft, hatch, window, brace, locker, bunk,
     fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
+    noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

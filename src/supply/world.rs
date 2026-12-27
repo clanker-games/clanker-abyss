@@ -9,6 +9,7 @@ use super::hands::Fight;
 use super::stock::Stock;
 use super::turn::{Given, Station, Turn};
 use super::{Asked, Place, SupplyEvent};
+use crate::arms::{Shot, Torpedo};
 use crate::craft::station::Post;
 use crate::craft::{Aboard, Craft, CraftKind};
 use crate::crew::{At, Prompt};
@@ -139,7 +140,18 @@ impl World {
         diver.health = (diver.health + given.health as i32).min(most.health);
         diver.air = (diver.air + (given.air * STEPS_A_SECOND) as u32).min(most.air);
         self.supplied(said, events);
+        self.loose_slugs(events);
         given
+    }
+
+    /// The slugs of the brimstone gun go on as shots, for they burst.
+    fn loose_slugs(&mut self, events: &mut Vec<Event>) {
+        let reach = self.tuning.supply.hands.brimstone.reach;
+        let left = (reach / (self.tuning.arms.slug_speed * DT).max(0.1)).ceil() as u32;
+        for slug in std::mem::take(&mut self.supply.hands.slugs) {
+            let shot = Torpedo { id: 0, shot: Shot::Slug, by: slug.by as u8, pos: slug.from, way: slug.way, left };
+            self.arms.fire(&mut self.ids, shot, events);
+        }
     }
 
     /// The crew's part of a step: makings, drops, bolts and what floats.
@@ -254,7 +266,7 @@ impl World {
         for good in gear {
             diver.kit.worn.wear(*good);
         }
-        diver.kit.pack = Stock::of(&[(Good::Medgel, 3), (Good::Flare, 4), (Good::AirFlask, 1)]);
+        diver.kit.pack = Stock::of(&[(Good::Medgel, 3), (Good::Flare, 4), (Good::AirFlask, 1), (Good::NoiseMaker, 3), (Good::Tnt, 3)]);
         diver.air = diver.gear(&self.tuning).air;
     }
 

@@ -9,7 +9,6 @@
 
 # --- The vessels' weapons and work, and what comes of them.
 fire = { preset = "whoosh", pitch = 0.7, energy = -27, vary = 1.0 }         # a torpedo leaves its tube
-blast = { preset = "thunder_close", pitch = 0.8, energy = -19, vary = 1.0 } # it bursts
 dry = { preset = "knock", pitch = 0.8, energy = -30 }                       # the tube is empty
 alerted = { preset = "pipe", pitch = 0.6, stretch = 1.6, energy = -27 }     # something heard that
 bitten = { preset = "body_hit", energy = -25.5, vary = 1.0 }                # the hull is bitten
@@ -17,6 +16,117 @@ killed = { preset = "splat", pitch = 0.7, energy = -27, vary = 1.0 }        # a 
 lost = { preset = "thunder", pitch = 0.6, energy = -17 }                    # the hull gives way
 banked = { preset = "bar", energy = -24 }                                   # goods go into the stores
 wake = { preset = "pluck", pitch = 0.8, energy = -27 }                      # awake again: three strings, up
+
+[blast]              # a torpedo or TNT bursts: a blow in the chest, then the sea closing over it
+energy = -17.5
+vary = 1.0
+echo = [[0.5, 0.25, 420]]
+
+[[blast.layer]]
+preset = "thunder_close"
+pitch = 0.62
+stretch = 1.35
+
+[[blast.layer]]
+kind = "thump"
+hz = [120, 34]
+decay = 0.35
+level = 0.35
+
+[[blast.layer]]
+kind = "noise"
+filter = "band"
+hz = [700, 120]
+sweep = 0.5
+decay = 0.5
+level = 0.6
+
+[burst]              # a small one: a slug of the brimstone gun goes off
+energy = -24
+vary = 1.0
+
+[[burst.layer]]
+preset = "thunder_close"
+pitch = 1.15
+stretch = 0.6
+
+[[burst.layer]]
+kind = "thump"
+hz = [170, 60]
+decay = 0.12
+level = 0.2
+
+[rivet]              # the PIKE's gun: a hammer on a plate, many in a row
+energy = -30
+vary = 1.0
+
+[[rivet.layer]]
+kind = "modes"
+hz = 210
+modes = [[1.0, 0.8, 0.03], [1.7, 0.7, 0.02], [2.9, 0.4, 0.012]]
+level = 0.6
+
+[[rivet.layer]]
+kind = "noise"
+filter = "band"
+hz = [1000, 300]
+sweep = 0.05
+decay = 0.04
+level = 0.9
+
+[slug]               # the brimstone gun: a cork out of a wide barrel
+energy = -26
+vary = 1.0
+
+[[slug.layer]]
+preset = "whoosh"
+pitch = 0.9
+stretch = 0.7
+
+[[slug.layer]]
+kind = "thump"
+hz = [190, 80]
+decay = 0.07
+level = 0.2
+
+[throw]              # something leaves the hand
+energy = -33
+vary = 1.0
+
+[[throw.layer]]
+preset = "whoosh"
+pitch = 1.2
+stretch = 0.6
+
+[rattle]             # a noise maker calls: a clapper on a tin, five and five
+energy = -26
+vary = 1.0
+
+[[rattle.layer]]
+kind = "modes"
+hz = 430
+modes = [[1.0, 1.0, 0.05], [2.3, 0.6, 0.035], [3.9, 0.35, 0.02]]
+notes = [[0.0, 430], [0.08, 470], [0.16, 430], [0.24, 470], [0.32, 430], [0.62, 430], [0.7, 470], [0.78, 430], [0.86, 470], [0.94, 430]]
+level = 0.6
+
+[[rattle.layer]]
+kind = "thump"
+hz = [150, 90]
+decay = 0.05
+level = 0.08
+
+[arc_fizz]           # the arc ring finds nothing near: a spit of sparks on the plates
+energy = -31
+vary = 1.0
+
+[[arc_fizz.layer]]
+kind = "grains"
+over = 0.18
+hz = [700, 2200]
+count = 12
+decay = 0.004
+each = [0.3, 0.9]
+level = 1.2
 
 [mined]              # a shard comes loose: a crunch of stone, low and short
 energy = -27.5

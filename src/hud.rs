@@ -12,7 +12,8 @@ use crate::supply::goods::Good;
 use crate::supply::turn::HEAL_HOLD;
 use crate::ways::{facing, wrapped};
 use crate::water;
-use crate::{CANVAS_SIZE, World, compass, shore, sub as pike};
+use crate::craft::fit::Fitting;
+use crate::{CANVAS_SIZE, World, compass, shore, sub as pike, thrown};
 
 pub(crate) const INK: Color = Color::hex(0xcf_f6_ee);
 pub(crate) const DIM: Color = Color::hex(0x7f_b8_c0);
@@ -75,7 +76,11 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
         }
         At::Deck { .. } | At::Ashore => hints.push(Hint::key(buttons::A, "jump")),
         _ => {
-            hints.push(Hint::key("{fire}", if sub.is_some() { "torpedo" } else { "strike" }));
+            let gun = sub.is_some_and(|craft| craft.fits.has(Fitting::RivetGun));
+            hints.push(Hint::key("{fire}", if gun { "rivet gun" } else if sub.is_some() { "torpedo" } else { "strike" }));
+            if gun {
+                hints.push(Hint::key("{build}", "torpedo"));
+            }
             let cutter = world.cutter(member);
             if cutter.is_some_and(|cutter| world.mining.target(&cutter, &world.tuning.laser).is_some()) {
                 if world.room(member) > 0 {
@@ -91,6 +96,12 @@ pub fn hints(world: &World, member: u8) -> Vec<Hint> {
                 hints.push(Hint::key(buttons::A, "rise"));
                 hints.push(Hint::key(buttons::B, "sink"));
             }
+        }
+    }
+    if let Some((what, _)) = world.in_throwing_hand(member) {
+        hints.push(Hint::key("{decoy}", what.words()));
+        if thrown::may_pick(diver) {
+            hints.push(Hint::key("{ping}", "next to throw"));
         }
     }
     if let Some(prompt) = world.prompt(member) {
@@ -122,6 +133,42 @@ fn no_room_for(world: &World, member: u8) -> bool {
 fn hurt(world: &World, member: u8) -> bool {
     let diver = world.crew.get(member);
     diver.health * 10 < diver.gear(&world.tuning).health * 7
+}
+
+/// What a diver would throw now, beside their pack.
+fn draw_throw(world: &World, member: u8, d: &mut DrawList) {
+    let Some((what, count)) = world.in_throwing_hand(member) else {
+        return;
+    };
+    let said = format!("{{decoy}} {} x{count}", what.title());
+    let wide = shown_len(&said) as f32 * 8.0 + 34.0;
+    let (x, y) = (478.0 - wide, 320.0);
+    d.round_rect(Rect::new(x, y, wide, 22.0), 5.0, BACK).tag("throw", 0);
+    d.sprite("icon", vec2(x + 5.0, y + 3.0)).frame(what.good() as u32).tag("throw", 0);
+    let waits = world.crew.get(member).kit.throw_wait > 0;
+    d.text(vec2(x + 26.0, y + 8.0), said, if waits { DIM } else { INK }).tag("throw", 0);
+}
+
+/// The corners round the hunter that a torpedo fired now would turn after.
+fn draw_lock(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
+    let Some(creature) = world.torpedo_would_track(member) else {
+        return;
+    };
+    let Some(at) = camera.project(creature.pos, CANVAS_SIZE).filter(|at| on_canvas(*at)) else {
+        return;
+    };
+    let radius = world.tuning.life.breed(creature.kind).radius;
+    let far = (creature.pos - camera.from).length().max(1.0);
+    let half = (radius * 330.0 / far).clamp(9.0, 46.0);
+    let box_ = compass::clear_of(Rect::centered(at, half * 2.0, half * 2.0));
+    let long = (half * 0.5).round();
+    for (x, sx) in [(box_.x, 1.0), (box_.right(), -1.0)] {
+        for (y, sy) in [(box_.y, 1.0), (box_.bottom(), -1.0)] {
+            let (left, top) = (if sx > 0.0 { x } else { x - long }, if sy > 0.0 { y } else { y - long });
+            d.rect(Rect::new(left, if sy > 0.0 { y } else { y - 1.0 }, long, 1.0), AMBER).tag("lock", creature.id);
+            d.rect(Rect::new(if sx > 0.0 { x } else { x - 1.0 }, top, 1.0, long), AMBER).tag("lock", creature.id);
+        }
+    }
 }
 
 fn on_canvas(at: Vec2) -> bool {
@@ -253,13 +300,15 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     }
     compass::draw(world, member, d);
 
-    // The cross in the middle.
+    // The cross in the middle, red while what is in hand would strike something.
     if diver.free() && wet && rides.is_none() {
+        let color = if world.would_strike(member) { WARN } else { INK };
         for (dx, dy, wide, high) in [(-7.0, -0.5, 5.0, 1.0), (2.0, -0.5, 5.0, 1.0), (-0.5, -7.0, 1.0, 5.0), (-0.5, 2.0, 1.0, 5.0)] {
-            d.rect(Rect::new(middle.x + dx, middle.y + dy, wide, high), INK)
+            d.rect(Rect::new(middle.x + dx, middle.y + dy, wide, high), color)
                 .tag("cross", 0);
         }
     }
+    draw_lock(world, member, camera, d);
 
     // Top left: where this is, how loud the cutting is, and who hunts.
     let depth = (-body.z).max(0.0);
@@ -300,7 +349,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     gauges::draw_notes(d, &diver.kit);
     gauges::draw_vitals(d, &vitals, &stats, world.tick);
     match sub.or(rides) {
-        None => gauges::draw_pack(d, &diver.kit, &stats),
+        None => {
+            gauges::draw_pack(d, &diver.kit, &stats);
+            draw_throw(world, member, d);
+        }
         Some(craft) => {
             let (x, y) = (489.0, 288.0);
             d.round_rect(Rect::new(x - 7.0, y, 150.0, 54.0), 5.0, BACK).tag("hud", 0);

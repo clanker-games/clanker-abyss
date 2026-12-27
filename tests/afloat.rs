@@ -593,7 +593,7 @@ fn a_torpedo_runs_on_under_the_waves_and_one_aimed_down_finds_the_floor() {
             events.extend(step(&mut world, &Input::NONE));
         }
         let burst = events.iter().find_map(|event| match event {
-            Event::Exploded { at: [x, y, z] } => Some(vec3(*x, *y, *z)),
+            Event::Exploded { at: [x, y, z], .. } => Some(vec3(*x, *y, *z)),
             _ => None,
         });
         let burst = burst.expect("it burst");
@@ -659,7 +659,7 @@ fn it_is_told_once_as_the_canopy_breaks_the_water_each_way() {
 #[test]
 fn over_the_water_only_what_is_out_of_it_is_drawn() {
     let assets = Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"));
-    assert_eq!(abyss::pieces::DRY.len(), 12, "every solid of it but the propeller");
+    assert_eq!(abyss::pieces::DRY.len(), 13, "every solid of it but the propeller");
     let mut told = BTreeSet::new();
     for z in [AFLOAT, -4.0, -8.0] {
         let mut world = at(z);

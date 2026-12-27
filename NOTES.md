@@ -11,7 +11,20 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A torpedo is worth firing. It hits harder than before, its blast reaches 10 m and is a fireball you feel, and it curves after what hunts you. Amber corners show which one it will go for.
+- Torpedoes cost less than half as much, and one round at the workshop makes four.
+- The arc ring reaches 13 m, over twice as far, and two shocks kill a maw. The gunner's panel says how many are in reach and when it is ready. You see the bolts strike, and are told what it did or why it did not fire.
+- The PIKE can carry a rivet gun, which runs on her power and needs no rounds. B still fires a torpedo.
+- Throw a noise maker with C and whatever hunts you goes for it instead. It is made by hand from scrap and copper.
+- Throw TNT with C, made from sulfur and plate. It goes off after three and a half seconds and will not hurt you.
+- The brimstone gun, made with sulfur: its slugs burst among a pack.
+- Sulfur warheads, for the PIKE and the GRAMPUS: torpedoes that hit nearly twice as hard and blast out to 15 m.
+- The shock lance hits harder and reaches 8 m.
 ## Interface
+
+- What you can throw next, and how many, is shown beside your pack. Q goes to the next kind.
+- The cross turns red when what is in your hand would strike.
+- The workshop's page has shelves, so you find a thing without a long scroll.
 
 ## Fixes
 

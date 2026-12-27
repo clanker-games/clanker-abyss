@@ -336,7 +336,7 @@ fn the_refit_console_fits_from_the_stores_and_paints() {
     let paint = small(&world).look.paint;
     // On to the sub, plating in its first slot, and down to its paint.
     let script = "use:1 wait:1 build:1 wait:1 right:1 wait:1 a:1 wait:1 \
-                  down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 \
+                  down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 \
                   right:1 wait:1 b:1 wait:1";
     let whole = small(&world).hull.points;
     let (after, events) = played(world, script);

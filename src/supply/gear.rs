@@ -79,7 +79,7 @@ impl Slot {
             Slot::Lamp => &[Good::HandLamp, Good::ArcLamp],
             Slot::Straps => &[Good::Satchel, Good::CargoHarness],
             Slot::Tool => &[Good::Cutter, Good::HeavyCutter],
-            Slot::Weapon => &[Good::BoltGun, Good::ShockLance, Good::RailSpear],
+            Slot::Weapon => &[Good::BoltGun, Good::ShockLance, Good::BrimstoneGun, Good::RailSpear],
         }
     }
 

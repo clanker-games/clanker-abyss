@@ -1,7 +1,7 @@
 //! The sonar, the arc ring and the decoys.
 
 use abyss::craft::deck::Frame;
-use abyss::craft::gear::{Gear, GearTuning, drop_decoy, from_hull, step_decoys};
+use abyss::craft::gear::{Gear, GearTuning, NoShock, drop_decoy, from_hull, step_decoys};
 use abyss::craft::grampus::BALLS;
 use abyss::life::{Kind, Life, Mood};
 use abyss::{Tuning, World};
@@ -43,13 +43,22 @@ fn a_shock_hurts_and_throws_off_what_is_close_along_the_whole_hull_and_nothing_f
     let bow = life.loose(&mut ids, &all.life, Kind::Snapper, FRAME.pos + vec3(150.0, -50.0, 0.0));
     let far = life.loose(&mut ids, &all.life, Kind::Lancer, FRAME.pos + vec3(0.0, 150.0, 0.0));
     let (mut gear, mut power) = (Gear::default(), 100.0);
-    let killed = gear.shock((&FRAME, &BALLS), &mut power, &mut life, 5, &tuning).unwrap();
-    assert_eq!(killed, [bow]);
+    let shocked = gear.shock((&FRAME, &BALLS), &mut power, &mut life, 5, &tuning).unwrap();
+    assert_eq!((shocked.struck, shocked.killed), (2, vec![bow]));
+    assert_eq!(gear.arcs.len(), 2, "a bolt to each");
     let of = |id: u32| life.creatures.iter().find(|c| c.id == id).unwrap();
     assert!(matches!(of(near).mood, Mood::Recoil { .. }) && of(near).vel.y > 50.0);
     assert_eq!(of(near).hp, all.life.maw.hp - tuning.arc_damage);
     assert_eq!(of(far).hp, all.life.lancer.hp);
-    assert!(gear.shock((&FRAME, &BALLS), &mut power, &mut life, 6, &tuning).is_none(), "it recharges");
+    assert_eq!(gear.shock((&FRAME, &BALLS), &mut power, &mut life, 6, &tuning), Err(NoShock::Charging(tuning.arc_wait)));
+    // With nothing within its reach it takes no power, and may soon be tried again.
+    let (mut empty, _, _, _) = sea();
+    empty.creatures.clear();
+    let (mut gear, before) = (Gear::default(), power);
+    assert_eq!(gear.shock((&FRAME, &BALLS), &mut power, &mut empty, 7, &tuning), Err(NoShock::NothingNear));
+    assert!(power == before && gear.arc_wait < 60 && gear.arc.is_some());
+    let mut none = 1.0;
+    assert_eq!(Gear::default().shock((&FRAME, &BALLS), &mut none, &mut life, 8, &tuning), Err(NoShock::NoPower));
 }
 
 #[test]

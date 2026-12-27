@@ -6,7 +6,7 @@ use abyss::supply::gear::Slot;
 use abyss::supply::goods::{Class, GOODS, Good};
 use abyss::supply::pages::ICONS;
 use abyss::supply::requests::{Open, REQUESTS, RequestId, Sort};
-use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, asks, contract_card, request_card, widgets};
+use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, BENCHES, asks, bench_title, contract_card, request_card, widgets};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Kit, Place, Supply, SupplyEvent, SupplyTuning};
 use abyss::{Tuning, World};
@@ -545,5 +545,13 @@ fn no_icon_lies_over_another_or_over_a_word() {
                 assert!(!icon.overlaps(*word), "{page}: {name} and \"{text}\"");
             }
         }
+    }
+}
+
+/// The names of the workshop's shelves stand in their tabs, 59 wide, in letters of 6.
+#[test]
+fn the_shelves_of_the_workshop_have_short_names() {
+    for bench in BENCHES {
+        assert!(bench_title(bench).len() <= 8, "{}", bench_title(bench));
     }
 }

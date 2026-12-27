@@ -496,8 +496,13 @@ impl World {
         }
         lamps.sort = Sort::Passing;
         for (id, blast) in self.arms.blasts.iter().enumerate() {
-            let left = 1.0 - (tick.wrapping_sub(blast.born) as f32 / arms::BLAST_STEPS as f32).min(1.0);
-            lamps.burn(blast.pos, BLAST, tuning.blast, least(lamps, blast.pos) * left * left, ("blast", id as u32));
+            let left = 1.0 - (tick.wrapping_sub(blast.born) as f32 / arms::BLAST_BURNS as f32).min(1.0);
+            let glow = Glow { reach: tuning.blast.reach * (blast.reach / 80.0).clamp(0.4, 1.4), ..tuning.blast };
+            lamps.burn(blast.pos, BLAST, glow, least(lamps, blast.pos) * left * left, ("blast", id as u32));
+        }
+        // What burns its way through the water lights it as it goes.
+        for shot in self.arms.torpedoes.iter().filter(|shot| shot.shot != arms::Shot::Rivet) {
+            lamps.glow(shot.pos, FLARE, tuning.spark, 1.0, ("shot", shot.id));
         }
         // A bolt gun fires four times a second: its sparks light nothing, or the
         // floor would flicker with it.

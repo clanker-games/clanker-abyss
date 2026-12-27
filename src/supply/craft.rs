@@ -53,7 +53,7 @@ pub const RECIPES: &[Recipe] = &[
     by_hand(Good::Flare, 2, 60, &[(Good::Scrap, 1), (Good::Kelp, 1)]),
     by_hand(Good::Patch, 1, 60, &[(Good::Scrap, 2), (Good::Kelp, 1)]),
     recipe(Good::AirFlask, 1, 60, &[(Good::Plate, 1)]),
-    recipe(Good::Torpedo, 3, 90, &[(Good::Plate, 1), (Good::Wire, 1)]),
+    recipe(Good::Torpedo, 4, 90, &[(Good::Plate, 1), (Good::Wire, 1)]),
     recipe(Good::RibbedSuit, 1, 240, &[(Good::Weave, 6), (Good::Plate, 2)]),
     recipe(Good::SteelTank, 1, 180, &[(Good::Plate, 4), (Good::Wire, 1)]),
     recipe(Good::Fins, 1, 120, &[(Good::Weave, 1), (Good::Plate, 1)]),
@@ -69,6 +69,12 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::Hatch, 1, 120, &[(Good::Garnet, 1), (Good::Plate, 2)]),
     recipe(Good::Floodlights, 1, 240, &[(Good::Garnet, 6), (Good::Glass, 3), (Good::Wire, 3)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
+    // What calls hunters, and what sulfur is for.
+    by_hand(Good::NoiseMaker, 2, 60, &[(Good::Scrap, 1), (Good::Copper, 1)]),
+    recipe(Good::Tnt, 2, 90, &[(Good::Sulfur, 1), (Good::Plate, 1)]),
+    recipe(Good::RivetGun, 1, 240, &[(Good::Plate, 10), (Good::Wire, 6), (Good::Jade, 2)]),
+    recipe(Good::BrimstoneGun, 1, 300, &[(Good::Sulfur, 6), (Good::Alloy, 1), (Good::Wire, 3)]),
+    recipe(Good::Warheads, 1, 300, &[(Good::Sulfur, 10), (Good::Alloy, 2), (Good::Cell, 1)]),
 ];
 
 /// The recipe of a good, if it has one.

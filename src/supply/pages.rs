@@ -14,7 +14,7 @@ use super::stock::Stock;
 use super::screens::{
     BODY, CELLS_ACROSS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RANK, RIGHT, STORE_CELLS,
     STORES_AT, Screen, Shelf, View, Widget, asks, contract_card, contracts_of, on_the_way, request_buttons,
-    request_card, under, widgets,
+    request_card, bench_title, under, widgets,
 };
 
 const INK: Color = Color::hex(0xe6_f4_f1);
@@ -180,6 +180,11 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.panel(rect, 4.0, if on { PRESS } else { back });
             let color = if on { Color::hex(0x0c_18_22) } else { INK };
             p.text(rect.x + 5.0, line, shelf.title(), color);
+        }
+        Press::Bench(bench) => {
+            let on = bench == screen.bench;
+            p.panel(rect, 4.0, if on { PRESS } else { back });
+            p.middle(rect, bench_title(bench), if on { Color::hex(0x0c_18_22) } else { INK });
         }
         Press::Tier(tier) => {
             let on = tier == screen.tier && !screen.requests;

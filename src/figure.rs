@@ -121,6 +121,7 @@ pub enum Tool {
     Flare,
     /// Held in both hands, towing the diver.
     Scooter,
+    Brimstone,
 }
 
 impl Tool {
@@ -138,6 +139,7 @@ impl Tool {
             Tool::RailSpear => "tool_rail_spear",
             Tool::Flare => "tool_flare",
             Tool::Scooter => "tool_scooter",
+            Tool::Brimstone => "tool_brimstone",
         }
     }
 
@@ -156,6 +158,7 @@ impl Tool {
             Tool::RailSpear => vec3(13.0, 0.0, 1.0),
             Tool::Flare => vec3(3.6, 0.0, 0.0),
             Tool::Scooter => vec3(5.6, 0.0, 0.0),
+            Tool::Brimstone => vec3(9.6, 0.0, 0.9),
         }
     }
 }
@@ -239,6 +242,7 @@ impl MoveTuning {
         let keys = match tool {
             Tool::Knife => &self.knife,
             Tool::BoltGun => &self.bolt,
+            Tool::Brimstone => &self.spear,
             Tool::ShockLance => &self.lance,
             Tool::RailSpear => &self.spear,
             _ => return Blow::default(),
