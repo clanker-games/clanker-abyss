@@ -221,6 +221,76 @@ fn a_snapper_hunts_a_diver_and_a_small_sub_and_leaves_a_large_hull_alone() {
     }
 }
 
+/// The large sub is no prey for what is small: it neither comes at her, nor bites,
+/// stings or burns her in passing, whatever else it hunts beside her.
+#[test]
+fn only_the_largest_touch_the_large_sub() {
+    for kind in Kind::ALL {
+        let mut sea = Sea::new();
+        let at = vec3(3072.0, 900.0, -700.0);
+        let hull = Prey { who: Quarry::Craft(4), pos: at, radius: 24.0 };
+        for n in 0..3 {
+            sea.loose(kind, at + (Vec2::from_angle(n as f32 * 2.0) * 70.0).at_height(0.0));
+        }
+        // One who swims close over her, so that what goes for them goes by her.
+        let by_her = diver(at + vec3(0.0, 0.0, 34.0));
+        for step in 0..1500 {
+            let both = if step % 2 == 0 { [hull, by_her] } else { [by_her, hull] };
+            sea.step(&both);
+        }
+        let hers = sea.bites.iter().filter(|(_, bite)| bite.who == hull.who).count();
+        assert_eq!(hers > 0, kind.takes_on_large(), "{kind:?} bit her {hers} times");
+    }
+}
+
+/// A wave wakes out of sight, comes to where it was sent, and goes for what the crew
+/// built there, which nobody else in the sea minds.
+#[test]
+fn a_wave_comes_from_out_of_sight_and_goes_for_what_it_is_sent_at() {
+    let vents = dens().iter().find(|den| den.kind == Kind::Cinder && roof(den.home.x, den.home.y).is_none()).expect("a den").home;
+    let places = [("flats", open()), ("wall", vec3(2350.0, 2700.0, 0.0)), ("vents", vents), ("trench", vec3(3072.0, 900.0, 0.0))];
+    for (name, at) in places {
+        let floor = floor_height(at.x, at.y);
+        let at = at.ground().at_height(floor + 14.0);
+        for (strength, seed) in [(6, 1), (30, 2), (90, 3)] {
+            let mut sea = Sea::new();
+            sea.rng = Rng::new(seed);
+            let works = Prey { who: Quarry::Works(5), pos: at, radius: 14.0 };
+            // One that is no part of it lets the works be.
+            let other = sea.loose(Kind::Lancer, at + vec3(60.0, 0.0, 60.0));
+            let watcher = at + vec3(0.0, -40.0, 30.0);
+            let tuning = sea.tuning.clone();
+            let sent = sea.life.send_wave(at, strength, &[watcher], &tuning, &mut sea.rng, &mut sea.ids);
+            let hits: i32 = sent.iter().map(|(_, kind)| tuning.breed(*kind).hp).sum();
+            assert!(hits >= strength as i32 || sent.len() == 24, "{name}: {hits} hits of {strength}");
+            assert_eq!(sea.life.raiders_at(at), sent.len());
+            for &(id, kind) in &sent {
+                let from = sea.pos(id);
+                assert!(!solid(from, 1.0), "{name}: {kind:?} wakes in the ground");
+                let far = (from - watcher).length() / abyss::water::closes_in(-watcher.z);
+                assert!(far > 780.0 || (from - watcher).length() > 200.0 && abyss::seabed::rock_between(watcher, from), "{name}: {kind:?} wakes in sight, {far} off");
+            }
+            let mut first = None;
+            for step in 0..60 * 60 {
+                sea.step(&[works]);
+                if first.is_none() && sea.bites.iter().any(|(_, bite)| bite.who == works.who) {
+                    first = Some(step);
+                }
+            }
+            let first = first.unwrap_or_else(|| panic!("{name}: nothing of {sent:?} came"));
+            assert!((60..60 * 45).contains(&first), "{name}: the first bite after {first} steps");
+            let biters: Vec<Kind> = sent.iter().map(|(_, kind)| *kind).collect();
+            println!("{name} {strength}: {biters:?}, first bite at {} s, {} bites a minute", first / 60, sea.bites.len());
+            assert!(sea.life.creatures.iter().any(|c| c.id == other && c.raids.is_none()));
+            // With the works gone they lose heart.
+            for _ in 0..60 * 20 {
+                sea.step(&[]);
+            }
+            assert_eq!(sea.life.raiders_at(at), 0, "{name}");
+        }
+    }
+}
+
 #[test]
 fn a_lancer_strikes_one_who_stays_and_misses_one_who_steps_aside() {
     // It lines up, then charges. A diver who swims off across its line as it
@@ -637,18 +707,18 @@ fn a_pack_leaves_a_moment_between_its_bites() {
 
 #[test]
 fn a_large_hull_has_minutes_under_a_pack_and_a_small_one_has_most_of_one() {
-    let bitten = |radius: f32, seconds: u32| {
+    let bitten = |kind: Kind, radius: f32, seconds: u32| {
         let mut sea = Sea::new();
         let at = open() + vec3(0.0, 0.0, 10.0);
         for n in 0..4 {
-            sea.loose(Kind::Lancer, at + (Vec2::from_angle(n as f32 * 1.5) * 150.0).at_height(0.0));
+            sea.loose(kind, at + (Vec2::from_angle(n as f32 * 1.5) * 150.0).at_height(0.0));
         }
         for _ in 0..seconds * 60 {
             sea.step(&[craft(at, radius)]);
         }
         sea.bites.iter().map(|(_, bite)| bite.damage).sum::<i32>()
     };
-    let (large, small) = (bitten(36.0, 120), bitten(8.0, 20));
+    let (large, small) = (bitten(Kind::Maw, 36.0, 120), bitten(Kind::Lancer, 8.0, 20));
     assert!((60..800).contains(&large), "{large} from a bare GRAMPUS's 800 in two minutes");
     assert!((20..180).contains(&small), "{small} from a PIKE in 20 seconds");
 }

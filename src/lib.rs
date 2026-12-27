@@ -687,6 +687,8 @@ impl World {
                         decoy.hp -= damage;
                     }
                 }
+                // What of the crew's a wave is sent at takes its bites by `at`.
+                Quarry::Works(_) => {}
             }
         }
     }
