@@ -6,6 +6,9 @@
 //! That of v0.8 is v0.4's, opened there, charted farther and saved again.
 
 use abyss::crew::At;
+use abyss::supply::contracts::ContractId;
+use abyss::supply::goods::Good;
+use abyss::supply::stock::Stock;
 use abyss::{Tuning, World};
 use engine::prelude::*;
 
@@ -143,4 +146,33 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
         }
         _ => assert_eq!(old, new, "{place}"),
     }
+}
+
+/// Heavy keel asked for alloy, cells, plate and glass till v0.8, and asks for parts made
+/// at a base now: what a crew had sent up for it is in their stores again. What they had
+/// bought of gear is a pattern orbit has. A crew that could order the GRAMPUS still can.
+#[test]
+fn a_crew_of_v0_8_loses_nothing_by_the_way_to_the_grampus_having_changed() {
+    let old = |met: usize, given: &[(Good, u32)]| {
+        let mut world = World::new(1, Tuning::default());
+        world.supply.contracts.met.extend(ContractId::all().take(met));
+        if !given.is_empty() {
+            world.supply.contracts.given.insert(ContractId::HeavyKeel, Stock::of(given));
+        }
+        world.supply.stores.add(Good::ThermalSuit, 1);
+        // As a release before the patterns wrote it.
+        let save = world.save().expect("a save");
+        let mut value: serde_json::Value = serde_json::from_str(save.json()).expect("JSON");
+        let state = value.get_mut("supply").and_then(|supply| supply.as_object_mut()).expect("the supply of a save");
+        state.remove("patterns");
+        let save: Save = serde_json::from_value(value).expect("a save");
+        World::load(1, Tuning::default(), &save).expect("it opens")
+    };
+    let heavy = ContractId::all().position(|id| id == ContractId::HeavyKeel).expect("it is in the list");
+    let world = old(heavy, &[(Good::Alloy, 5), (Good::Glass, 3)]);
+    assert_eq!((world.supply.stores.count(Good::Alloy), world.supply.stores.count(Good::Glass)), (5, 3));
+    assert_eq!(world.supply.contracts.given(ContractId::HeavyKeel, Good::Alloy), 0);
+    assert!(world.supply.has_pattern(Good::ThermalSuit) && !world.supply.has_pattern(Good::AbyssalSuit));
+    assert!(!world.supply.sells(Good::Grampus));
+    assert!(old(heavy + 1, &[]).supply.sells(Good::Grampus));
 }

@@ -18,6 +18,8 @@ use crate::craft::{Craft, CraftKind, drive, grampus};
 use crate::crew::At;
 use crate::mining::Node;
 use crate::seabed::{self, all_spots};
+use crate::supply::gear::Slot;
+use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
@@ -219,6 +221,12 @@ impl World {
             world.crafts.list.push(made);
         }
         kept::redock(&mut world.crafts, &docked);
+        let kits = world.crew.divers.iter().map(|diver| &diver.kit);
+        let worn = kits.clone().flat_map(|kit| Slot::ALL.iter().filter_map(|slot| kit.worn.at(*slot)));
+        let packs = kits.flat_map(|kit| kit.pack.lines().map(|(good, _)| good));
+        let stores: Vec<Good> = world.supply.stores.lines().map(|(good, _)| good).collect();
+        let has: Vec<Good> = worn.chain(packs).chain(stores).collect();
+        world.supply.know_patterns(has.into_iter());
         for (member, place, quarters) in homes {
             let diver = world.crew.get_mut(member);
             diver.quarters = quarters.and_then(|home| home.id(&world.crafts));

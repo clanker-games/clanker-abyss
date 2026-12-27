@@ -87,6 +87,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 bend: 0.5,
                 seen: None,
                 arms: None,
+                dry: None,
             };
             beasts::draw(
                 d,
@@ -98,7 +99,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 ("beast", 0),
             );
         }
-        for fish in FISH {
+        for fish in FISH.into_iter().chain(["shark_sail", "great_sail"]) {
             d.solid(fish, vec3(0.0, 0.0, 0.0));
         }
     });
@@ -316,7 +317,7 @@ fn the_pieces_are_the_solids_they_are_cut_from() {
         faces_of(&std::fs::read_to_string(path).expect("a mesh file"))
     };
     let mut whole = std::collections::BTreeMap::new();
-    for file in ["boat", "marlin", "jetski", "models", "diver", "vessels", "base", "reef", "atoll", "giants"] {
+    for file in ["boat", "marlin", "jetski", "walker", "models", "diver", "vessels", "base", "reef", "atoll", "giants"] {
         whole.extend(read(file));
     }
     let pieces = read("pieces");

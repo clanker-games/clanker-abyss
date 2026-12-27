@@ -18,20 +18,24 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::f32::consts::FRAC_PI_6;
 use std::sync::{Condvar, Mutex, RwLock, RwLockReadGuard};
 
+use abyss::base::build::place_of;
+use abyss::base::parts::Part;
+use abyss::craft::station::Post;
 use abyss::craft::{Craft, CraftKind, Does, grampus};
 use abyss::crew::{At, Prompt};
 use abyss::lessons::LESSONS;
 use abyss::life::Mood;
 use abyss::mining::Node;
-use abyss::seabed::{BASE_SITE, all_spots, in_cave};
-use abyss::supply::SupplyEvent;
+use abyss::seabed::{BASE_SITE, Ore, all_spots, in_cave};
+use abyss::supply::{Place, SupplyEvent};
 use abyss::supply::contracts::{CONTRACTS, ContractId};
 use abyss::supply::craft::recipe_of;
 use abyss::supply::gear::Slot;
-use abyss::supply::goods::Good;
+use abyss::supply::goods::{Class, Good};
 use abyss::supply::screens::{Page, Press, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::ways::{heading_tilt, wrapped};
+use abyss::works::{Work, WorksEvent, deep_enough};
 use abyss::{BUILD, Event, FIRE, MINE, TABLET, Tuning, USE, World};
 use engine::assets::Assets;
 use engine::buttons::Names;
@@ -60,6 +64,8 @@ struct Deeds {
     flown: bool,
     /// The small sub has brought ore to the boat.
     hauled: bool,
+    /// An extractor's ore was fetched.
+    extracted: bool,
     housed: bool,
     sailed: bool,
 }
@@ -165,6 +171,12 @@ impl Now {
                 }
                 Event::Supply { what: SupplyEvent::Ordered { cost, .. }, .. } => {
                     self.say(format!("ordered for {cost}, {} left", self.world.supply.credits));
+                }
+                Event::Works(event) => {
+                    self.deeds.extracted |= matches!(event, WorksEvent::Hauled { .. });
+                    if !matches!(event, WorksEvent::Hauled { .. }) {
+                        self.say(format!("{event:?}"));
+                    }
                 }
                 Event::Supply { what: SupplyEvent::Arrived { good, .. }, .. } => {
                     self.say(format!("the {} floats", good.title()));
@@ -272,7 +284,28 @@ fn craft(world: &World, kind: CraftKind) -> Option<&Craft> {
     world.crafts.list.iter().find(|craft| craft.kind == kind)
 }
 
-const BASE_KIT: [Good; 3] = [Good::Foundation, Good::Room, Good::Hatch];
+/// What a first base is of, which the crew makes of what it gathers.
+const BASE_PARTS: [Part; 3] = [Part::Foundation, Part::Room, Part::Hatch];
+
+/// Whether what is next is made in a base, and so one is wanted.
+fn wants_base(world: &World) -> bool {
+    let contracts = &world.supply.contracts;
+    contracts.is_met(ContractId::SlopeSurvey) && !contracts.is_met(ContractId::HeavyKeel)
+}
+
+fn has_piece(world: &World, part: Part) -> bool {
+    world.crafts.bases.iter().any(|base| base.pieces.iter().any(|piece| piece.part == part))
+}
+
+/// The next main part of the large sub that the stores have enough for, in a base.
+fn next_main_part(world: &World) -> Option<Good> {
+    let supply = &world.supply;
+    let place = Place { stores: true, uplink: false, workshop: true, suits: false, base: true, boat: Vec2::ZERO };
+    (supply.contracts.is_open(ContractId::HeavyKeel).then(|| supply.contracts.owed(ContractId::HeavyKeel)).into_iter().flatten())
+        .filter(|(good, count)| supply.stores.count(*good) < *count)
+        .map(|(good, _)| good)
+        .find(|good| supply.plan(*good, &Default::default(), &place).is_ok())
+}
 
 /// What the crew buys next, whether or not it has the credits.
 fn wish(now: &Now) -> Option<Vec<Good>> {
@@ -289,13 +322,6 @@ fn wish(now: &Now) -> Option<Vec<Good>> {
         }
     }
     let on_way = |good: Good| supply.drops.iter().any(|drop| drop.vessel == Some(good) || drop.goods.count(good) > 0);
-    if supply.sells(Good::Room) && supply.sells(Good::Hatch) && world.crafts.bases.is_empty() {
-        let wants: Vec<Good> =
-            BASE_KIT.into_iter().filter(|&good| supply.stores.count(good) == 0 && !on_way(good)).collect();
-        if !wants.is_empty() {
-            return Some(wants);
-        }
-    }
     for (good, kind) in [(Good::Pike, CraftKind::Pike), (Good::Grampus, CraftKind::Grampus)] {
         if supply.sells(good) && craft(world, kind).is_none() && !on_way(good) {
             return Some(vec![good]);
@@ -320,6 +346,13 @@ fn targets(now: &Now) -> Vec<(Good, u32)> {
                 all.push((good, short as u32));
             }
         }
+    }
+    if wants_base(world) {
+        let parts = BASE_PARTS.into_iter().chain([Part::Fabricator]);
+        all.extend(parts.filter(|part| !has_piece(world, *part)).filter_map(Good::of_part).map(|good| (good, 1)));
+    }
+    if world.supply.contracts.opened(Good::Pike) && craft(world, CraftKind::Pike).is_some() && !now.deeds.extracted {
+        all.push((Good::Extractor, 1));
     }
     all
 }
@@ -922,7 +955,7 @@ impl Hand<'_> {
             let busy = supply.jobs.len() >= world.tuning.supply.queue;
             targets(&now)
                 .into_iter()
-                .filter(|(good, _)| recipe_of(*good).is_some())
+                .filter(|(good, _)| recipe_of(*good).is_some_and(|recipe| !recipe.at_base) && good.class() != Class::Base)
                 .find(|(good, count)| {
                     let short = has.count(*good) < *count;
                     has.take(*good, has.count(*good).min(*count));
@@ -1220,12 +1253,51 @@ impl Hand<'_> {
         self.tap(USE)
     }
 
-    /// Found the base: over its ground with the kits in the stores, the first
-    /// piece, the room and the hatch, and in by it.
-    fn settle(&mut self) -> Go {
-        self.sail(BASE_SITE.ground(), 260.0)?;
-        self.dive()?;
-        let over = BASE_SITE + vec3(-70.0, 0.0, 60.0);
+    /// Cycle the parts in hand to one. Whether it is there to take.
+    fn take_in_hand(&mut self, part: Part) -> Go<bool> {
+        if self.now().world.crew.get(self.member).build.is_none() {
+            self.tap(BUILD)?;
+        }
+        for _ in 0..24 {
+            if self.now().world.crew.get(self.member).build == Some(part) {
+                return Ok(true);
+            }
+            self.tap(USE)?;
+        }
+        Ok(false)
+    }
+
+    /// Look at a place, till the view is there.
+    fn aim_at(&mut self, at: Vec3) -> Go {
+        for _ in 0..40 {
+            let (look, off) = self.look_at(at);
+            self.step(Input { look, ..Input::NONE })?;
+            if off < 0.02 {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Set the part in hand by the first of some places to look at that takes it.
+    fn set_by(&mut self, part: Part, places: &[Vec3]) -> Go<bool> {
+        if !self.take_in_hand(part)? {
+            return Ok(false);
+        }
+        for &at in places {
+            self.aim_at(at)?;
+            if self.now().world.ghost(self.member).is_some_and(|ghost| ghost.ok.is_ok()) {
+                self.tap(FIRE)?;
+                return Ok(true);
+            }
+        }
+        let why = self.now().world.ghost(self.member).map(|ghost| ghost.ok);
+        self.sea.now.write().expect("the world").say(format!("NO PLACE for {part:?}: {why:?}"));
+        Ok(false)
+    }
+
+    /// Swim over a place, with a breath on the way.
+    fn swim_over(&mut self, over: Vec3) -> Go {
         for _ in 0..60 * 60 {
             if self.far(over) < 8.0 || !self.wet() {
                 break;
@@ -1234,51 +1306,39 @@ impl Hand<'_> {
             self.breathe()?;
             self.swim(over)?;
         }
-        self.breathe()?;
-        for (part, good) in [Good::Foundation, Good::Room, Good::Hatch].into_iter().enumerate() {
-            if self.now().world.supply.stores.count(good) == 0 {
+        self.breathe()
+    }
+
+    /// Found the base: over its ground with what it is made of in the stores, the first
+    /// piece, the room and the hatch, and in by it.
+    fn settle(&mut self) -> Go {
+        self.sail(BASE_SITE.ground(), 260.0)?;
+        self.dive()?;
+        self.swim_over(BASE_SITE + vec3(-70.0, 0.0, 60.0))?;
+        for part in BASE_PARTS {
+            if has_piece(&self.now().world, part) {
                 continue;
             }
-            if self.now().world.crew.get(self.member).build.is_none() {
-                self.tap(BUILD)?;
-            }
-            let wanted = good.base_part();
-            for _ in 0..8 {
-                if self.now().world.crew.get(self.member).build == wanted {
-                    break;
-                }
-                self.tap(USE)?;
-            }
             // Look over the ground till the ghost says it may stand there.
-            let mut set = false;
-            'aim: for up in [0.0, 12.0, 24.0, 36.0, -10.0] {
+            let mut places = Vec::new();
+            for up in [0.0, 12.0, 24.0, 36.0, -10.0] {
                 for (x, y) in [(0.0, 0.0), (-30.0, 0.0), (30.0, 0.0), (0.0, 30.0), (0.0, -30.0), (-22.0, 14.0)] {
-                    let at = BASE_SITE + vec3(x, y, up);
-                    for _ in 0..40 {
-                        let (look, off) = self.look_at(at);
-                        self.step(Input { look, ..Input::NONE })?;
-                        if off < 0.02 {
-                            break;
-                        }
-                    }
-                    let good_ghost = self.now().world.ghost(self.member).is_some_and(|ghost| ghost.ok.is_ok());
-                    if good_ghost {
-                        self.tap(FIRE)?;
-                        set = true;
-                        break 'aim;
-                    }
+                    places.push(BASE_SITE + vec3(x, y, up));
                 }
             }
-            if !set {
-                let why = self.now().world.ghost(self.member).map(|ghost| ghost.ok);
-                self.sea.now.write().expect("the world").say(format!("NO PLACE for part {part}, {good:?}: {why:?}"));
+            if !self.set_by(part, &places)? {
                 break;
             }
         }
         if self.now().world.crew.get(self.member).build.is_some() {
             self.tap(BUILD)?;
         }
-        // In by the hatch.
+        self.enter_base()?;
+        self.rest(60)
+    }
+
+    /// In by the base's hatch, from the water.
+    fn enter_base(&mut self) -> Go {
         for _ in 0..60 * 40 {
             if !self.wet() {
                 break;
@@ -1289,25 +1349,141 @@ impl Hand<'_> {
                 let Some(base) = now.world.crafts.bases.first() else {
                     return Ok(());
                 };
-                let hatch = base.pieces.iter().find(|piece| Some(piece.part) == Good::Hatch.base_part());
+                let hatch = base.pieces.iter().find(|piece| piece.part == Part::Hatch);
                 (base.id, hatch.map(|hatch| base.frame.to_world(abyss::base::plan::hatch_out(hatch))))
             };
             let Some(out) = out else {
                 return Ok(());
             };
-            if std::env::var_os("SAIL_TRACE").is_some() && self.now().world.tick.is_multiple_of(200) {
-                let now = self.now();
-                let body = now.world.body(self.member);
-                let base = &now.world.crafts.bases[0];
-                eprintln!("  out {out:?} body {body:?} local {:?} pieces {:?}", base.frame.to_local(body), base.pieces);
-            }
             if self.prompt() == Some(Prompt::Climb { craft: base }) {
                 self.tap(USE)?;
             } else {
                 self.swim(out)?;
             }
         }
-        self.rest(120)
+        Ok(())
+    }
+
+    /// Where one stands at a post of the rooms they are in.
+    fn post(&self, post: Post) -> Option<Vec2> {
+        let now = self.now();
+        let id = now.world.crew.get(self.member).aboard()?;
+        let feet = now.world.crafts.aboard(id)?.rooms(|_, stations, _| {
+            stations.iter().find(|station| station.post == post).map(|station| station.feet.ground())
+        });
+        feet.flatten()
+    }
+
+    /// Make the large sub's main parts in the base: there, in, a fabricator set in a
+    /// corner if there is none, and to its page for as long as there is enough.
+    fn forge(&mut self) -> Go {
+        self.sail(BASE_SITE.ground(), 260.0)?;
+        self.dive()?;
+        self.swim_over(BASE_SITE + vec3(-70.0, 0.0, 60.0))?;
+        self.enter_base()?;
+        if self.wet() || !matches!(self.at(), At::Deck { .. }) {
+            return Ok(());
+        }
+        if !has_piece(&self.now().world, Part::Fabricator) {
+            let corners: Vec<Vec3> = {
+                let now = self.now();
+                let base = &now.world.crafts.bases[0];
+                let room = base.pieces.iter().find(|piece| piece.part == Part::Room).expect("a room");
+                (0..4).map(|side| base.frame.to_world(place_of(Part::Fabricator, room.cell, side))).collect()
+            };
+            self.set_by(Part::Fabricator, &corners)?;
+            if self.now().world.crew.get(self.member).build.is_some() {
+                self.tap(BUILD)?;
+            }
+        }
+        let Some(bench) = self.post(Post::Bench) else {
+            return Ok(());
+        };
+        self.walk(bench)?;
+        loop {
+            let next = next_main_part(&self.now().world);
+            let Some(good) = next else { break };
+            self.tap(USE)?;
+            self.press(Press::Page(Page::Workshop))?;
+            if !self.press(Press::Make(good))? {
+                self.shut()?;
+                break;
+            }
+            self.shut()?;
+            while !self.now().world.supply.jobs.is_empty() {
+                self.rest(10)?;
+            }
+            self.sea.now.write().expect("the world").say(format!("made a {good:?} in the base"));
+        }
+        if let Some(hatch) = self.post(Post::Hatch) {
+            self.walk(hatch)?;
+        }
+        Ok(())
+    }
+
+    /// An extractor on the ore by the boat: set, started, held against what comes till
+    /// it has a load, and emptied.
+    fn extract(&mut self) -> Go {
+        let node = {
+            let now = self.now();
+            let boat = now.world.crafts.home().pos;
+            let deep = may_dive(&now.world, self.member);
+            (now.world.mining.near(boat.ground(), 900.0))
+                .filter(|node| node.is_cut() && node.ore() == Ore::Copper && deep_enough(node.pos()) && -node.heart().z < deep && !in_cave(node.heart()))
+                .map(|node| node.heart())
+                .min_by(|a, b| (*a - boat).length().total_cmp(&(*b - boat).length()))
+        };
+        let Some(heart) = node else {
+            return self.rest(60);
+        };
+        self.sail(heart.ground(), NEAR_ENOUGH + 80.0)?;
+        self.dive()?;
+        self.swim_over(heart + vec3(-34.0, 0.0, 26.0))?;
+        if self.now().world.crafts.works.drills.is_empty() {
+            let set = self.set_by(Part::Extractor, &[heart, heart + vec3(0.0, 0.0, 6.0)])?;
+            if self.now().world.crew.get(self.member).build.is_some() {
+                self.tap(BUILD)?;
+            }
+            if !set {
+                return Ok(());
+            }
+        }
+        for _ in 0..60 * 240 {
+            if !self.wet() || self.now().deeds.extracted {
+                break;
+            }
+            self.fight()?;
+            self.breathe()?;
+            self.heal()?;
+            let (to, load, on, broken) = {
+                let now = self.now();
+                let Some(drill) = now.world.crafts.works.drills.first() else { break };
+                (drill.middle(), drill.load(), drill.on, drill.broken())
+            };
+            if (on && load < 8) && self.far(to) < 40.0 {
+                self.step(Input::NONE)?;
+                continue;
+            }
+            match self.prompt() {
+                Some(Prompt::Work { does: Work::Start, .. }) if !on => self.tap(USE)?,
+                Some(Prompt::Work { does: Work::Take, .. }) if load >= 8 => self.tap(USE)?,
+                Some(Prompt::Work { does: Work::Mend, .. }) if broken => self.step(Input::NONE.holding(USE))?,
+                _ => self.swim(to)?,
+            }
+        }
+        // Off again, for they sail on.
+        for _ in 0..60 * 20 {
+            let Some((to, on)) = self.now().world.crafts.works.drills.first().map(|drill| (drill.middle(), drill.on)) else { break };
+            if !on || !self.wet() {
+                break;
+            }
+            if matches!(self.prompt(), Some(Prompt::Work { does: Work::Stop | Work::Take, .. })) {
+                self.tap(USE)?;
+            } else {
+                self.swim(to)?;
+            }
+        }
+        Ok(())
     }
 
     /// Out of the rooms of a base or the large sub.
@@ -1445,18 +1621,26 @@ impl Hand<'_> {
             if self.business()? {
                 return Ok(());
             }
-            let (pike, kits, large) = {
+            let (pike, parts, large, main, forge, bit) = {
                 let now = self.now();
                 let world = &now.world;
-                let kits = BASE_KIT.iter().all(|good| world.supply.stores.count(*good) > 0);
-                (craft(world, CraftKind::Pike).is_some(), kits, craft(world, CraftKind::Grampus).is_some())
+                let parts = wants_base(world) && BASE_PARTS.iter().all(|part| world.has_part(*part));
+                let main = next_main_part(world).is_some();
+                let forge = has_piece(world, Part::Fabricator) || world.has_part(Part::Fabricator);
+                (craft(world, CraftKind::Pike).is_some(), parts, craft(world, CraftKind::Grampus).is_some(), main, forge, world.has_part(Part::Extractor))
             };
             if rested && pike && !deeds.hauled {
                 return self.fly();
             }
+            if rested && pike && !deeds.extracted && (bit || !self.now().world.crafts.works.drills.is_empty()) {
+                return self.extract();
+            }
             let founded = !self.now().world.crafts.bases.is_empty();
-            if rested && !deeds.housed && (kits || founded) {
+            if rested && !deeds.housed && (parts || founded) {
                 return self.settle();
+            }
+            if rested && founded && main && forge {
+                return self.forge();
             }
             if rested && large && !deeds.sailed {
                 return self.command();
@@ -1571,7 +1755,7 @@ fn has_sub(now: &Now) -> bool {
 }
 
 fn all_done(now: &Now) -> bool {
-    now.deeds == (Deeds { flown: true, hauled: true, housed: true, sailed: true })
+    now.deeds == (Deeds { flown: true, hauled: true, extracted: true, housed: true, sailed: true })
 }
 
 /// Which game is played.
@@ -1615,4 +1799,10 @@ fn one_player_goes_from_the_boat_to_the_large_sub() {
 #[ignore = "an hour or more of play: with --release"]
 fn four_players_go_from_the_boat_to_the_large_sub() {
     whole_game(4);
+}
+
+#[test]
+#[ignore = "an hour or more of play: with --release"]
+fn two_players_go_from_the_boat_to_the_large_sub() {
+    whole_game(2);
 }

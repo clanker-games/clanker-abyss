@@ -161,6 +161,9 @@ pub const CONTRACTS: &[Contract] = &[
             Good::DockPool,
             Good::ShoulderGun,
             Good::Booster,
+            Good::KeelSection,
+            Good::HullRing,
+            Good::GreatDrive,
         ],
     },
     Contract {
@@ -185,8 +188,8 @@ pub const CONTRACTS: &[Contract] = &[
         id: ContractId::HeavyKeel,
         tier: 3,
         title: "Heavy keel",
-        note: "The yard will build you a Grampus.",
-        wants: &[(Good::Alloy, 8), (Good::Cell, 6), (Good::Plate, 8), (Good::Glass, 8)],
+        note: "Make her main parts at a base: the yard does the rest.",
+        wants: &[(Good::KeelSection, 1), (Good::HullRing, 2), (Good::GreatDrive, 1)],
         pays: 2500,
         opens: &[
             Good::Grampus,
@@ -195,6 +198,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::Tubes,
             Good::Workshop,
             Good::Dome,
+            Good::Walker,
         ],
     },
     Contract {
@@ -231,7 +235,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A suit for the trench floor.",
         wants: &[(Good::Alloy, 10), (Good::Weave, 12), (Good::Sulfur, 6), (Good::Biogel, 10)],
         pays: 2400,
-        opens: &[Good::AbyssalSuit, Good::Rebreather],
+        opens: &[Good::AbyssalSuit, Good::Rebreather, Good::WalkerPlating],
     },
     Contract {
         id: ContractId::Lightfall,
@@ -334,6 +338,23 @@ impl Contracts {
             .map(|&(good, count)| (good, count.saturating_sub(self.given(id, good))))
             .filter(|(_, count)| *count > 0)
             .collect()
+    }
+
+    /// Take back what was sent up for a contract that no longer asks for it, as a save
+    /// of an older release may have, and forget what it never had.
+    pub fn refund(&mut self) -> Stock {
+        let mut back = Stock::new();
+        for (id, given) in &mut self.given {
+            for (good, count) in given.lines().collect::<Vec<_>>() {
+                let wants = id.contract().wants.iter().find(|(want, _)| *want == good).map_or(0, |(_, count)| *count);
+                let over = count.saturating_sub(wants);
+                if given.take(good, over) {
+                    back.add(good, over);
+                }
+            }
+        }
+        self.given.retain(|_, given| !given.is_empty());
+        back
     }
 
     /// Send up what `stores` has of what an open contract wants: how many

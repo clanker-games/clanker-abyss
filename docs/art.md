@@ -19,6 +19,7 @@ Written by `python scripts/models.py`, its first part from `scripts/art_notes.md
 - A diver: `figure::draw(d, at, turn, &gear, &stance, (lamp, rest), tag)`, the two how strongly the lamp and the rest shine. In the water `at` is the middle of them, out of it the ground under their feet. `figure::tool_tip` is where a held tool's beam leaves it.
 - A creature: `beasts::draw(d, beast, at, turn, size, &motion, tag)`.
 - The PIKE: `sub`, `sub_paint_N` and `sub_pods` at one place, `sub_prop` at (-17.2, 0, 0.4) spun about x, and `sub_plate` and `sub_hold` once they are fitted. Afloat its water comes to its middle, z = 0: `scripts/pieces.py` cuts what is over -1, 2 and 5, which is what is drawn out of the water.
+- The GURNARD, the walking suit: `src/walker.rs` puts it together from its joints. `walker`, `walker_pack`, `walker_paint_N` and, plated, `walker_plate` at the waist; `walker_hips`; for each leg `walker_thigh`, 6.2 to the knee, `walker_shin` with `walker_guard_N`, 6.4 to the ankle, and `walker_foot`; for each arm `walker_arm`, 5.4 to the elbow, then `walker_fist` on the right and `walker_drill` with `walker_bit` on the left, drawn 1.2 times as large.
 - The JETSKI: `jetski` and `jetski_paint_N` at one place, on the water, and `jetski_bars` at (4, 0, 8.3), turned about z as she steers.
 - The TENDER, all at one place unless said: `boat_hull`, `boat_keel` (what of the hull is under the water), `boat_paint_N`, `boat_house`, `boat_desks` (what stands in it), `boat_glass` (only while the eye is outside the wheelhouse), `boat_rails`, `boat_gear`, `boat_stores`; `boat_screw` at (-90, 0, -8), `boat_radar` at (13.4, 0, 53.5), `boat_wheel` at (35, 0, 19), `boat_crane` at (-52, -20, 9) and `boat_davit` at (-67, 18, 9), turned a quarter to starboard, each with a `boat_hook` on its line, `life_ring` at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5), `terminal` at (-2, -20, 9), `bench` at (-14, 19, 9), `locker` at (-34, 20, 9).
 - The giant clam: `clam_low` on the floor, and `clam_top` at the same place turned half round about x and tipped open about y.
@@ -160,6 +161,40 @@ Abyss Miner's fishing boat, the MARLIN.
 | `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
 | `marlin_bait` | 9 x 6 x 17 | -17 | A maw's heart on the winch's hook: its origin where the line holds it. |
 | `marlin_charge` | 4 x 4 x 4 | -2 | A depth charge: a drum on its side, its axis along y. |
+
+## walker.mesh
+
+Abyss Miner's GURNARD, the walking suit.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `walker` | 11 x 16 x 14 | -2 | The GURNARD's hull but its paint, on its waist: the glass its driver sees out of and the frame round it. |
+| `walker_pack` | 14 x 14 x 16 | -2 | What the GURNARD carries, on its waist as the hull is: two tanks, the jets under them, whose mouths are at (-8.3, 2.9, -1.7) and (-8.3, -2.9, -1.7), a hose to each arm, and the two lamps on its brow. |
+| `walker_paint_0` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In amber. |
+| `walker_paint_1` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In coral. |
+| `walker_paint_2` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In rose. |
+| `walker_paint_3` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In violet. |
+| `walker_paint_4` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In blue. |
+| `walker_paint_5` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In teal. |
+| `walker_paint_6` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In green. |
+| `walker_paint_7` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In white. |
+| `walker_hips` | 6 x 9 x 3 | -2 | The GURNARD's hips, which go with its feet while its hull turns on them. The waist is 1.6 over its origin, and a leg hangs from (0, 4.4, 0) and (0, -4.4, 0). |
+| `walker_thigh` | 5 x 3 x 8 | -6 | A thigh of the GURNARD, 6.2 to the knee. |
+| `walker_shin` | 4 x 4 x 8 | -6 | A shin of the GURNARD, 6.4 from the knee to the ankle, but its painted guard. |
+| `walker_guard_0` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In amber. |
+| `walker_guard_1` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In coral. |
+| `walker_guard_2` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In rose. |
+| `walker_guard_3` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In violet. |
+| `walker_guard_4` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In blue. |
+| `walker_guard_5` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In teal. |
+| `walker_guard_6` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In green. |
+| `walker_guard_7` | 3 x 4 x 5 | -6 | The plate down the front of a shin of the GURNARD. In white. |
+| `walker_foot` | 8 x 8 x 2 | -2 | A foot of the GURNARD, its sole 1.6 under the ankle: a heel and three broad toes. |
+| `walker_arm` | 4 x 4 x 7 | -5 | An upper arm of the GURNARD, 5.4 to the elbow, on its shoulder. |
+| `walker_fist` | 6 x 4 x 10 | -9 | The GURNARD's right forearm and its fist, 9 from the elbow to the knuckles, drawn along -z as it hangs. |
+| `walker_drill` | 6 x 4 x 8 | -6 | The GURNARD's left forearm, which holds its drill: the bit goes on at (0, 0, -6.2). |
+| `walker_bit` | 3 x 3 x 5 | -5 | The GURNARD's drill bit, 5 long from its collar to its point along -z, which the game spins. |
+| `walker_plate` | 13 x 18 x 10 | 1 | What the GURNARD's plating adds on its hull: ribs over its back and a grille before its glass. |
 
 ## diver.mesh
 
@@ -353,11 +388,13 @@ Abyss Miner's creatures.
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
 | `shark` | 38 x 8 x 16 | -5 | A gray shark of the slope: lean, its back dark and its belly white. |
+| `shark_sail` | 7 x 0 x 5 | 7 | What of a gray shark's back fin is out of the water. |
 | `shark_jaw` | 6 x 5 x 3 | -2 | A gray shark's lower jaw, which the game opens about y; it hinges at (13, 0, -0.9). |
 | `shark_tail` | 10 x 2 x 17 | -6 | A gray shark's tail, which the game wags about its origin; it joins at (-17.6, 0, 0.3). |
 | `shark_fin` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, at (7, 3.4, -1.8). |
 | `shark_fin_l` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, for the other side. |
 | `great` | 88 x 24 x 42 | -12 | The great shark: as long as a bus and as deep as a man is tall, scarred. |
+| `great_sail` | 17 x 0 x 12 | 18 | What of the great shark's back fin is out of the water. |
 | `great_jaw` | 13 x 14 x 6 | -4 | The great shark's lower jaw; it hinges at (31, 0, -2.4). |
 | `great_tail` | 23 x 4 x 43 | -17 | The great shark's tail; it joins at (-41, 0, 0.6). |
 | `great_fin` | 18 x 27 x 2 | -1 | The great shark's side fin for +y, at (17, 10, -5.4). |

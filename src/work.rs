@@ -254,7 +254,7 @@ impl World {
                     CraftKind::Tender => Some(Work::Wheel),
                     CraftKind::Grampus => Some(Work::Yoke),
                     CraftKind::Jetski => Some(Work::Bars),
-                    CraftKind::Pike => None,
+                    CraftKind::Pike | CraftKind::Walker => None,
                     // Her throttles, to both sides of her desk.
                     CraftKind::Marlin => Some(Work::Console { feet: diver.pos, faces: 0.0, taps: false }),
                 };

@@ -27,7 +27,6 @@ use std::sync::OnceLock;
 use engine::prelude::*;
 
 use crate::{World, sub};
-use crate::craft::CraftKind;
 use crate::crew::{At, stops};
 use crate::life::{Around, Breed, Creature, Kind, Mood, body, held, in_way, left, steer, sways};
 use crate::seabed::{CEILING, ground_height, mixed, solid, solid_but_giants};
@@ -454,7 +453,7 @@ impl World {
         let radius = self.tuning.sub.radius;
         for index in 0..self.crafts.list.len() {
             let craft = &self.crafts.list[index];
-            if craft.kind != CraftKind::Pike || craft.docked.is_some() || craft.sinking > 0 {
+            if !craft.kind.small() || craft.docked.is_some() || craft.sinking > 0 {
                 continue;
             }
             if let Some(out) = way_out(&giant, craft.pos, radius) {

@@ -20,6 +20,7 @@ const ABOARD: Place = Place {
     uplink: true,
     workshop: true,
     suits: false,
+    base: false,
     boat: vec2(500.0, 500.0),
 };
 
@@ -104,7 +105,7 @@ fn every_list_is_in_the_order_of_its_names() {
         assert_eq!(contract.id as usize, place, "{:?}", contract.id);
         assert!(contract.note.len() <= 44, "{}: the note is too long", contract.title);
     }
-    assert_eq!(GOODS.len(), Good::Catch as usize + 1);
+    assert_eq!(GOODS.len(), Good::WalkerPlating as usize + 1);
 }
 
 #[test]

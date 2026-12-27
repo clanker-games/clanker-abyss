@@ -35,6 +35,7 @@ fn cradle_of(vessel: Good) -> (f32, Class) {
         Good::Grampus => (6.2, Class::Grampus),
         Good::Jetski => (0.8, Class::Jetski),
         Good::Marlin => (2.6, Class::Marlin),
+        Good::Walker => (0.9, Class::Walker),
         _ => (1.0, Class::Pike),
     }
 }

@@ -14,10 +14,14 @@ use super::goods::{Class, Good};
 use super::stock::Stock;
 use super::Supply;
 use super::requests::{RequestId, Wants, haunt};
+use crate::base::Base;
+use crate::base::parts::Part;
 use crate::craft::{Craft, CraftKind, Does};
 use crate::crew::At;
 use crate::mining::Node;
-use crate::seabed::{Ore, Zone};
+use crate::seabed::{Ore, Zone, floor_height};
+use crate::sites::{SITES, Site};
+use crate::works::deep_enough;
 use crate::World;
 
 /// What a contract is short of.
@@ -198,6 +202,9 @@ impl World {
         let rides = self.rides(member).is_some();
         if !boat && !flies && !rides && !matches!(diver.at, At::Water | At::Ashore) {
             // The pilot of the large sub gathers nothing, but she can hunt.
+            if let Some(base) = diver.aboard().and_then(|id| self.crafts.base(id)) {
+                return self.next_in_base(base.id);
+            }
             let id = supply.request_in_hand().filter(|_| supply.contracts.all_met() && diver.helm().is_some())?;
             return self.next_hunt(member, id);
         }
@@ -238,6 +245,9 @@ impl World {
             (id.contract().title, supply.contracts.owed(id))
         };
         let needs = supply.needs_of(&owed, &Stock::new());
+        if needs.gather.is_empty() && let Some(good) = made_at_base(&needs.make) {
+            return self.next_at_base(member, title, good);
+        }
         if needs.gather.is_empty() {
             let (text, does) = if !needs.make.is_empty() {
                 (format!("Make the parts for {title}"), Does::Bench)
@@ -385,33 +395,103 @@ impl World {
     /// sub: torpedoes for her, and a base of their own.
     fn next_aboard(&self) -> Option<Next> {
         let supply = &self.supply;
-        let sub = self.pike()?;
         let home = self.crafts.home();
         let have = |good: Good| supply.stores.count(good) > 0;
-        if sub.torpedoes < FEW && !have(Good::Torpedo) && have(Good::Plate) && have(Good::Wire) {
+        if self.pike().is_some_and(|sub| sub.torpedoes < FEW) && !have(Good::Torpedo) && have(Good::Plate) && have(Good::Wire) {
             return Some(Next {
                 text: "Make torpedoes for the PIKE at the bench".into(),
                 at: crate::lessons::station(home, Does::Bench, self.tick),
             });
         }
-        let kits = [Good::Foundation, Good::Room, Good::Hatch];
-        let order = Stock::of(&kits.map(|good| (good, 1)));
-        let coming = supply.drops.iter().any(|drop| kits.iter().any(|good| drop.goods.count(*good) > 0));
-        let wants = self.crafts.bases.is_empty() && !coming && !kits.iter().any(|good| have(*good));
-        if wants && kits.iter().all(|good| supply.sells(*good)) && supply.credits >= supply.cost(&order, &self.tuning.supply).0 {
+        // What works for them while they do something else.
+        if self.crafts.works.drills.is_empty() && self.has_part(Part::Extractor) {
+            let ore = self.mining.near(home.pos.ground(), 700.0).filter(|node| node.ore() == Ore::Copper && node.is_cut() && deep_enough(node.pos()));
+            let near = |node: &Node| (node.heart() - home.pos).length();
             return Some(Next {
-                text: "Order a foundation, a room and a hatch for a first base".into(),
-                at: crate::lessons::station(home, Does::Orders, self.tick),
+                text: "Dive to ore, press {build} and set an extractor on it".into(),
+                at: ore.min_by(|a, b| near(a).total_cmp(&near(b))).map(|node| node.heart()),
             });
         }
+        if self.pike().is_some() && self.crafts.bases.is_empty() && FIRST_ROOMS.iter().all(|part| self.has_part(*part)) {
+            return Some(Next { text: "Found a base: dive, press {build}, on nearly any ground".into(), at: self.good_ground() });
+        }
         None
+    }
+
+    /// The nearest of the good places for a base that lie in the light, from the boat.
+    pub(crate) fn good_ground(&self) -> Option<Vec3> {
+        let from = self.crafts.home().pos.ground();
+        let far = |site: &&Site| (site.ground - from).length();
+        let site = SITES.iter().filter(|site| matches!(site.zone, Zone::Flats | Zone::Wall)).min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        Some(site.ground.at_height(floor_height(site.ground.x, site.ground.y) + 8.0))
+    }
+
+    /// The way to a part that only a base's fabricator makes: a base, one in it, and
+    /// then the making.
+    fn next_at_base(&self, member: u8, title: &str, good: Good) -> Option<Next> {
+        let name = good.title().to_lowercase();
+        let say = |text: String, at: Option<Vec3>| Some(Next { text, at });
+        // The base with a fabricator, or else any.
+        let bases = &self.crafts.bases;
+        let has = |base: &&Base, part: Part| base.pieces.iter().any(|piece| piece.part == part);
+        let base = bases.iter().find(|base| has(base, Part::Fabricator)).or(bases.first());
+        let Some(base) = base else {
+            return match self.lacks_for(&FIRST_ROOMS) {
+                None => say("Found a base: dive, press {build}, on nearly any ground".into(), self.good_ground()),
+                Some(text) => say(format!("{text} for a first base, for {title}"), self.ore_for(member, &FIRST_ROOMS)),
+            };
+        };
+        let at = Some(base.frame.pos + vec3(0.0, 0.0, 14.0));
+        if has(&base, Part::Fabricator) {
+            return say(format!("Make the {name} at your base's fabricator"), at);
+        }
+        match self.lacks_for(&[Part::Fabricator]) {
+            None => say("Set a fabricator in your base: {build} in a room".into(), at),
+            Some(text) => say(format!("{text} for a base's fabricator"), self.ore_for(member, &[Part::Fabricator])),
+        }
+    }
+
+    /// What one in a base does next about the contract in hand, if it is done there.
+    fn next_in_base(&self, id: u32) -> Option<Next> {
+        let contract = current(&self.supply)?;
+        let needs = self.supply.needs(contract, &Stock::new());
+        let good = made_at_base(&needs.make).filter(|_| needs.gather.is_empty())?;
+        let base = self.crafts.base(id)?;
+        let bench = base.pieces.iter().find(|piece| piece.part == Part::Fabricator);
+        Some(match bench {
+            Some(piece) => Next {
+                text: format!("Make the {} at the fabricator", good.title().to_lowercase()),
+                at: Some(base.frame.to_world(crate::base::build::place_of(piece.part, piece.cell, piece.side))),
+            },
+            None if self.has_part(Part::Fabricator) => Next { text: "Set a fabricator here: {build}, in a corner".into(), at: None },
+            None => return None,
+        })
+    }
+
+    /// What is to be gathered before some parts of a base can be set, in words: none
+    /// when there is enough of all.
+    fn lacks_for(&self, parts: &[Part]) -> Option<String> {
+        let wants: Vec<(Good, u32)> = parts.iter().filter_map(|part| Good::of_part(*part)).map(|good| (good, 1)).collect();
+        let lacks = self.supply.needs_of(&wants, &Stock::new()).gather;
+        if lacks.is_empty() {
+            return None;
+        }
+        let each: Vec<String> = lacks.iter().map(|(good, count)| format!("{count} {}", good.title().to_lowercase())).collect();
+        Some(format!("Gather {}", each.join(", ")))
+    }
+
+    /// The nearest of what some parts of a base lack yet.
+    fn ore_for(&self, member: u8, parts: &[Part]) -> Option<Vec3> {
+        let wants: Vec<(Good, u32)> = parts.iter().filter_map(|part| Good::of_part(*part)).map(|good| (good, 1)).collect();
+        let goods: Vec<Good> = self.supply.needs_of(&wants, &Stock::new()).gather.iter().map(|(good, _)| *good).collect();
+        self.nearest(member, &goods)
     }
 
     /// How deep a diver goes as they are: by their suit, or by the sub they fly.
     fn goes_down(&self, member: u8) -> f32 {
         let diver = self.crew.get(member);
         let flown = diver.helm().and_then(|id| self.crafts.get(id));
-        match flown.filter(|craft| matches!(craft.kind, CraftKind::Pike | CraftKind::Grampus)) {
+        match flown.filter(|craft| matches!(craft.kind, CraftKind::Pike | CraftKind::Grampus | CraftKind::Walker)) {
             Some(craft) => craft.stats(&self.tuning).rated - 16.0,
             None => diver.kit.stats(&self.tuning.supply).depth,
         }
@@ -434,6 +514,14 @@ impl World {
                 .min_by(|a, b| (*a - from).length().total_cmp(&(*b - from).length()))
         })
     }
+}
+
+/// What a first base is of.
+const FIRST_ROOMS: [Part; 3] = [Part::Foundation, Part::Room, Part::Hatch];
+
+/// The first of some goods to make that only a base's fabricator makes.
+fn made_at_base(make: &[(Good, u32)]) -> Option<Good> {
+    make.iter().map(|(good, _)| *good).find(|good| recipe_of(*good).is_some_and(|recipe| recipe.at_base))
 }
 
 /// So few torpedoes that it is time to make more.

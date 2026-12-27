@@ -23,12 +23,28 @@ v0.3, dated today, and commits nothing. -->
 - You call the fight yourself. Put chum in the pot on her winch, eight biogel, and let it down: hunters come up for it in three waves, sharks first of all. The deeper you let it down and the farther out you are, the worse they are, and more come for a larger crew. What you beat is gaffed aboard, with prime catch to sell. A place is fished out for eight minutes after.
 - The harpoon's line holds what it strikes: hold the right button to reel it in. What is too heavy tows the boat.
 - A maw leaves its heart. Hang that on the MARLIN's hook over deep water and the giant squid comes up: it wraps its arms round her and squeezes until you shoot it loose. Its eyes are where it hurts. It flees once behind its ink and comes back. Dead, it pays 3,500 credits, and nothing answers a heart for three days.
+- Extractors: a small drill you set on a crystal or a vein with B. Start it with E and it cuts by itself, up to 24 pieces, while you do something else. Take the ore with E, or bring a PIKE or the GRAMPUS beside it and it loads by itself.
+- The hum of an extractor calls hunters, in waves that grow with time, with depth and with the crew that is near. Stop it with E when you have enough: the waves come more slowly again after some quiet. With nobody near it stands still, and nothing comes for it.
+- Turrets stand on the sea floor by themselves, with no base. A turret holds 90 shots, and a plate gives it 30 more, with E.
+- The drill rig, for a base: it runs on the base's power, cuts up to six nodes round it at once and puts the ore straight into the stores. It calls twice the waves, so it wants sentries.
+- What is damaged of these is mended by hand with E, and what is lost is gone.
+- The GRAMPUS begins at a base. Her keel section, two hull rings and great drive are made at a base's fabricator, orbit builds the rest round them, and the contract Heavy keel asks for them. A crew that has her, or has her ordered, keeps her, and gets back what it had sent up for the old contract.
+- Fabricators and turbines can be made at a workshop too, from plate, wire and glass.
+- Orbit keeps the pattern of any gear it has sold the crew: every copy after the first costs a quarter. A crew of two or four is dressed for the trench sooner than one diver alone, and not later.
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
 - A new room for a base, the suit bay. Step onto its footplate and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
 - Headlamp or echo mask on the helmet. The headlamp lights what you look at and leaves your lamp for something else; with the mask Q listens, and shows the ore and creatures near you for a while.
 - Shoulder gun or jolt coil on the shoulder. The gun shoots the nearest thing that hunts you, a light shot every second or so. The coil strikes back at what bites you and stuns it, once in 25 seconds.
 - Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.
 - Magnet or muffler on the belt. The magnet pulls in what floats loose and picks up what lies on the floor. The muffler halves how far your cutter and weapons are heard.
+- A giant squid lives in the open dark between the wall and the trench. It goes round you before it strikes, and flares its arms: that is the moment to be somewhere else. It takes hold of divers, of a PIKE and of the GRAMPUS, and a wall of ink covers its flight.
+- In its arms, strike it or pull with the rise button to get loose. The large sub's shock frees any hull at once. Its eyes are its weak place: a hit there counts three times.
+- A maw leaves its heart when it dies. Let go of it anywhere over deep water and the squid comes for it, up to the waves if need be.
+- Sharks hunt on the wall, in the kelp and by the wrecks, and three great ones alone. They circle first. Blood in the water, yours or a creature's, makes them bold and brings more, so do not stay where you fought. None comes to the reef where you start.
+- The warden of the trench and the squid are not shaken off by swimming. Get into a sub or a narrow cave, or fight. They keep their wounds, and hands alone do half: they are prey for a sub.
+- A leviathan that dies stays dead, and orbit pays well for it. Three days of the game later the crew hears that another has come.
+- A coiler that bites a diver wraps round them until it is struck a few times. A lancer or the warden that runs into rock lies dazed for two seconds, and every hit on it counts double.
+- Orbit has two new requests: sharks, and the squid.
 - A torpedo is worth firing. It hits harder than before, its blast reaches 10 m and is a fireball you feel, and it curves after what hunts you. Amber corners show which one it will go for.
 - Torpedoes cost less than half as much, and one round at the workshop makes four.
 - The arc ring reaches 13 m, over twice as far, and two shocks kill a maw. The gunner's panel says how many are in reach and when it is ready. You see the bolts strike, and are told what it did or why it did not fire.
@@ -38,6 +54,9 @@ v0.3, dated today, and commits nothing. -->
 - The brimstone gun, made with sulfur: its slugs burst among a pack.
 - Sulfur warheads, for the PIKE and the GRAMPUS: torpedoes that hit nearly twice as hard and blast out to 15 m.
 - The shock lance hits harder and reaches 8 m.
+- A new small vehicle: the GURNARD, a walking suit for the sea floor. It strides, leaps on its jets, punches with its right fist and drills ore with its left arm. Drop hard out of a leap and what is under it is hurt; brace and it takes less than half of a bite. The contract Heavy keel opens it, for 2,600 credits, and it sinks to its feet by the boat.
+- The GRAMPUS carries it. It stands in a cradle in the bay beside your PIKE, with no fitting to buy: board it there and it drops out under her, or walk or jet up to her and press E to dock. A base's dock pool takes it too. It is mended, charged and emptied in both.
+- Gurnard plating takes it down to the trench floor.
 - Giants grow in the deep. The kelp forest is kelp nearly to the surface, thick enough to lose a sub in, and it parts round your hull. Coral fans and shelves as wide as a house stand on the wall, and you can drive under the shelves. In the trench stand glowing trees taller than the GRAMPUS is long.
 - Four skeletons of something huge lie in the deep, with ribs to drive between. A PIKE fits through all of them and the GRAMPUS through three.
 - There are fewer small plants in the kelp, on the wall and in the trench, so the big shapes stand out.
@@ -52,6 +71,7 @@ v0.3, dated today, and commits nothing. -->
 - What you can throw next, and how many, is shown beside your pack. Q goes to the next kind.
 - The cross turns red when what is in your hand would strike.
 - The workshop's page has shelves, so you find a thing without a long scroll.
+- The line of what is next leads to a first extractor and to a first base, with a mark at ground that takes one.
 
 ## Fixes
 

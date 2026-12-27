@@ -14,6 +14,11 @@ What was built in the night of 2026-12-21 has been played by code and never by a
 
 Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `lantern` on the boat at the second reef, `ore`, `slope` and `trench` in a PIKE at that zone's ore.
 
+## The walking suit, never played by a person
+
+1. `start = "walker"`: in the GURNARD on the sea floor by cobalt. Walk, hold Z for the jets and X to brace, or in a leap to drop hard; the left button punches, the right drills. Does it feel heavy and not slow? Is the view over its shoulder right? Its six sounds have been heard by nobody.
+2. `start = "grampus"`: leave the helm, go down to the bay and board it in the corner. It drops out under her. Come back up to her hull on the jets and press E.
+
 ## New in v0.5, never played by a person
 
 1. `start = "jetski"`: ride her, hook her to the crane on the boat's port side with E, ride off again. Is her engine loud enough?
@@ -48,6 +53,16 @@ The MARLIN:
 2. The same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
 3. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side; the gun there is the one to be at.
 4. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
+## The giant squid and the sharks, never played by a person
+
+1. `start = "squid"`: at the helm of the GRAMPUS where the giant squid lives, with a PIKE in her bay and a maw's heart in your pack. V sees her from outside. Let it take her and shock it with the right button; take the PIKE out and shoot at its eyes; then swim out and let it take you. Is it frightening, is there time to see it coming, and does the view swing too hard when it has you?
+2. `start = "sharks"`: a diver with a bolt gun and sharks about. Do they circle too long, or not long enough?
+3. In open deep water, on the surface in a PIKE, let go of the heart from the pack beside her: the squid comes up. Do its arms out of the water look right?
+1. `start = "extract"`: an extractor at work with a turret by it, and the first wave a few seconds off. Is it a fight, and does it leave you time to do something else? Its numbers are in `[works]`: `first`, `every`, `strength`, `grows`.
+2. `start = "rig"`: the drill rig of a base with three sentries. Are the waves too much for one, or too little for two?
+3. `start = "tower"`: rooms on rooms, set high. B, then Q and C while the first piece of a new base is in hand. Is the lift by the metre right?
+4. The sounds of the drill, up and down, and the horn of a wave: nobody has heard them.
+5. A new game to the GRAMPUS: does the base on the way to her feel like a reason, or an errand?
 
 ## What only you can check
 

@@ -73,7 +73,7 @@ impl Why {
             Why::Occupied => "someone is in the way",
             Why::Holds => "the base hangs on it",
             Why::NotEmpty => "take out what is in it first",
-            Why::NeedsOre => "it needs ore: look at a node",
+            Why::NeedsOre => "it needs ore that stands: a crystal",
             Why::HasOne => "that ore has one on it",
             Why::Enough => "you have as many out as you may",
         }

@@ -283,7 +283,7 @@ pub(crate) fn others(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
                 CraftKind::Tender => [-84.0, -55.0, -26.0, 3.0, 32.0, 60.0].map(|x| (x, 24.0)).to_vec(),
                 CraftKind::Marlin => BALLS.to_vec(),
                 CraftKind::Grampus => crate::craft::grampus::BALLS.to_vec(),
-                CraftKind::Pike | CraftKind::Jetski => Vec::new(),
+                CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => Vec::new(),
             };
             row.into_iter().map(move |(x, wide)| (frame.to_world(vec3(x, 0.0, 0.0)), wide))
         })

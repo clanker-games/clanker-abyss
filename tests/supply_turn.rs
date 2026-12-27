@@ -68,6 +68,7 @@ impl Diver {
             uplink: self.aboard,
             workshop: self.aboard,
             suits: false,
+            base: false,
             boat: self.at.ground(),
         }
     }

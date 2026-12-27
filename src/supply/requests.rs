@@ -99,6 +99,8 @@ pub enum RequestId {
     WholeShip,
     TheMuseum,
     QuietDark,
+    FewerFins,
+    TallTale,
 }
 
 /// What a request wants.
@@ -286,6 +288,15 @@ pub const REQUESTS: &[Request] = &[
         2200,
         &[(Good::Core, 1)],
     ),
+    hunt(Id::FewerFins, 3, "Fewer fins", "The new hands count fins, not beacons.", (Kind::Shark, 3), 360),
+    big(
+        Id::TallTale,
+        "A tall tale",
+        "Nobody here believes in it. Prove it.",
+        Wants::Kills(Kind::Squid, 1),
+        3200,
+        &[(Good::Core, 2)],
+    ),
 ];
 
 impl RequestId {
@@ -326,6 +337,9 @@ pub const fn prey_title(kind: Kind) -> &'static str {
         Kind::Cinder => "Cinders",
         Kind::Emberwing => "Emberwings",
         Kind::Maw => "Maws",
+        Kind::Shark => "Sharks",
+        Kind::GreatShark => "Great sharks",
+        Kind::Squid => "Giant squid",
         Kind::Warden => "The warden",
         // What harms nobody is never asked for.
         _ => "Creatures",
@@ -342,6 +356,9 @@ pub const fn haunt(kind: Kind) -> &'static str {
         Kind::Coiler => "in the caves and the blue hole",
         Kind::Cinder | Kind::Emberwing => "by the vents",
         Kind::Maw => "in the trench",
+        Kind::Shark => "by the wall and the wrecks",
+        Kind::GreatShark => "alone, high on the wall",
+        Kind::Squid => "in the open dark under the wall",
         Kind::Warden => "at the trench's far end",
         _ => "in the sea",
     }
@@ -374,6 +391,8 @@ pub struct Requests {
     /// How many there have been, and what they are drawn by.
     pub drawn: u32,
     pub seed: u32,
+    /// The leviathans that are dead till another comes: orbit asks for none of them.
+    pub gone: Vec<Kind>,
 }
 
 impl Requests {
@@ -434,7 +453,7 @@ impl Requests {
         let mut fits: Vec<RequestId> = (REQUESTS.iter())
             .filter(|request| request.sort == sort && (least..=tier).contains(&request.tier))
             .filter(|request| request.goods().iter().all(|&(good, _)| can_be_had(good, contracts)))
-            .filter(|request| request.prey().is_none_or(|(kind, _)| !hunted(kind)))
+            .filter(|request| request.prey().is_none_or(|(kind, _)| !hunted(kind) && !self.gone.contains(&kind)))
             .map(|request| request.id)
             .collect();
         if fits.len() > 1 {

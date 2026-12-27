@@ -52,6 +52,16 @@ A refit console works on the craft it stands in and on whatever is docked or moo
 
 The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. The boat's is read from anywhere near the table by one who looks at it, `Sight` of its station, which goes before the wheel and the refit console for them and for nobody else. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
 
+## The GURNARD, the walking suit
+
+`src/walker.rs`; its numbers are `[walker]` and `[vessels.walker]`. Its name for players is `walker::NAME` and the three consts by it, so it can be called anything: the code and the saves say `walker`.
+
+- It is `CraftKind::closed`, as the PIKE is, so its driver, its camera and its prey go the PIKE's ways; `CraftKind::small` is either. It moves after every hull that does not give way to it, `walker::step` in `World::step_vessels`, and stands on what a ball as wide as its foot finds under it: floor, rocks, the wreck, a base or the GRAMPUS.
+- `Craft::legs` is all of its own state: where each foot stands, how far through its step the one is that is lifted, the pressure in its jets, a blow and the drill. A foot that is down is not moved until it is lifted, so it never slides; `walker::limbs` works hips, knees, arms and hull from that for the picture alone, and `tests/walker.rs` holds that no part jumps.
+- A blow lands `LANDS` steps after the press, on the nearest thing before it. What has 30 hits or more is not thrown by one. The drill is a `Cutter` of its own, louder work than a laser's and faster, and takes a hit every `drill_every` steps from what it is held to. A landing faster than `STOMPS` hurts all round its feet.
+- It comes up no higher than `walker::TOP`, under the boat's keel. It has no crane on the boat, which mends and empties it as it stands near.
+- Its berths are a cradle in the fore corner of the GRAMPUS's bay, `dock::cradle`, which she has without a fitting, and a base's pool, which holds a PIKE or it. `Berth::free_for` says whether one has room for a kind. Where there is no water under the cradle it is let go beside the hull, the first free one of `grampus::CRADLE_DROPS`.
+
 ## The PIKE on the water
 
 `src/sub.rs`. She has no state for it: how far she is up follows from `pos.z` alone, so a late input, a late friend and a save need nothing more.
@@ -113,6 +123,16 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - A dock pool holds a craft from below, charges and mends it. A sub must fit under it, so it goes on a slope's edge or up a shaft.
 - Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air. With no bunk one wakes in the rooms of the large sub or the base they were last in, unless they have been on the boat since: `Diver::quarters`.
 - Who leaves the match or the session aboard a sub or in a base comes back where they stood, and one who has never been here comes in where the crew is, when that is far from the boat: `World::come_back`.
+
+## Extractors, turrets and the rig
+
+`src/works.rs`, its numbers in `[works]`. An extractor and a turret stand on the ground with no base; the rig is a part of a base, `Part::Rig`, and its drill is in `Works::drills` with the piece's id. All of them are set with `build`, as `Goes::Ground` parts, by `World::aim_works` and `place_works`.
+
+- An extractor stands on a node that is cut by hand and takes ore as long as it runs and one of the crew is within `near`. It keeps `holds` pieces. A diver takes them with `use`; a PIKE or a GRAMPUS within `hose` of it takes them by itself, `World::hosed`.
+- The rig cuts up to `rig_ores` nodes in `rig_reach`, needs `rig_uses` power a second, and gives to the crew's stores.
+- While one runs its hum adds up, `Drill::hum`, and calls waves by `World::send_wave`: the first after 40 s, then one each 50 s, with (2 + 2 a wave) times 1 to 2 and more for the depth, 2 for a rig, and 0.6 more for each of the crew near but the first. After 14 waves they grow no more. Stopped, it forgets a wave each 30 s.
+- What the waves do, by `tests/works.rs`: an extractor with nobody to defend it breaks after 101 s at copper, 87 at sulfur, 67 at lumen. Two turrets hold copper and sulfur for 12 minutes, four at lumen fall after 7. A rig with three sentries stood 12 waves in 10 minutes.
+- Starts: `extract`, `rig`, and `tower` for rooms on rooms.
 
 ## What a match and a save cost
 

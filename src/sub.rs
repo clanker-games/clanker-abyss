@@ -18,9 +18,10 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::fit::Stats;
-use crate::craft::{Block, Craft, Part, Pose, block, outside};
+use crate::craft::{Block, Craft, CraftKind, Part, Pose, block, outside};
 use crate::seabed::{self, CEILING, floor_height};
 use crate::surface::riding_by;
+use crate::walker;
 use crate::ways::{between, mix, smooth};
 pub use crate::ways::{aside, facing, heading_tilt, pointing, unit, wrapped};
 
@@ -309,10 +310,11 @@ pub const LIFTS_BY: f32 = 2.0;
 const OVER_SUB: Vec3 = vec3(0.0, 0.0, 14.0);
 
 /// Where the camera would stand in open water: behind the sub along the view and above
-/// it.
+/// it, and over the shoulder of a walking suit.
 fn behind(craft: &Craft, camera: &CameraTuning) -> Vec3 {
     let tilt = craft.tilt.max(mix(-FRAC_PI_2, -SWINGS, level(craft)));
-    craft.pos - facing(craft.heading, tilt) * camera.back + vec3(0.0, 0.0, camera.up)
+    let over = if craft.kind == CraftKind::Walker { aside(craft.heading) * walker::EYE_ASIDE + vec3(0.0, 0.0, walker::EYE_OVER) } else { Vec3::ZERO };
+    craft.pos - facing(craft.heading, tilt) * camera.back + vec3(0.0, 0.0, camera.up) + over
 }
 
 /// How far the floor there lifts it. It goes there by [`LIFTS_BY`] a step, or it would

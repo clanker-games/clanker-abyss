@@ -21,6 +21,7 @@ import art_life
 import art_marlin
 import art_reef
 import art_rooms
+import art_walker
 from mesh import write
 
 FILES = [
@@ -28,6 +29,7 @@ FILES = [
     ("boat.mesh", "Abyss Miner's boat, the TENDER", art_boat),
     ("jetski.mesh", "Abyss Miner's JETSKI", art_jetski),
     ("marlin.mesh", "Abyss Miner's fishing boat, the MARLIN", art_marlin),
+    ("walker.mesh", "Abyss Miner's GURNARD, the walking suit", art_walker),
     ("diver.mesh", "Abyss Miner's divers and what they hold", art_diver),
     ("life.mesh", "Abyss Miner's creatures", art_life),
     ("rooms.mesh", "What stands in the rooms of Abyss Miner's subs and bases", art_rooms),

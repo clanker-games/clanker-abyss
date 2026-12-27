@@ -171,6 +171,7 @@ impl Supply {
         if turn.free && turn.input.held(turn.fire) && !given.busy && kit.strike_wait == 0 {
             let weapon = kit.stats(asked.tuning).weapon;
             kit.strike_wait = asked.tuning.hands.of(weapon).wait;
+            let way = life.struck_from_its_arms(turn.by as u8, turn.hand, turn.aim);
             let mut fight = Fight {
                 life,
                 breeds,
@@ -182,7 +183,7 @@ impl Supply {
             let stroke = Stroke {
                 by: turn.by,
                 from: turn.hand,
-                way: turn.aim,
+                way,
                 weapon,
                 quiet: kit.quiet(asked.tuning),
             };

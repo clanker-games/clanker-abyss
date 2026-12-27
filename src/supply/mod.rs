@@ -37,6 +37,8 @@ pub mod stock;
 pub mod turn;
 mod world;
 
+use std::collections::BTreeSet;
+
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -52,6 +54,9 @@ use screens::Screen;
 use stock::Stock;
 
 use crate::thrown::Throw;
+/// What part of its price a piece of gear costs that orbit has sold the crew before:
+/// one in so many. No less than orbit pays for any, or a crew could trade in it.
+pub const COPIES: u32 = 4;
 
 /// The numbers of supply, `[supply]` of `tuning.toml`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -255,6 +260,8 @@ pub enum Refusal {
     Gone,
     Nothing,
     SuitFull,
+    /// It is made nowhere but at a base's fabricator.
+    NeedsBase,
 }
 
 impl Refusal {
@@ -273,6 +280,7 @@ impl Refusal {
             Refusal::Gone => "Orbit no longer asks for that",
             Refusal::Nothing => "Nothing to do",
             Refusal::SuitFull => "Take something off first",
+            Refusal::NeedsBase => "Only at a base's fabricator",
         }
     }
 }
@@ -286,6 +294,8 @@ pub struct Place {
     pub workshop: bool,
     /// On the rig of a suit bay that has power.
     pub suits: bool,
+    /// In a base, whose fabricator makes what no other workshop does.
+    pub base: bool,
     /// Where the boat is, which drops land round.
     pub boat: Vec2,
 }
@@ -321,8 +331,15 @@ pub struct Supply {
     /// And the MARLINs.
     #[serde(default)]
     pub lost_marlins: u32,
+    /// And the walking suits.
+    #[serde(default)]
+    pub lost_walkers: u32,
     #[serde(default)]
     pub requests: Requests,
+    /// The gear orbit has sold the crew: it keeps the pattern, and every other one of
+    /// it costs less ([`Supply::price`]). None in a save from before there was any.
+    #[serde(default)]
+    pub patterns: Option<BTreeSet<Good>>,
 }
 
 /// One diver's part.
@@ -420,7 +437,9 @@ impl Supply {
             lost_pikes: 0,
             lost_jetskis: 0,
             lost_marlins: 0,
+            lost_walkers: 0,
             requests: Requests::default(),
+            patterns: Some(BTreeSet::new()),
         }
     }
 
@@ -453,7 +472,23 @@ impl Supply {
     pub fn from_kept(mut self, ids: &mut Ids) -> Supply {
         self.drops.iter_mut().for_each(|drop| drop.id = ids.next_id());
         self.hands.loot.iter_mut().for_each(|loot| loot.id = ids.next_id());
+        let back = self.contracts.refund();
+        for (good, count) in back.lines() {
+            self.stores.add(good, count);
+        }
         self
+    }
+
+    /// Take the gear a crew of an older release has for what orbit has sold them.
+    pub fn know_patterns(&mut self, has: impl Iterator<Item = Good>) {
+        if self.patterns.is_none() {
+            self.patterns = Some(has.filter(|good| good.class() == Class::Gear && good.about().price > 0).collect());
+        }
+    }
+
+    /// Whether orbit has the pattern of a piece of gear.
+    pub fn has_pattern(&self, good: Good) -> bool {
+        self.patterns.as_ref().is_some_and(|patterns| patterns.contains(&good))
     }
 
     /// Whether orbit sells a good to the crew now.
@@ -467,15 +502,23 @@ impl Supply {
             Good::Pike => self.lost_pikes,
             Good::Jetski => self.lost_jetskis,
             Good::Marlin => self.lost_marlins,
+            Good::Walker => self.lost_walkers,
             _ => 0,
         }
     }
 
     /// What one of a good costs now: orbit replaces a small vessel that
-    /// was lost for a quarter of the price.
+    /// was lost for a quarter of the price, and gear it has the pattern of costs a
+    /// [`COPIES`]th. So a crew of four dresses for less than twice what one does.
     pub fn price(&self, good: Good) -> u32 {
         let price = good.about().price;
-        if self.lost(good) > 0 { price / 4 } else { price }
+        if self.lost(good) > 0 {
+            price / 4
+        } else if self.has_pattern(good) {
+            price / COPIES
+        } else {
+            price
+        }
     }
 
     /// What an order costs, the pods' fee with it, and its drops.
@@ -484,6 +527,10 @@ impl Supply {
         let goods: u32 = (order.lines())
             .map(|(good, count)| {
                 // As many for less as were lost, and no more.
+                if good.class() == Class::Gear {
+                    // The first makes the pattern, for the rest of the same order too.
+                    return self.price(good) + good.about().price / COPIES * (count - 1);
+                }
                 let less = self.lost(good).min(count);
                 self.price(good) * less + good.about().price * (count - less)
             })
@@ -728,9 +775,13 @@ impl Supply {
             });
         }
         self.credits -= cost;
+        for (good, _) in order.lines().filter(|(good, _)| good.class() == Class::Gear) {
+            self.patterns.get_or_insert_default().insert(good);
+        }
         self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
         self.lost_jetskis -= self.lost_jetskis.min(order.count(Good::Jetski));
         self.lost_marlins -= self.lost_marlins.min(order.count(Good::Marlin));
+        self.lost_walkers -= self.lost_walkers.min(order.count(Good::Walker));
         self.drops.append(&mut coming);
         asked.events.push(SupplyEvent::Ordered { by, cost, drops: count });
         Ok(())
@@ -770,6 +821,9 @@ impl Supply {
         let recipe = craft::recipe_of(good).ok_or(Refusal::Nothing)?;
         if !self.contracts.opened(good) {
             return Err(Refusal::NotOpen);
+        }
+        if recipe.at_base && !(place.workshop && place.base) {
+            return Err(Refusal::NeedsBase);
         }
         if place.workshop {
             let may = |part: Good| self.contracts.opened(part);
@@ -833,7 +887,12 @@ impl Supply {
                     Ok(()) => made = Ok(()),
                     // On to the next kind: this one is short, or no contract
                     // has opened it yet.
-                    Err(Refusal::Goods | Refusal::NotOpen) => break,
+                    Err(refusal @ (Refusal::Goods | Refusal::NotOpen | Refusal::NeedsBase)) => {
+                        if refusal == Refusal::NeedsBase {
+                            made = made.or(Err(refusal));
+                        }
+                        break;
+                    }
                     Err(refusal) => return made.or(Err(refusal)),
                 }
             }

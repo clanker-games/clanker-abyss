@@ -10,10 +10,10 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 | --- | --- | --- | --- | --- | --- |
 | Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies, turtles, crabs on the sand; a few snappers at its edge | The first contracts, by hand from the boat |
 | Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica, garnet | Snapper packs, skates, a clamper, a few turtles | The first base and suit |
-| Kelp forest | 105 to 180 | Groves of giant kelp nearly to the surface, green water | Kelp, copper, garnet | Snappers in packs, a coiler | Weave |
-| Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes; torn nets, beds of sea pens | Scrap in heaps, cobalt, jade | Clampers, lancers | Hulls and the first sub |
+| Kelp forest | 105 to 180 | Groves of giant kelp nearly to the surface, green water | Kelp, copper, garnet | Snappers in packs, a coiler, sharks | Weave |
+| Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes; torn nets, beds of sea pens | Scrap in heaps, cobalt, jade | Clampers, lancers, sharks, a great one | Hulls and the first sub |
 | Blue hole | 35 to 330 | A round shaft in the reef, fans up its walls and a bed of sponges on its floor; its throat leads to the wall | Silica, cobalt, a little jade | Lights, a coiler | A short way down for a good suit |
-| The wall | 200 to 675 | Terraces, spires, whips; fans and shelves of coral up to 100 wide; small gardens on some ledges | Cobalt, jade, torn hulls low down | Lancers that charge; the whale shark, passing | Alloy |
+| The wall | 200 to 675 | Terraces, spires, whips; fans and shelves of coral up to 100 wide; small gardens on some ledges | Cobalt, jade, torn hulls low down | Lancers that charge; sharks, two great ones; the whale shark, passing; the giant squid, over the ground between it and the trench | Alloy |
 | The hollows | 210 to 550 | Caves and a great hall of columns; a door the large sub fits | Cobalt and silica, as thick in the caves as on the rock over them; jade | Coilers, clampers, lights | Alloy, with nowhere to flee |
 | The vents | 480 to 670 | Smoke, tube worms, hot rock; the kiln under them | Sulfur, a little lumen | Cinders, emberwings | The thermal suit's tier |
 | The trench | 420 to 1090 | Black water, lit trees 366 to 460 tall, great skeletons, an arch over the lane | Lumen | Maws, lancers in packs, and one warden | The last tier, in the large sub |
@@ -99,10 +99,26 @@ Each kind has one way of going about it, `Kind::way`:
 
 - Snapper, coiler, maw: swim at their prey, bite, fall back, come again. A pack comes from both sides.
 - Lancer, warden: hold off, line up with their jaws open, then charge along a line. Whoever steps across the line is missed. A lancer keeps to the deep: it hunts for 4 seconds in the reef, the flats or the kelp, or at one who is there, `life.shallow_stay`, then swims home and lets all be for 15 seconds more, `shallow_rest`, unless one who came down after it strikes it there. One in the deep it goes for before one in the shallows. None starts after what is in the shallows, or comes to a noise there.
+- Shark, great shark: rings its prey, `Way::Ring` in `src/sharks.rs`, drawing in for 7 seconds, turns in, goes through and is round it again. With blood within 260 units it waits a second and a half and no more. Every bite on a diver and every death leaves some, `Life::blood`, for 20 seconds, and a shark smells it 560 off. Over ground less than 150 deep a gray one only circles till there is blood. It hunts nobody on the reef or by the blue hole, unless it was sent, and nobody a leviathan is at.
+- Giant squid: `Way::Grapple`, `src/squid.rs`. See Leviathans.
 - Clamper: walks the floor, and springs at what is near over it.
 - Cinder: walks, and spits embers from afar. Emberwing: flies over and lets them fall.
 - Jelly and glow: drift, and sting what touches them. Skate and drifter: flee.
 - Turtle and whale shark: the calm ones, `Kind::calm`, in `src/calm.rs`. They harm nobody, nothing harms them, and no sentry aims at them. A turtle glides about its home by the reef and the flats, no deeper than 90 units, comes up for a breath every 72 seconds, and lets a diver swim beside it; it flees from a blow or from a hull that comes at it faster than 34 units a second. There is one whale shark, some 185 units long, on a round of seven minutes: along the wall and the graveyard's edge and back by the open water, 105 to 320 units down, by the step alone, `calm::round_at`, so it is never put in sight. It rises over a base and slides aside from a hull or a diver. A test fails when the round comes within 8 units of rock, so look at `ROUND` after a change to the heights. It is as a wall to a diver and a PIKE, and a diver can push it no more than about 50 units off its line.
+
+What charges into rock lies dazed, `Mood::Dazed`: a lancer or the warden, for 130 steps, and takes every hit twice. A coiler that bites a diver goes round them and squeezes until it has taken `[life.grip] coil_frees` or 4 seconds are over.
+
+### Leviathans
+
+The warden and the giant squid, `Kind::leviathan`, `src/leviathans.rs`. There is one of each, `Life::elders`, kept in the save: its hits, where it is, whether it is dead and for how long. One out of sight mends a hit in 10 seconds.
+
+- They give nobody up nearer than 1,500 units that they have seen in the last 40 seconds, `[life.leviathan]`, so one who swims is caught: the squid has somebody who swims flat out in jet fins after some 23 seconds. They do not go into a cave less than 128 high, nor at anybody by the boat, on the cay, or in rooms.
+- A diver's own weapon does half to them. Flares do not turn them.
+- A dead one stays so for three days, 72 minutes, and then the crew is told of another. Orbit pays 2,500 for the warden, and 3,500 and three cores for the squid.
+- The squid goes round what it hunts for 5 seconds and a half, flares its arms for most of one, and comes in a line. It takes hold of a diver, a craft or a hull by its nearest ball. A diver is loose after 18: a hit is worth 3 or its damage, and a pull of `a` 1. A small craft is let go of after 36, the large sub after 72, and any hull after 18 seconds or a shock from the arc ring. Its eyes, `squid::EYES`, take a hit three times. At 35% it flees once behind its ink, `Life::ink`.
+- `World::hang_bait(at)` puts a maw's heart, `Good::Bait`, in the water, and `Life::call_squid` brings the squid to it from wherever it is, unless it is dead. A diver does it from the pack.
+- Near the waves its arms, and the back fins of sharks, are drawn out of the water by `Life::draw_dry`.
+- Whatever hurts a creature calls `Life::bury` after, and takes the hits from `creature.worth_at(place)`.
 
 Small crabs live on the sand of the reef and the flats and on the cay, `src/crabs.rs`: only drawn, and in no state. They run sideways from who comes near, and dig themselves in.
 

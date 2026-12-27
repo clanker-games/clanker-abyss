@@ -98,7 +98,7 @@ impl World {
             .any(|diver| near(self.body(diver.member), FIGURE.radius));
         diver
             || self.crafts.list.iter().any(|craft| match craft.kind {
-                CraftKind::Pike | CraftKind::Jetski => near(craft.pos, 10.0),
+                CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => near(craft.pos, 10.0),
                 CraftKind::Tender | CraftKind::Marlin => near(craft.pos, 30.0),
                 CraftKind::Grampus => {
                     grampus::out_of(craft.frame().to_local(middle)) < half.x.max(half.y)
