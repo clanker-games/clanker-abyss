@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.9 · 2026-12-27
+
+## Gameplay
+
 - A torpedo is worth firing. It hits harder, its blast reaches 10 m and is a fireball you feel, and it curves after what hunts you. Amber corners show which one it will go for.
 - Torpedoes cost less than half as much, and one round at the workshop makes four. Sulfur warheads hit nearly twice as hard and blast out to 15 m.
 - The PIKE can carry a rivet gun, which runs on her power and needs no rounds. B still fires a torpedo.

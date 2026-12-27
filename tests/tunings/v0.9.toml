@@ -1,0 +1,885 @@
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, afloat; "dive night" is that one at night
+edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
+
+[diver]                   # a diver with no gear
+swim = 46.0               # units per second swimming ahead; 8 units are a metre
+lift = 34.0               # units per second up or down
+response = 0.08           # the share of the speed asked for that a swimmer gains a step
+walk = 42.0               # units per second on a deck
+waddle = 28.0             # and ashore, in fins
+wade = 17.0               # the same up to the neck in water
+jump = 48.0               # the speed a jump starts at
+gravity = 130.0           # what a second of falling adds
+sensitivity = 0.003       # radians the view turns for one count of the mouse
+tilt_most = 1.35          # radians the view tilts up or down, at most
+health = 100
+breathe = 24              # steps of air a step at the surface gives back
+drown_every = 12          # steps between two hurts with no air
+drown = 4                 # what one takes
+mend_every = 12           # steps aboard that mend a point of health
+cut_range = 42.0          # how far the hand cutter reaches
+cut_power = 5             # how fast the first cuts, in tenths of the sub's laser
+out = 900                 # steps a diver out cold drifts before waking aboard
+back = 34.0               # units the camera stands behind the diver
+up = 8.0                  # units the camera stands over them
+side = 11.0               # and to their right
+
+[boat]
+response = 0.012          # the share of the speed asked for that it gains a step
+turn = 0.75               # radians a second it turns at full speed
+turn_still = 0.4          # and at a stand, by the jet at its bow
+safe = 170.0              # how near the boat nothing hunts
+reach = 130.0             # how near a sub comes to be mended, loaded and emptied
+mend_every = 4            # steps a point of a sub's hull takes to mend
+load_every = 20           # steps a torpedo takes to load
+
+[jetski]
+response = 0.03           # the share of the speed asked for that it gains a step
+turn = 1.35               # radians a second it turns at full speed
+turn_still = 1.0          # and at a stand
+slides = 0.955            # the share of a slide to the side that lasts a step
+leans = 0.55              # radians it leans into a turn at full speed
+
+[marlin]                  # the fishing boat's handling, and what is done from her deck
+response = 0.016          # the share of the speed asked for that she gains a step
+turn = 0.95               # radians a second she turns at full speed
+turn_still = 0.6          # and at a stand
+mend_every = 6            # steps a point of her hull takes to mend, by a hand at her pump
+
+[marlin.hunt]
+line_holds = 480          # steps the harpoon's line holds
+line_draws = 9.0          # units a second it draws in what it holds, by itself
+line_reels = 34.0         # and with a hand at the reel
+line_slows = 0.93         # the share of its speed a step that is left to what is held
+line_hurts = 120          # steps between two hurts of what is held
+line_tows = 26.0          # units a second that what is too heavy to draw in tows her at
+heats = 60                # what a shot heats a repeater by, of 1000
+cools = 2                 # and what it cools a step
+charge_sinks = 52.0       # units a second a depth charge sinks
+charge_deep = 80.0        # how deep it bursts at the most
+charge_near = 12.0        # how near a creature it bursts before that
+charge_reach = 48.0       # how far the blast reaches
+charge_damage = 6         # hits it takes at its middle: a lancer has 5
+charge_edge = 2           # and at its edge
+charge_wait = 45          # steps between two
+charge_heard = 380.0      # how far it is heard
+chum = 8                  # biogel a pot of chum takes
+winds = 44.0              # units a second the winch runs
+calls_from = 16.0         # units of line out before anything hears it
+first = 240               # steps to the first wave, which swims in from out of sight
+between = 150             # steps from one beaten to the next
+waves = 3                 # how many there are
+minded = 600              # steps she is still prey after the last
+fished_round = 900.0      # how far round a hunt that is over nothing more comes for chum
+fished_for = 28800        # and for how many steps: 8 minutes
+gaffs = 340.0             # how far off what floats is gaffed
+gaffed_at = 60.0          # units a second it comes in at
+bait_over = 320.0         # how deep the water is at the least for a maw's heart
+bait_line = 160.0         # units of line it wants
+bait_waits = 900          # steps it hangs before it is found
+
+[marlin.hunt.harpoon]
+speed = 540.0             # units a second
+reach = 640.0             # units it flies
+damage = 6                # hits it takes: a lancer has 5
+wait = 105                # steps between two
+heard = 160.0             # how far it is heard
+
+[marlin.hunt.repeater]
+speed = 720.0
+reach = 460.0
+damage = 1
+wait = 13
+heard = 140.0
+
+[sub]
+response = 0.06           # the share of the speed asked for that it gains a step
+sensitivity = 0.003       # radians the view turns for one count of the mouse
+tilt_most = 1.25          # radians the view tilts up or down, at most
+radius = 8.0              # the ball it is to the floor and the rocks
+sinks = 600               # steps it sinks for once its hull is lost
+
+[walker]                  # the walking suit's: how it goes and fights
+response = 0.11           # the share of the speed asked for that it gains a step on its feet
+drifts = 0.035            # and off them
+burns = 2.6               # seconds its jets burn for
+fills = 1.8               # seconds of standing that fill them again
+leaps = 1.45              # how fast it goes on them, of its speed on foot
+sinks = 38.0              # units a second it sinks
+drops = 95.0              # and drops, held to it
+thick = 5                 # what its plates turn of each bite, of which 1 always gets through
+braced = 0.4              # the share of the rest that a braced one takes
+fist = 5                  # hits its fist takes: a lancer has 5
+fist_reach = 22.0         # units before its shoulders it reaches
+fist_wait = 34            # steps between two blows
+drill_reach = 24.0        # units from its nose the drill reaches
+drill_power = 18          # tenths of a step of cutting it does in one: the PIKE's laser does 10
+drill_every = 11          # steps of drilling a creature that take a hit from it
+stomp = 3                 # hits a hard landing takes from all it lands by
+stomp_reach = 34.0        # units round its feet
+heard = 150.0             # how far a blow and a landing are heard
+
+[camera]
+back = 66.0               # units the camera stands behind the sub
+up = 25.0                 # units the camera stands above it
+view_angle = 1.0          # radians from the top of the canvas to the bottom
+
+[water]
+murk_from = 30.0          # units from the eye where the murk starts
+murk_full_shallow = 880.0 # units where it hides everything, at the surface
+murk_full_deep = 370.0    # the same at the trench's floor
+shadow_reach = 420.0      # units each way of a place a little ahead that shadows are cast in
+shadow_steps = 1          # steps down its ramp a pixel in shadow moves; 0 for no shadows, which saves about a quarter of a frame
+net = 0.5                 # how bright the net of light the waves throw on the floor is, of 1; 0 for none
+net_size = 13.0           # units across a mesh of it
+shafts = 0.45             # how bright a shaft of sun in the water is, of 1; 0 for none
+shafts_size = 18.0        # units across one
+light_deep = 240.0        # units under the surface where both are gone
+light_far = 460.0         # units from the eye where the net is gone and the shafts end
+
+[water.dark]              # how dark the deep and the night are, for an eye in the sea
+most = 0.9                # the share of the dark that shows with no lamp
+lift = 0.12               # what of it a lamp of 260 units takes off all that is in sight
+night = 0.4               # the same at night near the surface, where lamps are weak
+color = [6, 17, 44]       # what the light and the shade sink to
+lit = 185.0               # and how strongly each is laid on, of 255
+shade = 203.0
+clear = 0.25               # share of the way to the murk's end that is clear water
+water = 0.2                # how much darker the water itself is than by day, of 1
+
+[water.rooms]             # the same for an eye in rooms with a window, which lamps do not light
+most = 0.85
+lift = 0.7
+night = 0.7
+color = [8, 22, 56]
+lit = 176.0
+shade = 196.0
+clear = 0.0
+water = 0.0
+
+[water.moon]              # how the upper water looks at night
+color = [10, 40, 92]      # what the light and the shade sink to
+lit = 200.0               # and how strongly each is laid on, of 255
+shade = 214.0
+far = [5, 28, 66]         # the water far off
+from = 0.0                # units from the eye where its murk starts
+seen = 330.0              # units one sees down into it from over the water; 600 by day
+net = 0.3                 # how bright the moon's net of light on the floor is, of 1
+shafts = 0.26             # and its shafts in the water
+sparks = 1.0              # how bright small life lights about what moves in dark water; 0 for none
+
+[lamps]                   # what lights the floor and the walls near it where it is dark
+most = 28                 # lamps in one picture, the nearest, and 4 more that are soon over: the engine shows 32
+fades = 80.0              # units over which the last of them fade
+first = 200.0             # units nearer than they are that what divers and crafts carry counts, and flares
+night = 0.15              # how strong lamps are at night over the pale sand, of what they are in the deep
+least = 0.3               # how strong flares and blasts are by day, of what they are in the dark
+warm = [220, 240, 205]    # the color of what divers and crafts carry
+# A carried lamp: how strong it is, of 1, how far it lights, of the reach that is
+# worn or fitted, the degrees from its middle to which it is whole and at which it
+# is gone, the units it is held over its bearer and behind them, and how many
+# degrees under a level look it points, for a pool on the floor.
+hand = { strength = 0.78, reach = 1.0, whole = 14.0, gone = 45.0, over = 14.0, back = 16.0, tip = 14.0 }
+head = { strength = 0.66, reach = 1.0, whole = 26.0, gone = 62.0, over = 12.0, back = 14.0, tip = 12.0 }     # a headlamp
+arc_lamp = { strength = 0.82, reach = 1.0, whole = 18.0, gone = 45.0, over = 14.0, back = 16.0, tip = 14.0 }
+tender = { strength = 0.9, reach = 1.0, whole = 22.0, gone = 46.0, over = 0.0, back = 0.0, tip = 31.5 }
+pike = { strength = 1.0, reach = 1.3, whole = 26.0, gone = 56.0, over = 26.0, back = 26.0, tip = 18.0 }
+grampus = { strength = 1.0, reach = 1.3, whole = 24.0, gone = 60.0, over = 30.0, back = 30.0, tip = 24.0 }
+shared = 60.0             # units within which lamps share their light, so that no place burns out
+whole_at = 1.0            # and the strength one place takes whole
+sides = { reach = 90.0, strength = 0.4 }        # along the GRAMPUS
+keel = { reach = 140.0, strength = 0.6 }        # under her
+deck = { reach = 90.0, strength = 0.5 }         # over the boat's deck
+post = { reach = 120.0, strength = 0.9 }        # a base's lamp
+pool = { reach = 90.0, strength = 0.6 }         # under its dock pool
+window = { reach = 60.0, strength = 0.35 }      # before its windows and hatches
+lumen = { reach = 56.0, strength = 0.8 }        # a node of it, less as it is cut
+nugget = { reach = 24.0, strength = 0.5 }
+crystal = { reach = 56.0, strength = 1.0 }
+stalk = { reach = 56.0, strength = 0.8 }        # lantern stalks, bulbs and glow caps
+weed = { reach = 34.0, strength = 0.5 }
+tree = { reach = 190.0, strength = 0.8 }       # each of the two of a tree of the trench
+glim = { reach = 40.0, strength = 0.55 }        # the lantern coral of the second reef
+vent = { reach = 90.0, strength = 1.0 }
+small_vent = { reach = 50.0, strength = 0.7 }
+ember_rock = { reach = 36.0, strength = 0.5 }
+jelly = { reach = 50.0, strength = 0.7 }
+maw = { reach = 60.0, strength = 0.9 }          # its lure
+cinder = { reach = 44.0, strength = 0.7 }       # and the emberwing, over the nose: their backs show in it
+warden = { reach = 110.0, strength = 1.0 }
+flare = { reach = 200.0, strength = 0.9 }
+blast = { reach = 220.0, strength = 1.1 }      # of a torpedo: more for a wider one
+arc = { reach = 110.0, strength = 0.9 }
+spark = { reach = 80.0, strength = 0.6 }        # where a lance or a spear strikes
+beam = { reach = 50.0, strength = 0.7 }         # where a cutter cuts
+weld = { reach = 50.0, strength = 0.8 }
+ember = { reach = 50.0, strength = 0.9 }        # what a cinder spits
+beacon = { reach = 50.0, strength = 0.6 }       # decoys and the buoys of pods
+rocket = { reach = 160.0, strength = 1.0 }      # what comes down from orbit
+
+[laser]
+range = 78.0              # how far the laser reaches
+aim = 0.9                 # how squarely the sub must face a node: the least cosine
+shard_steps = 55          # steps a shard takes to cut
+noise_rise = 0.007        # what the noise gains a step of cutting, of 1
+noise_fall = 0.004        # what it loses a step of none
+hear_near = 130.0         # how far the cutting is heard as it starts
+hear_far = 440.0          # and with the noise at 1
+kelp_back = 28800         # steps after which cut kelp has grown again, where nobody is
+ore_back = 172800         # and after which ore has: two days
+calls = 0.6               # the chance a shard cut at the trench's floor calls one more creature
+
+[torpedo]
+speed = 250.0             # units per second
+life = 130                # steps it runs
+damage = 5                # hits it takes from what it bursts on or near
+splash = 80.0             # units its blast reaches: 10 m
+splash_damage = 1         # hits left of it there: it falls to that from the middle
+wait = 36                 # steps between two shots
+heard = 260.0             # how far a blast is heard
+throws = 110.0            # speed its middle throws a creature at
+fuse = 7.0                # how near a hunter's skin it bursts
+seek = 1.7                # radians a second it turns after a hunter; 0 for none
+seek_reach = 300.0        # how far off it finds one
+seek_aim = 0.8            # and how near its line: the least cosine
+sulfur_damage = 4         # hits a sulfur warhead adds
+sulfur_splash = 40.0      # and units of reach
+
+[arms]                    # the PIKE's rivet gun, the brimstone gun's slugs, and what is thrown
+rivet_speed = 520.0       # units per second
+rivet_life = 40           # steps a rivet flies: 43 m
+rivet_damage = 1          # hits it takes
+rivet_wait = 9            # steps between two
+rivet_heard = 150.0       # how far the gun is heard
+rivet_uses = 0.25         # power each takes, of the PIKE's 240
+rivet_low = 0.1           # the share of the power it always leaves
+slug_speed = 330.0
+slug = { reach = 34.0, damage = 4, edge = 1, thrown = 60.0, heard = 170.0 }
+throw_speed = 190.0       # units per second out of the hand
+throw_sinks = 14.0        # and how fast it sinks
+throw_wait = 24           # steps between two throws
+noise_life = 900          # steps a noise maker rattles
+noise_every = 90          # steps between its calls
+noise_heard = 480.0       # how far each is heard: 60 m
+noise_hp = 60             # damage it takes, as a decoy does
+tnt_fuse = 210            # steps from the hand to the blast
+tnt = { reach = 95.0, damage = 10, edge = 2, thrown = 130.0, heard = 420.0 }
+
+[life]
+agility = 0.07            # the share of the speed asked for that a creature gains a step
+lose = 520.0              # how far off its prey is when a hunter gives up
+bite_wait = 55            # steps between bites of one creature
+spare = 20                # steps a diver just bitten is let be by all of them
+spare_hull = 75           # and a craft
+hull_wait = 300           # steps between bites of one creature on a large hull
+recoil = 45               # steps it falls back for after a bite
+wind = 34                 # steps one that charges lines up for
+charge_from = 170.0       # how far off it does
+charge_speed = 2.6        # how many times its speed it charges at
+charge_steps = 55         # the most steps a charge lasts
+shallow_stay = 240        # steps a lancer hunts in the shallows, or at what is in them, before it goes home
+shallow_rest = 900        # steps it then lets all be for, once in deep water
+ember_from = 190.0        # how far off an ember is spat
+ember_speed = 120.0       # units a second it flies at
+ember_wait = 150          # steps between two of one creature
+wake = 1060.0             # how near somebody a den wakes, past what is seen by day in the clearest water
+sleep = 1210.0            # how far from everybody it sleeps again
+upkeep_every = 30         # steps between looks at which dens are awake
+refill = 18000            # steps a thinned den takes to fill again
+most = 420                # the most creatures awake at once
+
+dazed = 130               # steps one that charges into rock lies there, hurt twice as much
+
+[life.leviathan]          # the warden and the giant squid, one of each
+lose = 1500.0             # how far off its prey is when one gives up
+unseen = 2400             # steps it looks for one it cannot see
+warns = 260               # steps from when the warden finds somebody to its first charge
+days = 3.0                # the game's days until another comes where one died
+mends = 600               # steps in which one out of sight mends a hit
+by_hand = 0.5             # the part of a hit a diver's own weapon does to one
+warden = 2500             # credits orbit pays for one dead
+squid = 3500
+cores = 3                 # and the cores that float there
+
+[life.grip]               # how the squid takes hold, and the coiler
+from = 210.0              # how far off it stops and flings its arms wide
+wind = 54                 # steps it does
+speed = 2.7               # how many times its speed it then comes at
+steps = 62                # for how many steps at the most
+warns = 330               # steps from when it finds somebody to its first strike
+wait = 260                # and from one to the next
+catches = 62.0            # how far its long arms catch a diver from
+catches_hull = 34.0       # and a hull
+squeeze = 60              # steps between two squeezes of a diver
+squeeze_hull = 90         # and of a hull
+frees = 18                # what makes it let go of a diver: 3 for a hit it takes, 1 for a pull
+frees_craft = 36          # of a small craft
+frees_large = 72          # of the large sub
+most = 1080               # steps it holds a craft at the most
+flees = 0.35              # the share of its hits left at which it flees, once
+turns = 45                # the steps in which it turns a diver it has to face it
+drags = 0.93              # the share of its speed a small craft keeps each step in its arms
+drags_large = 0.985       # and the large sub
+coil_frees = 8            # a coiler: what frees a diver of it
+coil_most = 260           # steps it holds
+coil_squeeze = 50         # steps between two squeezes
+
+[life.shark_ways]
+wary = 540                # steps one goes round what it has found before it turns in
+wait = 300                # and between two passes
+bold = 120                 # the same with blood in the water
+ring = 150.0              # how wide its ring is
+near = 84.0               # and how far it draws in
+blood = 720              # steps blood lasts
+smells = 360.0            # how far off a shark smells it
+stirs = 170.0             # how near it makes one bold
+dares = 170.0             # how deep one needs no blood to turn in on somebody
+
+[life.shark]              # the slopes and the kelp: rings its prey, and turns in
+hp = 9
+speed = 92.0
+damage = 17
+hull = 12
+sight = 260.0
+radius = 9.0
+biogel = 3
+
+[life.great_shark]        # three of them, alone
+hp = 34
+speed = 88.0
+damage = 38
+hull = 30
+sight = 330.0
+radius = 16.0
+biogel = 8
+
+[life.squid]              # one, in the open dark under the wall; the damage is a squeeze's
+hp = 150
+speed = 84.0
+damage = 17
+hull = 34
+sight = 430.0
+radius = 18.0
+biogel = 16
+
+[life.snapper]            # the reef's edge, the flats and the kelp: small, in packs
+hp = 2
+speed = 74.0
+damage = 8               # from a diver
+hull = 5                 # from a craft
+sight = 130.0
+radius = 6.0
+biogel = 1               # what is left of it
+
+[life.lancer]             # the wall and the graveyard: charges along a line
+hp = 5
+speed = 86.0
+damage = 20
+hull = 11
+sight = 190.0
+radius = 9.0
+biogel = 2
+
+[life.maw]                # the trench: slow, and it takes a lot
+hp = 14
+speed = 80.0
+damage = 45
+hull = 24
+sight = 190.0
+radius = 17.0
+biogel = 4
+
+[life.coiler]             # the caves: waits in the dark
+hp = 6
+speed = 88.0
+damage = 16
+hull = 9
+sight = 110.0
+radius = 7.0
+biogel = 2
+
+[life.clamper]            # the wrecks: walks, and springs
+hp = 5
+speed = 46.0
+damage = 14
+hull = 6
+sight = 120.0
+radius = 10.0
+biogel = 1
+
+[life.cinder]             # the vents: walks, and spits embers
+hp = 8
+speed = 34.0
+damage = 12
+hull = 8
+sight = 200.0
+radius = 10.0
+biogel = 2
+
+[life.emberwing]          # the vents: lets embers fall on what is under it
+hp = 7
+speed = 92.0
+damage = 12
+hull = 8
+sight = 230.0
+radius = 14.0
+biogel = 2
+
+[life.warden]             # the old one of the trench: rams hulls
+hp = 240
+speed = 96.0
+damage = 70
+hull = 26
+sight = 360.0
+radius = 28.0
+biogel = 12
+
+[life.jelly]              # the reef: stings what touches it
+hp = 1
+speed = 16.0
+damage = 6
+hull = 0
+sight = 0.0
+radius = 9.0
+biogel = 1
+
+[life.glow]               # the deep's jelly, lit
+hp = 2
+speed = 14.0
+damage = 10
+hull = 1
+sight = 0.0
+radius = 10.0
+biogel = 1
+
+[life.skate]              # calm: flees
+hp = 3
+speed = 78.0
+damage = 0
+hull = 0
+sight = 60.0
+radius = 12.0
+biogel = 1
+
+[life.drifter]            # calm: flees slowly
+hp = 6
+speed = 34.0
+damage = 0
+hull = 0
+sight = 40.0
+radius = 14.0
+biogel = 2
+
+[life.turtle]             # calm: nothing harms it, `src/calm.rs`; it goes about at 0.3 of its speed
+hp = 1
+speed = 58.0
+damage = 0
+hull = 0
+sight = 110.0             # how near a hull that rushes it comes before it flees
+radius = 10.0
+biogel = 0
+
+[life.whale_shark]        # calm: its speed is `calm::CRUISES`, as its round is the same in every world
+hp = 1
+speed = 25.0
+damage = 0
+hull = 0
+sight = 0.0
+radius = 17.0
+biogel = 0
+
+[supply]
+credits = 0               # what the crew begins with
+queue = 40                # the makings one diver may have waiting
+cursor = 0.5              # pixels a page's pointer moves for one count of the mouse
+
+[supply.drop]
+fee = 20                  # credits a pod costs to send, whatever is in it
+load = 16                 # the load one pod takes: a pack's places, and 4 for a fitting or a base part
+wait = 480                # steps from the order to the first sight of a pod
+wait_vessel = 900         # the same for a vessel in its cradle
+apart = 90                # steps between two drops of one order
+fall = 540                # steps it falls for
+height = 1500.0           # how high over the water it is first seen
+chute_at = 0.45           # the share of the fall after which its chute opens
+chute_height = 230.0      # the height it opens at
+near = 130.0              # how near the boat a drop lands, and how far
+far = 230.0
+reach = 26.0              # how near a diver opens a pod
+haul_reach = 70.0         # how near the boat hauls one in
+line_reach = 420.0        # and one that a diver has put a line on
+haul = 90                 # the steps that takes
+most = 16                 # the most drops on their way or on the water
+
+[supply.request]          # the small jobs beside the contracts, in steps
+first = 1200              # from a tier that brings a sort of them to the first of it
+wait = 7200               # from one met to the next of its sort
+wait_let_go = 18000       # and from one let go
+
+[supply.gear]             # a list a slot, from nothing worn to the best
+air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
+depth = [120.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
+armor = [0.0, 0.2, 0.4, 0.45, 0.55]             # the share of a bite it stops
+warmth = [0.0, 0.15, 0.35, 0.95, 1.0]           # the share of the cold it stops
+speed = [1.0, 1.25, 1.55]
+lamp = [0.0, 170.0, 320.0]                      # how far it lights
+pack = [16, 24, 36]                             # places
+cut = [1.0, 2.5, 5.0]                           # times faster than the hand pick
+cold_from = 240.0         # the water is cold from here down
+cold_over = 260.0         # and wholly so this much deeper
+cold_air = 2.5            # how many times faster air goes in wholly cold water
+crush = 6.0               # health a second, for each 10 units past the suit
+
+[supply.hands]            # a diver's weapons, and what floats loose
+bolt_speed = 350.0        # units a second
+take = 18.0               # how near a diver takes up what floats
+sinks = 3.0               # how fast it sinks, units a second
+lasts = 5400              # steps a kill's biogel lasts; a lost pack stays
+medgel = 50.0             # the health a medgel gives back, of 100
+flask = 40.0              # the seconds of air an air flask gives
+flare = 1200              # steps a flare burns
+flare_reach = 75.0        # how near it the smaller creatures will not come
+
+[supply.hands.knife]
+damage = 1                # hits it takes from what it strikes
+reach = 20.0              # how far it reaches
+aim = 0.7                 # how squarely the diver must face it: the least cosine
+wait = 28                 # steps from one stroke to the next
+stun = 22                 # steps what is struck is thrown back for
+heard = 0.0               # how far it is heard
+
+[supply.hands.bolt]
+damage = 1
+reach = 260.0
+aim = 1.0
+wait = 22
+stun = 8
+heard = 60.0
+
+[supply.hands.lance]
+damage = 3
+reach = 64.0
+aim = 0.6
+wait = 48
+stun = 130
+heard = 110.0
+
+[supply.hands.spear]
+damage = 8
+reach = 420.0
+aim = 1.0
+wait = 95
+stun = 30
+heard = 260.0
+
+[supply.rig]              # what a suit bay fits to a suit
+holds = [1, 2, 2, 3, 3]   # how many work at once on each suit, from none worn
+head_reach = 200.0        # how far a headlamp lights
+head_adds = 0.3           # the share of the weaker of two lamps that is seen further by with both
+echo_reach = 420.0        # how far an echo mask's ping goes
+echo_wait = 600           # steps between two
+echo_heard = 0.2          # share of its reach it is heard within
+great = 40                # what takes so many hits hardly feels a jolt
+great_stun = 25           # steps it is stunned for
+boost = 165.0             # units a second a booster pushes at
+boost_response = 0.22     # the share of that gained a step
+boost_steps = 36          # steps it pushes for
+boost_wait = 480          # steps from one push to the next
+boost_heard = 60.0        # how far it is heard
+lung = 30.0               # seconds of air a spare lung holds
+lung_fills = 3            # times as fast as it is breathed that it fills
+magnet = 80.0             # how near loose goods are that a magnet draws
+magnet_speed = 75.0       # units a second they come at
+magnet_lifts = 60.0       # how near what lies on the floor is that it lifts
+muffled = 0.5             # the share of how far tools are heard that a muffler leaves
+
+[supply.rig.gun]          # a shoulder gun: about a third of a bolt gun
+damage = 1
+reach = 150.0
+aim = 0.0                 # it turns by itself
+wait = 75
+stun = 0                  # it stings and does not stop
+heard = 40.0
+
+[supply.rig.jolt]         # a jolt coil, at what bit its wearer
+damage = 1
+reach = 70.0              # how near the bite what bit must still be
+aim = 0.0
+wait = 1500
+stun = 150
+heard = 0.0
+
+[supply.hands.brimstone]  # its slugs burst: [arms] slug has what they do
+damage = 4
+reach = 300.0
+aim = 1.0
+wait = 52
+stun = 20
+heard = 150.0
+
+[moves]                   # how a diver strikes: the picture only. Each key is where the
+                          # body is `at` so many steps after the strike, from rest to
+                          # rest: the arm `across` to the right, the hand `pull`ed back,
+                          # the weapon `kick`ed up, the shoulders `twist`ed right behind the arm and the
+                          # trunk's `lean` ahead, in radians, and the body `back` in units
+knife = [
+    { at = 3, across = 1.05, pull = 0.7, kick = 0.35, twist = 0.35 },
+    { at = 7, across = -1.35, pull = -0.2, kick = -0.15, twist = -0.5, lean = 0.12, back = -0.6 },
+    { at = 11, across = -1.5, pull = 0.0, kick = -0.2, twist = -0.55, lean = 0.1, back = -0.5 },
+    { at = 24 },
+]
+bolt = [
+    { at = 2, pull = 0.45, kick = 0.22, twist = 0.1, back = 0.5 },
+    { at = 6, pull = 0.3, kick = 0.14, twist = 0.06, back = 0.35 },
+    { at = 19 },
+]
+lance = [
+    { at = 3, pull = 0.95, twist = 0.4, lean = -0.08, back = 0.5 },
+    { at = 7, pull = -0.25, kick = 0.24, twist = -0.4, lean = 0.22, back = -1.4 },
+    { at = 16, pull = -0.2, kick = 0.2, twist = -0.35, lean = 0.2, back = -1.2 },
+    { at = 36 },
+]
+spear = [
+    { at = 3, pull = 1.0, kick = 0.26, twist = 0.55, lean = -0.24, back = 2.6 },
+    { at = 10, pull = 0.8, kick = 0.16, twist = 0.4, lean = -0.2, back = 2.2 },
+    { at = 26, pull = 0.15, kick = -0.12, twist = 0.08, lean = -0.02, back = 0.4 },
+    { at = 44 },
+]
+
+[vessels.hull]            # a craft's hull and a base's, docs/vessels.md
+thick = 4                 # what the large sub's plates turn of each bite, of which 1 always gets through
+breach_every = 40         # damage that opens one more breach
+breach_most = 6           # breaches open at once, at most
+leak = 1500.0             # cubic units of water a second through a breach at the surface
+leak_depth = 300.0        # units of depth that let in as much again
+pump = 2200.0             # cubic units a second the pumps drain, all rooms together
+pump_uses = 2.0           # power a second the pumps take
+level = 0.6               # share of the difference between two rooms an open door lets through a second
+weld = 90                 # steps of welding a breach takes
+crush_every = 90          # steps between two hits of the crush
+crush_depth = 40.0        # units under the rating that make each hit one worse
+swamped = 0.45            # share of water past which a craft sinks
+lamp_uses = 0.3           # power a second the lamps take
+mend_every = 6            # steps a point of hull takes to mend at a dock
+patch_every = 12          # steps a point takes from the damage panel
+patch_uses = 0.5          # power each of those takes
+
+[vessels.drive]           # how the large sub handles
+response = 0.012          # share of the speed asked for she gains a step
+lift_response = 0.02      # the same up and down
+turn_response = 0.03      # and turning
+turn_still = 0.06         # radians a second she turns at a stand
+turn_speed = 0.22         # and more at full speed
+bump_free = 8.0           # units a second she may touch at unhurt
+bump_hurt = 1.2           # hull each unit past that takes
+draught = 20.0            # how deep her middle floats
+sinks = 40.0              # units a second she sinks full of water
+
+[vessels.gear]            # sonar, arc ring and decoys
+ping_speed = 420.0        # units a second a ping runs out
+ping_shows = 420          # steps its marks show for after it has passed them
+ping_wait = 300           # steps between two
+ping_uses = 5.0           # power each takes
+ping_heard = 0.45         # share of its reach it is heard within
+arc_reach = 104.0         # units from the hull the shock reaches: 13 m
+arc_damage = 8            # hits it takes from each: a lancer has 5
+arc_wait = 240            # steps between two
+arc_uses = 20.0           # power each takes, and none when nothing is near
+decoy_life = 1200         # steps a decoy calls for
+decoy_most = 3            # out at once
+decoy_hp = 60             # damage it takes
+decoy_heard = 480.0       # how far it is heard
+decoy_wait = 300          # steps between two
+
+[vessels.tender]          # the boat's own numbers, before fittings
+speed = 130.0             # units per second ahead at full throttle
+lift = 0.0
+hull = 400
+rated = 60.0
+power = 200.0
+makes = 4.0
+uses = 1.0
+noise = 1.2
+lamp = 160.0
+sonar = 0.0
+hold = 0
+torpedoes = 0
+
+[vessels.jetski]          # the jetski's, whose handling is [jetski]
+speed = 180.0
+lift = 0.0
+hull = 70
+rated = 60.0
+power = 100.0
+makes = 4.0
+uses = 2.0
+noise = 0.9
+lamp = 130.0
+sonar = 0.0
+hold = 0
+torpedoes = 0
+
+[vessels.marlin]          # the fishing boat's, whose handling and guns are [marlin]
+speed = 160.0
+lift = 0.0
+hull = 640
+rated = 60.0
+power = 200.0
+makes = 5.0
+uses = 1.0
+noise = 1.0
+lamp = 190.0
+sonar = 0.0
+hold = 0
+torpedoes = 8             # depth charges in her rack
+
+[vessels.pike]            # the small sub's
+speed = 85.0              # units per second ahead
+lift = 55.0               # up and down
+hull = 150                # points
+rated = 320.0             # units deep it is rated for
+power = 240.0             # power it keeps
+makes = 0.25              # power a second it makes by itself
+uses = 0.9                # power a second at full speed
+noise = 1.0               # how loud it runs
+lamp = 160.0              # how far its lamps reach
+sonar = 0.0               # how far its ping reaches
+hold = 20                 # pieces of cargo
+torpedoes = 12            # torpedoes in the racks
+
+[vessels.grampus]         # the large sub's
+speed = 62.0
+lift = 26.0
+hull = 800
+rated = 380.0
+power = 400.0
+makes = 0.8
+uses = 2.6
+noise = 1.8
+lamp = 260.0
+sonar = 0.0
+hold = 40
+torpedoes = 0
+
+[vessels.walker]          # the walking suit's, whose handling is [walker]
+speed = 46.0              # units per second on foot
+lift = 48.0               # up, on its jets
+hull = 260
+rated = 620.0
+power = 240.0
+makes = 0.25
+uses = 0.8
+noise = 0.8
+lamp = 180.0
+sonar = 0.0
+hold = 30
+torpedoes = 0
+
+[vessels.fitting]         # what each fitting changes: *_by multiplies, the rest adds
+plating_1 = { hull = 150, rated = 180.0 }
+plating_2 = { hull = 250, rated = 320.0 }
+plating_3 = { hull = 400, rated = 760.0 }
+pike_plating = { hull = 40, rated = 380.0 }
+pike_ribs = { hull = 80, rated = 820.0 }
+twin_screws = { speed_by = 1.35, uses_by = 1.6, noise_by = 1.5 }
+silent_drive = { speed_by = 0.92, noise_by = 0.35 }
+cell_bank = { power_by = 2.0 }
+reactor = { makes = 3.0 }
+floodlights = { lamp_by = 1.8 }
+sonar = { sonar = 900.0 }
+tubes = { torpedoes = 12 }
+arc_ring = {}
+decoys = {}
+hold = { hold = 30 }
+pike_hold = { hold = 20 }
+workshop = {}
+medbay = {}
+docking_bay = {}
+rivet_gun = {}
+warheads = {}
+walker_plating = { hull = 80, rated = 520.0 }
+
+[base]
+reach = 170.0             # how far a builder reaches
+apart = 420.0             # how near another base no new one starts
+most = 4                  # bases
+pieces = 60               # pieces of one base
+wide = 6                  # cells from the first a base goes, on the ground
+tall = 4                  # and up or down
+legs = 140.0              # units over the ground a piece may stand
+points = 200              # a sound base's points
+bears = 4.0               # what a base bears before its parts
+keeps = 60.0              # power it keeps with no cells
+makes = 0.4               # power a second it makes with no turbine
+air_room = 240.0          # seconds one room's air lasts one diver
+air_makes = 0.05          # share of all the air a powered base makes a second
+moor = 170.0              # how near a pool room the large sub is moored
+
+[base.sentry]             # the gun outside a base
+reach = 280.0             # how far it shoots
+wait = 48                 # steps between two shots
+damage = 1                # hits each takes
+uses = 1.5                # power each takes
+
+[base.part]               # load: how hard the depth presses; bears: what it holds against that
+foundation = { bears = 3.0 }
+room = { load = 1.0, bears = 0.4, takes = 0.1 }
+tube = { load = 0.3, bears = 0.2, takes = 0.03 }
+shaft = { load = 0.4, bears = 0.2, takes = 0.03 }
+dome = { load = 1.8, takes = 0.1 }
+dock_pool = { load = 3.0, bears = 1.0, takes = 0.4 }
+hatch = { load = 0.3 }
+window = { load = 0.4 }
+brace = { bears = 2.5 }
+locker = {}
+fabricator = { takes = 0.1 }
+bunk = {}
+cells = { keeps = 150.0 }
+turbine = { makes = 1.0 }
+heat_tap = { makes = 5.0 }
+lamp = { takes = 0.05 }
+sentry = { takes = 0.05 }
+suit_bay = { load = 1.0, bears = 0.4, takes = 0.15 }
+rig = { load = 0.2 }
+
+[works]                   # what works by itself on the seabed, src/works.rs
+most = 8                  # extractors out at once, the rigs of bases left out
+most_turrets = 12
+near = 900.0              # how near one of the crew has to be, or it stands still
+reach = 14.0              # how near a diver works one
+hose = 46.0               # and how near a sub's hull its hose reaches
+holds = 24                # pieces an extractor keeps
+rig_ores = 6              # nodes a rig cuts at the most
+rig_reach = 290.0         # how far off
+rig_share = 0.4           # how much of an extractor's pace it has at each
+rig_uses = 1.4            # power a second it takes of its base while it is on
+extractor_hp = 150        # the bites each takes: a snapper's is 5, a lancer's 11, a maw's 24
+turret_hp = 100
+rig_hp = 400
+mend = 2                  # steps a point takes to mend by hand
+first = 2400              # steps of humming to the first wave
+every = 3000              # and from each to the next
+forgets = 1800            # steps of quiet after which the next is one less
+strength = 2.0            # the hits the first wave takes at the surface
+grows = 2.0               # and each after it more
+worst = 14                # the wave from which on they grow no more
+deep = 250.0              # the depth that brings as much again
+rig_brings = 2.0          # how many times as much a rig brings
+crowd = 0.6               # and each of the crew near but the first, of what one does
+shots = 90                # a turret holds
+plate_shots = 30          # and those one plate makes
+
+[works.ore]               # steps an extractor takes to a piece: about a diver's own pace
+copper = 300
+silica = 260
+garnet = 420
+jade = 660
+cobalt = 720
+sulfur = 660
+lumen = 1200
+
+[works.turret]            # its gun, as a sentry's
+reach = 260.0
+wait = 42
+damage = 1
+uses = 0.0
