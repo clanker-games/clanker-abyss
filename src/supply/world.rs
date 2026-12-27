@@ -69,6 +69,7 @@ impl World {
                 stores: true,
                 uplink: true,
                 workshop: true,
+                suits: false,
                 boat,
             };
         }
@@ -80,6 +81,7 @@ impl World {
             stores: rooms.is_some(),
             uplink: false,
             workshop: post.is_some_and(|post| post.post == Post::Bench),
+            suits: post.is_some_and(|post| post.post == Post::Rig) && matches!(rooms, Some(Aboard::Base(base)) if !base.hull.dark()),
             boat,
         }
     }
@@ -95,6 +97,7 @@ impl World {
             Some(Prompt::Orders) => Station::Terminal,
             Some(Prompt::Bench) => Station::Bench,
             Some(Prompt::Store) => Station::Locker,
+            Some(Prompt::Suit) => Station::Rig,
             _ => Station::None,
         };
         let most = self.crew.get(member).gear(&self.tuning);
@@ -138,7 +141,11 @@ impl World {
         let most = diver.gear(&self.tuning);
         diver.health = (diver.health + given.health as i32).min(most.health);
         diver.air = (diver.air + (given.air * STEPS_A_SECOND) as u32).min(most.air);
+        let rigs = station == Station::Rig && given.used && given.busy;
         self.supplied(said, events);
+        if rigs {
+            self.step_on_the_rig(member);
+        }
         given
     }
 
@@ -163,7 +170,7 @@ impl World {
 
     /// What events of supply do to the rest of the world, and to the feeds of
     /// those they concern.
-    fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
+    pub(super) fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
         for event in said {
             match event {
                 SupplyEvent::Slain { kind, .. } => {
@@ -234,11 +241,12 @@ impl World {
         }
     }
 
-    /// Dress a diver for a scenario: `dusk` for the slope and `deep` for the
-    /// trench.
+    /// Dress a diver for a scenario: `dusk` for the slope, `deep` for the trench,
+    /// `suits` by a suit bay and `fitted` with things from one on them.
     pub(crate) fn outfit(&mut self, member: u8, name: &str) {
         let gear: &[Good] = match name {
             "dusk" => &[Good::PlatedSuit, Good::TwinTank, Good::Fins, Good::HandLamp, Good::Satchel, Good::Cutter, Good::BoltGun],
+            "suits" | "fitted" => &[Good::ThermalSuit, Good::TwinTank, Good::Fins, Good::HandLamp, Good::Satchel, Good::Cutter, Good::BoltGun],
             "deep" => &[
                 Good::AbyssalSuit,
                 Good::Rebreather,
@@ -250,10 +258,12 @@ impl World {
             ],
             _ => return,
         };
+        let fits: &[Good] = if name == "fitted" { &[Good::ShoulderGun, Good::Booster, Good::Headlamp] } else { &[] };
         let diver = self.crew.get_mut(member);
         for good in gear {
             diver.kit.worn.wear(*good);
         }
+        diver.kit.rig.on.extend(fits);
         diver.kit.pack = Stock::of(&[(Good::Medgel, 3), (Good::Flare, 4), (Good::AirFlask, 1)]);
         diver.air = diver.gear(&self.tuning).air;
     }
@@ -322,8 +332,7 @@ impl World {
     fn heard_at(&self, event: &SupplyEvent) -> Vec3 {
         match event {
             SupplyEvent::DropLanded { x, y, .. } | SupplyEvent::Arrived { x, y, .. } => vec3(*x, *y, 0.0),
-            SupplyEvent::Stroke { by, .. } | SupplyEvent::Slain { by, .. } => self.body(*by as u8),
-            _ => match event.by() {
+            _ => match event.by().or_else(|| event.from()) {
                 Some(by) => self.body(by as u8),
                 None => self.crafts.home().pos,
             },

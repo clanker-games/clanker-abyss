@@ -90,6 +90,7 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - Strength: each piece loads the base by the depth, windows most, and foundations and plates bear it. Under 0 it leaks until that is put right. That is the depth limit.
 - Power is made by turbines and heat taps, kept in cells, and used by what stands inside. With power the base makes air. Without, its air is used up.
 - A sentry outside shoots the nearest thing that hunts, on the base's power: `src/base/sentry.rs`.
+- A suit bay, `Part::SuitBay`, is a room of one cell whose rig stands in one of its corners, with a rack and shelves in the others: it takes hatches and windows in its walls and nothing in its corners. On the rig, `Post::Rig`, a diver sees themselves from in front while the arms work, `World::rig_view`; one at a time stands there, and it needs power. What it fits is in `docs/supply.md`.
 - A dock pool holds a craft from below, charges and mends it. A sub must fit under it, so it goes on a slope's edge or up a shaft.
 - Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air. With no bunk one wakes in the rooms of the large sub or the base they were last in, unless they have been on the boat since: `Diver::quarters`.
 - Who leaves the match or the session aboard a sub or in a base comes back where they stood, and one who has never been here comes in where the crew is, when that is far from the boat: `World::come_back`.

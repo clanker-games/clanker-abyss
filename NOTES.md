@@ -16,11 +16,17 @@ v0.3, dated today, and commits nothing. -->
 - Foundations, rooms, tubes, shafts, windows, lockers and lamps are made on the spot from plate, glass and wire in the stores. No kit from orbit is needed.
 - A base goes on nearly any ground, not only the flats, and the line for a builder says so.
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
+- A new room for a base, the suit bay. Step onto its rig and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
+- Headlamp or echo mask on the helmet. The headlamp lights what you look at and leaves your lamp for something else; with the mask Q listens, and shows the ore and creatures near you for a while.
+- Shoulder gun or jolt coil on the shoulder. The gun shoots the nearest thing that hunts you, a light shot every second or so. The coil strikes back at what bites you and stuns it, once in 25 seconds.
+- Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.
+- Magnet or muffler on the belt. The magnet pulls in what floats loose and picks up what lies on the floor. The muffler halves how far your cutter and weapons are heard.
 
 ## Interface
 
 - One press of Use at a ladder in the GRAMPUS or a base takes you the whole way up or down, and the line on screen says which. Press it again on the way to turn back.
 - The chart in the boat's wheelhouse opens for anyone near the table who looks at it, not only from one spot.
+- What you have fitted shows over your air and health in the water, and fills up again as it gets ready.
 
 ## Fixes
 

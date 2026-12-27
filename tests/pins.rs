@@ -11,8 +11,8 @@ use abyss::{Event, Tuning, World};
 use engine::parts::check_gpu;
 use engine::prelude::*;
 
-const STARTS: [&str; 15] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 17] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted"];
 
 fn started(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })

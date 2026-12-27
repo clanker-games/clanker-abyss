@@ -31,6 +31,9 @@ pub struct Gear {
     pub fins: usize,
     /// 0 to 2.
     pub lamp: usize,
+    /// What a suit bay has fitted, a number a place of the suit as `rig::Mount` has
+    /// them: 0 for nothing, 1 or 2 for the first or the second made for it.
+    pub rig: [u8; 4],
     /// The color of the yoke over the shoulders, one of [`PAINTS`], by which a
     /// crew tells its divers apart.
     pub paint: usize,
@@ -308,6 +311,10 @@ pub struct Stance {
     pub both: f32,
     /// Whether the left hand holds a tablet.
     pub tablet: bool,
+    /// The way a shoulder gun points in the scene, of length 1; None for ahead.
+    pub gun: Option<Vec3>,
+    /// How hard a booster burns, 0 to 1.
+    pub burns: f32,
 }
 
 /// A place a hand is put on, in the figure's own frame, and how far it is
@@ -346,6 +353,8 @@ impl Stance {
             grips: [Grip::NONE; 2],
             both: 0.0,
             tablet: false,
+            gun: None,
+            burns: 0.0,
         }
     }
 
@@ -836,6 +845,7 @@ pub fn draw_where(
     let looks = chest * Turn3::about_z(-rig.looks) * outward(-rig.j.roll * 0.8) * swing(-rig.j.nod);
     part(head, hips + chest.apply(NECK), looks, 1.0);
 
+    draw_fitted(d, &rig, gear, stance, looks, shine, (kind, id), shows);
     draw_limbs(d, &rig, gear, stance, shine.1, (kind, id), shows);
     let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32| {
         if shows(pos) {
@@ -860,6 +870,57 @@ pub fn draw_where(
         }
     }
 }
+
+/// What a suit bay has fitted: each part where its place on the suit is, which
+/// stands further out on a bulkier one. `looks` is how the head is turned.
+#[allow(clippy::too_many_arguments)]
+fn draw_fitted(d: &mut DrawList, rig: &Rig, gear: &Gear, stance: &Stance, looks: Turn3, shine: (f32, f32), (kind, id): (&'static str, u32), shows: &dyn Fn(Vec3) -> bool) {
+    let suit = gear.suit.min(4);
+    let (hips, chest) = (rig.hips, rig.chest);
+    let mut part = |name: &'static str, pos: Vec3, turn: Turn3, scale: f32, shine: f32| {
+        if shows(pos) {
+            pieces::draw(d, name, pos, turn, scale, shine, (kind, id));
+        }
+    };
+    let [helmet, shoulder, back, belt] = gear.rig;
+    let brow = hips + chest.apply(NECK);
+    match helmet {
+        1 => part("rig_headlamp", brow, looks, HEADS[suit], shine.0),
+        2 => part("rig_echo", brow, looks, HEADS[suit], shine.1),
+        _ => {}
+    }
+    let broad = BROAD[suit];
+    let on = hips + chest.apply(vec3(-0.2, SHOULDER.y * broad, 5.3 + (broad - 1.0) * 1.2));
+    match shoulder {
+        1 => {
+            part("rig_gun", on, chest, 1.0, shine.1);
+            let ahead = chest.apply(vec3(1.0, 0.0, 0.0));
+            let (heading, tilt) = heading_tilt(stance.gun.unwrap_or(ahead));
+            part("rig_gun_head", on + chest.apply(vec3(0.0, 0.0, 1.5)), pointing(heading, tilt), 1.0, shine.1);
+        }
+        2 => part("rig_coil", on, chest, 1.0, shine.1),
+        _ => {}
+    }
+    let low = hips + chest.apply(vec3((1.0 - broad) * 1.2, 0.0, -0.3));
+    match back {
+        1 => {
+            part("rig_booster", low, chest, 1.0, shine.1);
+            if stance.burns > 0.02 {
+                part("rig_booster_fire", low, chest, stance.burns, 1.0);
+            }
+        }
+        2 => part("rig_lung", low, chest, 1.0, shine.1),
+        _ => {}
+    }
+    match belt {
+        1 => part("rig_magnet", hips + chest.apply(vec3(0.0, 1.5 * broad, 0.2)), chest, 1.0, shine.1),
+        2 => part("rig_muffler", hips + chest.apply(vec3(0.0, -1.5 * broad, 0.2)), chest, 1.0, shine.1),
+        _ => {}
+    }
+}
+
+/// How much wider than a plated suit's helmet each head is.
+const HEADS: [f32; 5] = [0.92, 0.96, 1.0, 1.16, 1.26];
 
 /// Draw the arms of a diver and what is in their hands, and no more of them, as
 /// they see them themself.

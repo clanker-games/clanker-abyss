@@ -64,7 +64,7 @@ fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "suits", "fitted"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");
@@ -247,6 +247,8 @@ fn every_frame_is_drawn_on_the_gpu_over_the_water_under_it_and_in_rooms() {
         ("afloat", "up:40 b:60 mine:10 a:90 up+fire:60"),
         ("grampus", "up:120 ~200,0:4 up:60"),
         ("base", "up:120 ~200,0:4 up:60"),
+        ("suits", "wait:10 use wait:30 a wait:70 use wait:20 ~200,0:4 up:40"),
+        ("fitted", "up:20 boost up:60 wait:60 boost:2 fire:20"),
     ];
     for (start, script) in starts {
         let tuning = Tuning { start: start.into(), ..Tuning::default() };

@@ -26,13 +26,13 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
 | 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights, sentry |
-| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk |
-| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells |
-| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool |
+| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung |
+| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
 | | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the dome |
-| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor |
-| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring |
+| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler |
+| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
 | 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
@@ -72,6 +72,22 @@ A PIKE or a jetski that is lost is replaced for a quarter of her price, `Supply:
 ## Gear
 
 Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level of its slot, and each level is better in every way than the last. A diver's `Stats` are all another module reads. Below 240 units the water is cold and air goes faster without a warm suit; below what the suit is good for the deep wears the diver down, slowly at first.
+
+## What a suit bay fits
+
+`rig.rs`. Beside the seven slots a suit takes attachments, at the rig of a suit bay in a base and nowhere else. There are four places on a body and two things for each, so a diver chooses:
+
+| Place | One | Or the other |
+|---|---|---|
+| Helmet | Headlamp: a lamp of 200 units where one looks, beside the one in the lamp slot | Echo mask: `ping` shows ore and creatures within 420 for a while, every 10 s |
+| Shoulder | Shoulder gun: one hit of 1 every 1.25 s at the nearest hunter in 150 that it has a clear line to | Jolt coil: stuns what bites for 2.5 s, 0.4 s for what has 40 health or more, once in 25 s |
+| Back | Booster: `boost` pushes at 165 units a second for 0.6 s, once in 8 s | Spare lung: 30 s of air after the tank and before any flask, filled again where one breathes |
+| Belt | Magnet: pulls in loot within 80, and picks up what lies on the floor within 60 | Muffler: a cutter and weapons are heard half as far |
+
+- How many work at once goes by the suit, `[supply.rig] holds`: 1 with none, then 2, 2, 3, 3. Who goes back to a lesser suit keeps all they had, and the last ones fitted stand idle.
+- An attachment is made as it is fitted, from the stores, and goes in the stores when it comes off. None is sold, bought or in a workshop's list. The jolt coil, the muffler and the echo mask take sulfur.
+- What is on is `Kit::rig`, saved by its `on` and `spare`; waits are not kept. Ask `kit.works(good, tuning)`, never `rig.on`.
+- The gun is small on purpose: it kills a snapper in 1.3 s and a warden not in 90. It shoots nothing that does not hunt, and is heard within 40 units.
 
 ## Weapons and what floats loose
 

@@ -11,6 +11,7 @@ use crate::craft::fit::Fitting;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::crew::At;
 use crate::{seabed, sub};
+use crate::supply::contracts::CONTRACTS;
 use crate::supply::goods::Good;
 
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
@@ -105,9 +106,37 @@ impl World {
         diver.tilt = 0.05;
     }
 
+    /// Member 1 by the rig of a suit bay, in a suit that holds three, with the stores
+    /// full and all that a bay fits open to them.
+    pub(crate) fn stage_suits(&mut self) {
+        let bay = [
+            (Part::SuitBay, [2, 0, 0], 0),
+            (Part::Hatch, [2, 0, 0], 0),
+            (Part::Window, [2, 0, 0], 3),
+        ];
+        self.stage_rooms(&bay);
+        self.stock_up();
+        for contract in CONTRACTS.iter().filter(|contract| contract.tier <= 4) {
+            self.supply.contracts.met.insert(contract.id);
+        }
+        self.outfit(1, "suits");
+        let diver = self.crew.get_mut(1);
+        diver.pos = crate::base::cell_at([2, 0, 1]) + vec3(7.0, 7.0, 0.0);
+        diver.heading = std::f32::consts::FRAC_PI_4;
+    }
+
     /// Member 1 in a base of a few rooms, and a kit or two of every part in
     /// the stores.
     pub(crate) fn stage_base(&mut self) {
+        self.stage_rooms(&[
+            (Part::Room, [2, 0, 0], 0),
+            (Part::Window, [2, 0, 0], 0),
+            (Part::Bunk, [2, 0, 0], 1),
+        ]);
+    }
+
+    /// The base of both, with these in the cell at the end of its tube.
+    fn stage_rooms(&mut self, end: &[(Part, [i8; 3], u8)]) {
         let boat = self.crafts.home().pos.ground();
         let nobody = |_: Vec3, _: Vec3| false;
         let tuning = self.tuning.base.clone();
@@ -117,9 +146,6 @@ impl World {
             (Part::Room, [0, 0, 0], 0),
             (Part::Hatch, [0, 0, 0], 2),
             (Part::Tube, [1, 0, 0], 0),
-            (Part::Room, [2, 0, 0], 0),
-            (Part::Window, [2, 0, 0], 0),
-            (Part::Bunk, [2, 0, 0], 1),
             (Part::Fabricator, [0, 0, 0], 0),
             (Part::Locker, [0, 0, 0], 3),
             (Part::Turbine, [1, 1, 0], 0),
@@ -133,7 +159,7 @@ impl World {
             let eye = at.at_height(seabed::floor_height(at.x, at.y) + 60.0);
             let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None, lift: 0 };
             let first = build::aim(&bases, Part::Foundation, &sight, &tuning, &nobody, &seabed::hot)?;
-            for (part, cell, side) in parts {
+            for (part, cell, side) in parts.iter().chain(end).copied() {
                 // The first platform is the lattice's own level.
                 let cell = [cell[0], cell[1], cell[2] + 1];
                 let ghost = build::Ghost {

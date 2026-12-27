@@ -1,5 +1,5 @@
-start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat
-edition = 6               # count it up in a release that changes numbers: worlds of an older one are opened with these
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, ore, slope, trench, hunt, afloat, suits, fitted
+edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -108,6 +108,7 @@ warm = [220, 240, 205]    # the color of what divers and crafts carry
 # is gone, the units it is held over its bearer and behind them, and how many
 # degrees under a level look it points, for a pool on the floor.
 hand = { strength = 0.78, reach = 1.0, whole = 14.0, gone = 45.0, over = 14.0, back = 16.0, tip = 14.0 }
+head = { strength = 0.66, reach = 1.0, whole = 26.0, gone = 62.0, over = 12.0, back = 14.0, tip = 12.0 }     # a headlamp
 arc_lamp = { strength = 0.82, reach = 1.0, whole = 18.0, gone = 45.0, over = 14.0, back = 16.0, tip = 14.0 }
 tender = { strength = 0.9, reach = 1.0, whole = 22.0, gone = 46.0, over = 0.0, back = 0.0, tip = 31.5 }
 pike = { strength = 1.0, reach = 1.3, whole = 26.0, gone = 56.0, over = 26.0, back = 26.0, tip = 18.0 }
@@ -396,6 +397,43 @@ wait = 95
 stun = 30
 heard = 260.0
 
+[supply.rig]              # what a suit bay fits to a suit
+holds = [1, 2, 2, 3, 3]   # how many work at once on each suit, from none worn
+head_reach = 200.0        # how far a headlamp lights
+head_adds = 0.3           # the share of the weaker of two lamps that is seen further by with both
+echo_reach = 420.0        # how far an echo mask's ping goes
+echo_wait = 600           # steps between two
+echo_heard = 0.2          # share of its reach it is heard within
+great = 40                # what takes so many hits hardly feels a jolt
+great_stun = 25           # steps it is stunned for
+boost = 165.0             # units a second a booster pushes at
+boost_response = 0.22     # the share of that gained a step
+boost_steps = 36          # steps it pushes for
+boost_wait = 480          # steps from one push to the next
+boost_heard = 60.0        # how far it is heard
+lung = 30.0               # seconds of air a spare lung holds
+lung_fills = 3            # times as fast as it is breathed that it fills
+magnet = 80.0             # how near loose goods are that a magnet draws
+magnet_speed = 75.0       # units a second they come at
+magnet_lifts = 60.0       # how near what lies on the floor is that it lifts
+muffled = 0.5             # the share of how far tools are heard that a muffler leaves
+
+[supply.rig.gun]          # a shoulder gun: about a third of a bolt gun
+damage = 1
+reach = 150.0
+aim = 0.0                 # it turns by itself
+wait = 75
+stun = 0                  # it stings and does not stop
+heard = 40.0
+
+[supply.rig.jolt]         # a jolt coil, at what bit its wearer
+damage = 1
+reach = 70.0              # how near the bite what bit must still be
+aim = 0.0
+wait = 1500
+stun = 150
+heard = 0.0
+
 [moves]                   # how a diver strikes: the picture only. Each key is where the
                           # body is `at` so many steps after the strike, from rest to
                           # rest: the arm `across` to the right, the hand `pull`ed back,
@@ -587,3 +625,4 @@ turbine = { makes = 1.0 }
 heat_tap = { makes = 5.0 }
 lamp = { takes = 0.05 }
 sentry = { takes = 0.05 }
+suit_bay = { load = 1.0, bears = 0.4, takes = 0.15 }

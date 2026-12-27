@@ -1452,6 +1452,8 @@ impl World {
         stance.both = smooth(motion.both);
         (stance.nod, stance.bends) = motion.bends;
         stance.drift = motion.drift;
+        stance.gun = self.gun_way(diver, stance.wet);
+        stance.burns = self.burns(diver);
         let [lean, roll, twist, limbs] = motion.knock;
         let swims = stance.share(Pose::Swim);
         // They bank into a turn, and lean the way they are carried.

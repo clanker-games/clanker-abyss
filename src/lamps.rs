@@ -75,6 +75,9 @@ pub struct LampTuning {
     /// A diver's hand lamp and arc lamp, the TENDER's floods, the PIKE's lamp and the
     /// GRAMPUS's bow lamps.
     pub hand: Beam,
+    /// A headlamp, which a suit bay fits: from v0.9 on.
+    #[serde(default = "head_since_v0_9")]
+    pub head: Beam,
     pub arc_lamp: Beam,
     pub tender: Beam,
     pub pike: Beam,
@@ -119,6 +122,10 @@ pub struct LampTuning {
 /// Today's lamps, for a shared world made before v0.4, whose tuning has none.
 pub(crate) fn since_v0_4() -> LampTuning {
     crate::Tuning::default().lamps
+}
+
+fn head_since_v0_9() -> Beam {
+    crate::Tuning::default().lamps.head
 }
 
 /// The colors of what shines, each as its solid has it with its nudge.
@@ -428,7 +435,8 @@ impl World {
             // One ashore lights the sand, and the shallows too; one who swims, the
             // water alone.
             let over = if side == Some(Side::Over) { self.stands_ashore(member) } else { 1.0 };
-            if reach <= 0.0 || over <= 0.0 {
+            let worn = diver.kit.works(Good::Headlamp, &self.tuning.supply);
+            if (reach <= 0.0 && !worn) || over <= 0.0 {
                 continue;
             }
             let Some(mut held) = self.lamp_held(member, own == Some(member)) else { continue };
@@ -440,7 +448,18 @@ impl World {
                 beam.back = 0.0;
             }
             let head = held.head + aside(held.look.0) * 7.0;
-            lamps.beam(head, held.look, &beam, reach, held.share, ("diver", u32::from(member)));
+            if reach > 0.0 {
+                lamps.beam(head, held.look, &beam, reach, held.share, ("diver", u32::from(member)));
+            }
+            // A headlamp shines wide from over their brow, by itself or beside the other.
+            if worn {
+                let mut beam = tuning.head;
+                if own != Some(member) {
+                    beam.back = 0.0;
+                }
+                let reach = self.tuning.supply.rig.head_reach;
+                lamps.beam(held.head, held.look, &beam, reach, held.share, ("headlamp", u32::from(member)));
+            }
         }
         for craft in self.crafts.list.iter().filter(|craft| craft.lit() && (craft.docked.is_none() || self.crafts.hangs(craft))) {
             let reach = craft.stats(&self.tuning).lamp;

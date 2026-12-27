@@ -45,7 +45,7 @@ impl Theme {
     pub fn of(room: &Room, whats: &[What]) -> Theme {
         match room.title {
             "DOME" => Theme::Garden,
-            "DOCK POOL" | "DIVE ROOM" | "BAY" => Theme::Dive,
+            "DOCK POOL" | "DIVE ROOM" | "BAY" | "SUIT BAY" => Theme::Dive,
             "HELM" | "COMMAND" => Theme::Command,
             "POWER" | "ENGINE" | "PUMPS" => Theme::Power,
             "HOLD" => Theme::Store,

@@ -128,6 +128,8 @@ pub struct Stroke {
     /// Of length 1.
     pub way: Vec3,
     pub weapon: Option<Good>,
+    /// The share of how far it is heard.
+    pub quiet: f32,
 }
 
 /// What a step of the weapons works on.
@@ -239,7 +241,34 @@ impl Hands {
             weapon: stroke.weapon,
         });
         self.bury(&dead, fight);
-        fight.life.alert(stroke.from, numbers.heard);
+        fight.life.alert(stroke.from, numbers.heard * stroke.quiet);
+    }
+
+    /// A shoulder gun's shot at a creature: it stings and does not stop it.
+    pub fn shoot(&mut self, by: u32, from: Vec3, id: u32, tuning: &WeaponTuning, fight: &mut Fight) {
+        let Some(creature) = fight.life.creatures.iter_mut().find(|c| c.id == id) else {
+            return;
+        };
+        creature.nicked(tuning.damage);
+        let (hp, kind, to) = (creature.hp, creature.kind, creature.pos);
+        self.flashes.push(Flash { from, to, kind: Some(Good::ShoulderGun), born: fight.tick });
+        if hp > 0 {
+            fight.events.push(SupplyEvent::Struck { by, creature: id, hp });
+            return;
+        }
+        fight.events.push(SupplyEvent::Slain { by, creature: id, kind });
+        self.bury(&[id], fight);
+    }
+
+    /// A jolt coil's shock at what bit its wearer.
+    pub fn jolt(&mut self, by: u32, from: Vec3, id: u32, tuning: &WeaponTuning, fight: &mut Fight) {
+        let Some(to) = fight.life.creatures.iter().find(|c| c.id == id).map(|c| c.pos) else {
+            return;
+        };
+        self.flashes.push(Flash { from, to, kind: Some(Good::JoltCoil), born: fight.tick });
+        if fight.hurt(id, by, from, tuning) {
+            self.bury(&[id], fight);
+        }
     }
 
     /// Take the dead out of the sea, each leaving its goods.
@@ -448,7 +477,7 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, shine: f32, tick: u32,
                     .tag("flash", id);
             }
         }
-        Some(Good::ShockLance) => {
+        Some(Good::ShockLance | Good::JoltCoil) => {
             let mut from = flash.from;
             for bit in 1..=6_u32 {
                 let share = bit as f32 / 6.0;
@@ -468,6 +497,25 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, shine: f32, tick: u32,
                     .tag("flash", id);
                 from = to;
             }
+        }
+        // A thin line that is gone at once, and a spark where it struck.
+        Some(Good::ShoulderGun) => {
+            let gone = 1.0 - left;
+            let from = flash.from + along * (gone * 1.6).min(1.0);
+            let part = flash.to - from;
+            if part.length() > 1.0 {
+                d.block(from + part * 0.5, vec3(part.length(), 0.5, 0.5), BOLT)
+                    .orient(pointing(heading, tilt))
+                    .shine(shine)
+                    .no_shadow()
+                    .tag("flash", id);
+            }
+            let side = (2.2 * left).max(0.1);
+            d.block(flash.to, vec3(side, side, side), BOLT)
+                .orient(Turn3::about(vec3(1.0, 0.4, 0.2), tick as f32 * 0.7))
+                .shine(shine)
+                .no_shadow()
+                .tag("flash", id);
         }
         Some(_) => {
             for bit in 0..5_u32 {

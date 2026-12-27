@@ -125,6 +125,7 @@ impl World {
                 Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick, &doors, &between),
             }
             draw_breaches(d, &aboard, self.tick, self.tuning.vessels.hull.weld);
+            self.draw_rigs(d, id, &aboard, eye);
         }
         for diver in self.crew.divers.iter().filter(|diver| diver.here() && diver.build.is_some()) {
             if let Some(ghost) = self.ghost(diver.member) {
@@ -217,6 +218,11 @@ impl World {
         let tuning = &self.tuning.vessels.gear;
         let craft = diver.helm().or(diver.guns()).and_then(|id| self.crafts.get(id));
         if let Some(ping) = craft.and_then(|craft| craft.gear.ping) {
+            let found = self.found(ping.at, ping.reach);
+            gear::draw_ping(d, &ping, (camera, CANVAS_SIZE), &found, self.tick, tuning);
+        }
+        // And those of an echo mask, for its wearer.
+        if let Some(ping) = diver.kit.rig.ping.filter(|_| diver.at == At::Water) {
             let found = self.found(ping.at, ping.reach);
             gear::draw_ping(d, &ping, (camera, CANVAS_SIZE), &found, self.tick, tuning);
         }

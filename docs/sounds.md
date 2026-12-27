@@ -22,6 +22,8 @@ is on the owner's machine.
 | `contract`, `tier`, `made`, `wear`, `use` | a contract or a request met, a tier opened, a thing made, put on, used up |
 | `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now. The last is a pin the chart does not take, too |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |
+| `boost`, `shot`, `jolt` | what a suit bay fitted does its part: the booster, the shoulder gun, the jolt coil. The echo mask has the sonar's `ping`. Not yet heard by the owner |
+| `fitted` | a suit bay's arm sets a thing on a suit; `remove` as it takes one off. Not yet heard by the owner |
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |
 | `wake` | a diver out cold is awake again, in a berth or by a friend |
 | `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck. The first is a PIKE's canopy too, as it comes out of the water and goes under: `VesselEvent::Surfaced` and `Submerged` |

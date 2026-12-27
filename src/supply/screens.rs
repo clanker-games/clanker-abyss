@@ -18,6 +18,7 @@ use super::drops;
 use super::gear::Slot;
 use super::goods::{Class, Good};
 use super::requests::{self, RequestId, Sort};
+use super::rig::{self, Mount};
 use super::stock::Stock;
 use super::{Asked, Command, Kit, Place, Refusal, Supply, SupplyEvent, SupplyTuning};
 
@@ -29,10 +30,12 @@ pub enum Page {
     Orders,
     Workshop,
     Pack,
+    /// What a suit bay fits, for who stands on its rig.
+    Rig,
 }
 
 impl Page {
-    pub const ALL: [Page; 4] = [Page::Contracts, Page::Orders, Page::Workshop, Page::Pack];
+    pub const ALL: [Page; 5] = [Page::Contracts, Page::Orders, Page::Workshop, Page::Pack, Page::Rig];
 
     pub const fn title(self) -> &'static str {
         match self {
@@ -40,6 +43,7 @@ impl Page {
             Page::Orders => "ORDERS",
             Page::Workshop => "WORKSHOP",
             Page::Pack => "PACK",
+            Page::Rig => "SUIT BAY",
         }
     }
 
@@ -48,6 +52,7 @@ impl Page {
         match self {
             Page::Contracts | Page::Orders => place.uplink,
             Page::Workshop | Page::Pack => true,
+            Page::Rig => place.suits,
         }
     }
 }
@@ -158,6 +163,10 @@ pub enum Press {
     /// A good of the pack, and one of the stores.
     Packed(Good),
     Stored(Good),
+    /// An attachment in the list of them, which goes on or comes off; and what is on
+    /// a place of the suit, which comes off.
+    Fit(Good),
+    Unfit(Good),
 }
 
 impl Press {
@@ -169,7 +178,9 @@ impl Press {
             | Press::Sell(good)
             | Press::Make(good)
             | Press::Packed(good)
-            | Press::Stored(good) => Some(good),
+            | Press::Stored(good)
+            | Press::Fit(good)
+            | Press::Unfit(good) => Some(good),
             Press::TakeOff(slot) => kit.worn.at(slot),
             _ => None,
         }
@@ -268,6 +279,26 @@ fn cell(at: Vec2, place: usize) -> Rect {
     Rect::new(at.x + column as f32 * 31.0, at.y + row as f32 * 24.0, 30.0, 23.0)
 }
 
+/// The two panels of a suit bay's page, with room between them to see oneself in.
+pub const SUIT: Rect = Rect::new(8.0, 35.0, 196.0, 264.0);
+pub const FITS: Rect = Rect::new(436.0, 35.0, 196.0, 264.0);
+
+/// The row of a place on the suit, and that of an attachment in their list.
+pub fn mount_row(place: usize) -> Rect {
+    Rect::new(SUIT.x + 4.0, SUIT.y + 58.0 + place as f32 * 51.0, SUIT.w - 8.0, 48.0)
+}
+
+pub fn fit_row(place: usize) -> Rect {
+    Rect::new(FITS.x + 4.0, FITS.y + 17.0 + place as f32 * 30.5, FITS.w - 8.0, 29.0)
+}
+
+/// Why an attachment cannot go on a diver's suit now, or Ok.
+pub fn may_fit(good: Good, supply: &Supply, kit: &Kit, tuning: &SupplyTuning) -> Result<(), Refusal> {
+    supply.plan_fit(good)?;
+    let off = Mount::of(good).and_then(|mount| kit.rig.at(mount)).is_some();
+    if kit.rig.on.len() - usize::from(off) >= kit.holds(tuning) { Err(Refusal::SuitFull) } else { Ok(()) }
+}
+
 /// The contracts of a tier.
 pub fn contracts_of(tier: u32) -> impl Iterator<Item = ContractId> {
     CONTRACTS.iter().filter(move |c| c.tier == tier).map(|c| c.id)
@@ -329,6 +360,7 @@ pub fn listed_recipes(supply: &Supply) -> Vec<Good> {
         (RECIPES.iter())
             .map(|recipe| recipe.makes)
             .filter(|good| good.class() != Class::Base)
+            .filter(|good| good.class() != Class::Attachment)
             .filter(move |good| supply.contracts.opened(*good) == open)
     };
     of(true).chain(of(false)).collect()
@@ -342,7 +374,8 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
     };
     let mut put = |rect: Rect, press: Press, live: bool| all.push(Widget { rect, press, live });
     let mut x = HEAD.x + 4.0;
-    for tab in Page::ALL {
+    // A suit bay's tab shows only where there is one.
+    for tab in Page::ALL.into_iter().filter(|tab| *tab != Page::Rig || view.place.suits) {
         let wide = tab.title().len() as f32 * 8.0 + 16.0;
         put(Rect::new(x, HEAD.y + 4.0, wide, 16.0), Press::Page(tab), tab.here(view.place));
         x += wide + 4.0;
@@ -429,6 +462,17 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                 }
             }
         }
+        Page::Rig => {
+            for (place, mount) in Mount::ALL.into_iter().enumerate() {
+                if let Some(good) = kit.rig.at(mount) {
+                    put(mount_row(place), Press::Unfit(good), true);
+                }
+            }
+            for (place, good) in rig::attachments().enumerate() {
+                let live = kit.rig.has(good) || may_fit(good, supply, kit, view.tuning).is_ok();
+                put(fit_row(place), Press::Fit(good), live);
+            }
+        }
     }
     all
 }
@@ -510,6 +554,7 @@ impl Screen {
             }
             Page::Orders | Page::Workshop => card(0).center(),
             Page::Pack => cell(PACK_AT, 0).center(),
+            Page::Rig => fit_row(0).center(),
         };
     }
 
@@ -619,6 +664,9 @@ impl Screen {
             Press::LetGo(id) => self.letting_go = Some(id),
             Press::Make(good) => return Some(Command::Make(good)),
             Press::TakeOff(slot) => return Some(Command::TakeOff(slot)),
+            Press::Fit(good) if view.kit.rig.has(good) => return Some(Command::Unfit(good)),
+            Press::Fit(good) => return Some(Command::Fit(good)),
+            Press::Unfit(good) => return Some(Command::Unfit(good)),
             Press::Packed(good) => {
                 return Some(if Slot::of(good).is_some() {
                     Command::Wear(good)
@@ -655,6 +703,8 @@ fn why_not(press: Press, view: &View) -> &'static str {
             Err(refusal) => refusal,
             Ok(_) => Refusal::Nothing,
         },
+        Press::Fit(good) => may_fit(good, view.supply, view.kit, view.tuning).err().unwrap_or(Refusal::Nothing),
+        Press::Stored(good) if good.class() == Class::Attachment => return "A suit bay fits that",
         Press::Stored(_) => return "Too big to carry",
         _ => Refusal::Nothing,
     };
@@ -728,6 +778,8 @@ fn said_of(event: &SupplyEvent, supply: &Supply, tick: u32) -> Option<String> {
         SupplyEvent::Made { good, .. } => format!("Made: {}", good.title()),
         SupplyEvent::Wore { good, .. } => format!("Wearing: {}", good.title()),
         SupplyEvent::Used { good, .. } => format!("Used: {}", good.title()),
+        SupplyEvent::Fitted { good, .. } => format!("Fitted: {}", good.title()),
+        SupplyEvent::Unfitted { good, .. } => format!("Taken off: {}", good.title()),
         _ => return None,
     })
 }

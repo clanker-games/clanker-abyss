@@ -207,6 +207,16 @@ Abyss Miner's divers and what they hold.
 | `tool_flare` | 7 x 2 x 2 | -1 | A flare, lit: its flame is at (3.6, 0, 0). |
 | `dart` | 7 x 2 x 2 | -1 | The dart gun's dart. |
 | `tool_scooter` | 8 x 6 x 5 | -2 | A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0). |
+| `rig_headlamp` | 4 x 3 x 2 | 2 | A headlamp on its strap. Its origin is at the neck; it goes with the head. |
+| `rig_echo` | 3 x 4 x 4 | 1 | An echo mask: a dish over each ear and a fin that calls. Its origin is at the neck; it goes with the head. |
+| `rig_gun` | 3 x 2 x 3 | -1 | The foot of a shoulder gun, on top of the right shoulder; its head turns on it, 1.5 over its origin. |
+| `rig_gun_head` | 4 x 2 x 1 | -0 | The head of a shoulder gun: it points along +x and turns on its origin. Its muzzle is at (3.1, 0, 0.1). |
+| `rig_coil` | 2 x 2 x 3 | -0 | A jolt coil, on top of the right shoulder: three rings about a rod. |
+| `rig_booster` | 2 x 4 x 3 | -2 | A booster: two nozzles low on the back, under the tank. Its origin is at the hips. |
+| `rig_booster_fire` | 1 x 4 x 4 | -5 | What a booster gives off while it pushes, from its two nozzles. Its origin is the booster's. |
+| `rig_lung` | 4 x 2 x 6 | -1 | A spare lung: a round flask low on the back, on the left. Its origin is at the hips. |
+| `rig_magnet` | 3 x 1 x 2 | -1 | A magnet: a red horseshoe on the right hip, its poles ahead. Its origin is on the belt. |
+| `rig_muffler` | 3 x 2 x 1 | -1 | A muffler: a ribbed can on the left hip. Its origin is on the belt. |
 
 ## life.mesh
 
@@ -322,6 +332,8 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_engine` | 14 x 45 x 23 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's. |
 | `in_pump` | 12 x 16 x 22 | 0 | A bilge pump, 16 long and 12 deep: a drum, a motor and pipes to floor and ceiling. |
 | `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
+| `in_rig` | 18 x 13 x 19 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game. |
+| `in_rig_ring` | 16 x 11 x 2 | 18 | The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's. |
 
 ## dress.mesh
 

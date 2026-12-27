@@ -482,6 +482,13 @@ impl Creature {
         self.mood = Mood::Recoil { steps };
     }
 
+    /// A small hit that does not stop it or turn it.
+    pub fn nicked(&mut self, damage: i32) {
+        if !self.kind.calm() {
+            self.hp -= damage;
+        }
+    }
+
     /// How fast its stroke goes, in 256ths of a round a step.
     fn rate(&self) -> u32 {
         match (self.kind, self.mood) {

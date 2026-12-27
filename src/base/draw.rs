@@ -74,6 +74,7 @@ macro_rules! shape {
 }
 
 const ROOM: Shape = shape!("base_room": "base_room");
+const SUIT_BAY: Shape = shape!("base_suit": "base_suit");
 const DOME: Shape = shape!("base_dome": "base_dome", "base_dome_2");
 const POOL: Shape = shape!("base_pool": "base_pool", "base_pool_2");
 const TUBE: Shape = shape!("base_tube": "base_tube");
@@ -182,6 +183,12 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
     match piece.part {
         Part::Room => {
             pen.shape(&ROOM, at, 0);
+            draw_joins(pen, piece, at, &JOIN);
+            legs(pen, piece, at, plan::ROOM_HALF - 4.0);
+        }
+        Part::SuitBay => {
+            pen.shape(&ROOM, at, 0);
+            pen.shape(&SUIT_BAY, at, 0);
             draw_joins(pen, piece, at, &JOIN);
             legs(pen, piece, at, plan::ROOM_HALF - 4.0);
         }

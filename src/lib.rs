@@ -277,6 +277,7 @@ pub const PING: Act = Act::of(World::ACTIONS, "ping");
 pub const DECOY: Act = Act::of(World::ACTIONS, "decoy");
 pub const VIEW: Act = Act::of(World::ACTIONS, "view");
 pub const MARK: Act = Act::of(World::ACTIONS, "mark");
+pub const BOOST: Act = Act::of(World::ACTIONS, "boost");
 
 impl World {
     /// The cutter in a diver's hand, or the laser of the sub they pilot. None
@@ -414,7 +415,9 @@ impl World {
     /// `hunt`, in the sub at the copper with a snapper coming; `afloat`, in a
     /// sub on the water, away from the boat; `grampus`, in
     /// the large sub under way with a small one in her bay; `base`, in a
-    /// base on the seabed, with kits to build more of it.
+    /// base on the seabed, with kits to build more of it; `suits`, by the rig of a
+    /// suit bay with the stores full; `fitted`, a diver at copper with a shoulder gun,
+    /// a booster and a headlamp on, and a snapper coming.
     fn stage(&mut self, name: &str) {
         self.come_aboard(1, 0);
         let ore = match name {
@@ -422,6 +425,7 @@ impl World {
             "shop" => return self.stock_up(),
             "grampus" => return self.stage_grampus(),
             "base" => return self.stage_base(),
+            "suits" => return self.stage_suits(),
             "jetski" => return self.stage_jetski(),
             "afloat" => return self.stage_afloat(),
             "davit" => return self.stage_davit(),
@@ -430,15 +434,15 @@ impl World {
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
                 return;
             }
-            "ore" | "hunt" | "dive" => Ore::Copper,
+            "ore" | "hunt" | "dive" | "fitted" => Ore::Copper,
             "slope" | "dusk" => Ore::Cobalt,
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus or base"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, afloat, grampus, base, suits or fitted"
             ),
         };
-        let dive = matches!(name, "dive" | "dusk" | "deep");
+        let dive = matches!(name, "dive" | "dusk" | "deep" | "fitted");
         let (radius, off) = if dive { (3.0, 26.0) } else { (self.tuning.sub.radius, 56.0) };
         // The node nearest the boat, or the trench's end of the large sub's
         // lane, that is well away from the boat, where things hunt, and has
@@ -502,7 +506,7 @@ impl World {
         self.tend(true);
         let keep = self.tuning.life.lose * 0.5;
         self.life.creatures.retain(|creature| (creature.pos - at).length() > keep);
-        if name == "hunt" {
+        if matches!(name, "hunt" | "fitted") {
             // It comes from the side the basin's middle is on, from behind.
             let middle = vec2(seabed::LAND / 2.0, seabed::LAND / 2.0);
             let from = at + (middle - at.ground()).normalized().at_height(0.0) * 150.0;
@@ -617,8 +621,11 @@ impl World {
         }
         for cut in self.mining.step(&cutters, &self.tuning.laser, self.played, events) {
             let safe = self.safe(cut.at);
+            // A sub's laser is as loud whoever is in it.
+            let cutter = self.crew.get(cut.by);
+            let quiet = if cutter.helm().is_some() { 1.0 } else { cutter.kit.quiet(&self.tuning.supply) };
             if !safe {
-                let count = self.life.alert(cut.at, self.mining.heard(&self.tuning.laser));
+                let count = self.life.alert(cut.at, self.mining.heard(&self.tuning.laser) * quiet);
                 if count > 0 {
                     events.push(Event::Alerted { count, at: cut.at.into() });
                 }
@@ -643,7 +650,7 @@ impl World {
             self.mined += 1;
             // The deeper the cut, the likelier it calls one more from the dark.
             let body = self.body(cut.by);
-            let chance = self.tuning.laser.calls * (-body.z / DEEPEST).clamp(0.0, 1.0);
+            let chance = self.tuning.laser.calls * (-body.z / DEEPEST).clamp(0.0, 1.0) * quiet;
             let angle = self.rng.range_f32(-PI, PI);
             let called = self.rng.chance(chance);
             let from = body + Vec2::from_angle(angle).at_height(0.2) * 330.0;
@@ -659,13 +666,14 @@ impl World {
 
     /// Take the bites of a step from what they bit.
     fn bitten(&mut self, bites: &[Bite], events: &mut Vec<Event>) {
-        for &Bite { who, damage, at, .. } in bites {
+        for &Bite { who, damage, at, kind, .. } in bites {
             match who {
                 // One who is hurt past the last goes out cold as they breathe.
                 Quarry::Diver(member) => {
                     let diver = self.crew.get_mut(member);
                     let stops = diver.kit.stats(&self.tuning.supply).armor;
                     diver.health -= ((damage as f32 * (1.0 - stops)).round() as i32).max(1);
+                    self.jolt(member, kind, at, events);
                 }
                 Quarry::Craft(id) => {
                     let at = self.crafts.get(id).map(|craft| craft.frame().to_local(at));
@@ -751,6 +759,13 @@ impl World {
             }
         }
         for diver in self.crew.divers.iter().filter(|diver| diver.awake() && diver.at == At::Water) {
+            // A booster leaves a thick trail of them.
+            if diver.kit.rig.boost > 0 && tick.is_multiple_of(2) {
+                let back = diver.pos - facing(diver.heading, diver.tilt) * 7.0;
+                if back.z <= -4.0 {
+                    water::bubble(&mut self.bubbles, back, tick);
+                }
+            }
             // A breath now and then, from the mouth.
             let breath = tick.wrapping_add(u32::from(diver.member) * 37) % 150;
             if breath < 24 && breath.is_multiple_of(6) && diver.pos.z < SWIM_TOP - 2.0 {
@@ -851,7 +866,7 @@ impl World {
         let own = match aboard {
             Some(craft) if craft.lit() => craft.stats(&self.tuning).lamp,
             Some(_) => 0.0,
-            None if diver.lamp => diver.kit.stats(&self.tuning.supply).lamp,
+            None if diver.lamp => diver.kit.lit(&self.tuning.supply),
             None => 0.0,
         };
         // A flare burning near is a lamp too.
@@ -973,6 +988,7 @@ impl Game for World {
         Action::new("decoy", "Decoy").key(Bind::C).pad(Bind::PadRightStick),
         Action::new("view", "Outside view").key(Bind::V),
         Action::new("mark", "Mark for the crew").key(Bind::MouseMiddle).key(Bind::G).pad(Bind::PadUp),
+        Action::new("boost", "Booster").key(Bind::Shift).pad(Bind::PadDown),
     ];
 
     /// Every file in `assets/`, by its path from that folder,
@@ -1200,6 +1216,9 @@ impl Game for World {
             }
         }
         self.cut(&here, events);
+        for &member in &here {
+            self.step_rig(member, events);
+        }
 
         // The creatures, and their bites.
         let prey = self.prey();

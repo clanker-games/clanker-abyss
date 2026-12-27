@@ -69,6 +69,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                         tank: suit,
                         fins: k % 3,
                         lamp: k % 3,
+                        rig: [(k % 3) as u8, (n % 3) as u8, (k % 3) as u8, (n % 3) as u8],
                         paint: n,
                         skin: k % 4,
                     };

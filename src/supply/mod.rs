@@ -13,6 +13,7 @@
 //! - [`craft`]: the recipes. [`drops`]: pods, cradles and lifters.
 //! - [`gear`]: what a diver wears and what it comes to. [`hands`]: their
 //!   weapons, and what floats loose.
+//! - [`rig`]: what a suit bay fits to a suit, and what each does.
 //! - [`needs`]: what a contract is short of, and what to do next about it.
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
 //! - [`turn`]: one diver's turn at all of it in a step. `world` is where the
@@ -29,6 +30,7 @@ pub mod hands;
 pub mod needs;
 pub mod pages;
 pub mod requests;
+pub mod rig;
 pub mod screens;
 pub mod show;
 pub mod stock;
@@ -45,6 +47,7 @@ use gear::{GearTuning, Slot, Stats, Worn};
 use goods::{Class, Good};
 use hands::{Hands, HandsTuning};
 use requests::{RequestId, RequestTuning, Requests};
+use rig::{Rig, RigTuning};
 use screens::Screen;
 use stock::Stock;
 
@@ -64,6 +67,9 @@ pub struct SupplyTuning {
     pub request: RequestTuning,
     pub gear: GearTuning,
     pub hands: HandsTuning,
+    /// From v0.9 on.
+    #[serde(default = "rig::since_v0_9")]
+    pub rig: RigTuning,
 }
 
 /// A fact about supply.
@@ -108,6 +114,15 @@ pub enum SupplyEvent {
     Slain { by: u32, creature: u32, kind: crate::life::Kind },
     /// A diver's pack was emptied in the stores.
     Stowed { by: u32, pieces: u32 },
+    /// An attachment went on a diver's suit at a suit bay, or came off it.
+    Fitted { by: u32, good: Good },
+    Unfitted { by: u32, good: Good },
+    /// What is fitted to a diver's suit did its part: the booster, the shoulder
+    /// gun at a creature, the jolt coil at one that bit, the echo mask.
+    Boosted { by: u32 },
+    Shot { by: u32, creature: u32 },
+    Jolted { by: u32, creature: u32 },
+    Echoed { by: u32 },
 }
 
 impl SupplyEvent {
@@ -125,6 +140,8 @@ impl SupplyEvent {
             | SupplyEvent::Used { by, .. }
             | SupplyEvent::Stowed { by, .. }
             | SupplyEvent::LetGo { by, .. }
+            | SupplyEvent::Fitted { by, .. }
+            | SupplyEvent::Unfitted { by, .. }
             | SupplyEvent::Struck { by, .. } => Some(*by),
             _ => None,
         }
@@ -133,7 +150,21 @@ impl SupplyEvent {
     /// Whether it is heard from a place, and not by the whole crew.
     pub fn placed(&self) -> bool {
         let dropped = matches!(self, SupplyEvent::DropLanded { .. } | SupplyEvent::PodHauled { .. } | SupplyEvent::LiftedOff);
-        dropped || self.by().is_some() || matches!(self, SupplyEvent::Stroke { .. } | SupplyEvent::Slain { .. })
+        dropped || self.by().is_some() || self.from().is_some()
+    }
+
+    /// The member it is heard from by all who are near, for what one does that the
+    /// others hear.
+    pub fn from(&self) -> Option<u32> {
+        match self {
+            SupplyEvent::Stroke { by, .. }
+            | SupplyEvent::Slain { by, .. }
+            | SupplyEvent::Boosted { by }
+            | SupplyEvent::Shot { by, .. }
+            | SupplyEvent::Jolted { by, .. }
+            | SupplyEvent::Echoed { by } => Some(*by),
+            _ => None,
+        }
     }
 
     /// Its sound's name.
@@ -160,6 +191,12 @@ impl SupplyEvent {
             SupplyEvent::Struck { .. } => "struck",
             SupplyEvent::Slain { .. } => "killed",
             SupplyEvent::Stowed { .. } => "banked",
+            SupplyEvent::Fitted { .. } => "fitted",
+            SupplyEvent::Unfitted { .. } => "remove",
+            SupplyEvent::Boosted { .. } => "boost",
+            SupplyEvent::Shot { .. } => "shot",
+            SupplyEvent::Jolted { .. } => "jolt",
+            SupplyEvent::Echoed { .. } => "ping",
         })
     }
 }
@@ -192,6 +229,9 @@ pub enum Command {
     Discard(Good, u32),
     /// Use one of the pack's field goods up.
     Use(Good),
+    /// At a suit bay: fit an attachment to the suit, or take it off.
+    Fit(Good),
+    Unfit(Good),
 }
 
 /// Why a command was not done. Its text is what the player reads.
@@ -210,6 +250,7 @@ pub enum Refusal {
     QueueFull,
     Gone,
     Nothing,
+    SuitFull,
 }
 
 impl Refusal {
@@ -227,6 +268,7 @@ impl Refusal {
             Refusal::QueueFull => "The workshop is busy",
             Refusal::Gone => "Orbit no longer asks for that",
             Refusal::Nothing => "Nothing to do",
+            Refusal::SuitFull => "Take something off first",
         }
     }
 }
@@ -238,6 +280,8 @@ pub struct Place {
     pub stores: bool,
     pub uplink: bool,
     pub workshop: bool,
+    /// On the rig of a suit bay that has power.
+    pub suits: bool,
     /// Where the boat is, which drops land round.
     pub boat: Vec2,
 }
@@ -291,6 +335,9 @@ pub struct Kit {
     /// they close their page.
     #[serde(default)]
     pub loaded: bool,
+    /// What a suit bay has fitted to their suit.
+    #[serde(default)]
+    pub rig: Rig,
 }
 
 impl Kit {
@@ -303,6 +350,7 @@ impl Kit {
         Kit {
             pack: self.pack.clone(),
             worn: self.worn.clone(),
+            rig: self.rig.kept(),
             ..Kit::default()
         }
     }
@@ -315,6 +363,7 @@ impl Kit {
             tank: self.worn.level(Slot::Tank),
             fins: self.worn.level(Slot::Fins),
             lamp: self.worn.level(Slot::Lamp),
+            rig: self.shown(),
             paint,
             skin,
         }
@@ -593,6 +642,14 @@ impl Supply {
                 }
                 asked.events.push(SupplyEvent::Used { by, good: *good });
                 Ok(())
+            }
+            Command::Fit(good) => {
+                need(place.suits)?;
+                self.fit(by, *good, kit, asked.tuning, asked.events)
+            }
+            Command::Unfit(good) => {
+                need(place.suits)?;
+                self.unfit(by, *good, kit, asked.events)
             }
             Command::Discard(good, count) => {
                 let count = (*count).min(kit.pack.count(*good));
@@ -926,6 +983,7 @@ impl Supply {
             if kit.pack.lines().any(|(good, _)| !good.carried()) {
                 return Err(format!("kit {index} holds what no diver can carry"));
             }
+            kit.rig.check().map_err(|problem| format!("kit {index}: {problem}"))?;
         }
         Ok(())
     }

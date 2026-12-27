@@ -279,6 +279,24 @@ def room():
     return s
 
 
+def suit_bay():
+    s = Solid("base_suit", "What a suit bay has on its roof, over the shell of a room: a great diving helmet with a lit port to each side.")
+    s.lathe([(25.6, 9.6, 9.6), (27.4, 9.6, 9.6), (28.2, 7.4, 7.4)], 8, lambda span, _side: "trim" if span == 0 else HAZARD, axis="z", phase=EIGHTH)
+    s.ball((0, 0, 32.4), (7.6, 7.6, 6.8), lambda span, side: AMBER if side % 2 == 0 else HAZARD, sides=8, levels=4, phase=EIGHTH)
+    for quarter in range(4):
+        with s.at(0, 0, 32.6, rz=90 * quarter):
+            s.lathe([(6.2, 3.7, 3.7), (7.9, 3.4, 3.4), (8.1, 2.7, 2.7)], 8, lambda span, _side: STEEL if span == 0 else STEEL_LIGHT, phase=EIGHTH, ends=(None, LAMP))
+            s.box((8.2, 0, 0), (0.4, 0.5, 5.2), STEEL)
+            s.box((8.2, 0, 0), (0.4, 5.2, 0.5), STEEL)
+    s.lathe([(38.6, 1.6, 1.6), (39.8, 1.6, 1.6), (40.2, 1.0, 1.0)], 6, STEEL_LIGHT, axis="z", ends=(None, STEEL))
+    # A band round the walls, and a locker of tanks on one of them.
+    for quarter in range(4):
+        with s.at(rz=90 * quarter):
+            for y in (-19.4, 19.4):
+                s.box((ROOM + 0.5, y, 13.0), (0.8, 2.6, 15.0), "trim")
+    return s
+
+
 def dome():
     s = Solid("base_dome", "A base's room of glass from outside.")
     shape = cut_square(ROOM, 7)
@@ -490,7 +508,7 @@ def leg():
 
 
 def base():
-    for made in (room(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post(), sentry()):
+    for made in (room(), suit_bay(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post(), sentry()):
         coats(made.name, made.note, made, BASE)
     for made in (
         join("base_join", "What joins a room to its cell's edge at +x.", 23.0),

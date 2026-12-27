@@ -106,7 +106,7 @@ fn bounds(parts: &[Part], assets: &Assets) -> (Vec3, Vec3) {
 fn main() {
     let assets = load();
     let (mut turn, mut tilt, mut water, mut back) = (30.0_f32, 28.0_f32, None, 0.0_f32);
-    let (mut words, mut one_scale) = (Vec::new(), false);
+    let (mut words, mut one_scale, mut fitted) = (Vec::new(), false, false);
     let mut args = std::env::args().skip(1);
     let out = args.next().unwrap_or_else(|| "gallery".to_string());
     while let Some(word) = args.next() {
@@ -119,9 +119,11 @@ fn main() {
             "--tilt" => tilt = number(),
             "--water" => water = Some(number()),
             "--back" => back = number(),
+            // With things from a suit bay on, before `--figures`.
+            "--fitted" => fitted = true,
             "--figures" => {
                 let phase = number() as u32;
-                return figures(&assets, &out, phase, turn, tilt);
+                return figures(&assets, &out, phase, turn, tilt, fitted);
             }
             "--beasts" => {
                 let phase = number() as u32;
@@ -232,7 +234,7 @@ fn main() {
 }
 
 /// A diver in each suit, a row, and each pose, a column.
-fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
+fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32, fitted: bool) {
     use abyss::figure::{Gear, Pose, Stance, Tool};
     let poses = [
         (Pose::Swim, None),
@@ -265,6 +267,7 @@ fn figures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
                 tank: suit,
                 fins: suit.min(2),
                 lamp: suit.min(2),
+                rig: if fitted { [1 + (column % 2) as u8, 1 + (suit % 2) as u8, 1 + (column % 2) as u8, 1 + (suit % 2) as u8] } else { [0; 4] },
                 paint: (suit + column) % 8,
                 skin: column % 4,
             };
