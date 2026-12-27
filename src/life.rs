@@ -186,13 +186,20 @@ impl Kind {
         }
     }
 
-    /// Whether prey is worth its while: the small leave a large hull alone.
+    /// Whether it is large enough to come at the large sub. What is not leaves her
+    /// alone, whatever it is about: it neither hunts her, nor stings or burns her in
+    /// passing.
+    pub const fn takes_on_large(self) -> bool {
+        matches!(self, Kind::Maw | Kind::Warden)
+    }
+
+    /// Whether prey is worth its while. What the crew built is only for those a wave
+    /// sent, [`Hunt::pick`].
     pub fn minds(self, prey: &Prey) -> bool {
-        match (self, prey.who) {
-            (_, Quarry::Lure(_)) => self.hunts(),
-            (Kind::Snapper | Kind::Clamper | Kind::Cinder | Kind::Coiler, Quarry::Craft(_)) => {
-                prey.radius < LARGE
-            }
+        match prey.who {
+            Quarry::Lure(_) => self.hunts(),
+            Quarry::Craft(_) if prey.is_large() => self.takes_on_large(),
+            Quarry::Works(_) => false,
             _ => true,
         }
     }
@@ -234,6 +241,9 @@ pub enum Quarry {
     Craft(u32),
     /// A decoy, by its id, which every hunter near it goes for first.
     Lure(u32),
+    /// Something the crew built that a wave is sent at, by its id. Nothing else
+    /// that lives in the sea minds it.
+    Works(u32),
 }
 
 /// Something in the water that is hunted: what it is, where, and the ball it
@@ -243,6 +253,13 @@ pub struct Prey {
     pub who: Quarry,
     pub pos: Vec3,
     pub radius: f32,
+}
+
+impl Prey {
+    /// Whether it is a part of the large sub's hull.
+    pub fn is_large(&self) -> bool {
+        matches!(self.who, Quarry::Craft(_)) && self.radius >= LARGE
+    }
 }
 
 /// What a step's creatures have round them besides the sea itself.
@@ -427,6 +444,10 @@ pub struct Creature {
     /// The steps one that keeps to the deep has hunted in the shallows of late.
     #[serde(default)]
     pub ashore: u32,
+    /// The place a wave sent it at ([`Life::send_wave`]), until there is nothing left
+    /// there to go for.
+    #[serde(default)]
+    pub raids: Option<Vec3>,
     /// The way it faces, as it is drawn, and how hard it turns.
     pub heading: f32,
     pub tilt: f32,
@@ -459,6 +480,13 @@ impl Creature {
         self.hp -= damage;
         self.vel = thrown;
         self.mood = Mood::Recoil { steps };
+    }
+
+    /// A small hit that does not stop it or turn it.
+    pub fn nicked(&mut self, damage: i32) {
+        if !self.kind.calm() {
+            self.hp -= damage;
+        }
     }
 
     /// How fast its stroke goes, in 256ths of a round a step.
@@ -591,6 +619,7 @@ fn newborn(id: u32, kind: Kind, breed: &Breed, at: Vec3, heading: f32) -> Creatu
         bite_wait: 0,
         stuck: 0,
         ashore: 0,
+        raids: None,
         heading,
         tilt: 0.0,
         bend: 0.0,
@@ -748,6 +777,81 @@ impl Life {
         id
     }
 
+    /// Send a wave of hunters at a place, of the kinds of its zone, so the deeper the
+    /// harder: as many as take about `strength` hits to kill. [`Life::send`] says how
+    /// they come and what they go for.
+    pub fn send_wave(
+        &mut self,
+        at: Vec3,
+        strength: u32,
+        eyes: &[Vec3],
+        tuning: &LifeTuning,
+        rng: &mut Rng,
+        ids: &mut Ids,
+    ) -> Vec<(u32, Kind)> {
+        let of = raiders(Zone::at(at.ground()));
+        let mut kinds = Vec::new();
+        let mut left = strength as i32;
+        while left > 0 && kinds.len() < WAVE_MOST {
+            // The first few are of the least; the larger come with a larger wave.
+            let open = (1 + kinds.len() / 2).min(of.len());
+            let kind = of[rng.range_i32(0, open as i32) as usize];
+            kinds.push(kind);
+            left -= tuning.breed(kind).hp.max(1);
+        }
+        self.send(&kinds, at, eyes, tuning, rng, ids)
+    }
+
+    /// Send some hunters at a place, one of each kind named: from one side, and from
+    /// two or three where they are many. They wake out of sight of `eyes`, a thousand
+    /// units off or behind rock, and swim to `at` whatever is between. What of the
+    /// crew's is near them on the way or there they go for, and [`Quarry::Works`]
+    /// too, which nothing else minds; and they do not give up while any of that is
+    /// within [`RAID`] of `at`. Each that came: its id and its kind. Fewer come, or
+    /// none, where the sea has no room for more ([`LifeTuning::most`]).
+    ///
+    /// They are awake only near somebody, as all are: with nobody within
+    /// [`LifeTuning::sleep`] they are gone.
+    pub fn send(
+        &mut self,
+        kinds: &[Kind],
+        at: Vec3,
+        eyes: &[Vec3],
+        tuning: &LifeTuning,
+        rng: &mut Rng,
+        ids: &mut Ids,
+    ) -> Vec<(u32, Kind)> {
+        let sides = 1 + (kinds.len() / 5).min(2);
+        let first = rng.range_f32(-PI, PI);
+        let from: Vec<Vec3> = (0..sides)
+            .filter_map(|n| raids_from(at, wrapped(first + n as f32 * TAU / sides as f32), eyes, tuning))
+            .collect();
+        let mut sent = Vec::new();
+        for (n, &kind) in kinds.iter().enumerate() {
+            if from.is_empty() || self.creatures.len() + 1 >= tuning.most {
+                break;
+            }
+            let breed = tuning.breed(kind);
+            // Each beside the last, as far as there is water.
+            let round = Vec2::from_angle(wrapped(n as f32 * 2.4)) * (12.0 + n as f32 * 4.0);
+            let start = from[n % from.len()];
+            let near = held(start + round.at_height((n % 3) as f32 * 8.0), body(breed), CEILING);
+            let place = if in_way(near, body(breed)) || !unseen(near, eyes, tuning) { start } else { near };
+            let id = self.loose(ids, tuning, kind, place);
+            if let Some(creature) = self.creatures.last_mut() {
+                creature.raids = Some(at);
+                creature.home = held(at, body(breed), CEILING);
+            }
+            sent.push((id, kind));
+        }
+        sent
+    }
+
+    /// How many of the waves sent at a place are still at it.
+    pub fn raiders_at(&self, at: Vec3) -> usize {
+        self.creatures.iter().filter(|creature| creature.raids == Some(at)).count()
+    }
+
     pub fn hunters(&self) -> usize {
         (self.creatures.iter())
             .filter(|creature| creature.hunting())
@@ -799,7 +903,7 @@ impl Life {
     ) -> Vec<Bite> {
         let Around { prey, walls, .. } = around;
         self.spared.retain(|&(who, bitten)| {
-            let spare = if matches!(who, Quarry::Craft(_)) { tuning.spare_hull } else { tuning.spare };
+            let spare = if matches!(who, Quarry::Craft(_) | Quarry::Works(_)) { tuning.spare_hull } else { tuning.spare };
             tick.wrapping_sub(bitten) < spare
         });
         let mut hunt = Hunt {
@@ -901,6 +1005,65 @@ const LARGE: f32 = 24.0;
 /// How far under a noise a hunter may live and still come up for it.
 const RISES: f32 = 50.0;
 
+/// How far from the place a wave is sent at it goes for what is the crew's, and how
+/// far from itself on the way.
+pub const RAID: f32 = 420.0;
+const ON_THE_WAY: f32 = 150.0;
+
+/// The most that come in one wave.
+const WAVE_MOST: usize = 24;
+
+/// Who comes in a wave in a zone, the least first.
+const fn raiders(zone: Zone) -> &'static [Kind] {
+    use Kind::*;
+    match zone {
+        Zone::Reef | Zone::Lantern => &[Snapper],
+        Zone::Flats => &[Snapper, Snapper, Clamper],
+        Zone::Kelp => &[Snapper, Snapper, Coiler],
+        Zone::Graveyard => &[Snapper, Clamper, Lancer],
+        Zone::BlueHole => &[Snapper, Coiler],
+        Zone::Wall => &[Snapper, Lancer, Coiler, Lancer],
+        Zone::Hollows => &[Clamper, Lancer, Coiler],
+        Zone::Vents => &[Emberwing, Cinder, Emberwing, Lancer],
+        Zone::Trench => &[Lancer, Lancer, Maw],
+    }
+}
+
+/// Whether nobody can see a creature wake at a place: it is past what is seen, or
+/// behind rock and not near.
+fn unseen(place: Vec3, eyes: &[Vec3], tuning: &LifeTuning) -> bool {
+    let off = nearest(place, eyes);
+    off > tuning.wake * 0.95 || off > 380.0 && eyes.iter().all(|&eye| rock_between(eye, place))
+}
+
+/// Where a side of a wave wakes: out of everybody's sight, in water it can swim in,
+/// as near the way asked for as there is such a place, or none anywhere.
+fn raids_from(at: Vec3, angle: f32, eyes: &[Vec3], tuning: &LifeTuning) -> Option<Vec3> {
+    // Off to one side of the angle and the other, farther each time; and at each
+    // from near to far.
+    let ways = (0..24).map(|n| angle + (n / 2 + n % 2) as f32 * if n % 2 == 0 { 0.26 } else { -0.26 });
+    let places = ways.flat_map(|way| (0..6).map(move |n| (way, 400.0 + n as f32 * 145.0)));
+    let water = places.map(|(way, far)| at + (Vec2::from_angle(wrapped(way)) * far).at_height(20.0)).filter_map(|place| {
+        let inside = place.x.min(place.y) > EDGE * 2.0 && place.x < EAST - EDGE * 2.0 && place.y < SOUTH - EDGE * 2.0;
+        let place = held(place, 14.0, CEILING);
+        (inside && !in_way(place, 14.0)).then_some(place)
+    });
+    let mut spare = None;
+    for place in water {
+        let off = nearest(place, eyes);
+        if off > tuning.sleep * 0.97 {
+            continue;
+        }
+        if unseen(place, eyes, tuning) {
+            return Some(place);
+        }
+        if spare.is_none_or(|(least, _)| off > least) {
+            spare = Some((off, place));
+        }
+    }
+    spare.map(|(_, place)| place)
+}
+
 /// The steps a frightened one flees for, and those a hunter tries to pass
 /// what stands in its way before it gives up.
 const FLEES: u32 = 150;
@@ -919,11 +1082,18 @@ impl Hunt<'_> {
         let deep = creature.kind.keeps_deep() && !shallows(creature.home);
         let mut best: Option<(f32, usize, f32, Vec3)> = None;
         for (index, prey) in self.prey.iter().enumerate() {
-            if !creature.kind.minds(prey) {
-                continue;
-            }
             let to = prey.pos - creature.pos;
             let far = (to.length() - prey.radius).max(0.0);
+            // One sent in a wave has eyes for what is where it was sent, and on its way.
+            let raided = |at: Vec3| (prey.pos - at).length() < RAID + prey.radius || far < ON_THE_WAY;
+            let minded = match (creature.raids, prey.who) {
+                (Some(at), Quarry::Works(_)) => raided(at),
+                (Some(at), _) => creature.kind.minds(prey) && raided(at),
+                (None, _) => creature.kind.minds(prey),
+            };
+            if !minded {
+                continue;
+            }
             let rank = match prey.who {
                 Quarry::Lure(_) => far * 0.3,
                 Quarry::Craft(_) if creature.kind == Kind::Warden => far * 0.6,
@@ -951,7 +1121,7 @@ impl Hunt<'_> {
         }
         let damage = match who {
             Quarry::Diver(_) => breed.damage,
-            Quarry::Craft(_) | Quarry::Lure(_) => breed.hull,
+            Quarry::Craft(_) | Quarry::Lure(_) | Quarry::Works(_) => breed.hull,
         };
         self.bites.push(Bite {
             who,
@@ -981,6 +1151,10 @@ impl Hunt<'_> {
             return;
         }
         let Some((index, far, toward)) = self.pick(creature) else {
+            if let Some(at) = creature.raids {
+                raid(creature, at, breed, tuning.agility);
+                return;
+            }
             creature.mood = Mood::Roam;
             roam(creature, breed, self.rng);
             return;
@@ -1024,8 +1198,8 @@ impl Hunt<'_> {
             }
             _ => {}
         }
-        // One of the deep, unless it was put in the shallows to live.
-        let deep = kind.keeps_deep() && looks && !shallows(creature.home);
+        // One of the deep, unless it was put in the shallows to live, or sent there.
+        let deep = kind.keeps_deep() && looks && creature.raids.is_none() && !shallows(creature.home);
         let up = deep && shallows(creature.pos);
         let after = deep && shallows(self.prey[index].pos);
         if deep {
@@ -1077,7 +1251,10 @@ impl Hunt<'_> {
                 roam(creature, breed, self.rng);
             }
             Mood::Hunt => {
-                if far > tuning.lose || creature.stuck > STUCK {
+                if creature.raids.is_some() && creature.stuck > STUCK / 4 {
+                    // Up and over what is in its way.
+                    steer(creature, vec3(toward.x * 0.3, toward.y * 0.3, 1.0) * breed.speed, tuning.agility);
+                } else if creature.raids.is_none() && (far > tuning.lose || creature.stuck > STUCK) {
                     creature.mood = Mood::Roam;
                     creature.goal = creature.home;
                     creature.stuck = 0;
@@ -1133,7 +1310,7 @@ impl Hunt<'_> {
         self.bite(index, creature.pos, creature.kind, creature.id);
         let prey = &self.prey[index];
         // Round a large hull it circles a good while between its charges.
-        creature.bite_wait = if matches!(prey.who, Quarry::Craft(_)) && prey.radius >= LARGE {
+        creature.bite_wait = if prey.is_large() {
             self.tuning.hull_wait
         } else {
             self.tuning.bite_wait
@@ -1220,7 +1397,10 @@ impl Hunt<'_> {
         let struck = (self.prey.iter())
             .position(|prey| (prey.pos - ember.pos).length() <= prey.radius + EMBER_RADIUS);
         if let Some(index) = struck {
-            self.bite(index, ember.pos, ember.kind, ember.id);
+            // On the large sub's plates it goes out.
+            if !self.prey[index].is_large() {
+                self.bite(index, ember.pos, ember.kind, ember.id);
+            }
             return false;
         }
         ember.left > 0 && ember.pos.z < CEILING && !solid(ember.pos, 1.0) && !(self.around.walls)(ember.pos, 1.0)
@@ -1256,6 +1436,20 @@ fn roam(creature: &mut Creature, breed: &Breed, rng: &mut Rng) {
     }
     let wanted = unit(creature.goal - creature.pos) * (breed.speed * 0.3);
     steer(creature, wanted, 0.04);
+}
+
+/// One of a wave on its way to the place it was sent at, with nothing to go for yet.
+/// There with nothing left to go for, it is of the wave no more.
+fn raid(creature: &mut Creature, at: Vec3, breed: &Breed, agility: f32) {
+    let to = at - creature.pos;
+    creature.mood = Mood::Hunt;
+    if to.ground().length() < 160.0 || creature.stuck > STUCK * 2 {
+        creature.raids = None;
+        creature.mood = Mood::Roam;
+        return;
+    }
+    let over = if creature.stuck > STUCK / 4 { vec3(0.0, 0.0, 1.5) } else { Vec3::ZERO };
+    steer(creature, unit(unit(to) + over) * breed.speed, agility);
 }
 
 /// Turn a part of the way toward a speed.

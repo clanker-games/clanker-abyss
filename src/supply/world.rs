@@ -9,6 +9,7 @@ use super::hands::Fight;
 use super::stock::Stock;
 use super::turn::{Given, Station, Turn};
 use super::{Asked, Place, SupplyEvent};
+use crate::arms::{Shot, Torpedo};
 use crate::craft::station::Post;
 use crate::craft::{Aboard, Craft, CraftKind};
 use crate::crew::{At, Prompt};
@@ -18,6 +19,8 @@ use crate::{Event, FIRE, TABLET, USE, World, seabed};
 /// How deep the water must be where a drop lands: a vessel wants more.
 const POD_WATER: f32 = 14.0;
 const VESSEL_WATER: f32 = 46.0;
+/// A boat is long and draws little.
+const BOAT_WATER: f32 = 26.0;
 /// The large sub draws more than any reef has.
 const LARGE_WATER: f32 = 84.0;
 /// How deep a vessel floats as its cradle lets go of it.
@@ -28,6 +31,7 @@ const FLOATS: f32 = 16.0;
 pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
     let deep = match room {
         room if room > 100.0 => LARGE_WATER,
+        room if room > 50.0 => BOAT_WATER,
         room if room > 20.0 => VESSEL_WATER,
         _ => POD_WATER,
     };
@@ -69,6 +73,7 @@ impl World {
                 stores: true,
                 uplink: true,
                 workshop: true,
+                suits: false,
                 boat,
             };
         }
@@ -80,6 +85,7 @@ impl World {
             stores: rooms.is_some(),
             uplink: false,
             workshop: post.is_some_and(|post| post.post == Post::Bench),
+            suits: post.is_some_and(|post| post.post == Post::Rig) && matches!(rooms, Some(Aboard::Base(base)) if !base.hull.dark()),
             boat,
         }
     }
@@ -95,6 +101,7 @@ impl World {
             Some(Prompt::Orders) => Station::Terminal,
             Some(Prompt::Bench) => Station::Bench,
             Some(Prompt::Store) => Station::Locker,
+            Some(Prompt::Suit) => Station::Rig,
             _ => Station::None,
         };
         let most = self.crew.get(member).gear(&self.tuning);
@@ -138,8 +145,23 @@ impl World {
         let most = diver.gear(&self.tuning);
         diver.health = (diver.health + given.health as i32).min(most.health);
         diver.air = (diver.air + (given.air * STEPS_A_SECOND) as u32).min(most.air);
+        let rigs = station == Station::Rig && given.used && given.busy;
         self.supplied(said, events);
+        if rigs {
+            self.step_on_the_rig(member);
+        }
+        self.loose_slugs(events);
         given
+    }
+
+    /// The slugs of the brimstone gun go on as shots, for they burst.
+    fn loose_slugs(&mut self, events: &mut Vec<Event>) {
+        let reach = self.tuning.supply.hands.brimstone.reach;
+        let left = (reach / (self.tuning.arms.slug_speed * DT).max(0.1)).ceil() as u32;
+        for slug in std::mem::take(&mut self.supply.hands.slugs) {
+            let shot = Torpedo { id: 0, shot: Shot::Slug, by: slug.by as u8, pos: slug.from, way: slug.way, left };
+            self.arms.fire(&mut self.ids, shot, events);
+        }
     }
 
     /// The crew's part of a step: makings, drops, bolts and what floats.
@@ -163,7 +185,7 @@ impl World {
 
     /// What events of supply do to the rest of the world, and to the feeds of
     /// those they concern.
-    fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
+    pub(super) fn supplied(&mut self, said: Vec<SupplyEvent>, events: &mut Vec<Event>) {
         for event in said {
             match event {
                 SupplyEvent::Slain { kind, .. } => {
@@ -178,6 +200,10 @@ impl World {
                 SupplyEvent::Arrived { good: Good::Jetski, x, y, heading } => {
                     self.add_craft(CraftKind::Jetski, vec3(x, y, 0.0), heading);
                     self.tell("A JETSKI floats free: swim to it");
+                }
+                SupplyEvent::Arrived { good: Good::Marlin, x, y, heading } => {
+                    self.add_craft(CraftKind::Marlin, vec3(x, y, 0.0), heading);
+                    self.tell("The MARLIN floats free: swim to her ladder");
                 }
                 SupplyEvent::Arrived { good: Good::Grampus, x, y, heading } => {
                     let draught = self.tuning.vessels.drive.draught;
@@ -234,11 +260,12 @@ impl World {
         }
     }
 
-    /// Dress a diver for a scenario: `dusk` for the slope and `deep` for the
-    /// trench.
+    /// Dress a diver for a scenario: `dusk` for the slope, `deep` for the trench,
+    /// `suits` by a suit bay and `fitted` with things from one on them.
     pub(crate) fn outfit(&mut self, member: u8, name: &str) {
         let gear: &[Good] = match name {
             "dusk" => &[Good::PlatedSuit, Good::TwinTank, Good::Fins, Good::HandLamp, Good::Satchel, Good::Cutter, Good::BoltGun],
+            "suits" | "fitted" => &[Good::ThermalSuit, Good::TwinTank, Good::Fins, Good::HandLamp, Good::Satchel, Good::Cutter, Good::BoltGun],
             "deep" => &[
                 Good::AbyssalSuit,
                 Good::Rebreather,
@@ -250,11 +277,13 @@ impl World {
             ],
             _ => return,
         };
+        let fits: &[Good] = if name == "fitted" { &[Good::ShoulderGun, Good::Booster, Good::Headlamp] } else { &[] };
         let diver = self.crew.get_mut(member);
         for good in gear {
             diver.kit.worn.wear(*good);
         }
-        diver.kit.pack = Stock::of(&[(Good::Medgel, 3), (Good::Flare, 4), (Good::AirFlask, 1)]);
+        diver.kit.rig.on.extend(fits);
+        diver.kit.pack = Stock::of(&[(Good::Medgel, 3), (Good::Flare, 4), (Good::AirFlask, 1), (Good::NoiseMaker, 3), (Good::Tnt, 3)]);
         diver.air = diver.gear(&self.tuning).air;
     }
 
@@ -267,6 +296,7 @@ impl World {
         }
         for good in Good::all() {
             let count = match good.class() {
+                Class::Raw if good.hunted() => 2,
                 Class::Raw => 24,
                 Class::Part => 12,
                 Class::Field => 6,
@@ -322,8 +352,7 @@ impl World {
     fn heard_at(&self, event: &SupplyEvent) -> Vec3 {
         match event {
             SupplyEvent::DropLanded { x, y, .. } | SupplyEvent::Arrived { x, y, .. } => vec3(*x, *y, 0.0),
-            SupplyEvent::Stroke { by, .. } | SupplyEvent::Slain { by, .. } => self.body(*by as u8),
-            _ => match event.by() {
+            _ => match event.by().or_else(|| event.from()) {
                 Some(by) => self.body(by as u8),
                 None => self.crafts.home().pos,
             },

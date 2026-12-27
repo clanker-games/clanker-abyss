@@ -647,6 +647,44 @@ def grampus(p):
         p.box(TEAL[0], x, 6, 2, 2)
 
 
+def marlin(p):
+    # Side on, her bow to the right with the harpoon over it, and foam under her.
+    p.poly(PANE[2], (0, 12), (3, 11), (12, 11), (14, 12.6), (12, 14), (1, 14))
+    p.poly(SLATE[0], (0, 8), (14, 7), (11.4, 13), (1, 13))
+    p.poly(TEAL[1], (0, 7), (8, 7), (14, 5), (12.4, 10), (0.6, 10))
+    p.poly(TEAL[2], (0, 7), (8, 7), (14, 5), (13.6, 6), (8, 8), (0, 8))
+    p.box(CREAM[1], 3, 2, 6, 2, 0.6)
+    p.box(CREAM[2], 3, 2, 5, 1)
+    p.box(STEEL[0], 4, 4, 1, 3)
+    p.box(STEEL[0], 7, 4, 1, 3)
+    p.line(RED[1], 1.4, (9.6, 4), (13.6, 1.4))
+    p.line(STEEL[1], 1, (0.6, 7), (1.6, 1))
+
+
+def big_bait(p):
+    # A great red heart of meat on a steel hook.
+    p.line(STEEL[2], 1.8, (7, 0), (7, 8))
+    p.arc(STEEL[1], 5, 9, 3, 0, 170, 1.8)
+    p.poly(GARNET[0], (2, 6), (5, 3), (11, 4), (13, 8), (10, 12), (5, 11))
+    p.poly(GARNET[1], (2, 6), (5, 3), (10, 4), (12, 7.4), (9, 10.6), (5, 10))
+    p.disc(GARNET[2], 8.4, 5.8, 2.2, 1.4)
+    p.disc(CREAM[2], 9.4, 8, 1.4)
+    p.arc(STEEL[2], 5, 9.4, 4, 20, 150, 1.6)
+
+
+def prime_catch(p):
+    # A fat silver fish in a crate of ice.
+    p.poly(STEEL[1], (0, 1), (3, 4), (0, 7))
+    p.disc(BLUE[1], 7.6, 4.4, 5.6, 3.4)
+    p.pie(STEEL[2], 7.6, 4.4, 5.6, 10, 170, 3.4)
+    p.disc(INK, 11, 3.6, 0.9)
+    p.box(GOLD[0], 1, 8, 12, 6, 0.6)
+    p.box(GOLD[1], 1, 8, 12, 2)
+    p.box(GOLD[1], 1, 11, 12, 2)
+    for x in (2, 6, 10):
+        p.poly(PANE[2], (x, 8), (x + 1, 6.4), (x + 2.4, 8))
+
+
 # Fittings: a sign on a tile, whose color is the slot it goes in.
 
 HULL = ("#1e3f86", "#3465c4", "#7aa8f4")
@@ -1033,6 +1071,151 @@ def sentry(p):
     p.disc(RED[1], 4, 3.8, 1.8)
 
 
+def suit_bay(p):
+    # A helmet under a robot's arm.
+    p.line(GOLD[1], 1.8, (13, 13), (13, 3), (9, 1))
+    p.disc(GOLD[0], 13, 3, 1.4)
+    p.disc(STEEL[1], 5.5, 8, 5.4)
+    p.disc(INK, 5.5, 8, 3.4)
+    p.disc(PANE[1], 5.5, 8, 2.6)
+    p.box(STEEL[0], 1, 12, 9, 2, 0.6)
+    p.line(GOLD[2], 1.4, (9, 1), (7.4, 2.4))
+
+
+# What a suit bay fits to a suit.
+
+def headlamp(p):
+    p.poly(BRIGHT[2], (7, 2), (14, 0), (14, 11), (7, 9))
+    p.arc(SLATE[1], 5, 8, 5, 150, 330, 2.2)
+    p.disc(GOLD[1], 5.4, 5.6, 3.4)
+    p.disc(INK, 6.4, 5.6, 2.3)
+    p.disc(BRIGHT[1], 6.8, 5.6, 1.6)
+
+
+def echo_mask(p):
+    p.pie(TEAL[0], 4, 7, 4.2, 100, 260, 6)
+    p.box(TEAL[1], 3, 2, 2, 10, 1)
+    for r in (3.4, 6, 8.6):
+        p.arc(TEAL[2], 4, 7, r, -46, 46, 1.4)
+
+
+def shoulder_gun(p):
+    p.poly(SLATE[1], (3, 14), (4.6, 8), (7.4, 8), (9, 14))
+    p.box(GOLD[1], 0, 2, 8, 7, 1.4)
+    p.box(STEEL[1], 8, 4, 6, 2.4, 0.4)
+    p.box(INK, 12.4, 3.6, 1.6, 3.2)
+    p.disc(RED[1], 4, 5.4, 1.5)
+
+
+def jolt_coil(p):
+    p.box(STEEL[1], 6, 3, 2, 10)
+    for y, w in ((11, 12), (8, 9.6), (5, 7.2)):
+        p.box(COPPER[1], 7 - w / 2, y, w, 2, 1)
+    p.poly(BRIGHT[1], (6.4, 0), (9.6, 0), (8, 2.4), (10.2, 2.4), (5.6, 6), (7, 3), (5, 3))
+
+
+def booster(p):
+    p.box(SLATE[1], 2, 1, 10, 3, 0.8)
+    for x in (1, 8):
+        p.box(COPPER[1], x, 0, 5, 6, 1.6)
+        p.poly(STEEL[1], (x + 1, 6), (x + 4, 6), (x + 5, 9), (x, 9))
+        p.poly(TEAL[2], (x + 0.4, 9), (x + 4.6, 9), (x + 2.5, 14))
+
+
+def spare_lung(p):
+    p.line(STEEL[1], 1.4, (6, 3), (6, 1), (11, 1), (13, 5))
+    p.disc(COPPER[1], 6, 9, 5, 5)
+    p.box(CREAM[1], 1, 7.4, 10, 3)
+    p.box(STEEL[2], 4.6, 2.6, 3, 2)
+
+
+def magnet(p):
+    p.pie(RED[1], 7, 7, 7, 180, 360)
+    p.box(RED[1], 0, 7, 5, 4)
+    p.box(RED[1], 9, 7, 5, 4)
+    p.d.ellipse(p.around(7, 7, 2.2), fill=(0, 0, 0, 0))
+    p.d.rectangle((5 * DOTS, 7 * DOTS, 9 * DOTS - 1, 14 * DOTS), fill=(0, 0, 0, 0))
+    p.box(STEEL[2], 0, 11, 5, 3)
+    p.box(STEEL[2], 9, 11, 5, 3)
+
+
+def muffler(p):
+    p.box(SLATE[0], 0, 4, 14, 7, 2.6)
+    for x in (2, 5, 8):
+        p.box(STEEL[1], x, 3, 2, 9, 0.6)
+    p.disc(CREAM[1], 11.6, 7.5, 2.4, 3.6)
+    p.disc(INK, 11.6, 7.5, 1.2, 1.8)
+    p.line(RED[1], 1.6, (1, 13), (13, 1))
+def extractor(p):
+    # A tank on splayed legs, and the bit between them.
+    p.line(STEEL[1], 1.8, (5, 7), (1.2, 13))
+    p.line(STEEL[0], 1.8, (9, 7), (12.8, 13))
+    p.poly(COPPER[1], (5, 8), (9, 8), (7, 14))
+    p.poly(COPPER[2], (5, 8), (7, 8), (7, 14))
+    p.box(CREAM[0], 3, 1, 8, 7, 1)
+    p.box(CREAM[1], 3, 1, 7, 7, 1)
+    p.box(GOLD[1], 2, 0, 10, 2, 0.6)
+    p.box(GREEN[1], 5, 3, 4, 1)
+    p.box(GREEN[1], 5, 5, 4, 1)
+
+
+def turret(p):
+    # One long barrel over a drum on three feet.
+    p.poly(SLATE[1], (6, 10), (8, 10), (13, 14), (10, 14), (7, 12), (4, 14), (1, 14))
+    p.box(STEEL[1], 7, 3, 7, 2, 0.4)
+    p.box(STEEL[2], 9, 2.4, 3, 1)
+    p.box(CREAM[1], 1, 1, 7, 6, 1.2)
+    p.box(TEAL[1], 3, 2, 3, 3, 0.6)
+    p.box(GOLD[1], 4, 7, 6, 4, 0.8)
+    p.box(GOLD[0], 6, 7, 2, 4)
+
+
+def rig(p):
+    # A pump that nods: its frame, its beam and the weight behind.
+    p.line(STEEL[1], 1.8, (7, 5), (4, 12))
+    p.line(STEEL[0], 1.8, (7, 5), (10, 12))
+    p.line(GOLD[1], 2.4, (1.8, 6.4), (12, 2.4))
+    p.box(SLATE[1], 0, 5, 4, 5, 0.6)
+    p.poly(CREAM[1], (11, 0), (14, 1), (14, 5), (12, 5))
+    p.line(STEEL[2], 1, (13, 5), (13, 12))
+    p.box(GOLD[0], 0, 12, 14, 2)
+    p.box(RED[1], 2, 12, 2, 2)
+    p.box(RED[1], 6, 12, 2, 2)
+    p.box(RED[1], 10, 12, 2, 2)
+
+
+def keel_section(p):
+    # A length of spine with its ribs' feet.
+    p.poly(BLUE[0], (0, 9), (14, 5), (14, 9), (0, 13))
+    p.poly(BLUE[1], (0, 8), (14, 4), (14, 6), (0, 10))
+    for x in (1, 5, 9):
+        y = 8 - x * 4 / 14
+        p.poly(CREAM[1], (x, y), (x + 2.4, y - 0.7), (x + 2.4, y - 5), (x, y - 6))
+        p.poly(CREAM[0], (x + 2.4, y - 0.7), (x + 3.4, y - 1), (x + 3.4, y - 4.6), (x + 2.4, y - 5))
+
+
+def hull_ring(p):
+    # A rib of her, with a flat foot.
+    p.disc(STEEL[0], 7, 7, 7)
+    p.disc(STEEL[1], 6.7, 6.7, 6.6)
+    p.disc(SLATE[0], 7, 7, 5.2)
+    p.disc((0, 0, 0, 0), 7, 7, 3.8)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        p.disc(GOLD[1], 7 + 5.9 * math.cos(a), 7 + 5.9 * math.sin(a), 1.2)
+
+
+def great_drive(p):
+    # Her engine, end on: a wheel of coils with a core that glows.
+    p.box(SLATE[1], 1, 11, 12, 3, 0.6)
+    p.disc(SLATE[0], 7, 6.6, 6.6)
+    for k in range(6):
+        a = math.tau * (k + 0.5) / 6
+        p.disc(COPPER[1], 7 + 4.6 * math.cos(a), 6.6 + 4.6 * math.sin(a), 1.7)
+    p.disc(TEAL[0], 7, 6.6, 2.8)
+    p.disc(TEAL[2], 7, 6.6, 1.8)
+
+
 # Not goods: signs the pages use.
 
 def lock(p):
@@ -1055,6 +1238,62 @@ def credit(p):
     p.arc(GOLD[2], 6.8, 6.8, 3.6, 45, 315, 1.6)
 
 
+def noise_maker(p):
+    # A drum with a face each side, and rings of noise off it.
+    p.box(GOLD[0], 4, 3, 6, 9, 1)
+    p.box(GOLD[1], 4, 3, 5, 9, 1)
+    p.box(VIOLET[1], 4, 6, 6, 3)
+    p.box(GOLD[2], 5, 4, 1, 2)
+    p.box(STEEL[2], 5, 1, 4, 2, 0.5)
+    p.arc(TEAL[2], 7, 7.5, 6.6, 125, 235, 1.4)
+    p.arc(TEAL[2], 7, 7.5, 6.6, -55, 55, 1.4)
+
+
+def tnt(p):
+    # Three sticks in a band, their fuse lit.
+    for x, tones in ((0, 1), (4, 1), (8, 0)):
+        p.box(RED[0], x, 5, 4, 9, 0.6)
+        p.box(RED[tones], x, 5, 3, 9, 0.6)
+        p.box(CREAM[2], x, 4, 4, 2, 0.6)
+    p.box(INK, 0, 8, 12, 3)
+    p.box(GOLD[1], 1, 9, 10, 1)
+    p.line(SLATE[2], 1, (6, 4), (7, 1.6), (10, 1.6))
+    p.disc(GOLD[2], 11.6, 2.2, 2.2)
+    p.disc("#ffffff", 11.6, 2.2, 1.1)
+
+
+def brimstone_gun(p):
+    # A fat barrel, a drum of sulfur over it, and a slug that burns.
+    p.poly(SLATE[1], (2, 8), (5, 8), (4, 14), (1, 14))
+    p.box(COPPER[0], 0, 6, 11, 4, 0.8)
+    p.box(COPPER[1], 0, 6, 11, 2, 0.8)
+    p.box(SLATE[1], 8, 5, 3, 6)
+    p.box(LEMON[0], 1, 2, 7, 4, 1.4)
+    p.box(LEMON[1], 1, 2, 6, 3, 1.4)
+    p.box(LEMON[2], 2, 2, 3, 1)
+    p.disc(RED[1], 12.2, 8, 1.9)
+    p.disc(LEMON[2], 12.2, 8, 1)
+
+
+def rivets(p):
+    # Two barrels, and the rivets that leave them.
+    p.box(STEEL[0], 0, 4, 5, 6, 0.8)
+    p.box(WHITE, 0, 4, 4, 5, 0.8)
+    for y in (3, 9):
+        p.box(STEEL[2], 4, y, 5, 2)
+        p.box(GOLD[2], 11, y, 3, 2)
+
+
+def warhead(p):
+    # A torpedo's nose, full of sulfur, and the burst before it.
+    p.box(WHITE, 0, 4, 5, 6)
+    p.pie(LEMON[1], 5, 7, 4, 270, 450, 3)
+    p.box(INK, 4, 4, 1, 6)
+    for a in (-60, 0, 60):
+        a = math.radians(a)
+        p.line(LEMON[2], 1.4, (6 + 5 * math.cos(a), 7 + 5 * math.sin(a)), (6 + 7.4 * math.cos(a), 7 + 7.4 * math.sin(a)))
+
+
 ICONS = [
     scrap, kelp, silica, copper, garnet, jade, cobalt, sulfur, lumen, biogel,
     plate, wire, glass, weave, cell, alloy, core,
@@ -1070,7 +1309,12 @@ ICONS = [
     fitting(SCOPE, sonar), fitting(BAY, bay), fitting(ENGINE, silent), fitting(WEAPON, decoys),
     fitting(ENGINE, screws), fitting(POWER, bank), fitting(POWER, reactor), fitting(LIGHTS, lights), fitting(WEAPON, arcs),
     foundation, room, passage, shaft, hatch, window, brace, locker, bunk,
+    fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry, suit_bay,
+    headlamp, echo_mask, shoulder_gun, jolt_coil, booster, spare_lung, magnet, muffler,
     fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
+    noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
+    marlin, big_bait, prime_catch,
+    extractor, turret, rig, keel_section, hull_ring, great_drive,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

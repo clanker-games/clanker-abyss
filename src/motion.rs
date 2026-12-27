@@ -1135,7 +1135,7 @@ impl World {
         };
         let shares = match diver.at {
             At::Helm { .. } if self.rides(diver.member).is_some() => wholly(Pose::Ride),
-            At::Helm { .. } | At::Guns { .. } => wholly(Pose::Helm),
+            At::Helm { .. } | At::Guns { .. } | At::Mount { .. } => wholly(Pose::Helm),
             At::Deck { .. } if rungs.is_some() => wholly(Pose::Climb),
             At::Deck { .. } if diver.vel.z != 0.0 => wholly(Pose::Leap),
             At::Deck { .. } => afoot(diver.vel.ground().length()),
@@ -1202,6 +1202,7 @@ impl World {
             None => Tool::Knife,
             Some(Good::BoltGun) => Tool::BoltGun,
             Some(Good::ShockLance) => Tool::ShockLance,
+            Some(Good::BrimstoneGun) => Tool::Brimstone,
             Some(_) => Tool::RailSpear,
         }
     }
@@ -1452,6 +1453,8 @@ impl World {
         stance.both = smooth(motion.both);
         (stance.nod, stance.bends) = motion.bends;
         stance.drift = motion.drift;
+        stance.gun = self.gun_way(diver, stance.wet);
+        stance.burns = self.burns(diver);
         let [lean, roll, twist, limbs] = motion.knock;
         let swims = stance.share(Pose::Swim);
         // They bank into a turn, and lean the way they are carried.

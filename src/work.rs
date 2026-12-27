@@ -15,8 +15,9 @@ use crate::craft::station::{Post, Station};
 use crate::craft::{Aboard, CraftKind, Does, grampus};
 use crate::crew::{At, Diver, Prompt};
 use crate::figure::{self, Grip, Tool};
+use crate::vessels::hands::Page;
 use crate::ways::{heading_tilt, mix, pointing, smooth, unit};
-use crate::{MINE, USE, World, boat, jetski, water};
+use crate::{MINE, USE, World, boat, jetski, marlin, water};
 
 /// How fast a wheel comes round to where it is held, a share of the way a
 /// step, and how far each wheel is turned at the most, in radians.
@@ -31,6 +32,9 @@ const TAPS: u32 = 19;
 /// Where a tablet is held, from the hips, and where the other hand taps it.
 const TABLET: Vec3 = vec3(3.4, -1.9, 2.4);
 const TAPPED: Vec3 = vec3(3.0, -0.5, 3.5);
+/// Where the bars of a suit bay's rig are held, from the footplate's middle: ahead,
+/// to each side and over it. `rig` in `scripts/art_rooms.py` stands them there.
+pub const RIG_BARS: Vec3 = vec3(1.6, 5.2, 9.0);
 /// How far the torch goes round the edge of a hole.
 const EDGE: f32 = 1.3;
 
@@ -48,6 +52,9 @@ const DARK: Color = Color::hex(0x10_14_1c);
 pub(crate) enum Work {
     /// The welder on a hole, or on the hull of a wreck.
     Weld { at: Vec3 },
+    /// A gun or the winch of a MARLIN, by where it turns, how it points, and how far
+    /// behind that its two grips are, to a side and up.
+    Gun { pivot: Vec3, aim: (f32, f32), grips: Vec3 },
     /// The boat's wheel, or the large sub's, or the jetski's bars.
     Wheel,
     Yoke,
@@ -59,6 +66,8 @@ pub(crate) enum Work {
     Page,
     /// The cutter, held in both hands.
     Cut,
+    /// The two bars of a suit bay's rig, from the feet of one who stands on it.
+    Rig { feet: Vec3, faces: f32 },
 }
 
 impl Work {
@@ -67,8 +76,9 @@ impl Work {
     pub fn faces(&self, pos: Vec3) -> Option<f32> {
         match *self {
             Work::Weld { at } => Some(trig::atan2(at.y - pos.y, at.x - pos.x)),
+            Work::Gun { aim, .. } => Some(aim.0),
             Work::Wheel | Work::Yoke | Work::Bars => Some(0.0),
-            Work::Console { faces, .. } => Some(faces),
+            Work::Console { faces, .. } | Work::Rig { faces, .. } => Some(faces),
             Work::Page | Work::Cut => None,
         }
     }
@@ -93,7 +103,7 @@ impl Work {
     pub const fn hands(&self) -> ([bool; 2], bool) {
         match self {
             Work::Weld { .. } => ([true, false], true),
-            Work::Wheel | Work::Yoke | Work::Bars | Work::Console { .. } | Work::Page => ([true, true], false),
+            Work::Gun { .. } | Work::Wheel | Work::Yoke | Work::Bars | Work::Console { .. } | Work::Page | Work::Rig { .. } => ([true, true], false),
             Work::Cut => ([false, false], true),
         }
     }
@@ -111,6 +121,8 @@ impl Work {
             Work::Console { taps: false, .. } => (-0.1, 0.2),
             Work::Yoke => (0.0, 0.06),
             Work::Page => (0.5, 0.0),
+            Work::Rig { .. } => (-0.06, 0.0),
+            Work::Gun { aim, .. } => (aim.1 * 0.5, 0.12),
             Work::Wheel | Work::Bars | Work::Cut => (0.0, 0.0),
         }
     }
@@ -139,6 +151,10 @@ impl Work {
                 sides.map(|side| at + turn.apply(vec3(0.3, side * -2.3, 0.0)))
             }
             Work::Bars => jetski::grips(steer),
+            Work::Gun { pivot, aim, grips } => {
+                let turn = pointing(aim.0, aim.1);
+                sides.map(|side| pivot + turn.apply(vec3(grips.x, side * grips.y, grips.z)))
+            }
             Work::Console { feet, faces, taps } => {
                 let turn = Turn3::about_z(faces);
                 [0, 1].map(|hand| {
@@ -153,6 +169,10 @@ impl Work {
                 [tapped, TABLET].map(|at| pos + own.apply(at + vec3(0.0, 0.0, hips)))
             }
             Work::Cut => [Vec3::ZERO; 2],
+            Work::Rig { feet, faces } => {
+                let turn = Turn3::about_z(faces);
+                sides.map(|side| feet + turn.apply(vec3(RIG_BARS.x, side * RIG_BARS.y, RIG_BARS.z)))
+            }
         }
     }
 }
@@ -235,7 +255,15 @@ impl World {
                     CraftKind::Grampus => Some(Work::Yoke),
                     CraftKind::Jetski => Some(Work::Bars),
                     CraftKind::Pike => None,
+                    // Her throttles, to both sides of her desk.
+                    CraftKind::Marlin => Some(Work::Console { feet: diver.pos, faces: 0.0, taps: false }),
                 };
+            }
+            At::Mount { craft, mount } => {
+                let rig = self.crafts.get(craft)?.rig.as_ref()?;
+                let at = marlin::MOUNTS.get(usize::from(mount))?;
+                let aim = rig.guns.get(usize::from(mount)).map_or((at.faces, 0.0), |gun| gun.aim);
+                return Some(Work::Gun { pivot: at.pivot, aim, grips: at.grips });
             }
             At::Guns { .. } => {
                 let station = post(Some(Post::Guns))?;
@@ -243,13 +271,13 @@ impl World {
             }
             At::Deck { .. } | At::Water | At::Ashore => {}
         }
-        if diver.panel.is_some() {
+        if let Some(open) = diver.panel {
             // From further off than its keys can be reached, on a tablet.
             // The boat has no rooms: her chart table is to port and her console to
             // starboard of whoever stands at them.
             if let Some(Aboard::Craft(craft)) = &aboard
                 && let Some(station) = craft.station_near(diver.pos).filter(|station| (station.at - diver.pos).length() < 2.0)
-                && matches!(station.does, Does::Chart | Does::Refit)
+                && station.does == (if open.page == Page::Chart { Does::Chart } else { Does::Refit })
             {
                 let faces = if station.does == Does::Chart { -FRAC_PI_2 } else { FRAC_PI_2 };
                 return Some(Work::Console { feet: diver.pos, faces, taps: true });
@@ -257,6 +285,9 @@ impl World {
             let by = post(None).filter(|station| (station.feet - diver.pos).length() < 2.0);
             let keys = |station: Station| Work::Console { feet: diver.pos, faces: station.facing, taps: true };
             return Some(by.map_or(Work::Page, keys));
+        }
+        if self.at_the_rig(diver) {
+            return Some(Work::Rig { feet: diver.pos, faces: diver.heading });
         }
         if diver.kit.screen.is_open() {
             return Some(Work::Page);

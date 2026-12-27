@@ -14,6 +14,7 @@ use crate::base::Base;
 use crate::ground::STEPS;
 use crate::hulls::Hull;
 use crate::seabed::{self, CEILING, DEEPEST, Zone, floor_height, in_cave, mixed};
+use crate::night::{self, NightTuning};
 use crate::shoals;
 use crate::surface::{self, SEEN_BELOW, daylight, mix, sky_at};
 use crate::ways::unit;
@@ -53,11 +54,14 @@ pub struct WaterTuning {
     pub dark: DarkTuning,
     #[serde(default = "since::rooms")]
     pub rooms: DarkTuning,
+    /// How the upper water looks by the moon.
+    #[serde(default = "since::moon")]
+    pub moon: NightTuning,
 }
 
 /// Today's numbers for what a shared world made before v0.3 or v0.4 lacks.
 mod since {
-    use super::DarkTuning;
+    use super::{DarkTuning, NightTuning};
     use crate::Tuning;
 
     macro_rules! today {
@@ -69,6 +73,8 @@ mod since {
     today!(net: f32, net_size: f32, shafts: f32, shafts_size: f32, light_deep: f32, light_far: f32);
     // v0.4, the dark between lamps.
     today!(dark: DarkTuning, rooms: DarkTuning);
+    // v0.9, moonlight in the water.
+    today!(moon: NightTuning);
 }
 
 /// How dark it is where the gloom is whole.
@@ -97,15 +103,20 @@ pub struct DarkTuning {
 /// What the waves' light adds to the floor, and the color of a shaft of it.
 const NET: Color = Color::rgb(160, 208, 160);
 const SHAFTS: Color = Color::rgb(190, 245, 238);
+/// The same of the moon's.
+const MOON_NET: Color = Color::rgb(96, 160, 210);
+const MOON_SHAFTS: Color = Color::rgb(110, 176, 226);
 
 /// The light of the waves over an eye under them at `tick`, with `day` of the
-/// sun.
+/// sun and the rest of it the moon's.
 fn waves(tick: u32, day: f32, tuning: &WaterTuning) -> Waves {
-    let of = |color: Color, most: f32| color.with_alpha((most * day * 255.0).round() as u8);
+    let of = |sun: Color, moon: Color, most: f32, least: f32| {
+        mix(moon, sun, day).with_alpha(((most * day + least * (1.0 - day)) * 255.0).round() as u8)
+    };
     Waves::new(0.0, tick)
         .reach(tuning.light_deep, tuning.light_far)
-        .net(of(NET, tuning.net), tuning.net_size)
-        .rays(of(SHAFTS, tuning.shafts), tuning.shafts_size)
+        .net(of(NET, MOON_NET, tuning.net, tuning.moon.net), tuning.net_size)
+        .rays(of(SHAFTS, MOON_SHAFTS, tuning.shafts, tuning.moon.shafts), tuning.shafts_size)
 }
 
 /// The way the light lies: from above, a little from the north-west. Its
@@ -123,9 +134,9 @@ const SHADE_OVER: Color = Color::rgba(60, 90, 160, 56);
 /// The water far off and overhead, just under the surface and at the
 /// trench's floor.
 const FAR_SHALLOW: Color = Color::rgb(34, 142, 176);
-const FAR_DEEP: Color = Color::rgb(6, 18, 40);
+const FAR_DEEP: Color = Color::rgb(6, 26, 48);
 const UP_SHALLOW: Color = Color::rgb(150, 226, 232);
-const UP_DEEP: Color = Color::rgb(6, 24, 48);
+const UP_DEEP: Color = Color::rgb(10, 44, 72);
 
 /// What a zone does to the water's color far off, how much of it at the most,
 /// and how far one sees there, of the usual.
@@ -141,7 +152,7 @@ const fn cast(zone: Zone) -> (Color, f32, f32) {
         Zone::Wall => (Color::rgb(16, 74, 132), 0.35, 1.1),
         Zone::Hollows => (Color::rgb(58, 48, 120), 0.5, 0.9),
         Zone::Vents => (Color::rgb(150, 62, 40), 0.66, 0.85),
-        Zone::Trench => (Color::rgb(10, 20, 66), 0.5, 0.95),
+        Zone::Trench => (Color::rgb(8, 36, 76), 0.5, 0.95),
     }
 }
 
@@ -212,7 +223,7 @@ pub fn look(eye: Vec3, tick: u32, tuning: &WaterTuning) -> Look {
     let night = (1.0 - day) * (1.0 - share) * 0.68;
     full *= 1.0 - NIGHT_CLOSER * (1.0 - day) * (1.0 - share);
     Look {
-        far: mix(far, Color::rgb(4, 12, 34), night),
+        far: mix(far, tone(tuning.moon.far), night),
         up: mix(up, Color::rgb(10, 20, 52), night),
         from: tuning.murk_from,
         full,
@@ -454,7 +465,8 @@ pub fn draw_scene(
     if over_water(eye, tick) {
         let sky = sky_at(tick);
         let light = LIGHT * (0.45 + 0.55 * day);
-        let (lit, shade) = tints(LIT, SHADE, 1.0 - day, &tuning.rooms);
+        let by_moon = by_moon(&tuning.rooms, &tuning.moon, 1.0);
+        let (lit, shade) = tints(LIT, SHADE, 1.0 - day, &by_moon);
         let (lit_over, shade_over) = tints(LIT_OVER, SHADE_OVER, 1.0 - day, &tuning.rooms);
         surface::sky(d, camera, eye, &sky, light, (lit_over, shade_over), tick);
         d.scene(camera)
@@ -462,7 +474,7 @@ pub fn draw_scene(
             .soft()
             .baked(STEPS)
             .tint(lit, shade)
-            .haze(sky.water, 0.0, SEEN_BELOW);
+            .haze(sky.water, 0.0, SEEN_BELOW + (tuning.moon.seen - SEEN_BELOW) * (1.0 - day));
         surface::draw_dark(d, eye, sky.water);
         seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
         shoals::draw(d, eye, SEEN_BELOW, tick, hidden.unseen);
@@ -486,13 +498,16 @@ pub fn draw_scene(
     let (night, deep) = gloom(eye, tick);
     let gloom = night.max(deep);
     let lit_up = (lamp / LAMP_WHOLE).clamp(0.0, 1.0);
-    let dark = if hidden.rooms { &tuning.rooms } else { &tuning.dark };
+    // What of the dark is the night's, which the moon colors, and not the deep's.
+    let moonlit = night / (night + deep).max(f32::MIN_POSITIVE);
+    let dark = &by_moon(if hidden.rooms { &tuning.rooms } else { &tuning.dark }, &tuning.moon, moonlit);
     look.full += lamp * 0.55 * gloom;
+    look.from += (tuning.moon.from - look.from) * night;
     look.from += lamp * 0.14 * gloom;
     look.from += (look.full * dark.clear - look.from).max(0.0) * gloom;
     look.far = mix(look.far, Color::BLACK, dark.water * gloom);
     look.up = mix(look.up, Color::BLACK, dark.water * gloom);
-    let lift = dark.lift + (dark.night - dark.lift) * (night / (night + deep).max(f32::MIN_POSITIVE));
+    let lift = dark.lift + (dark.night - dark.lift) * moonlit;
     let (lit, shade) = tints(LIT, SHADE, gloom * (dark.most - lift * lit_up), dark);
     d.clear(look.far);
     let mut scene = d
@@ -513,10 +528,11 @@ pub fn draw_scene(
     }
     seabed::draw(d, eye, look.full, tick, hidden);
     surface::draw_under(d, eye, look.full, tick, hidden.unseen);
+    night::draw_moon_under(d, eye, tick, night * (1.0 + eye.z / look.full).clamp(0.0, 1.0), hidden.unseen);
     things(d, Side::Under, look.full);
     things(d, Side::Over, look.full);
     shoals::draw(d, eye, look.full, tick, hidden.unseen);
-    draw_specks(d, eye, tick, hidden.stands);
+    draw_specks(d, eye, tick, gloom, hidden.stands);
     d.end_scene();
 }
 
@@ -526,6 +542,25 @@ pub fn draw_dry(d: &mut DrawList, camera: Camera3, things: &dyn Fn(&mut DrawList
     d.scene(camera).light(LIGHT).soft().tint(LIT, SHADE);
     things(d);
     d.end_scene();
+}
+
+fn tone([r, g, b]: [u8; 3]) -> Color {
+    Color::rgb(r, g, b)
+}
+
+/// The dark where `share` of it is the night's: blue by the moon, with murk from
+/// near by, since clear dark water looks like air.
+fn by_moon(dark: &DarkTuning, moon: &NightTuning, share: f32) -> DarkTuning {
+    let between = |deep: f32, night: f32| deep + (night - deep) * share;
+    let color = mix(tone(dark.color), tone(moon.color), share);
+    DarkTuning {
+        color: [color.r, color.g, color.b],
+        lit: between(dark.lit, moon.lit),
+        shade: between(dark.shade, moon.shade),
+        clear: between(dark.clear, 0.0),
+        water: between(dark.water, 0.0),
+        ..dark.clone()
+    }
 }
 
 /// A light's two tints as they are by day, sunk toward the night's blue by
@@ -549,8 +584,10 @@ pub fn over_water(eye: Vec3, tick: u32) -> bool {
 const SPECK_CELL: i32 = 44;
 
 /// Specks that sink slowly, one in each cube of water round the eye: they
-/// are what shows the sub moving where there is nothing else to see.
-pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
+/// are what shows the sub moving where there is nothing else to see. Where it is
+/// dark, `gloom` of 1, there are as many again, larger, and all sway with the water:
+/// what a lamp catches of them says that it shines in water and not in air.
+pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, gloom: f32, hides: Hides) {
     let cell = SPECK_CELL as f32;
     let sunk = (tick % 1760) as f32 * 0.025;
     let (cx, cy, cz) = (
@@ -563,26 +600,30 @@ pub fn draw_specks(d: &mut DrawList, eye: Vec3, tick: u32, hides: Hides) {
         for j in -2..=2 {
             for i in -2..=2 {
                 let (gx, gy, gz) = (cx + i, cy + j, cz + k);
-                let salt = gz as u32 & 0xff;
-                let at = vec3(
-                    (gx as f32 + (mixed(gx, gy, 40 + salt) % 100) as f32 / 100.0) * cell,
-                    (gy as f32 + (mixed(gx, gy, 300 + salt) % 100) as f32 / 100.0) * cell,
-                    gz as f32 * cell
-                        + ((mixed(gx, gy, 600 + salt) % 100) as f32 / 100.0 * cell - sunk)
-                            .rem_euclid(cell),
-                );
-                id += 1;
-                let off = (at - eye).length();
-                if off < 14.0 || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at, 1.0) {
-                    continue;
+                for more in 0..if gloom > 0.0 { 3 } else { 1 } {
+                    let salt = (gz as u32 & 0xff) + more * 2000;
+                    let part = |n: u32| (mixed(gx, gy, n + salt) % 100) as f32 / 100.0;
+                    let round = (part(1200) + (tick % 540) as f32 / 540.0) * std::f32::consts::TAU;
+                    let (sin, cos) = trig::sin_cos(round);
+                    let at = vec3(
+                        (gx as f32 + part(40)) * cell + sin * 2.4 * gloom,
+                        (gy as f32 + part(300)) * cell + cos * 1.6 * gloom,
+                        gz as f32 * cell + (part(600) * cell - sunk).rem_euclid(cell),
+                    );
+                    id += 1;
+                    let off = (at - eye).length();
+                    if off < 14.0 || at.z > CEILING || at.z < floor_height(at.x, at.y) + 1.0 || hides(at, 1.0) {
+                        continue;
+                    }
+                    // No two of a size, and smaller by the eye, or it is in the way.
+                    let whole = if more == 0 { 1.0 } else { gloom };
+                    let size = (0.2 + part(900) * 0.2) * (1.0 + 0.35 * gloom) * whole;
+                    d.solid("speck", at)
+                        .scale(size * (off / 55.0).min(1.0))
+                        .turn(id as f32)
+                        .no_shadow()
+                        .tag("speck", id);
                 }
-                // No two of a size, and smaller by the eye, or it is in the way.
-                let size = 0.2 + (mixed(gx, gy, 900 + salt) % 100) as f32 * 0.002;
-                d.solid("speck", at)
-                    .scale(size * (off / 55.0).min(1.0))
-                    .turn(id as f32)
-                    .no_shadow()
-                    .tag("speck", id);
             }
         }
     }

@@ -15,11 +15,12 @@ use crate::base::plan;
 use crate::craft::deck::{self, Deck, is_shut};
 use crate::craft::dock::{self, Berth};
 use crate::craft::fit::Fitting;
-use crate::craft::gear;
+use crate::craft::gear::{self, NoShock};
 use crate::craft::panel::{Order, Panel};
 use crate::craft::station::{Post, Station, station_near};
 use crate::craft::{Aboard, CraftKind, grampus};
 use crate::crew::{At, Prompt};
+use crate::supply::gauges::METRE;
 use crate::supply::goods::Good;
 use crate::ways::{facing, wrapped};
 use crate::{BUILD, DECOY, Event, FIRE, LAMP, MINE, PING, USE, VIEW, World, seabed};
@@ -58,6 +59,12 @@ const PATCH_EVERY: u32 = 6;
 const HEAL_USES: f32 = 15.0;
 /// The stride with which one who climbs goes to the ladder, a step.
 const STEP_TO: f32 = 1.0;
+/// How far down from level, in radians, one looks who takes the ladder down where
+/// another goes up.
+const LOOKS_DOWN: f32 = 0.35;
+/// How far to a side of the way they look, in radians, a breach is before one who
+/// stands by a ladder.
+const BEFORE: f32 = 1.2;
 /// Units a second a diver climbs.
 const CLIMB: f32 = 26.0;
 
@@ -86,6 +93,36 @@ impl Aboard<'_> {
             deck.walk(at, go * (slow * DT), deck::DIVER_RADIUS, hull.shut)
         });
         walked.unwrap_or(at)
+    }
+
+    /// One step of a diver whom a ladder takes `way`, up over 0: to it, along it and
+    /// off its other end. Where they are then, and the way it takes them on.
+    pub fn taken(&self, at: Vec3, way: i8) -> (Vec3, i8) {
+        let next = self.go(at, Vec2::ZERO, f32::from(way), 0.0);
+        let off = self.rooms(|deck, _, _| deck.on_ladder(next).is_none()) != Some(false);
+        let there = next == at || (off && next.z != at.z);
+        (next, if there { 0 } else { way })
+    }
+
+    /// The way the ladder in reach of a diver there would take them, up or down, and how
+    /// far off it is. Where one goes up and one down, down is for those who look down.
+    /// `climbs` is the way one takes them already: it would take them back.
+    fn ladder(&self, feet: Vec3, tilt: f32, climbs: i8) -> Option<(bool, f32)> {
+        self.rooms(|deck, _, _| {
+            if deck.on_ladder(feet).is_some() {
+                let up = if climbs == 0 { tilt < LOOKS_DOWN } else { climbs < 0 };
+                return Some((up, 0.0));
+            }
+            let far = |up: bool| Some((up, (deck.ladder_near(feet, up)?.at - feet.ground()).length()));
+            let (first, other) = (tilt < LOOKS_DOWN, tilt >= LOOKS_DOWN);
+            far(first).or_else(|| far(other))
+        })
+        .flatten()
+    }
+
+    /// Whether ladders lead both up and down from where a diver stands.
+    pub fn both_ways(&self, feet: Vec3) -> bool {
+        self.rooms(|deck, _, _| [true, false].into_iter().all(|up| deck.ladder_near(feet, up).is_some())) == Some(true)
     }
 
     /// The station a diver there would use.
@@ -124,13 +161,27 @@ impl World {
     /// What `use` would do for a diver in the rooms of something.
     pub(crate) fn room_prompt(&self, member: u8, id: u32, aboard: &Aboard) -> Option<Prompt> {
         let diver = self.crew.get(member);
-        let breach = aboard.rooms(|_, _, hull| hull.breach_near(diver.pos, WELD_REACH)).flatten();
-        if let Some(breach) = breach {
+        let ladder = aboard.ladder(diver.pos, diver.tilt, diver.climbs);
+        let climb = |up: bool| Some(Prompt::Ladder { hull: id, up });
+        let breach = aboard.rooms(|_, _, hull| {
+            let breach = hull.breach_near(diver.pos, WELD_REACH)?;
+            // One by a ladder welds what they look at, and may climb out of the water.
+            let at = hull.breaches.iter().find(|held| held.id == breach)?.at - diver.pos;
+            let faced = wrapped(trig::atan2(at.y, at.x) - diver.heading).abs() < BEFORE;
+            (faced && diver.climbs == 0 || ladder.is_none()).then_some(breach)
+        });
+        if let Some(breach) = breach.flatten() {
             return Some(Prompt::Weld { hull: id, breach });
+        }
+        let station = aboard.station(diver.pos, diver.heading);
+        if let Some((up, far)) = ladder
+            && station.is_none_or(|station| far <= (station.feet - diver.pos).length())
+        {
+            return climb(up);
         }
         let dead = matches!(aboard, Aboard::Craft(craft) if craft.dead);
         let free = |at: At| !self.crew.divers.iter().any(|mate| mate.here() && mate.at == at);
-        match aboard.station(diver.pos, diver.heading)?.post {
+        match station?.post {
             Post::Hatch => Some(Prompt::Out { hull: id }),
             _ if dead => None,
             Post::Helm => free(At::Helm { craft: id }).then_some(Prompt::Helm { craft: id }),
@@ -142,6 +193,10 @@ impl World {
             Post::Bench => Some(Prompt::Bench),
             // The page of the stores is where gear is put on.
             Post::Suits => Some(Prompt::Store),
+            Post::Rig => {
+                let feet = aboard.station(diver.pos, diver.heading)?.feet;
+                (!self.rig_taken(member, id, feet)).then_some(Prompt::Suit)
+            }
             Post::Medbay => {
                 let whole = diver.gear(&self.tuning).health;
                 (diver.health < whole).then_some(Prompt::Heal { hull: id })
@@ -276,6 +331,7 @@ impl World {
                 let open = Open { page, at: hull, on, panel: Panel::default() };
                 self.crew.get_mut(member).panel = Some(open);
             }
+            Prompt::Ladder { up, .. } => self.crew.get_mut(member).climbs = if up { 1 } else { -1 },
             Prompt::Chart { hull } => {
                 let at = self.crafts.aboard(hull).map(|aboard| aboard.pose(self.tick).pos.ground());
                 let diver = self.crew.get_mut(member);
@@ -369,7 +425,9 @@ impl World {
                     tell(VesselEvent::Undocked { member, craft, at }, events);
                 }
             }
-            Prompt::Weld { .. } | Prompt::Patch { .. } => {}
+            Prompt::Mount { craft, mount } => self.take_mount(member, craft, mount),
+            Prompt::LeaveMount { .. } => self.leave_mount(member),
+            Prompt::Weld { .. } | Prompt::Patch { .. } | Prompt::Mend { .. } => {}
             _ => return false,
         }
         true
@@ -433,6 +491,10 @@ impl World {
                 }
                 true
             }
+            Some(Prompt::Mend { craft: id }) => {
+                self.mend_deck(member, id, events);
+                true
+            }
             Some(Prompt::Patch { craft: id }) => {
                 let tick = self.tick;
                 let World { tuning, crafts, .. } = self;
@@ -454,6 +516,7 @@ impl World {
                 }
                 true
             }
+            Some(Prompt::Work { .. }) => self.mend_works(member, events),
             _ => false,
         }
     }
@@ -462,10 +525,9 @@ impl World {
     /// ping, decoys, and the large sub's own torpedoes and shock.
     fn work_gear(&mut self, member: u8, id: u32, helm: bool, events: &mut Vec<Event>) {
         let diver = self.crew.get(member).clone();
-        let gunner = (self.crew.divers.iter())
-            .any(|mate| mate.here() && mate.at == At::Guns { craft: id });
+        let gunner = self.gunned(id);
         let (heading, tilt) = self.view_of(member);
-        let World { tuning, crafts, life, ids, arms, tick, kills, supply, .. } = self;
+        let World { tuning, crafts, life, ids, tick, .. } = self;
         let tick = *tick;
         let Some(at) = crafts.list.iter().position(|craft| craft.id == id && craft.whole()) else {
             return;
@@ -518,24 +580,10 @@ impl World {
             return;
         }
         if diver.presses(MINE) {
-            let frame = craft.frame();
-            let hull = (&frame, &grampus::BALLS[..]);
-            let near: Vec<_> = life.creatures.iter().map(|creature| (creature.id, creature.kind)).collect();
-            let shock = (craft.fits.has(Fitting::ArcRing))
-                .then(|| craft.gear.shock(hull, &mut craft.hull.power, life, tick, numbers))
-                .flatten();
-            match shock {
-                Some(killed) => {
-                    *kills += killed.len() as u32;
-                    for (_, kind) in near.iter().filter(|(id, _)| killed.contains(id)) {
-                        supply.requests.slain(*kind);
-                    }
-                    let killed = killed.len() as u32;
-                    tell(VesselEvent::Shocked { craft: id, killed, at: place }, events);
-                }
-                None => tell(VesselEvent::Refused { member, at: place }, events),
-            }
+            self.shock(member, id, events);
         }
+        let World { tuning, crafts, ids, arms, .. } = self;
+        let craft = &mut crafts.list[at];
         if diver.holds(FIRE) && craft.fire_wait == 0 {
             craft.fire_wait = tuning.torpedo.wait;
             let way = facing(heading, tilt);
@@ -549,7 +597,7 @@ impl World {
             craft.torpedoes -= 1;
             let torpedo = Torpedo {
                 id: 0,
-                shot: Shot::Torpedo,
+                shot: if craft.fits.has(Fitting::Warheads) { Shot::Sulfur } else { Shot::Torpedo },
                 by: member,
                 pos: from,
                 way,
@@ -557,6 +605,45 @@ impl World {
             };
             arms.fire(ids, torpedo, events);
         }
+    }
+
+    /// The large sub's arc ring, by the one at her helm or her guns, who is told what
+    /// it did or why it did not.
+    fn shock(&mut self, member: u8, id: u32, events: &mut Vec<Event>) {
+        let World { tuning, crafts, life, tick, .. } = self;
+        let Some(craft) = crafts.get_mut(id) else {
+            return;
+        };
+        let (frame, at) = (craft.frame(), craft.pos.into());
+        let numbers = &tuning.vessels.gear;
+        let metres = numbers.arc_reach / METRE;
+        if !craft.fits.has(Fitting::ArcRing) {
+            self.crew.get_mut(member).kit.note("No arc ring: fit one at the refit console");
+            events.push(Event::Vessel(VesselEvent::Refused { member, at }));
+            return;
+        }
+        let near: Vec<_> = life.creatures.iter().map(|creature| (creature.id, creature.kind, creature.pos)).collect();
+        let power = &mut craft.hull.power;
+        let (said, event) = match craft.gear.shock((&frame, &grampus::BALLS), power, life, *tick, numbers) {
+            Ok(shocked) => {
+                let killed = shocked.killed.len() as u32;
+                for (_, kind, pos) in near.into_iter().filter(|(id, ..)| shocked.killed.contains(id)) {
+                    self.slain(kind, pos);
+                }
+                let said = match killed {
+                    0 => format!("Arc ring: {} shocked", shocked.struck),
+                    _ => format!("Arc ring: {} shocked, {killed} killed", shocked.struck),
+                };
+                (said, VesselEvent::Shocked { craft: id, struck: shocked.struck, killed, at })
+            }
+            Err(NoShock::Charging(steps)) => (format!("Arc ring charging: {} s", steps.div_ceil(60)), VesselEvent::Refused { member, at }),
+            Err(NoShock::NoPower) => ("Too little power for the arc ring".to_string(), VesselEvent::Refused { member, at }),
+            Err(NoShock::NothingNear) => (format!("Arc ring: nothing within {metres:.0} m of the hull"), VesselEvent::Fizzled { craft: id, at }),
+        };
+        let kit = &mut self.crew.get_mut(member).kit;
+        kit.notes.retain(|note| !note.text.starts_with("Arc ring"));
+        kit.note(&said);
+        events.push(Event::Vessel(event));
     }
 
     /// How many of a good the crew's stores have, and one taken or put back.

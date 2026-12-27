@@ -54,6 +54,12 @@ fn an_old_world_plays_by_todays_numbers() {
         assert!(old.edition >= 5 || old.life.lancer.speed > now.life.lancer.speed, "{tag}");
         assert_eq!(World::load(1, old, &save).expect("it opens").tuning, now, "{tag}");
     }
+    // Torpedoes do more since v0.8, in its worlds too.
+    for tag in ["v0.7", "v0.8"] {
+        let old = parse_tuning::<Tuning>(&of_release(tag)).expect("its tuning");
+        assert!(old.edition < now.edition && old.torpedo.damage < now.torpedo.damage, "{tag}");
+        assert_eq!(World::load(1, old, &save).expect("it opens").tuning, now, "{tag}");
+    }
     let mut own = now.clone();
     own.life.lancer.speed = 7.0;
     assert_eq!(World::load(1, own.clone(), &save).expect("it opens").tuning, own);
@@ -124,6 +130,13 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
         }
         // The chart grew with the sea.
         (Value::Array(old), Value::Array(new)) if old.len() == new.len() || place.ends_with(".explored") && old.len() < new.len() => {
+            for (n, (old, new)) in old.iter().zip(new).enumerate() {
+                holds(&format!("{place}.{n}"), old, new);
+            }
+        }
+        // A craft may have more slots than it had: they come at the end, empty.
+        (Value::Array(old), Value::Array(new)) if old.len() == new.len() || (place.ends_with(".slots") && old.len() < new.len()) => {
+            assert!(new[old.len()..].iter().all(Value::is_null), "{place}");
             for (n, (old, new)) in old.iter().zip(new).enumerate() {
                 holds(&format!("{place}.{n}"), old, new);
             }

@@ -98,6 +98,34 @@ pub enum Good {
     DockPool,
     HeatTap,
     Sentry,
+    SuitBay,
+    // Fitted to a suit, at a suit bay: `rig.rs`.
+    Headlamp,
+    EchoMask,
+    ShoulderGun,
+    JoltCoil,
+    Booster,
+    SpareLung,
+    Magnet,
+    Muffler,
+    // From v0.9 on, at the end: a save names a good, but an icon goes by its place.
+    NoiseMaker,
+    Tnt,
+    BrimstoneGun,
+    RivetGun,
+    Warheads,
+    // The fishing boat's: herself, what the big bait is, and what her hunts bring.
+    Marlin,
+    Bait,
+    Catch,
+    // What works on the seabed by itself.
+    Extractor,
+    Turret,
+    Rig,
+    // The main parts of a large sub, made at a base.
+    KeelSection,
+    HullRing,
+    GreatDrive,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -118,6 +146,8 @@ pub enum Class {
     Fitting,
     /// Placed on the seabed.
     Base,
+    /// Fitted to a diver's suit, at a suit bay.
+    Attachment,
 }
 
 impl Class {
@@ -130,6 +160,7 @@ impl Class {
             Class::Vessel => "VESSELS",
             Class::Fitting => "FITTINGS",
             Class::Base => "BASE PARTS",
+            Class::Attachment => "ATTACHMENTS",
         }
     }
 }
@@ -168,7 +199,7 @@ const fn about(
     }
 }
 
-use Class::{Base, Fitting, Gear, Part, Raw, Vessel};
+use Class::{Attachment, Base, Fitting, Gear, Part, Raw, Vessel};
 
 /// Every good, in the order of [`Good`], which a test holds.
 pub const GOODS: &[About] = &[
@@ -179,7 +210,7 @@ pub const GOODS: &[About] = &[
     about(Good::Garnet, "Garnet", Raw, (1, 9, 0), "Red stone. Grinds lenses and hard edges."),
     about(Good::Jade, "Jade", Raw, (1, 22, 0), "Tough green stone. Turns teeth and shocks."),
     about(Good::Cobalt, "Cobalt", Raw, (1, 30, 0), "Ore of the slope. Makes alloy."),
-    about(Good::Sulfur, "Sulfur", Raw, (1, 24, 0), "Yellow crust from the vents."),
+    about(Good::Sulfur, "Sulfur", Raw, (1, 24, 0), "Yellow crust from the vents. It burns."),
     about(Good::Lumen, "Lumen", Raw, (1, 70, 0), "Glowing ore of the trench. Makes cores."),
     about(Good::Biogel, "Biogel", Raw, (1, 14, 0), "What is left of a creature. Makes cells."),
     about(Good::Plate, "Plate", Part, (1, 9, 18), "Rolled scrap, for hulls and frames."),
@@ -193,7 +224,7 @@ pub const GOODS: &[About] = &[
     about(Good::AirFlask, "Air flask", Class::Field, (1, 6, 24), "40 more seconds of air."),
     about(Good::Flare, "Flare", Class::Field, (1, 3, 12), "Small hunters keep away while it burns."),
     about(Good::Patch, "Patch kit", Class::Field, (1, 8, 30), "Mends a hull or a wall."),
-    about(Good::Torpedo, "Torpedo", Class::Field, (2, 8, 45), "For the tubes of a sub."),
+    about(Good::Torpedo, "Torpedo", Class::Field, (2, 6, 24), "For a sub's tubes. It turns after hunters."),
     about(Good::RibbedSuit, "Ribbed suit", Gear, (2, 60, 260), "Dive to 25 m. Turns a small bite."),
     about(Good::PlatedSuit, "Plated suit", Gear, (3, 180, 750), "Dive to 40 m. Hard to bite through."),
     about(Good::ThermalSuit, "Thermal suit", Gear, (3, 350, 1400), "Dive to 82 m. Warm in the cold."),
@@ -205,13 +236,13 @@ pub const GOODS: &[About] = &[
     about(Good::Fins, "Fins", Gear, (1, 15, 60), "Swim a quarter faster."),
     about(Good::JetFins, "Jet fins", Gear, (1, 200, 850), "Swim more than half as fast again."),
     about(Good::HandLamp, "Hand lamp", Gear, (1, 15, 60), "Light for a dusk dive."),
-    about(Good::ArcLamp, "Arc lamp", Gear, (1, 170, 700), "A long white beam."),
+    about(Good::ArcLamp, "Arc lamp", Gear, (1, 170, 700), "A lamp: a long white beam. No weapon."),
     about(Good::Satchel, "Satchel", Gear, (1, 20, 80), "Carry 8 more."),
     about(Good::CargoHarness, "Cargo harness", Gear, (1, 140, 600), "Carry 20 more."),
     about(Good::Cutter, "Cutter", Gear, (1, 40, 160), "Cuts ore fast, and loud."),
     about(Good::HeavyCutter, "Heavy cutter", Gear, (2, 260, 1100), "Cuts any ore, twice as fast."),
     about(Good::BoltGun, "Bolt gun", Gear, (1, 50, 220), "A quick, light shot."),
-    about(Good::ShockLance, "Shock lance", Gear, (1, 180, 780), "Stuns what comes close."),
+    about(Good::ShockLance, "Shock lance", Gear, (1, 180, 780), "Strikes at 8 m, and stuns for two seconds."),
     about(Good::RailSpear, "Rail spear", Gear, (2, 480, 2000), "One shot through anything."),
     about(Good::Jetski, "Jetski", Vessel, (0, 0, 400), "Fast over the water. Hooks to the boat."),
     about(Good::Pike, "Pike", Vessel, (0, 0, 1200), "A quick little sub with tubes."),
@@ -234,7 +265,7 @@ pub const GOODS: &[About] = &[
     about(Good::CellBank, "Cell bank", Fitting, (0, 0, 650), "Keeps twice the power."),
     about(Good::Reactor, "Reactor", Fitting, (0, 0, 2800), "Makes power by itself."),
     about(Good::Floodlights, "Floodlights", Fitting, (0, 0, 300), "Lamps that reach further."),
-    about(Good::ArcRing, "Arc ring", Fitting, (0, 0, 1900), "A shock for all that is close."),
+    about(Good::ArcRing, "Arc ring", Fitting, (0, 0, 1900), "For the Grampus: shocks all within 13 m."),
     about(Good::Foundation, "Foundation", Base, (0, 0, 80), "Level footing for a base."),
     about(Good::Room, "Room", Base, (0, 0, 160), "Dry, with air to breathe."),
     about(Good::Tube, "Tube", Base, (0, 0, 60), "Joins whatever is beside it."),
@@ -252,6 +283,29 @@ pub const GOODS: &[About] = &[
     about(Good::DockPool, "Dock pool", Base, (0, 0, 1200), "Berth and mend a Pike under water."),
     about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
     about(Good::Sentry, "Sentry", Base, (0, 0, 380), "Shoots what hunts near a base."),
+    about(Good::SuitBay, "Suit bay", Base, (0, 0, 420), "A room that fits things to your suit."),
+    about(Good::Headlamp, "Headlamp", Attachment, (0, 0, 0), "A wide light that leaves the lamp free."),
+    about(Good::EchoMask, "Echo mask", Attachment, (0, 0, 0), "Marks ore and creatures round you."),
+    about(Good::ShoulderGun, "Shoulder gun", Attachment, (0, 0, 0), "Shoots by itself at what hunts you."),
+    about(Good::JoltCoil, "Jolt coil", Attachment, (0, 0, 0), "Stuns what bites you, now and then."),
+    about(Good::Booster, "Booster", Attachment, (0, 0, 0), "A short, hard push, then it refills."),
+    about(Good::SpareLung, "Spare lung", Attachment, (0, 0, 0), "30 seconds more when the tank is dry."),
+    about(Good::Magnet, "Magnet", Attachment, (0, 0, 0), "Loose goods near you come to you."),
+    about(Good::Muffler, "Muffler", Attachment, (0, 0, 0), "Your tools are heard half as far."),
+    about(Good::NoiseMaker, "Noise maker", Class::Field, (1, 6, 18), "Throw it. Hunters go for it, not you."),
+    about(Good::Tnt, "TNT", Class::Field, (1, 18, 60), "Throw it and swim. 12 m of blast."),
+    about(Good::BrimstoneGun, "Brimstone gun", Gear, (2, 320, 1400), "Sulfur slugs that burst where they hit."),
+    about(Good::RivetGun, "Rivet gun", Fitting, (0, 0, 600), "A fast gun for the Pike. Runs on power."),
+    about(Good::Warheads, "Sulfur warheads", Fitting, (0, 0, 1500), "A sub's torpedoes burst wider and harder."),
+    about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
+    about(Good::Bait, "Big bait", Raw, (4, 60, 0), "On a Marlin's hook, it calls the giant."),
+    about(Good::Catch, "Prime catch", Raw, (1, 30, 0), "What a hunt from the Marlin brings in."),
+    about(Good::Extractor, "Extractor", Base, (0, 0, 280), "Cuts ore by itself. Its hum calls hunters."),
+    about(Good::Turret, "Turret", Base, (0, 0, 260), "A gun for the seabed. Plate loads it."),
+    about(Good::Rig, "Drill rig", Base, (0, 0, 950), "Cuts all ore near a base, on its power."),
+    about(Good::KeelSection, "Keel section", Part, (0, 0, 0), "The back of a Grampus. Made at a base."),
+    about(Good::HullRing, "Hull ring", Part, (0, 0, 0), "A rib of a Grampus. Made at a base."),
+    about(Good::GreatDrive, "Great drive", Part, (0, 0, 0), "What turns her screw. Made at a base."),
 ];
 
 impl Good {
@@ -282,6 +336,12 @@ impl Good {
         self.bulk() > 0
     }
 
+    /// Whether only the MARLIN's hunts bring it: it lies nowhere in the sea, and nothing
+    /// is made of it.
+    pub const fn hunted(self) -> bool {
+        matches!(self, Good::Bait | Good::Catch)
+    }
+
     /// What it is to a craft, for a fitting.
     pub const fn fitting(self) -> Option<CraftFitting> {
         Some(match self {
@@ -304,6 +364,8 @@ impl Good {
             Good::Reactor => CraftFitting::Reactor,
             Good::Floodlights => CraftFitting::Floodlights,
             Good::ArcRing => CraftFitting::ArcRing,
+            Good::RivetGun => CraftFitting::RivetGun,
+            Good::Warheads => CraftFitting::Warheads,
             _ => return None,
         })
     }
@@ -328,6 +390,10 @@ impl Good {
             Good::DockPool => BasePart::DockPool,
             Good::HeatTap => BasePart::HeatTap,
             Good::Sentry => BasePart::Sentry,
+            Good::SuitBay => BasePart::SuitBay,
+            Good::Extractor => BasePart::Extractor,
+            Good::Turret => BasePart::Turret,
+            Good::Rig => BasePart::Rig,
             _ => return None,
         })
     }

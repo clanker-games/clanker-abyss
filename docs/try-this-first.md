@@ -28,11 +28,26 @@ Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the
 2. `start = "afloat"`: a PIKE on the water. Dive with a look down or X, come up, and drive her at the boat. Is the hop of the view through the surface all right, and is the look down that takes her under, 23 degrees, neither too little nor too much? Drive her low among the rocks too: does the view come nearer too often where one is behind her?
 3. `start = "davit"`: a PIKE hangs from the boat's new crane. Board her from the deck with E, be let down, drive round and come back under the crane, where the mark says DOCK, and press E. Is she let down too slowly, and does the longer boat still turn as you like?
 
-## New after v0.8, never played by a person
+## New since v0.8, never played by a person
+
+1. `start = "suits"`: in a base with a suit bay, full stores and a thermal suit on. Press E at the footplate, fit three things with the pointer, turn and step off, and go out by the hatch. Does the room feel worth its place, and is three at once the right number?
+2. `start = "fitted"`: in the water with a shoulder gun, a booster and a headlamp on, and something coming. Press Shift while you swim. Is the push enough to like and too little to run with? Does the gun help, or does it take the fight from you?
+1. `start = "fight"`: a PIKE with the rivet gun, six hunters coming. The left button is the gun, B a torpedo. Then E to get out, C to throw a noise maker, Q and C for TNT, and the left button for the brimstone gun. Is a blast big enough, is the shake too much, and does a torpedo curve too much or too little?
+2. `start = "ring"`: at the GRAMPUS's helm with a pack round her. The right button fires the arc ring. Is it plain now what it did?
+3. The new sounds, the blast above all: nobody has heard them.
+
+The second reef:
 
 1. `start = "lantern"`: on the boat in the lagoon of the second reef. Dive off her for the lantern coral, walk the isle to the keeper's hut under the lighthouse, and swim out by the Keyhole. Is it as cozy as the first reef, and different enough from it? See it at night too.
 2. `start = "boat"`: sail east through the gap in the islands, about 45 seconds. After nine minutes orbit speaks of the light there. Is that early enough, and do you find the way by the light alone?
 3. In the PIKE, the barges north of the second reef and the galleries behind the drop: copper, cobalt and jade that are not where the first ones are. Is it worth the way?
+
+The MARLIN:
+
+1. `start = "fishing"`: on the deck of the fishing boat, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough?
+2. The same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
+3. `start = "giant"`: the same over deep water, with big baits in the stores: the right button at the winch hangs one.
+4. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
 
 ## What only you can check
 

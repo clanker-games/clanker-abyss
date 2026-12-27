@@ -61,6 +61,7 @@ impl Sea {
             from: open_water(),
             way: vec3(0.0, -1.0, 0.0),
             weapon,
+            quiet: 1.0,
         };
         self.with(|hands, fight| hands.strike(&stroke, fight));
     }

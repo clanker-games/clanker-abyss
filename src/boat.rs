@@ -13,7 +13,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::fit::Stats;
-use crate::craft::{Block, Craft, Does, Part, Pose, Station, block};
+use crate::craft::{Block, Craft, Does, Part, Pose, Sight, Station, block};
 use crate::pieces;
 use crate::seabed;
 use crate::surface::riding;
@@ -102,12 +102,24 @@ pub const BLOCKS: &[Block] = &[
     block((-70.0, -64.0), (15.0, 21.0), (DECK, 40.0)),
 ];
 
+/// Her chart table, which is read from anywhere in the wheelhouse that is near it by
+/// one who looks at it. One who looks to the bow, on their way in or at the wheel, or at
+/// the refit console, does not.
+const CHART: Sight = Sight {
+    x: (5.5, 13.5),
+    y: (-14.8, -9.5),
+    reach: 15.0,
+    aside: 0.75,
+    from: block((1.5, 41.0), (-14.8, 14.8), (DECK, 31.0)),
+};
+
 pub const STATIONS: &[Station] = &[
     Station {
         does: Does::Chart,
         at: vec3(9.5, -5.5, DECK),
         reach: 7.0,
         to: vec3(9.5, -5.5, DECK),
+        sight: Some(CHART),
     },
     // Out of the reach of one who walks down the middle to the helm.
     Station {
@@ -115,30 +127,35 @@ pub const STATIONS: &[Station] = &[
         at: vec3(22.0, 7.2, DECK),
         reach: 6.5,
         to: vec3(22.0, 7.2, DECK),
+        sight: None,
     },
     Station {
         does: Does::Helm,
         at: vec3(31.0, 0.0, DECK),
         reach: 11.0,
         to: vec3(31.0, 0.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Orders,
         at: vec3(-5.0, -13.0, DECK),
         reach: 11.0,
         to: vec3(-5.0, -12.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Bench,
         at: vec3(-14.0, 11.0, DECK),
         reach: 10.0,
         to: vec3(-14.0, 11.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Store,
         at: vec3(-34.0, 12.0, DECK),
         reach: 10.0,
         to: vec3(-34.0, 12.0, DECK),
+        sight: None,
     },
     // Between the crane and the air bottles, by the rail.
     Station {
@@ -146,6 +163,7 @@ pub const STATIONS: &[Station] = &[
         at: vec3(-46.0, -17.0, DECK),
         reach: 8.0,
         to: vec3(-46.0, -17.0, DECK),
+        sight: None,
     },
     // Aft of the davit, right by the PIKE that hangs from it.
     Station {
@@ -153,12 +171,14 @@ pub const STATIONS: &[Station] = &[
         at: vec3(-80.0, 17.0, DECK),
         reach: 9.0,
         to: vec3(-80.0, 17.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Ladder,
         at: vec3(-109.0, 0.0, -4.0),
         reach: 50.0,
         to: vec3(-103.0, 0.0, PLATFORM),
+        sight: None,
     },
     // Amidships one may haul oneself over the side too, so nobody swims round
     // the boat.
@@ -167,6 +187,7 @@ pub const STATIONS: &[Station] = &[
         at: vec3(-20.0, -29.0, -4.0),
         reach: 52.0,
         to: vec3(-20.0, -14.0, DECK),
+        sight: None,
     },
     Station {
         does: Does::Ladder,
@@ -174,6 +195,7 @@ pub const STATIONS: &[Station] = &[
         reach: 52.0,
         // Between the bench and the locker, and clear of both.
         to: vec3(-25.0, 12.0, DECK),
+        sight: None,
     },
 ];
 
@@ -295,24 +317,32 @@ fn slide(pos: Vec3, heading: f32, step: Vec3, held: &dyn Fn(Vec3, f32) -> bool) 
 pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTuning, hung: &[(Vec3, f32)]) {
     let hung = if strikes(craft.pos, craft.heading, hung) { &[] } else { hung };
     let held = |pos: Vec3, heading: f32| aground(pos, heading) || strikes(pos, heading, hung);
+    go(craft, input, stats.speed, (tuning.response, tuning.turn, tuning.turn_still), &held);
+}
+
+/// One step of a boat under a hand, whichever she is: at `top` speed at the most, with
+/// how she answers, the share of the speed asked for that she gains a step and the
+/// radians a second she turns at full speed and at a stand. `held` says where she may
+/// not be.
+pub(crate) fn go(craft: &mut Craft, input: &Input, top: f32, (response, turns, turns_still): (f32, f32, f32), held: &dyn Fn(Vec3, f32) -> bool) {
     let ahead = facing(craft.heading, 0.0);
     let way = craft.vel.dot(ahead);
     let throttle = -input.axis_y();
-    let wanted = stats.speed * if throttle < 0.0 { throttle / 3.0 } else { throttle };
-    let way = way + (wanted - way) * tuning.response;
+    let wanted = top * if throttle < 0.0 { throttle / 3.0 } else { throttle };
+    let way = way + (wanted - way) * response;
     // The rudder bites with the water past it, and slower than that a jet at
     // her bow brings her round, so she turns on the spot among the corals.
     // Astern both go the other way, as a wheel does.
-    let bite = (way / stats.speed).clamp(-0.4, 1.0);
-    let still = tuning.turn_still * (1.0 - way.abs() / BOW_JET).max(0.0);
+    let bite = (way / top).clamp(-0.4, 1.0);
+    let still = turns_still * (1.0 - way.abs() / BOW_JET).max(0.0);
     let still = if way < -4.0 { -still } else { still };
-    let turn = input.axis_x() * (bite * tuning.turn + still) * DT;
+    let turn = input.axis_x() * (bite * turns + still) * DT;
     craft.lean.x += (-input.axis_x() * bite * 0.05 - craft.lean.x) * 0.05;
     let heading = wrapped(craft.heading + turn);
     if turn != 0.0 {
         // Where the ground is in the way of her bow or her stern, she slides
         // off it as she comes round, so no shore holds her for good.
-        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO, &held) {
+        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO, held) {
             craft.heading = heading;
             craft.pos = craft.pos + off;
         }
@@ -328,7 +358,7 @@ pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTunin
     let step = craft.vel * DT;
     if step == Vec3::ZERO || !held(craft.pos + step, craft.heading) {
         craft.pos = craft.pos + step;
-    } else if let Some(along) = slide(craft.pos, craft.heading, step, &held) {
+    } else if let Some(along) = slide(craft.pos, craft.heading, step, held) {
         // Along the shore, scraping.
         craft.pos = craft.pos + along;
         craft.vel = craft.vel * 0.97;

@@ -79,7 +79,7 @@ fn before(mut world: World) -> World {
 /// what it did; and none is in a scene with rooms, for light goes through walls.
 #[test]
 fn no_lamp_shows_by_day_on_the_reef_or_to_an_eye_in_rooms() {
-    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "davit", "lantern", "ore", "hunt", "afloat", "grampus", "base"] {
+    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "davit", "lantern", "ore", "hunt", "afloat", "grampus", "base", "fitted", "ring"] {
         // The start afloat is by the blue hole, whose jellies far down do light the
         // walls: one floats over the reef here.
         let mut world = staged(if start == "afloat" { "ore" } else { start });
@@ -281,7 +281,7 @@ fn what_comes_at_once_dims_nothing_that_stands() {
     let mut quiet = staged("deep");
     let mut loud = quiet.clone();
     let at = loud.body(1) + facing(loud.view_of(1).0, 0.0) * 30.0;
-    loud.arms.blasts.push(Blast { pos: at, born: loud.tick });
+    loud.arms.blasts.push(Blast { pos: at, reach: 80.0, born: loud.tick });
     for id in 0..5 {
         let pos = at + vec3(0.0, 0.0, 4.0 * id as f32);
         loud.life.embers.push(Ember { id: 500 + id, kind: Kind::Cinder, pos, vel: Vec3::ZERO, left: 100 });
@@ -290,13 +290,14 @@ fn what_comes_at_once_dims_nothing_that_stands() {
     let node = lit.expect("lumen").tag.1;
     loud.mining.beams.push(Beam { node, by: 1, from: loud.body(1) });
     loud.crafts.decoys.push(Decoy { id: 5, pos: loud.mining.at(node).heart() + vec3(4.0, 0.0, 0.0), left: 400, hp: 10 });
-    for (most, allowed) in [(200, 0.001), (28, 0.12)] {
+    for (most, allowed) in [(200, 0.001), (28, 0.2)] {
         (quiet.tuning.lamps.most, loud.tuning.lamps.most) = (most, most);
         let (quiet, loud) = (lamps(&quiet), lamps(&loud));
         assert!(of(&loud, "blast").count() == 1 && of(&loud, "ember").count() >= 2);
         assert!(of(&loud, "beam").count() == 1 && of(&loud, "decoy").count() == 1);
         assert!(quiet.len() >= 5);
-        // The beam and the decoy take a place each of the most, and the farthest fade by it.
+        // The beam and the decoy take a place each of the most, and the farthest fade by it:
+        // more where many stand, as here by the trench's field of ore.
         for was in &quiet {
             let is = loud.iter().find(|lamp| lamp.tag == was.tag).map_or(0.0, |lamp| lamp.strength);
             assert!((is - was.strength).abs() < allowed, "of {most}, {:?} goes from {:.2} to {is:.2}", was.tag, was.strength);
@@ -312,7 +313,7 @@ fn blasts_at_one_place_are_no_brighter_than_one() {
         let mut world = staged("deep");
         let at = world.body(1) + facing(world.view_of(1).0, 0.0) * 60.0;
         for _ in 0..blasts {
-            world.arms.blasts.push(Blast { pos: at, born: world.tick });
+            world.arms.blasts.push(Blast { pos: at, reach: 80.0, born: world.tick });
         }
         of(&lamps(&world), "blast").map(|lamp| lamp.strength).sum::<f32>()
     };
@@ -440,7 +441,7 @@ fn fought(mut world: World, creatures: &[(Kind, Vec3)]) -> World {
         (creature.heading, creature.id) = (heading + 3.1, POSED + n as u32);
     }
     for (off, born) in [(vec3(80.0, -40.0, 6.0), 997), (vec3(120.0, 30.0, 14.0), 990)] {
-        world.arms.blasts.push(Blast { pos: from + turned(heading, off), born });
+        world.arms.blasts.push(Blast { pos: from + turned(heading, off), reach: 80.0, born });
     }
     for (id, off) in [(900, vec3(95.0, 15.0, 0.0)), (901, vec3(60.0, -50.0, 0.0))] {
         let at = from + turned(heading, off);
@@ -455,7 +456,8 @@ fn fought(mut world: World, creatures: &[(Kind, Vec3)]) -> World {
 /// The engine lays ever less of a lamp's light on what is bright and keeps its hue,
 /// so what is left is what was all but white before: a maw's teeth right by the eye.
 /// These are the worst places known, each with a little room. With light that is
-/// added and cut at the top, 15 of the 21 are over, the ribs at 9.
+/// added and cut at the top, 15 of the 21 are over, the ribs at 9. The two fights have
+/// two blasts of 10 m, a flash and a ball of fire, 10 m from the eye: most is theirs.
 #[test]
 fn lamps_burn_out_no_more_than_was_seen() {
     let mut night = staged("dive");
@@ -464,15 +466,15 @@ fn lamps_burn_out_no_more_than_was_seen() {
     let mut blast = staged("deep");
     let (heading, tilt) = blast.view_of(1);
     let at = blast.body(1) + facing(heading, tilt * 0.3) * 90.0;
-    blast.arms.blasts.push(Blast { pos: at, born: blast.tick });
+    blast.arms.blasts.push(Blast { pos: at, reach: 80.0, born: blast.tick });
     let ahead = [(vec3(46.0, -26.0, 0.0), vec3(140.0, 40.0, -20.0)), (vec3(60.0, 24.0, 0.0), vec3(160.0, -40.0, -20.0)), (vec3(88.0, -4.0, 0.0), vec3(0.0, 40.0, -10.0))];
     let round = [(vec3(20.0, -30.0, 0.0), vec3(26.0, 0.0, -8.0)), (vec3(20.0, 30.0, 0.0), vec3(26.0, 0.0, -8.0)), (vec3(52.0, 16.0, 0.0), vec3(26.0, 0.0, -8.0))];
     let beside = [(vec3(0.0, -24.0, 0.0), vec3(40.0, 0.0, 0.0)), (vec3(0.0, 28.0, 0.0), vec3(40.0, 0.0, 0.0)), (vec3(-20.0, 8.0, 8.0), vec3(40.0, 0.0, 0.0))];
     let mob = [(Kind::Maw, vec3(110.0, 10.0, 20.0)), (Kind::Lancer, vec3(75.0, 30.0, 10.0)), (Kind::Maw, vec3(140.0, -50.0, 24.0)), (Kind::Cinder, vec3(75.0, -30.0, 6.0))];
     let worlds = [
         ("four at one lumen", four(&at_ore(Ore::Lumen, 26.0), round), 0.5),
-        ("a fight", fought(four(&staged("deep"), ahead), &mob), 1.5),
-        ("a fight in the crowded place", fought(four(&diver_at(2810.0, 1970.0, 24.0, 30.2, 0.25), ahead), &mob), 1.2),
+        ("a fight", fought(four(&staged("deep"), ahead), &mob), 2.7),
+        ("a fight in the crowded place", fought(four(&diver_at(2810.0, 1970.0, 24.0, 30.2, 0.25), ahead), &mob), 3.4),
         ("a maw that bites, in four lamps", fought(four(&staged("deep"), beside), &[(Kind::Maw, vec3(-6.0, 12.0, 8.0))]), 8.0),
         ("dusk", staged("dusk"), 0.5),
         ("deep", staged("deep"), 0.6),

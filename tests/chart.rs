@@ -651,3 +651,55 @@ fn the_picture_hides_what_is_under_rock() {
     }
     assert!(checked > 10, "{checked}");
 }
+
+/// Whoever stands near the boat's chart table and looks roughly at it reads it by
+/// `use`, from any side of it that one can stand at.
+#[test]
+fn the_boats_chart_is_read_from_anywhere_near_it() {
+    let table = vec2(9.5, -12.0);
+    let mut tried = 0;
+    for (x, y) in (2..30).flat_map(|x| (-12..14).map(move |y| (x as f32, y as f32))) {
+        let (feet, off) = (vec3(x, y, DECK), table - vec2(x, y));
+        let world = started("deck");
+        let figure = abyss::crew::FIGURE;
+        let free = !boat::BLOCKS.iter().any(|b| {
+            let near = |at: f32, least: f32, most: f32| at > least - figure.radius && at < most + figure.radius;
+            near(x, b.min.x, b.max.x) && near(y, b.min.y, b.max.y) && b.max.z > DECK + 5.0 && b.min.z < DECK + figure.high
+        });
+        if !free || off.length() > 13.0 {
+            continue;
+        }
+        for aside in [-0.6, 0.0, 0.6] {
+            let mut world = world.clone();
+            on_deck(&mut world, 1, feet);
+            world.crew.get_mut(1).heading = trig::atan2(off.y, off.x) + aside;
+            assert!(matches!(world.prompt(1), Some(Prompt::Chart { .. })), "at ({x}, {y}), {aside} aside: {:?}", world.prompt(1));
+            tried += 1;
+        }
+    }
+    assert!(tried > 200, "{tried} ways to look at it");
+}
+
+/// The wheel, the refit console and the way to the wheel keep `use` for who looks at
+/// them.
+#[test]
+fn the_chart_takes_use_from_nothing_beside_it() {
+    let at = |x: f32, y: f32, heading: f32| {
+        let mut world = started("deck");
+        on_deck(&mut world, 1, vec3(x, y, DECK));
+        world.crew.get_mut(1).heading = heading;
+        world.prompt(1)
+    };
+    for heading in [-0.6, 0.0, 0.6] {
+        for x in 22..33 {
+            for y in [-5.0, 0.0, 5.0] {
+                assert!(matches!(at(x as f32, y, heading), Some(Prompt::Helm { .. } | Prompt::Refit { .. })), "at ({x}, {y})");
+            }
+        }
+        assert!(matches!(at(22.0, 7.2, std::f32::consts::FRAC_PI_2 + heading), Some(Prompt::Refit { .. })));
+    }
+    // On the way in, before the table and past it, nothing is offered.
+    for x in [-1.0, 1.0, 2.0, 17.0, 19.0] {
+        assert_eq!(at(x, 0.0, 0.0), None, "at {x} on the way in");
+    }
+}

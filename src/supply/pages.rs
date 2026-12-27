@@ -10,11 +10,13 @@ use super::gauges::{METRE, draw_prey};
 use super::gear::Slot;
 use super::goods::{Class, GOODS, Good};
 use super::requests::{RequestId, Sort, haunt, prey_title};
+use super::rig::Mount;
+use super::Refusal;
 use super::stock::Stock;
 use super::screens::{
-    BODY, CELLS_ACROSS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RANK, RIGHT, STORE_CELLS,
-    STORES_AT, Screen, Shelf, View, Widget, asks, contract_card, contracts_of, on_the_way, request_buttons,
-    request_card, under, widgets,
+    BODY, CELLS_ACROSS, FITS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RANK, RIGHT, STORE_CELLS,
+    STORES_AT, SUIT, Screen, Shelf, View, Widget, asks, contract_card, contracts_of, mount_row, on_the_way, request_buttons,
+    request_card, bench_title, under, widgets,
 };
 
 const INK: Color = Color::hex(0xe6_f4_f1);
@@ -123,9 +125,16 @@ pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
     let all = widgets(screen, view);
     let hovered = under(&all, screen.cursor).copied();
     let mut p = Pencil { d };
-    p.panel(Rect::new(2.0, 1.0, 636.0, 347.0), 6.0, SHEET);
-    p.panel(HEAD, 4.0, PANEL);
-    p.panel(BODY, 4.0, PANEL);
+    if page == Page::Rig {
+        // Between its panels one sees oneself on the rig.
+        p.panel(HEAD, 4.0, PANEL);
+        p.panel(SUIT, 5.0, PANEL);
+        p.panel(FITS, 5.0, PANEL);
+    } else {
+        p.panel(Rect::new(2.0, 1.0, 636.0, 347.0), 6.0, SHEET);
+        p.panel(HEAD, 4.0, PANEL);
+        p.panel(BODY, 4.0, PANEL);
+    }
     p.panel(FOOT, 4.0, PANEL);
     p.icon(HEAD.right() - 20.0, HEAD.y + 4.0, COIN);
     let credits = view.supply.credits.to_string();
@@ -137,6 +146,7 @@ pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
         Page::Orders => orders(&mut p, view, screen, tick),
         Page::Workshop => workshop(&mut p, view),
         Page::Pack => pack(&mut p, view),
+        Page::Rig => suit(&mut p, view),
     }
     for widget in &all {
         let lit = hovered.is_some_and(|over| over.press == widget.press);
@@ -180,6 +190,11 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.panel(rect, 4.0, if on { PRESS } else { back });
             let color = if on { Color::hex(0x0c_18_22) } else { INK };
             p.text(rect.x + 5.0, line, shelf.title(), color);
+        }
+        Press::Bench(bench) => {
+            let on = bench == screen.bench;
+            p.panel(rect, 4.0, if on { PRESS } else { back });
+            p.middle(rect, bench_title(bench), if on { Color::hex(0x0c_18_22) } else { INK });
         }
         Press::Tier(tier) => {
             let on = tier == screen.tier && !screen.requests;
@@ -302,6 +317,40 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             p.text(rect.x + 26.0, rect.y + 4.0, slot.title(), DIM);
             let name = worn.map_or(slot.bare(), Good::title);
             p.text(rect.x + 26.0, rect.y + 15.0, name, if worn.is_some() { INK } else { FAINT });
+        }
+        Press::Unfit(good) => {
+            p.panel(rect, 4.0, back);
+            p.good(rect.x + 6.0, rect.y + 16.0, good);
+            let mount = Mount::of(good).map_or("", Mount::title);
+            p.text(rect.x + 8.0, rect.y + 5.0, mount, DIM);
+            p.text(rect.x + 28.0, rect.y + 20.0, good.title(), INK);
+            // One past what the suit holds hangs on it and does nothing.
+            if !view.kit.works(good, view.tuning) {
+                p.text(rect.x + 28.0, rect.y + 32.0, "idle: suit full", GOLD);
+            }
+        }
+        Press::Fit(good) => {
+            p.panel(rect, 4.0, back);
+            p.good(rect.x + 6.0, rect.y + 6.0, good);
+            p.text(rect.x + 28.0, rect.y + 5.0, good.title(), ink);
+            let mount = Mount::of(good).map_or("", Mount::title);
+            p.text(rect.x + 28.0, rect.y + 17.0, mount, FAINT);
+            let right = rect.right() - 6.0;
+            if view.kit.rig.has(good) {
+                p.icon(rect.right() - 20.0, rect.y + 6.0, TICK);
+                p.ends(right - 18.0, rect.y + 17.0, "ON", GOOD);
+                return;
+            }
+            let (said, color) = match supply.plan_fit(good) {
+                Ok(None) => ("IN STORES", GOLD),
+                Ok(Some(_)) => ("CAN MAKE", INK),
+                Err(Refusal::NotOpen) => {
+                    p.icon(rect.right() - 20.0, rect.y + 6.0, LOCK);
+                    return;
+                }
+                Err(_) => ("SHORT", DIM),
+            };
+            p.ends(right, rect.y + 17.0, said, color);
         }
         Press::Packed(good) | Press::Stored(good) => {
             let of = match w.press {
@@ -542,7 +591,7 @@ fn workshop(p: &mut Pencil, view: &View) {
     p.panel(LEFT, 4.0, CARD_OFF);
     for (column, class) in [Class::Raw, Class::Part].into_iter().enumerate() {
         let x = LEFT.x + 3.0 + column as f32 * 45.0;
-        for (place, good) in Good::all().filter(|good| good.class() == class).enumerate() {
+        for (place, good) in Good::all().filter(|good| good.class() == class && !good.hunted()).enumerate() {
             let y = LEFT.y + 5.0 + place as f32 * 21.0;
             let count = stock.count(good);
             p.good(x, y, good);
@@ -601,11 +650,41 @@ fn pack(p: &mut Pencil, view: &View) {
         ("BITES STOPPED", format!("{:.0}%", stats.armor * 100.0)),
         ("COLD STOPPED", format!("{:.0}%", stats.warmth * 100.0)),
     ];
+    let on = kit.rig.on.len();
+    let mut lines = lines.to_vec();
+    if on > 0 {
+        lines.push(("FITTED TO SUIT", format!("{} of {}", kit.working(view.tuning).len(), kit.holds(view.tuning))));
+    }
+    let step = if lines.len() > 7 { 12.0 } else { 14.0 };
     for (place, (name, value)) in lines.iter().enumerate() {
-        let y = y + 7.0 + place as f32 * 14.0;
+        let y = y + 7.0 + place as f32 * step;
         p.text(PACK_AT.x + 8.0, y, name, DIM);
         p.ends(PACK_AT.x + wide - 9.0, y, value, INK);
     }
+}
+
+/// A suit bay's page: the suit and what is on each place of it, and beside it all that
+/// a bay fits. The figure between the two is the diver, in the scene.
+fn suit(p: &mut Pencil, view: &View) {
+    let kit = view.kit;
+    let worn = kit.worn.at(Slot::Suit);
+    let (x, right) = (SUIT.x + 10.0, SUIT.right() - 10.0);
+    p.text(x, SUIT.y + 6.0, "YOUR SUIT", DIM);
+    if let Some(good) = worn {
+        p.good(x, SUIT.y + 18.0, good);
+    }
+    p.text(x + if worn.is_some() { 22.0 } else { 0.0 }, SUIT.y + 22.0, worn.map_or(Slot::Suit.bare(), Good::title), INK);
+    let (on, holds) = (kit.working(view.tuning).len(), kit.holds(view.tuning));
+    let say = if holds == 1 { "Holds 1 thing".to_string() } else { format!("Holds {holds} things") };
+    p.text(x, SUIT.y + 43.0, &say, DIM);
+    p.ends(right, SUIT.y + 43.0, &format!("{on}/{holds}"), if on >= holds { GOLD } else { INK });
+    for (place, mount) in Mount::ALL.into_iter().enumerate().filter(|(_, mount)| kit.rig.at(*mount).is_none()) {
+        let rect = mount_row(place);
+        p.panel(rect, 4.0, CARD_OFF);
+        p.text(rect.x + 8.0, rect.y + 5.0, mount.title(), DIM);
+        p.text(rect.x + 28.0, rect.y + 20.0, "Nothing", FAINT);
+    }
+    p.text(FITS.x + 10.0, FITS.y + 6.0, "THIS BAY FITS", DIM);
 }
 
 /// The foot: the good under the pointer, or what the page is for.
@@ -634,6 +713,7 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
                 "Order goods and they drop by the boat. A pod costs the same full or not."
             }
             Some(Page::Workshop) => "Parts that are short are made on the way, if you have the ore.",
+            Some(Page::Rig) => "A better suit holds more. Each place takes one of the two made for it.",
             _ => "Pick gear to wear it, and goods to move them.",
         };
         // Beside what the page has just said, not under it.
@@ -652,7 +732,13 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
 /// of, or how many there are.
 fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: f32, y: f32) {
     let supply = view.supply;
-    let making = matches!(press, Some(Press::Make(_)));
+    let fits = matches!(press, Some(Press::Fit(_) | Press::Unfit(_)));
+    if fits && view.kit.rig.has(good) {
+        p.text(x, y, "On your suit: press to take it off, into the stores", DIM);
+        return;
+    }
+    // An attachment is made as it is fitted, unless one lies in the stores.
+    let making = matches!(press, Some(Press::Make(_))) || (fits && supply.stores.count(good) == 0);
     // What is gathered is had without a contract: one opens its orders alone.
     let ordered = good.class() != Class::Raw || matches!(press, Some(Press::Buy(_)));
     if let Some(id) = opened_by(good).filter(|_| ordered && !supply.contracts.opened(good)) {
@@ -662,7 +748,7 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
         return;
     }
     if let Some(recipe) = recipe_of(good).filter(|_| making) {
-        let stock = if view.place.workshop { &supply.stores } else { &view.kit.pack };
+        let stock = if view.place.workshop || fits { &supply.stores } else { &view.kit.pack };
         let mut x = x;
         for &(part, count) in recipe.from {
             let have = stock.count(part);

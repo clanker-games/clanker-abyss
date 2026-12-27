@@ -29,6 +29,7 @@ use crate::gardens;
 use crate::hulls::{self, Given, Growing, Hull};
 use crate::landmarks;
 use crate::shoals;
+use crate::sites;
 use crate::surface;
 use crate::pieces;
 use crate::water::{self, Hidden, Hides};
@@ -2209,27 +2210,10 @@ fn spot_of((gx, gy): (i32, i32), side: i32, salt: u32, grid: Grid, pass: Pass) -
     })
 }
 
-/// The spots, and which of them are in each square of [`NEST`] units.
-struct Spots {
-    all: Vec<Spot>,
-    /// How each stands: its lean, and how far it is sunk.
-    seats: Vec<(Turn3, f32)>,
-    /// How high the foot of each hangs.
-    hangs: Vec<f32>,
-    /// How far any of each is from its place ([`Spot::round`]).
-    rounds: Vec<f32>,
-    nests: Vec<Vec<u32>>,
-    /// The ball that holds all that stands in each square.
-    balls: Vec<(Vec3, f32)>,
-}
-
-const NEST: i32 = 128;
-/// How many of them from west to east, and from north to south.
-const NESTS: (i32, i32) = (EAST as i32 / NEST, SOUTH as i32 / NEST);
-
-fn spots() -> &'static Spots {
-    static SPOTS: OnceLock<Spots> = OnceLock::new();
-    SPOTS.get_or_init(|| {
+/// Every spot there ever was, as a save numbers them, those that are cleared too.
+fn laid() -> &'static [Spot] {
+    static LAID: OnceLock<Vec<Spot>> = OnceLock::new();
+    LAID.get_or_init(|| {
         let mut all = Vec::new();
         spots_of(SQUARE, 100, Grid::Sea, Pass::First, &mut all);
         spots_of(REEF_SQUARE, 200, Grid::Reef, Pass::First, &mut all);
@@ -2259,8 +2243,65 @@ fn spots() -> &'static Spots {
         spots_of(REEF_SQUARE, 200, Grid::Reef, Pass::Since, &mut all);
         spots_of(CAVE_SQUARE, 300, Grid::Caves, Pass::Since, &mut all);
         gardens::lay(&mut all, Pass::Since, before);
+        all
+    })
+}
+
+/// Whether a spot is left out of the sea, though it keeps its number: what stood on
+/// the open ground of a site ([`crate::sites`]). Never what is gathered, since a save
+/// may have some of it cut.
+fn cleared(spot: &Spot) -> bool {
+    if spot.stands.gives().is_some() {
+        return false;
+    }
+    let at = spot.pos().ground();
+    // A star goes with the rock it sits on.
+    let room = match spot.stands.drum() {
+        _ if spot.stands == Stands::FeatherStar => 44.0,
+        Some((wide, _)) => wide * spot.scale() + 8.0,
+        None => 0.0,
+    };
+    sites::open(at, room)
+}
+
+/// Whether what is numbered so stands in the sea.
+pub fn stands_there(id: u32) -> bool {
+    spots().there[id as usize]
+}
+
+/// What stands in the sea now, each with its number.
+pub fn standing() -> impl Iterator<Item = (u32, &'static Spot)> {
+    let spots = spots();
+    (0..).zip(spots.all).filter(|(id, _)| spots.there[*id as usize])
+}
+
+/// The spots, and which of them are in each square of [`NEST`] units.
+struct Spots {
+    all: &'static [Spot],
+    /// Whether each is there: [`cleared`].
+    there: Vec<bool>,
+    /// How each stands: its lean, and how far it is sunk.
+    seats: Vec<(Turn3, f32)>,
+    /// How high the foot of each hangs.
+    hangs: Vec<f32>,
+    /// How far any of each is from its place ([`Spot::round`]).
+    rounds: Vec<f32>,
+    nests: Vec<Vec<u32>>,
+    /// The ball that holds all that stands in each square.
+    balls: Vec<(Vec3, f32)>,
+}
+
+const NEST: i32 = 128;
+/// How many of them from west to east, and from north to south.
+const NESTS: (i32, i32) = (EAST as i32 / NEST, SOUTH as i32 / NEST);
+
+fn spots() -> &'static Spots {
+    static SPOTS: OnceLock<Spots> = OnceLock::new();
+    SPOTS.get_or_init(|| {
+        let all = laid();
+        let there: Vec<bool> = all.iter().map(|spot| !cleared(spot)).collect();
         let mut nests = vec![Vec::new(); (NESTS.0 * NESTS.1) as usize];
-        for (id, spot) in all.iter().enumerate() {
+        for (id, spot) in all.iter().enumerate().filter(|(id, _)| there[*id]) {
             nests[(spot.y / NEST * NESTS.0 + spot.x / NEST) as usize].push(id as u32);
         }
         let seats = all.iter().map(Spot::seat).collect();
@@ -2279,13 +2320,14 @@ fn spots() -> &'static Spots {
                 (middle, nest.iter().map(round).fold(0.0, f32::max))
             })
             .collect();
-        Spots { all, seats, hangs, rounds, nests, balls }
+        Spots { all, there, seats, hangs, rounds, nests, balls }
     })
 }
 
-/// Everything that stands on the floor, ore among it.
+/// Everything that stands on the floor, ore among it, by its number, and what once
+/// stood and is [`cleared`]: ask for [`standing`], or go by [`spots_near`].
 pub fn all_spots() -> &'static [Spot] {
-    &spots().all
+    laid()
 }
 
 /// The spots no farther than `reach` from a place along x and along y, each

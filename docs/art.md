@@ -41,6 +41,7 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `sub_paint_7` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In white. |
 | `sub_plate` | 27 x 14 x 7 | -5 | Plating for the PIKE, fitted over its flanks and its nose. |
 | `sub_hold` | 15 x 7 x 4 | -9 | The PIKE's hold: two baskets slung between its skids. |
+| `sub_gun` | 13 x 3 x 5 | -10 | The PIKE's rivet gun: a drum and two barrels on a mount under its nose. Its muzzles are at (17.6, 0.9 and -0.9, -6.4). |
 | `sub_prop` | 3 x 9 x 9 | -4 | The PIKE's screw, five blades that the game spins about x. |
 | `torpedo` | 14 x 4 x 4 | -2 | A torpedo: a red nose, a hazard band and four fins. |
 | `pod` | 14 x 14 x 18 | -8 | A supply pod from orbit, shut and floating: 16 tall, its origin in its middle. |
@@ -70,8 +71,10 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `item_canister` | 3 x 2 x 5 | 0 | A canister of gas or air. |
 | `item_core` | 3 x 3 x 4 | 0 | A lumen core: the trench's ore in a cage, for deep machines. |
 | `item_salvage` | 5 x 4 x 2 | 0 | A bundle of scrap from a wreck. |
-| `blast` | 2 x 2 x 2 | -1 | A torpedo's blast, which the game grows: a star of points. |
-| `blast_core` | 2 x 2 x 2 | -1 | The middle of a blast. |
+| `blast` | 2 x 2 x 2 | -1 | A lump of a blast's fire, which the game grows, at its hottest. |
+| `blast_warm` | 2 x 2 x 2 | -1 | The same as it cools. |
+| `blast_low` | 2 x 2 x 2 | -1 | The same as it goes out. |
+| `blast_core` | 2 x 2 x 2 | -1 | The flash a blast begins with. |
 | `bubble` | 2 x 2 x 2 | -1 | A bubble. |
 | `speck` | 2 x 2 x 2 | -1 | A speck adrift in the water, which the game makes small. |
 
@@ -125,6 +128,38 @@ Abyss Miner's JETSKI.
 | `jetski_paint_6` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In green. |
 | `jetski_paint_7` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In white. |
 | `jetski_bars` | 3 x 9 x 3 | -1 | The JETSKI's handlebars, which turn about z where they stand, at (4, 0, 8.3): a hand holds a grip at (-1.6, 3.1, 1.2) and at (-1.6, -3.1, 1.2). |
+
+## marlin.mesh
+
+Abyss Miner's fishing boat, the MARLIN.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `marlin_hull` | 123 x 36 x 23 | -1 | The MARLIN's hull but her painted sides: decks, bulwarks and transom. |
+| `marlin_keel` | 126 x 32 x 17 | -13 | The MARLIN's hull under the water, her two screws' shafts and her rudders. |
+| `marlin_paint_0` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In amber. |
+| `marlin_paint_1` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In coral. |
+| `marlin_paint_2` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In rose. |
+| `marlin_paint_3` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In violet. |
+| `marlin_paint_4` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In blue. |
+| `marlin_paint_5` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In teal. |
+| `marlin_paint_6` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In green. |
+| `marlin_paint_7` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In white. |
+| `marlin_top` | 32 x 17 x 40 | 7 | The MARLIN's helm under its roof: the console, the seat with the pump in its back, the roof's posts, and the frame over her stern. |
+| `marlin_frame` | 25 x 30 x 30 | 7 | The frame over the MARLIN's stern that the call's line runs over, to a sheave at (-64, 0, 31), and the winch's cheeks. |
+| `marlin_rails` | 75 x 42 x 20 | 11 | The MARLIN's rails round the bow, and the rods in their holders along her sides. |
+| `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the guns' stands. |
+| `marlin_glass` | 6 x 12 x 5 | 16 | The screen before the MARLIN's helm. |
+| `marlin_ladder` | 7 x 1 x 14 | -15 | The ladder over the MARLIN's side at +y: what of it is in the water. |
+| `marlin_ladder_top` | 7 x 4 x 14 | -1 | What of the MARLIN's ladder is out of the water, over her side at +y. The other side's is this one turned half round. |
+| `marlin_harpoon` | 20 x 11 x 10 | -4 | The harpoon gun but its stand, its origin where it turns, at (44, 0, 20.4), its muzzle 13 ahead. A hand holds a grip at (-7.4, 2.2, -0.4) and at (-7.4, -2.2, -0.4). |
+| `marlin_spear` | 22 x 3 x 3 | -2 | A harpoon, loaded in the gun or on its way: its origin at its tail, its head 21 ahead. |
+| `marlin_repeater` | 19 x 9 x 6 | -2 | A repeating gun but its stand, its origin where it turns, at (-24, 13.4, 16) and the same to port, its muzzles 12 ahead. A hand holds a grip at (-5.8, 1.9, -0.2) and at (-5.8, -1.9, -0.2). |
+| `marlin_drum` | 5 x 7 x 5 | -3 | The winch's drum with its line, which the game turns about y, at (-47.4, 0, 11). |
+| `marlin_screw` | 3 x 8 x 7 | -3 | One of the MARLIN's two screws, which the game spins about x, at (-55.6, 7, -9.7) and the same to port. |
+| `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
+| `marlin_bait` | 9 x 6 x 17 | -17 | The big bait on its hook, a slab off something from the deep: its origin where the line holds it. |
+| `marlin_charge` | 4 x 4 x 4 | -2 | A depth charge: a drum on its side, its axis along y. |
 
 ## diver.mesh
 
@@ -207,6 +242,19 @@ Abyss Miner's divers and what they hold.
 | `tool_flare` | 7 x 2 x 2 | -1 | A flare, lit: its flame is at (3.6, 0, 0). |
 | `dart` | 7 x 2 x 2 | -1 | The dart gun's dart. |
 | `tool_scooter` | 8 x 6 x 5 | -2 | A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0). |
+| `tool_brimstone` | 13 x 2 x 5 | -1 | The brimstone gun: a fat barrel, a glass drum of sulfur over it. Its muzzle is at (9.6, 0, 0.9). |
+| `tool_noise` | 7 x 4 x 4 | -2 | A noise maker: a tin drum on a clapper, thrown to call what hunts. |
+| `tool_tnt` | 5 x 3 x 4 | -2 | TNT: a bundle of red sticks in two bands, with a clock on it. |
+| `rig_headlamp` | 4 x 3 x 2 | 2 | A headlamp on its strap. Its origin is at the neck; it goes with the head. |
+| `rig_echo` | 3 x 4 x 4 | 1 | An echo mask: a dish over each ear and a fin that calls. Its origin is at the neck; it goes with the head. |
+| `rig_gun` | 3 x 2 x 3 | -1 | The foot of a shoulder gun, on top of the right shoulder; its head turns on it, 1.5 over its origin. |
+| `rig_gun_head` | 4 x 2 x 1 | -0 | The head of a shoulder gun: it points along +x and turns on its origin. Its muzzle is at (3.1, 0, 0.1). |
+| `rig_coil` | 2 x 2 x 3 | -0 | A jolt coil, on top of the right shoulder: three rings about a rod. |
+| `rig_booster` | 2 x 4 x 3 | -2 | A booster: two nozzles low on the back, under the tank. Its origin is at the hips. |
+| `rig_booster_fire` | 1 x 4 x 4 | -5 | What a booster gives off while it pushes, from its two nozzles. Its origin is the booster's. |
+| `rig_lung` | 4 x 2 x 6 | -1 | A spare lung: a round flask low on the back, on the left. Its origin is at the hips. |
+| `rig_magnet` | 3 x 1 x 2 | -1 | A magnet: a red horseshoe on the right hip, its poles ahead. Its origin is on the belt. |
+| `rig_muffler` | 3 x 2 x 1 | -1 | A muffler: a ribbed can on the left hip. Its origin is on the belt. |
 
 ## life.mesh
 
@@ -322,6 +370,8 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_engine` | 14 x 45 x 23 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's. |
 | `in_pump` | 12 x 16 x 22 | 0 | A bilge pump, 16 long and 12 deep: a drum, a motor and pipes to floor and ceiling. |
 | `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
+| `in_rig` | 18 x 13 x 19 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game. |
+| `in_rig_ring` | 16 x 11 x 2 | 18 | The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's. |
 
 ## dress.mesh
 

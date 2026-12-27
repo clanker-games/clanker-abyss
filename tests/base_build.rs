@@ -52,7 +52,7 @@ fn a_first_room_stands_on_the_ground_one_looks_at_over_all_of_it() {
     let spot = BASE_SITE.ground() + vec2(-60.0, 50.0);
     let ground = floor_height(spot.x, spot.y);
     let eye = vec3(spot.x - 70.0, spot.y, ground + 45.0);
-    let sight = Sight { eye, way: unit(spot.at_height(ground) - eye), room: None };
+    let sight = Sight { eye, way: unit(spot.at_height(ground) - eye), room: None, lift: 0 };
     let ghost = aim(&[], Part::Room, &sight, &tuning, NO_ONE, COLD).expect("a place on the ground");
     assert_eq!((ghost.base, ghost.ok), (None, Ok(())));
     let half = CELL / 2.0;
@@ -71,7 +71,7 @@ fn a_second_room_snaps_beside_the_first_and_one_can_walk_between() {
     let frame = bases[0].frame;
     let eye = frame.to_world(vec3(-60.0, -90.0, 30.0));
     let toward = frame.to_world(cell_at([1, 0, 0]) + vec3(4.0, -3.0, 9.0));
-    let sight = Sight { eye, way: unit(toward - eye), room: None };
+    let sight = Sight { eye, way: unit(toward - eye), room: None, lift: 0 };
     let ghost = aim(&bases, Part::Room, &sight, &tuning().0, NO_ONE, COLD).expect("beside it");
     assert_eq!((ghost.cell, ghost.ok), ([1, 0, 0], Ok(())));
     place(&mut bases, &ghost, &mut ids, &tuning().0);
@@ -247,7 +247,7 @@ fn looking_at_a_piece_picks_it() {
     let (mut bases, mut ids) = yard(20.0);
     let far = add(&mut bases, &mut ids, Part::Room, [0, 1, 0], 0);
     let eye = bases[0].frame.to_world(vec3(-80.0, 48.0, 12.0));
-    let sight = Sight { eye, way: vec3(1.0, 0.0, 0.0), room: None };
+    let sight = Sight { eye, way: vec3(1.0, 0.0, 0.0), room: None, lift: 0 };
     assert_eq!(pointed(&bases, &sight, &tuning().0), Some((0, far)));
     let away = Sight { way: vec3(-1.0, 0.0, 0.0), ..sight };
     assert_eq!(pointed(&bases, &away, &tuning().0), None);
@@ -335,4 +335,69 @@ fn an_eye_is_within_the_rooms_and_the_ways_between_them_and_nowhere_else() {
     }
     println!("{} rooms, {} doors, {walls} walls", inside.rooms.len(), inside.doors.len());
     assert!(inside.rooms.len() >= 3 && inside.doors.len() >= 2 && walls >= 4);
+}
+
+/// A builder lifts a first piece over the ground a metre at a time, and it stands as
+/// high as its legs span.
+#[test]
+fn a_first_piece_is_lifted_over_the_ground_as_far_as_its_legs_span() {
+    let (tuning, _) = tuning();
+    let spot = BASE_SITE.ground() + vec2(-60.0, 50.0);
+    let ground = floor_height(spot.x, spot.y);
+    let eye = vec3(spot.x - 70.0, spot.y, ground + 45.0);
+    let at = |lift: u8, part: Part| {
+        let sight = Sight { eye, way: unit(spot.at_height(ground) - eye), room: None, lift };
+        aim(&[], part, &sight, &tuning, NO_ONE, COLD).expect("a place on the ground")
+    };
+    let low = at(0, Part::Foundation);
+    assert!(low.starts());
+    for lift in 0..=6 {
+        let ghost = at(lift, Part::Foundation);
+        assert_eq!(ghost.ok, Ok(()), "{lift} m up");
+        assert!((ghost.frame.pos.z - low.frame.pos.z - f32::from(lift) * build::METRE).abs() < 0.01);
+    }
+    let short = BaseTuning { legs: 20.0, ..tuning.clone() };
+    let sight = Sight { eye, way: unit(spot.at_height(ground) - eye), room: None, lift: 3 };
+    let ghost = aim(&[], Part::Room, &sight, &short, NO_ONE, COLD).expect("a place");
+    assert_eq!(ghost.ok, Err(Why::TooHigh));
+    // Lifted, a pool room may be the first: there is room for a sub under it.
+    assert_eq!(at(0, Part::DockPool).ok, Err(Why::NoWayBelow));
+    assert_eq!(at(6, Part::DockPool).ok, Ok(()));
+}
+
+/// Rooms stand on rooms, and one climbs from the lowest to the highest and back.
+#[test]
+fn rooms_stack_and_one_climbs_through_all_of_them() {
+    let (tuning, _) = tuning();
+    let (mut bases, mut ids) = yard(20.0);
+    let frame = bases[0].frame;
+    // Looked for from outside, over the first.
+    let eye = frame.to_world(vec3(-90.0, 0.0, 40.0));
+    let sight = Sight { eye, way: unit(frame.to_world(cell_at([0, 0, 1]) + vec3(0.0, 0.0, 11.0)) - eye), room: None, lift: 0 };
+    let ghost = aim(&bases, Part::Room, &sight, &tuning, NO_ONE, COLD).expect("over it");
+    assert_eq!((ghost.cell, ghost.ok), ([0, 0, 1], Ok(())));
+    place(&mut bases, &ghost, &mut ids, &tuning);
+    add(&mut bases, &mut ids, Part::Dome, [0, 0, 2], 0);
+    let inside = plan::inside(&bases[0]);
+    let deck = inside.deck();
+    assert_eq!((deck.check(), deck.ladders.len()), (Ok(()), 2));
+    let climb = |mut at: Vec3, by: f32| {
+        for _ in 0..400 {
+            at = deck.climb(at, by).unwrap_or(at);
+        }
+        at
+    };
+    let top = climb(vec3(3.0, 2.0, 0.0), 0.5);
+    assert_eq!((top.z, deck.room_of(top)), (52.0, Some(2)));
+    let foot = climb(top, -0.5);
+    assert_eq!((foot.z, deck.room_of(foot)), (0.0, Some(0)));
+    // A sentry on a roof has no legs to reach the ground, but a pool stands on nothing.
+    let (mut high, mut ids) = yard(20.0);
+    let over = |bases: &[Base], part| {
+        let ghost = Ghost { base: Some(bases[0].id), frame: bases[0].frame, part, cell: [0, 0, 1], side: 0, ok: Ok(()) };
+        may_place(Some(&bases[0]), &ghost, &tuning, NO_ONE, COLD)
+    };
+    assert_eq!(over(&high, Part::Sentry), Ok(()));
+    assert_eq!(over(&high, Part::DockPool), Err(Why::NoWayBelow));
+    add(&mut high, &mut ids, Part::Sentry, [0, 0, 1], 0);
 }

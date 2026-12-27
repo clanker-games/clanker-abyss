@@ -15,13 +15,43 @@ v0.3, dated today, and commits nothing. -->
 - Round it are more flats with level ground for a base, a forest of amber kelp, two sunken barges, and a drop with caves for cobalt and jade. So copper, scrap, garnet, kelp, cobalt and jade each lie in two places now. Sulfur and lumen are still only where they were.
 - Seven more boxes to find, left by the keeper of the light. The one in the lagoon has a steel tank in it.
 - Your world goes on as it is: your bases, pins, chart and cut ore are where you left them, and there is more sea to the east.
+- Build higher: while you hold the first piece of a base, Q lifts it over the ground and C lowers it, up to 14 metres.
+- Rooms, domes, tubes and shafts stack on one another, with a ladder between them. Guns, lamps and turbines stand on a room's roof.
+- Foundations, rooms, tubes, shafts, windows, lockers and lamps are made on the spot from plate, glass and wire in the stores. No kit from orbit is needed.
+- A base goes on nearly any ground, not only the flats, and the line for a builder says so.
+- The MARLIN, a fishing boat with guns, comes down from orbit for 1,600 credits once Deeper lungs is met. She has a harpoon at the bow, a repeater to each side, and depth charges off the stern, with a post for each of four. One alone can fight her too: whoever steers has the harpoon while nobody stands to it.
+- You call the fight yourself. Put chum in the pot on her winch, three biogel, and let it down: hunters come up for it in three waves. The deeper you let it down and the farther out you are, the worse they are, and more come for a larger crew. What you beat is gaffed aboard, with prime catch to sell. A place is fished out for eight minutes after.
+- The harpoon's line holds what it strikes: hold the right button to reel it in. What is too heavy tows the boat.
+- A maw leaves a big bait. Hang it on the MARLIN's hook over deep water, and something comes for it.
+- Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
+- A new room for a base, the suit bay. Step onto its footplate and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
+- Headlamp or echo mask on the helmet. The headlamp lights what you look at and leaves your lamp for something else; with the mask Q listens, and shows the ore and creatures near you for a while.
+- Shoulder gun or jolt coil on the shoulder. The gun shoots the nearest thing that hunts you, a light shot every second or so. The coil strikes back at what bites you and stuns it, once in 25 seconds.
+- Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.
+- Magnet or muffler on the belt. The magnet pulls in what floats loose and picks up what lies on the floor. The muffler halves how far your cutter and weapons are heard.
+- A torpedo is worth firing. It hits harder than before, its blast reaches 10 m and is a fireball you feel, and it curves after what hunts you. Amber corners show which one it will go for.
+- Torpedoes cost less than half as much, and one round at the workshop makes four.
+- The arc ring reaches 13 m, over twice as far, and two shocks kill a maw. The gunner's panel says how many are in reach and when it is ready. You see the bolts strike, and are told what it did or why it did not fire.
+- The PIKE can carry a rivet gun, which runs on her power and needs no rounds. B still fires a torpedo.
+- Throw a noise maker with C and whatever hunts you goes for it instead. It is made by hand from scrap and copper.
+- Throw TNT with C, made from sulfur and plate. It goes off after three and a half seconds and will not hurt you.
+- The brimstone gun, made with sulfur: its slugs burst among a pack.
+- Sulfur warheads, for the PIKE and the GRAMPUS: torpedoes that hit nearly twice as hard and blast out to 15 m.
+- The shock lance hits harder and reaches 8 m.
 
 ## Interface
 
 - The chart shows the whole of the larger sea at the same scale.
+- One press of Use at a ladder in the GRAMPUS or a base takes you the whole way up or down, and the line on screen says which. Press it again on the way to turn back.
+- The chart in the boat's wheelhouse opens for anyone near the table who looks at it, not only from one spot.
+- What you have fitted shows over your air and health in the water, and fills up again as it gets ready.
+- What you can throw next, and how many, is shown beside your pack. Q goes to the next kind.
+- The cross turns red when what is in your hand would strike.
+- The workshop's page has shelves, so you find a thing without a long scroll.
 
 ## Fixes
 
+- In a base of three floors you can climb on from the middle one.
 - A turtle that turned round over deep water no longer dives to the floor and misses its breath.
 
 # v0.8 · 2026-12-25

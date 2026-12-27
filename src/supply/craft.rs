@@ -53,7 +53,7 @@ pub const RECIPES: &[Recipe] = &[
     by_hand(Good::Flare, 2, 60, &[(Good::Scrap, 1), (Good::Kelp, 1)]),
     by_hand(Good::Patch, 1, 60, &[(Good::Scrap, 2), (Good::Kelp, 1)]),
     recipe(Good::AirFlask, 1, 60, &[(Good::Plate, 1)]),
-    recipe(Good::Torpedo, 3, 90, &[(Good::Plate, 1), (Good::Wire, 1)]),
+    recipe(Good::Torpedo, 4, 90, &[(Good::Plate, 1), (Good::Wire, 1)]),
     recipe(Good::RibbedSuit, 1, 240, &[(Good::Weave, 6), (Good::Plate, 2)]),
     recipe(Good::SteelTank, 1, 180, &[(Good::Plate, 4), (Good::Wire, 1)]),
     recipe(Good::Fins, 1, 120, &[(Good::Weave, 1), (Good::Plate, 1)]),
@@ -68,7 +68,33 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::ShockLance, 1, 300, &[(Good::Jade, 4), (Good::Wire, 2), (Good::Cell, 3)]),
     recipe(Good::Hatch, 1, 120, &[(Good::Garnet, 1), (Good::Plate, 2)]),
     recipe(Good::Floodlights, 1, 240, &[(Good::Garnet, 6), (Good::Glass, 3), (Good::Wire, 3)]),
+    // The simple parts of a base, which a builder makes as they set them.
+    recipe(Good::Foundation, 1, 120, &[(Good::Plate, 3)]),
+    recipe(Good::Room, 1, 180, &[(Good::Plate, 5), (Good::Glass, 1)]),
+    recipe(Good::Tube, 1, 90, &[(Good::Plate, 2)]),
+    recipe(Good::Shaft, 1, 90, &[(Good::Plate, 2), (Good::Wire, 1)]),
+    recipe(Good::Window, 1, 90, &[(Good::Glass, 3)]),
+    recipe(Good::Locker, 1, 90, &[(Good::Plate, 2), (Good::Wire, 1)]),
+    recipe(Good::BaseLamp, 1, 60, &[(Good::Glass, 1), (Good::Wire, 1)]),
+    recipe(Good::Extractor, 1, 180, &[(Good::Plate, 4), (Good::Wire, 3), (Good::Glass, 1)]),
+    recipe(Good::Turret, 1, 180, &[(Good::Plate, 3), (Good::Wire, 3), (Good::Garnet, 2)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
+    recipe(Good::SuitBay, 1, 300, &[(Good::Plate, 8), (Good::Wire, 4), (Good::Glass, 4)]),
+    // Made where they are fitted, at a suit bay, and listed there alone.
+    recipe(Good::Headlamp, 1, 120, &[(Good::Garnet, 2), (Good::Glass, 3), (Good::Wire, 2)]),
+    recipe(Good::EchoMask, 1, 180, &[(Good::Sulfur, 2), (Good::Jade, 2), (Good::Glass, 4), (Good::Cell, 2)]),
+    recipe(Good::ShoulderGun, 1, 180, &[(Good::Alloy, 1), (Good::Wire, 3), (Good::Cell, 2)]),
+    recipe(Good::JoltCoil, 1, 180, &[(Good::Sulfur, 4), (Good::Wire, 4), (Good::Cell, 2)]),
+    recipe(Good::Booster, 1, 180, &[(Good::Alloy, 2), (Good::Jade, 2), (Good::Cell, 2)]),
+    recipe(Good::SpareLung, 1, 120, &[(Good::Plate, 3), (Good::Weave, 2), (Good::Biogel, 2)]),
+    recipe(Good::Magnet, 1, 120, &[(Good::Garnet, 2), (Good::Wire, 4), (Good::Plate, 2)]),
+    recipe(Good::Muffler, 1, 180, &[(Good::Sulfur, 3), (Good::Weave, 6), (Good::Alloy, 1)]),
+    // What calls hunters, and what sulfur is for.
+    by_hand(Good::NoiseMaker, 2, 60, &[(Good::Scrap, 1), (Good::Copper, 1)]),
+    recipe(Good::Tnt, 2, 90, &[(Good::Sulfur, 1), (Good::Plate, 1)]),
+    recipe(Good::RivetGun, 1, 240, &[(Good::Plate, 10), (Good::Wire, 6), (Good::Jade, 2)]),
+    recipe(Good::BrimstoneGun, 1, 300, &[(Good::Sulfur, 6), (Good::Alloy, 1), (Good::Wire, 3)]),
+    recipe(Good::Warheads, 1, 300, &[(Good::Sulfur, 10), (Good::Alloy, 2), (Good::Cell, 1)]),
 ];
 
 /// The recipe of a good, if it has one.

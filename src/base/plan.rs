@@ -2,7 +2,7 @@
 //! two pieces join, the ladders, what stands in the corners, the windows and
 //! the stations. It is never in the state: the pieces are.
 
-use std::f32::consts::{FRAC_PI_2, PI};
+use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
 use engine::prelude::*;
 
@@ -58,6 +58,11 @@ impl Inside {
         }
     }
 }
+
+/// How far from the middle of a suit bay, along x and along y, one stands who
+/// is fitted by its rig, and how far the rig's post in the corner is.
+pub const RIG_FEET: f32 = 12.0;
+const RIG_POST: f32 = 18.0;
 
 /// Half the inside of a part that fills a cell.
 pub const fn half(part: Part) -> f32 {
@@ -133,13 +138,14 @@ fn joins(airy: &[&Piece], out: &mut Inside) {
                 });
             }
         }
-        if piece.part == Part::Shaft {
-            let over = [piece.cell[0], piece.cell[1], piece.cell[2] + 1];
-            if let Some(b) = holder(over).filter(|b| airy[*b].part == Part::Shaft) {
-                out.ladders.push(Ladder {
-                    at: cell_at(piece.cell).ground(),
-                    rooms: (a, b),
-                });
+        // What stands on another has a ladder between the two, one at the most: up
+        // the middle of the first cell they share, which nothing ever stands in.
+        let mut joined: Vec<usize> = Vec::new();
+        for cell in piece.cells() {
+            let over = [cell[0], cell[1], cell[2] + 1];
+            if let Some(b) = holder(over).filter(|b| !joined.contains(b)) {
+                joined.push(b);
+                out.ladders.push(Ladder { at: cell_at(cell).ground(), rooms: (a, b) });
             }
         }
     }
@@ -167,6 +173,32 @@ fn fit_out(base: &Base, index: usize, piece: &Piece, out: &mut Inside) {
                 glass(out, side, half - 2.0, (3.0, 20.0));
             }
         }
+    }
+    if piece.part == Part::SuitBay {
+        // The rig in one corner, whose post alone stands in the way, and the
+        // suits by the next: the middle of the floor is free.
+        out.stands.push(Stand {
+            room: index,
+            x: (at.x + RIG_POST, at.x + half),
+            y: (at.y + RIG_POST, at.y + half),
+        });
+        out.whats.push(What::Rig);
+        out.stations.push(Station {
+            post: Post::Rig,
+            feet: at + vec3(RIG_FEET, RIG_FEET, 0.0),
+            facing: FRAC_PI_4,
+        });
+        out.stands.push(Stand {
+            room: index,
+            x: (at.x - 20.5, at.x - 8.5),
+            y: (at.y + half - 6.0, at.y + half),
+        });
+        out.whats.push(What::Suits);
+        out.stations.push(Station {
+            post: Post::Suits,
+            feet: at + vec3(-14.5, half - 10.0, 0.0),
+            facing: FRAC_PI_2,
+        });
     }
     if piece.part == Part::DockPool {
         out.stands.push(Stand {
@@ -252,8 +284,14 @@ fn fit_out(base: &Base, index: usize, piece: &Piece, out: &mut Inside) {
     let room = out.rooms[index];
     for spot in 0..4 {
         let held = |held: &Piece| held.cell == piece.cell && held.part.goes() == Goes::Corner && held.side % 4 == spot;
-        // By a pool, the console and the suits have the other two.
-        if base.pieces.iter().any(held) || piece.part == Part::DockPool && spot > 1 {
+        // By a pool, the console and the suits have the other two, and in a
+        // suit bay the rig and the suits.
+        let own = match piece.part {
+            Part::DockPool => spot > 1,
+            Part::SuitBay => spot < 2,
+            _ => false,
+        };
+        if base.pieces.iter().any(held) || own {
             continue;
         }
         let Some(nook) = dress::nook(&room, &whats, spot) else {

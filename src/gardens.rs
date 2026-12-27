@@ -16,6 +16,7 @@ use engine::prelude::*;
 use crate::finds;
 use crate::heights::noise;
 use crate::landmarks;
+use crate::sites;
 use crate::seabed::{BASE_LEVEL, BASE_SITE, BLUE_HOLE, EAST, EAST_SITE, LANE_HALF, Ore, Pass, SOUTH, START_BOAT, Spot, Stands, WRECK, Zone, floor_height, from_lane, mixed, roof};
 use crate::wreck;
 
@@ -25,16 +26,16 @@ const NEST: i32 = 128;
 const NESTS: (i32, i32) = (EAST as i32 / NEST, SOUTH as i32 / NEST);
 
 /// The spots so far, and which are in each square.
-struct Laid<'a> {
+pub(crate) struct Laid<'a> {
     all: &'a mut Vec<Spot>,
     nests: Vec<Vec<u32>>,
-    pass: Pass,
+    pub(crate) pass: Pass,
     /// How many spots there were before this pass.
     before: usize,
 }
 
 impl Laid<'_> {
-    fn put(&mut self, spot: Spot) {
+    pub(crate) fn put(&mut self, spot: Spot) {
         self.nests[(spot.y / NEST * NESTS.0 + spot.x / NEST) as usize].push(self.all.len() as u32);
         self.all.push(spot);
     }
@@ -56,7 +57,7 @@ impl Laid<'_> {
     }
 
     /// The same, so far off what lies loose.
-    fn is_free_by(&self, at: Vec3, wide: f32, loose: f32) -> bool {
+    pub(crate) fn is_free_by(&self, at: Vec3, wide: f32, loose: f32) -> bool {
         !self.near(at.ground(), 60.0).any(|spot| {
             let off = (spot.pos().ground() - at.ground()).length();
             let own = match spot.stands {
@@ -83,16 +84,17 @@ pub(crate) fn lay(all: &mut Vec<Spot>, pass: Pass, before: usize) {
     gardens(&mut laid);
     droops(&mut laid);
     nets(&mut laid);
-    // There is one blue hole.
+    // There is one blue hole, and the four sites are of the first crater.
     if pass == Pass::First {
         hole(&mut laid);
+        sites::lay(&mut laid);
     }
 }
 
 /// The ground at a place, in a tunnel or in the open: its height, or None where
 /// nothing may stand. `room` is what must be clear over it in a tunnel, and `steep`
 /// how far the ground may rise or fall in 9 units.
-fn ground(pass: Pass, at: Vec2, cave: bool, room: f32, steep: f32) -> Option<f32> {
+pub(crate) fn ground(pass: Pass, at: Vec2, cave: bool, room: f32, steep: f32) -> Option<f32> {
     if pass.edge(at) < 60.0 || !pass.has(at) {
         return None;
     }

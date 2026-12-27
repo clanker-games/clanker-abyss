@@ -3,7 +3,8 @@
 //!
 //! The knife and the shock lance reach a little ahead of the diver. A bolt
 //! flies and stops in the first thing it meets. The rail spear strikes
-//! everything on its line at once. None needs anything loaded: what holds
+//! everything on its line at once, and the brimstone gun's slugs burst, which is
+//! `src/arms.rs`. None needs anything loaded: what holds
 //! them back is the wait between two strokes, and the noise, which calls
 //! what is near.
 
@@ -42,6 +43,9 @@ pub struct HandsTuning {
     pub bolt: WeaponTuning,
     pub lance: WeaponTuning,
     pub spear: WeaponTuning,
+    /// From v0.9 on.
+    #[serde(default = "brimstone_since_v0_9")]
+    pub brimstone: WeaponTuning,
     /// How fast a bolt flies, in units a second.
     pub bolt_speed: f32,
     /// How near a diver takes up what floats loose, how fast it sinks, and
@@ -59,12 +63,17 @@ pub struct HandsTuning {
     pub flare_reach: f32,
 }
 
+fn brimstone_since_v0_9() -> WeaponTuning {
+    WeaponTuning { damage: 4, reach: 300.0, aim: 1.0, wait: 52, stun: 20, heard: 150.0 }
+}
+
 impl HandsTuning {
     pub fn of(&self, weapon: Option<Good>) -> &WeaponTuning {
         match weapon {
             Some(Good::BoltGun) => &self.bolt,
             Some(Good::ShockLance) => &self.lance,
             Some(Good::RailSpear) => &self.spear,
+            Some(Good::BrimstoneGun) => &self.brimstone,
             _ => &self.knife,
         }
     }
@@ -118,6 +127,18 @@ pub struct Hands {
     pub flashes: Vec<Flash>,
     pub loot: Vec<Loot>,
     pub flares: Vec<Flare>,
+    /// The brimstone gun's slugs that left this step, for the rest of the game to
+    /// take over: empty between steps.
+    #[serde(default)]
+    pub slugs: Vec<Slug>,
+}
+
+/// A slug on its way out of a diver's gun.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Slug {
+    pub by: u32,
+    pub from: Vec3,
+    pub way: Vec3,
 }
 
 /// A diver striking: who, from where, which way, with what.
@@ -128,6 +149,8 @@ pub struct Stroke {
     /// Of length 1.
     pub way: Vec3,
     pub weapon: Option<Good>,
+    /// The share of how far it is heard.
+    pub quiet: f32,
 }
 
 /// What a step of the weapons works on.
@@ -195,6 +218,8 @@ impl Hands {
                 way: stroke.way,
                 left: numbers.reach,
             }),
+            // Its slug bursts, so it is one of `World::arms`: `World::loose_slugs`.
+            Some(Good::BrimstoneGun) => self.slugs.push(Slug { by: stroke.by, from: stroke.from, way: stroke.way }),
             Some(Good::RailSpear) => {
                 // As far as the ground lets it.
                 let mut far = 0.0;
@@ -226,7 +251,7 @@ impl Hands {
                 }
             }
         }
-        if stroke.weapon != Some(Good::BoltGun) {
+        if !matches!(stroke.weapon, Some(Good::BoltGun | Good::BrimstoneGun)) {
             self.flashes.push(Flash {
                 from: stroke.from,
                 to,
@@ -239,7 +264,34 @@ impl Hands {
             weapon: stroke.weapon,
         });
         self.bury(&dead, fight);
-        fight.life.alert(stroke.from, numbers.heard);
+        fight.life.alert(stroke.from, numbers.heard * stroke.quiet);
+    }
+
+    /// A shoulder gun's shot at a creature: it stings and does not stop it.
+    pub fn shoot(&mut self, by: u32, from: Vec3, id: u32, tuning: &WeaponTuning, fight: &mut Fight) {
+        let Some(creature) = fight.life.creatures.iter_mut().find(|c| c.id == id) else {
+            return;
+        };
+        creature.nicked(tuning.damage);
+        let (hp, kind, to) = (creature.hp, creature.kind, creature.pos);
+        self.flashes.push(Flash { from, to, kind: Some(Good::ShoulderGun), born: fight.tick });
+        if hp > 0 {
+            fight.events.push(SupplyEvent::Struck { by, creature: id, hp });
+            return;
+        }
+        fight.events.push(SupplyEvent::Slain { by, creature: id, kind });
+        self.bury(&[id], fight);
+    }
+
+    /// A jolt coil's shock at what bit its wearer.
+    pub fn jolt(&mut self, by: u32, from: Vec3, id: u32, tuning: &WeaponTuning, fight: &mut Fight) {
+        let Some(to) = fight.life.creatures.iter().find(|c| c.id == id).map(|c| c.pos) else {
+            return;
+        };
+        self.flashes.push(Flash { from, to, kind: Some(Good::JoltCoil), born: fight.tick });
+        if fight.hurt(id, by, from, tuning) {
+            self.bury(&[id], fight);
+        }
     }
 
     /// Take the dead out of the sea, each leaving its goods.
@@ -248,8 +300,7 @@ impl Hands {
             let Some(creature) = fight.life.creatures.iter().find(|c| c.id == *id) else {
                 continue;
             };
-            let count = fight.breeds.breed(creature.kind).biogel;
-            self.leave(fight.ids, creature.pos, Stock::of(&[(Good::Biogel, count)]), fight.tick, false);
+            self.leave(fight.ids, creature.pos, crate::hunt::remains(creature.kind, fight.breeds), fight.tick, false);
         }
         fight.life.creatures.retain(|c| !dead.contains(&c.id));
     }
@@ -448,7 +499,7 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, shine: f32, tick: u32,
                     .tag("flash", id);
             }
         }
-        Some(Good::ShockLance) => {
+        Some(Good::ShockLance | Good::JoltCoil) => {
             let mut from = flash.from;
             for bit in 1..=6_u32 {
                 let share = bit as f32 / 6.0;
@@ -468,6 +519,25 @@ fn draw_flash(d: &mut DrawList, flash: &Flash, left: f32, shine: f32, tick: u32,
                     .tag("flash", id);
                 from = to;
             }
+        }
+        // A thin line that is gone at once, and a spark where it struck.
+        Some(Good::ShoulderGun) => {
+            let gone = 1.0 - left;
+            let from = flash.from + along * (gone * 1.6).min(1.0);
+            let part = flash.to - from;
+            if part.length() > 1.0 {
+                d.block(from + part * 0.5, vec3(part.length(), 0.5, 0.5), BOLT)
+                    .orient(pointing(heading, tilt))
+                    .shine(shine)
+                    .no_shadow()
+                    .tag("flash", id);
+            }
+            let side = (2.2 * left).max(0.1);
+            d.block(flash.to, vec3(side, side, side), BOLT)
+                .orient(Turn3::about(vec3(1.0, 0.4, 0.2), tick as f32 * 0.7))
+                .shine(shine)
+                .no_shadow()
+                .tag("flash", id);
         }
         Some(_) => {
             for bit in 0..5_u32 {

@@ -74,6 +74,7 @@ macro_rules! shape {
 }
 
 const ROOM: Shape = shape!("base_room": "base_room");
+const SUIT_BAY: Shape = shape!("base_suit": "base_suit");
 const DOME: Shape = shape!("base_dome": "base_dome", "base_dome_2");
 const POOL: Shape = shape!("base_pool": "base_pool", "base_pool_2");
 const TUBE: Shape = shape!("base_tube": "base_tube");
@@ -86,6 +87,7 @@ const TURBINE: Shape = shape!("base_turbine": "base_turbine");
 const HEAT_TAP: Shape = shape!("base_tap": "base_tap");
 const LAMP_POST: Shape = shape!("base_lamp": "base_lamp");
 const SENTRY: Shape = shape!("base_sentry": "base_sentry");
+const RIG: Shape = shape!("base_rig": "base_rig");
 /// What joins a room, whose shell nearly fills its cell, and what joins a
 /// tube, to the cell's edge.
 const JOIN: Shape = shape!("base_join":);
@@ -185,6 +187,12 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
             draw_joins(pen, piece, at, &JOIN);
             legs(pen, piece, at, plan::ROOM_HALF - 4.0);
         }
+        Part::SuitBay => {
+            pen.shape(&ROOM, at, 0);
+            pen.shape(&SUIT_BAY, at, 0);
+            draw_joins(pen, piece, at, &JOIN);
+            legs(pen, piece, at, plan::ROOM_HALF - 4.0);
+        }
         Part::DockPool => {
             pen.shape(&POOL, at, 0);
             let (x, y) = plan::POOL;
@@ -262,7 +270,12 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
             pen.shape(&SENTRY, at, 0);
             legs(pen, piece, at, 0.0);
         }
-        Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => {}
+        // What of it moves, and its pipes: `World::draw_works`.
+        Part::Rig => {
+            pen.shape(&RIG, at, 0);
+            legs(pen, piece, at, 15.0);
+        }
+        Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells | Part::Extractor | Part::Turret => {}
     }
 }
 
@@ -401,6 +414,8 @@ pub fn draw_ghost(d: &mut DrawList, ghost: &Ghost, tick: u32) {
         Goes::Wall if ghost.side.is_multiple_of(2) => vec3(4.0, 30.0, 18.0),
         Goes::Wall => vec3(30.0, 4.0, 18.0),
         Goes::Corner => vec3(13.0, 13.0, 14.0),
+        Goes::Ground if ghost.part == Part::Turret => vec3(12.0, 12.0, 18.0),
+        Goes::Ground => vec3(20.0, 20.0, 34.0),
     };
     let middle = place_of(ghost.part, ghost.cell, ghost.side);
     let mut bar = |off: Vec3, size: Vec3| {

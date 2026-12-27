@@ -103,7 +103,7 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
                 hand = hand.holding(MINE);
             }
         }
-        At::Helm { .. } | At::Guns { .. } => {}
+        At::Helm { .. } | At::Guns { .. } | At::Mount { .. } => {}
     }
     // Along the shore of the cay, by turns, where it is in the way.
     let ahead = diver.pos.ground() + Vec2::from_angle(diver.heading) * 24.0;

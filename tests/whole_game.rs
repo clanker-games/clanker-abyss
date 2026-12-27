@@ -1381,7 +1381,7 @@ impl Hand<'_> {
             }
             let home = self.now().world.crafts.home().id;
             match self.at() {
-                At::Helm { .. } | At::Guns { .. } => self.tap(USE)?,
+                At::Helm { .. } | At::Guns { .. } | At::Mount { .. } => self.tap(USE)?,
                 At::Deck { craft } if craft == home => self.on_deck()?,
                 At::Deck { .. } => self.leave_rooms()?,
                 At::Water | At::Ashore => self.in_water()?,

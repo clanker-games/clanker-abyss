@@ -69,6 +69,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                         tank: suit,
                         fins: k % 3,
                         lamp: k % 3,
+                        rig: [(k % 3) as u8, (n % 3) as u8, (k % 3) as u8, (n % 3) as u8],
                         paint: n,
                         skin: k % 4,
                     };
@@ -314,7 +315,7 @@ fn the_pieces_are_the_solids_they_are_cut_from() {
         faces_of(&std::fs::read_to_string(path).expect("a mesh file"))
     };
     let mut whole = std::collections::BTreeMap::new();
-    for file in ["boat", "jetski", "models", "diver", "vessels", "base", "reef", "atoll"] {
+    for file in ["boat", "marlin", "jetski", "models", "diver", "vessels", "base", "reef", "atoll"] {
         whole.extend(read(file));
     }
     let pieces = read("pieces");

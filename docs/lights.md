@@ -21,6 +21,7 @@ Units are the scene's, 8 to a metre. "Before" is the game at 2f6fe28, where a la
 |---|---|---|---|---|
 | Hand lamp | 170 | 0.78 | 14° to 45° | 14 over the head, 16 behind it, tipped 14° under the look |
 | Arc lamp | 320 | 0.82 | 18° to 45° | the same |
+| Headlamp, from a suit bay, beside either | 200 | 0.66 | 26° to 62° | 12 over the head and 14 behind it, 12° under the look |
 | PIKE | 208, and less of it from 15 over the water down, on the davit | 1.0 | 26° to 56° | 26 over the nose and 26 behind it, 18° under |
 | GRAMPUS, bow | 338 | 1.0 | 24° to 60° | 30 over and behind, 24° under |
 | GRAMPUS, keel | 140 | 0.6 | 30° to 60° | under the dive hatch, straight down |
@@ -37,7 +38,7 @@ All round, by reach and strength:
 | Crystals; lantern stalks, bulbs and glow caps; glow weed | 56, 1.0; 56, 0.8; 34, 0.5 |
 | A vent, a small one, ember rock | 90, 1.0; 50, 0.7; 36, 0.5 |
 | The glowing jelly, the maw's lure, cinder and emberwing, the warden | 50, 0.7; 60, 0.9; 44, 0.7; 110, 1.0 |
-| A flare, a blast, a lance's or rail spear's strike, a spat ember | 200, 0.9; 160, 1.0; 80, 0.6; 50, 0.9 |
+| A flare, a torpedo's blast and more or less by its reach, a lance's or rail spear's strike, a spat ember | 200, 0.9; 220, 1.1; 80, 0.6; 50, 0.9 |
 | A cutter's beam, a weld in the water, the GRAMPUS's arc ring | 50, 0.7; 50, 0.8; 110, 0.9 |
 | Her sides, the TENDER's deck, from the mast and from the davit | 90, 0.4; 90, 0.5 each |
 | A base's lamp post, dock pool, windows and hatches | 120, 0.9; 90, 0.6; 60, 0.35 |

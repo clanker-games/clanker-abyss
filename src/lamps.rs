@@ -19,6 +19,7 @@ use crate::hulls::Hull;
 use crate::life::{Kind, Life};
 use crate::mining::Mining;
 use crate::seabed::{self, Ore, Stands};
+use crate::sites;
 use crate::supply::drops::Phase;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
@@ -74,6 +75,9 @@ pub struct LampTuning {
     /// A diver's hand lamp and arc lamp, the TENDER's floods, the PIKE's lamp and the
     /// GRAMPUS's bow lamps.
     pub hand: Beam,
+    /// A headlamp, which a suit bay fits: from v0.9 on.
+    #[serde(default = "head_since_v0_9")]
+    pub head: Beam,
     pub arc_lamp: Beam,
     pub tender: Beam,
     pub pike: Beam,
@@ -125,6 +129,10 @@ pub(crate) fn since_v0_4() -> LampTuning {
 /// What the tunings of older worlds do not have: the lantern coral.
 fn glim() -> Glow {
     Glow { reach: 40.0, strength: 0.55 }
+}
+
+fn head_since_v0_9() -> Beam {
+    crate::Tuning::default().lamps.head
 }
 
 /// The colors of what shines, each as its solid has it with its nudge.
@@ -283,7 +291,10 @@ impl Lamps {
                 Stands::SmallVent => (HOT, tuning.small_vent),
                 Stands::Ember => (HOT, tuning.ember_rock),
                 Stands::Node(Ore::Lumen) | Stands::Loose(Ore::Lumen) => {
-                    if hides(spot.pos()) {
+                    // In a site's field they stand so near that every third lamp is enough,
+                    // and all of them would leave none of the frame's for what is round it.
+                    let crowded = id % 3 != 0 && sites::at(spot.pos().ground()).is_some();
+                    if crowded || hides(spot.pos()) {
                         continue;
                     }
                     let node = mining.at(id);
@@ -417,6 +428,7 @@ impl World {
             lamps.living(tuning, &self.life);
             self.lamps_burning(&mut lamps);
             self.lamps_built(&mut lamps);
+            self.lamps_works(&mut lamps);
         }
         if side != Some(Side::Under) {
             self.lamps_dropped(&mut lamps);
@@ -433,7 +445,8 @@ impl World {
             // One ashore lights the sand, and the shallows too; one who swims, the
             // water alone.
             let over = if side == Some(Side::Over) { self.stands_ashore(member) } else { 1.0 };
-            if reach <= 0.0 || over <= 0.0 {
+            let worn = diver.kit.works(Good::Headlamp, &self.tuning.supply);
+            if (reach <= 0.0 && !worn) || over <= 0.0 {
                 continue;
             }
             let Some(mut held) = self.lamp_held(member, own == Some(member)) else { continue };
@@ -445,7 +458,18 @@ impl World {
                 beam.back = 0.0;
             }
             let head = held.head + aside(held.look.0) * 7.0;
-            lamps.beam(head, held.look, &beam, reach, held.share, ("diver", u32::from(member)));
+            if reach > 0.0 {
+                lamps.beam(head, held.look, &beam, reach, held.share, ("diver", u32::from(member)));
+            }
+            // A headlamp shines wide from over their brow, by itself or beside the other.
+            if worn {
+                let mut beam = tuning.head;
+                if own != Some(member) {
+                    beam.back = 0.0;
+                }
+                let reach = self.tuning.supply.rig.head_reach;
+                lamps.beam(held.head, held.look, &beam, reach, held.share, ("headlamp", u32::from(member)));
+            }
         }
         for craft in self.crafts.list.iter().filter(|craft| craft.lit() && (craft.docked.is_none() || self.crafts.hangs(craft))) {
             let reach = craft.stats(&self.tuning).lamp;
@@ -466,6 +490,14 @@ impl World {
                     // Her two lamps, as one.
                     let nose = pose.to_world(vec3(13.0, 0.0, 4.0));
                     lamps.beam(nose, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("jetski", craft.id));
+                }
+                // Her floods over the bow, and one over her aft deck and the winch.
+                CraftKind::Marlin => {
+                    let floods = pose.to_world(vec3(20.0, 0.0, 33.0));
+                    lamps.beam(floods, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("marlin", craft.id));
+                    if side != Some(Side::Under) {
+                        lamps.glow(pose.to_world(vec3(-30.0, 0.0, 38.0)), PALE, tuning.deck, 1.0, ("marlin", craft.id));
+                    }
                 }
                 _ if side == Some(Side::Over) => {}
                 CraftKind::Pike => {
@@ -505,8 +537,13 @@ impl World {
         }
         lamps.sort = Sort::Passing;
         for (id, blast) in self.arms.blasts.iter().enumerate() {
-            let left = 1.0 - (tick.wrapping_sub(blast.born) as f32 / arms::BLAST_STEPS as f32).min(1.0);
-            lamps.burn(blast.pos, BLAST, tuning.blast, least(lamps, blast.pos) * left * left, ("blast", id as u32));
+            let left = 1.0 - (tick.wrapping_sub(blast.born) as f32 / arms::BLAST_BURNS as f32).min(1.0);
+            let glow = Glow { reach: tuning.blast.reach * (blast.reach / 80.0).clamp(0.4, 1.4), ..tuning.blast };
+            lamps.burn(blast.pos, BLAST, glow, least(lamps, blast.pos) * left * left, ("blast", id as u32));
+        }
+        // What burns its way through the water lights it as it goes.
+        for shot in self.arms.torpedoes.iter().filter(|shot| shot.shot != arms::Shot::Rivet) {
+            lamps.glow(shot.pos, FLARE, tuning.spark, 1.0, ("shot", shot.id));
         }
         // A bolt gun fires four times a second: its sparks light nothing, or the
         // floor would flicker with it.
@@ -560,6 +597,22 @@ impl World {
                 lamps.glow(base.frame.to_world(at + off), color, glow, 1.0, ("base", piece.id));
             }
         }
+    }
+
+    /// The lamps of what works on the seabed by itself, as it goes on and off.
+    fn lamps_works(&self, lamps: &mut Lamps) {
+        let tuning = &self.tuning.lamps;
+        lamps.sort = Sort::Works;
+        let works = &self.crafts.works;
+        for drill in works.drills.iter().filter(|drill| self.drills_now(drill)) {
+            let off = if drill.is_rig() { vec3(-15.0, 13.0, 37.0) } else { vec3(0.0, 0.0, 39.0) };
+            let at = drill.at + Turn3::about_z(drill.heading).apply(off);
+            lamps.glow(at, ROOMS, tuning.window, 1.0, ("works", drill.id));
+        }
+        for turret in works.turrets.iter().filter(|turret| turret.hp > 0 && turret.shots > 0) {
+            lamps.glow(turret.at + vec3(0.0, 0.0, 22.0), TEAL, tuning.nugget, 1.0, ("works", turret.id));
+        }
+        lamps.sort = Sort::Stands;
     }
 
     /// What orbit sends: fire as it comes down and the buoy's lamp once it lies.

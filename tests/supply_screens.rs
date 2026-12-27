@@ -6,7 +6,7 @@ use abyss::supply::gear::Slot;
 use abyss::supply::goods::{Class, GOODS, Good};
 use abyss::supply::pages::ICONS;
 use abyss::supply::requests::{Open, REQUESTS, RequestId, Sort};
-use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, asks, contract_card, request_card, widgets};
+use abyss::supply::screens::{BODY, Hands, HEAD, Page, Press, SHELVES, Shelf, View, Widget, BENCHES, asks, bench_title, contract_card, request_card, widgets};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Kit, Place, Supply, SupplyEvent, SupplyTuning};
 use abyss::{Tuning, World};
@@ -17,6 +17,7 @@ const ABOARD: Place = Place {
     stores: true,
     uplink: true,
     workshop: true,
+    suits: false,
     boat: vec2(500.0, 500.0),
 };
 
@@ -57,6 +58,8 @@ impl Player {
             tick: 0,
             events: Vec::new(),
         };
+        // The suit bay's page is there only by its rig.
+        player.place.suits = page == Page::Rig;
         player.kit.screen.open(page, &player.supply);
         player
     }
@@ -120,13 +123,35 @@ fn rich(page: Page) -> Player {
 fn every_page() -> Vec<Player> {
     let mut all = Vec::new();
     for page in Page::ALL {
-        let count = if page == Page::Pack || page == Page::Workshop { 1 } else { 7 };
+        let count = if matches!(page, Page::Pack | Page::Workshop | Page::Rig) { 1 } else { 7 };
         for (place, shelf) in SHELVES.into_iter().enumerate().take(count) {
             let mut player = rich(page);
             player.kit.screen.shelf = shelf;
             player.kit.screen.tier = (place as u32).min(4) + 1;
             all.push(player);
         }
+    }
+    // A suit with nothing on it, one that is full, one too small for what is on it,
+    // and a pack's page that tells what is.
+    let full = vec![Good::Headlamp, Good::JoltCoil, Good::SpareLung, Good::Muffler];
+    for (page, on, suit, stored) in [
+        (Page::Rig, full[..3].to_vec(), Some(Good::ThermalSuit), 40),
+        (Page::Rig, full.clone(), None, 0),
+        (Page::Rig, Vec::new(), Some(Good::PlatedSuit), 0),
+        (Page::Rig, vec![Good::Headlamp], None, 1),
+        (Page::Pack, full, Some(Good::AbyssalSuit), 40),
+    ] {
+        let mut player = rich(page);
+        player.kit.rig.on = on;
+        player.kit.worn.take_off(Slot::Suit);
+        if let Some(suit) = suit {
+            player.kit.worn.wear(suit);
+        }
+        player.supply.stores = Stock::of(&Good::all().map(|good| (good, stored)).collect::<Vec<_>>());
+        if stored == 0 {
+            player.supply.contracts.met.clear();
+        }
+        all.push(player);
     }
     let mut asks = |open: Vec<RequestId>, met: usize, stored: u32| {
         let mut player = rich(Page::Contracts);
@@ -545,5 +570,13 @@ fn no_icon_lies_over_another_or_over_a_word() {
                 assert!(!icon.overlaps(*word), "{page}: {name} and \"{text}\"");
             }
         }
+    }
+}
+
+/// The names of the workshop's shelves stand in their tabs, 59 wide, in letters of 6.
+#[test]
+fn the_shelves_of_the_workshop_have_short_names() {
+    for bench in BENCHES {
+        assert!(bench_title(bench).len() <= 8, "{}", bench_title(bench));
     }
 }

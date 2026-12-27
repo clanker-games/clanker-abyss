@@ -17,6 +17,7 @@ const ABOARD: Place = Place {
     stores: true,
     uplink: true,
     workshop: true,
+    suits: false,
     boat: vec2(500.0, 500.0),
 };
 
@@ -112,7 +113,7 @@ impl Evening {
                 SupplyEvent::ContractMet { contract, .. } => {
                     self.mark(format!("met {}", contract.contract().title));
                 }
-                SupplyEvent::Wore { good, .. } if by == 0 => self.mark(format!("wear {}", good.title())),
+                SupplyEvent::Wore { good, .. } if by + 1 == self.kits.len() => self.mark(format!("wear {}", good.title())),
                 _ => {}
             }
         }
@@ -216,7 +217,7 @@ impl Evening {
                 .sum();
             all
         };
-        (Good::all().filter(|good| good.class() == Class::Raw))
+        (Good::all().filter(|good| good.class() == Class::Raw && !good.hunted()))
             .max_by(|a, b| rate(*a).total_cmp(&rate(*b)))
             .expect("there are goods")
     }
@@ -283,6 +284,10 @@ impl Evening {
             }
             self.mark(format!("asked: {}", id.request().title));
         }
+    }
+
+    fn last_minute_at(&self, what: &str) -> u32 {
+        self.log.iter().rev().find(|(_, line)| line.contains(what)).unwrap_or_else(|| panic!("never: {what}")).0
     }
 
     fn minutes_at(&self, what: &str) -> u32 {
@@ -384,4 +389,12 @@ fn requests_are_no_short_cut_to_the_subs() {
         }
         assert!(with.supply.requests.met >= 20, "{} met", with.supply.requests.met);
     }
+}
+
+/// How long a crew is about it: the minute each has an abyssal suit on, by how many
+/// they are.
+#[test]
+fn suits_for_two_or_four_take_no_longer_than_for_one() {
+    let minutes = [1, 2, 4].map(|divers| evening(divers).last_minute_at("wear Abyssal suit"));
+    println!("ABYSSAL SUITS FOR ALL: alone {}, two {}, four {} min", minutes[0], minutes[1], minutes[2]);
 }

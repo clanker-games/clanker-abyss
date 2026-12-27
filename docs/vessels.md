@@ -16,6 +16,8 @@ The order of a step: divers' input, then crafts move, then hulls (water, power, 
 
 `src/craft/deck.rs`. A `Deck` is rooms (boxes of air), doors between two rooms on one floor, ladders between two floors, and stands, what one cannot walk through. A walker may stand where `Deck::stands` says, so `check_invariants` can ask the same question. Doors shut by a bit each: a shut door stops divers and water. The crafts' decks are consts, the bases' are made from their pieces.
 
+A ladder is `use`, `Prompt::Ladder`: one press sets `Diver::climbs`, and `Aboard::taken` brings the diver to the ladder and all the way to its other floor, a second for the GRAMPUS's. The line on screen says up or down by the floor they are on; on a middle floor, with a ladder each way, it is down for who looks down. A press on the way turns them back. `a` and `b` still climb by hand, for one who wants to hang there, and take over from it. One by a ladder welds a breach only while they look at it, so a flooded room is climbed out of. `tests/ladders.rs` holds this.
+
 The view inside is from the diver's own eyes: walls 26 units off leave no room for a camera behind the back. Inside, the hull's outside is not drawn, and the sea shows through the windows, which are openings in the walls.
 
 Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` works out what the eye sees through each window, pool, passage and open door, and the rest is not drawn: `World::sight_out` for the sea and `Inside::looks` for the rooms beside. What it leaves out can never be seen, which `tests/craft_sight.rs` checks by following straight lines. Anything new drawn under the water asks `Hides` with its middle and how far it reaches, or it costs its whole price to an eye aboard. A new kind of opening in a wall goes in `Inside::sight` too, or it shows an empty sea.
@@ -40,11 +42,15 @@ Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` wor
 
 `src/vessels/hands.rs`. The helm of the large sub rings orders, astern to full, that stand with nobody there, so one diver alone can set her going and walk aft. With nobody of the crew aboard she stops. The rudder and the ballast are held. Her torpedoes and her shock are the gunner's while one is at the guns, by a periscope over the hull, and the pilot's while none is. `ping`, `decoy` and `lamp` work at the helm of any craft fitted for them, and `view` shows her from outside.
 
+The arc ring, `craft/gear.rs`, answers each shot: `Gear::shock` gives what it struck or why it did not fire, and `hands.rs` tells the one who fired. Its line in the panel says how many are in reach. The bolts to each creature are drawn, from inside through the windows too. One whose eye is in the rooms saw nothing of it before.
+
+The PIKE has a second weapon slot, the last of her slots, so that an old save's stay where they were, `Fits::grown`. With the rivet gun in one `fire` is the gun and `build` the torpedo; without it both are the torpedo. `Fitting::Warheads` makes a craft's torpedoes `Shot::Sulfur`.
+
 A small sub docks from below, in the large one's bay or a base's pool, with `use` at its helm within reach of the berth. Docked it is fed, mended, loaded and refitted, goes where its host goes, and is boarded from inside. The boat has a berth for one too, under her davit: "The boat's cranes" below. A large sub lying still by a pool room is moored, which feeds and mends her too. What feeds it all is the base's own power.
 
 A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, under the starboard window of the wheelhouse, `Does::Refit`, works on every craft beside her.
 
-The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
+The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. The boat's is read from anywhere near the table by one who looks at it, `Sight` of its station, which goes before the wheel and the refit console for them and for nobody else. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
 
 ## The PIKE on the water
 
@@ -79,6 +85,19 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - The boat's port crane has a hook for one, `dock::JETSKI`. A rider within reach of it hooks her with `use` and stands on the deck by the crane; from there, `Does::Crane`, or from the water under her, `use` rides her again and she falls to the water. She hangs clear of the boat's ladders, which are found first by a swimmer who is not right under her. `Craft::swing` is what is left of her way up to it: the picture's ease, but in the state, since her place follows from it.
 - `CraftKind::closed` is whether a pilot is shut up inside, as in the PIKE; `walked` whether there is a deck. She is neither.
 
+## The MARLIN
+
+`src/marlin.rs` is her hull, deck, steering and drawing, `src/hunt.rs` all that is done from her deck: the crew's armed fishing boat, 124 units long, bought beside the TENDER. `[marlin]` in the tuning holds how she handles and `[marlin.hunt]` the rest; her solids are `scripts/art_marlin.py`'s, to the same measures as `BLOCKS` and `MOUNTS`, so change them together. `tests/marlin.rs` holds it all, by the hands of `tests/hunters/`, and `examples/fishing.rs` draws a hunt as strips of film.
+
+- She moves in `World::step_vessels` after the TENDER and the large subs and before the jetskis, and gives way to the larger hulls, `marlin::others`. `boat::go` is one step of a boat under a hand, hers and the TENDER's. The boats are solid to a PIKE alike.
+- Her posts are `marlin::MOUNTS`: the harpoon, a repeater to each side, the winch. One who stands to one is `At::Mount`, and `marlin::stand_to` holds them behind it. The helm has the harpoon while nobody stands to it, `World::gun_of`, and rolls the charges, which are her `torpedoes`, loaded by the TENDER out of the stores.
+- `World::deck_sight` is the eye of one at a post or her helm. It is worked from the state alone and never from a `Decor`, since shots go by it: what lies under the cross is shot at, a creature a little ahead of where it swims.
+- `Craft::rig` is the state of her deck: each gun's aim, wait and heat, the harpoon's line, how much of the winch's is out and what hangs from it, and who came for it. Only the load is saved. `World::hunt` is what is on its way from her: shots and charges, and where the sea is fished out.
+- The call: `World::call_heard` says whether what hangs there is heard, and why not, which the winch's strip shows. `hunt::answers` is the table of what comes, by the zone, the depth and the wave; a third more come for each more of the crew aboard. They come by `Life::send`, from out of sight, and run in shallow so that who is on deck sees them, with foam over their backs, `draw_risen`.
+- She is prey only while a call is out or its hunters are about, and 10 seconds after, `Rig::prey`, with somebody aboard: a row of six balls under her. At any other time nothing minds her, nor by the TENDER.
+- What floats near her is gaffed into the stores, a pack that a diver lost excepted. `hunt::remains` is what a creature leaves, whatever kills it.
+- Lost, she sinks as a PIKE does and is replaced for a quarter. The pump in her helm's seat mends her while `use` is held.
+
 ## Bases
 
 `src/base/`. A base is a frame set on the floor and turned as its first piece was, and a lattice of cells 48 by 48 and 26 high. A piece fills cells and has ports, sides that join. Two pieces side by side join when both have a port there, and the join is a door, with nothing for the player to line up.
@@ -88,6 +107,7 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - Strength: each piece loads the base by the depth, windows most, and foundations and plates bear it. Under 0 it leaks until that is put right. That is the depth limit.
 - Power is made by turbines and heat taps, kept in cells, and used by what stands inside. With power the base makes air. Without, its air is used up.
 - A sentry outside shoots the nearest thing that hunts, on the base's power: `src/base/sentry.rs`.
+- A suit bay, `Part::SuitBay`, is a room of one cell whose rig stands in one of its corners, with a rack and shelves in the others: it takes hatches and windows in its walls and nothing in its corners. On the rig, `Post::Rig`, a diver sees themselves from in front while the arms work, `World::rig_view`; one at a time stands there, and it needs power. What it fits is in `docs/supply.md`.
 - A dock pool holds a craft from below, charges and mends it. A sub must fit under it, so it goes on a slope's edge or up a shaft.
 - Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air. With no bunk one wakes in the rooms of the large sub or the base they were last in, unless they have been on the boat since: `Diver::quarters`.
 - Who leaves the match or the session aboard a sub or in a base comes back where they stood, and one who has never been here comes in where the crew is, when that is far from the boat: `World::come_back`.

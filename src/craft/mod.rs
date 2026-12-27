@@ -33,13 +33,15 @@ pub mod station;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::works::Works;
 use crate::base::sentry::Bolt;
 use crate::supply::stock::Stock;
 use crate::base::{Base, plan};
 use crate::hulls::Hull as Bottom;
 use crate::ways::{pointing, wrapped};
 use crate::work::boat_wheel;
-use crate::{Tuning, boat, jetski, seabed, sub, water};
+use crate::hunt::Rig;
+use crate::{Tuning, boat, jetski, marlin, seabed, sub, water};
 
 use deck::{Deck, Frame};
 use dock::Host;
@@ -63,6 +65,9 @@ pub struct VesselTuning {
     pub jetski: Stats,
     pub pike: Stats,
     pub grampus: Stats,
+    /// From v0.9 on.
+    #[serde(default = "marlin::stats_since")]
+    pub marlin: Stats,
     pub fitting: Effects,
 }
 
@@ -74,6 +79,7 @@ impl VesselTuning {
             Class::Jetski => &self.jetski,
             Class::Pike => &self.pike,
             Class::Grampus => &self.grampus,
+            Class::Marlin => &self.marlin,
         };
         fits.stats(own, &self.fitting)
     }
@@ -91,6 +97,8 @@ pub enum CraftKind {
     Pike,
     /// The large sub, with rooms to walk in.
     Grampus,
+    /// The fishing boat: a deck of guns, and a winch to call up what they are for.
+    Marlin,
 }
 
 /// A box in a craft's own frame, from its least corner to its greatest.
@@ -130,6 +138,10 @@ pub enum Does {
     Crane,
     /// Lift a PIKE by her out of the water, or board the one that hangs there.
     Davit,
+    /// Mend the hull here, while it is held.
+    Mend,
+    /// Stand to a gun of the deck, or to the winch, by its place in [`marlin::MOUNTS`].
+    Mount(u8),
 }
 
 /// A place on a craft where `use` does something.
@@ -141,6 +153,37 @@ pub struct Station {
     pub reach: f32,
     /// Where a diver stands who uses it.
     pub to: Vec3,
+    /// From where it is used by looking at it, too.
+    pub sight: Option<Sight>,
+}
+
+/// What of a station one looks at who uses it from farther off than its reach: a
+/// thing as wide as a table is used from any side of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sight {
+    /// The thing, seen from above, and how near its edge one stands.
+    pub x: (f32, f32),
+    pub y: (f32, f32),
+    pub reach: f32,
+    /// How far to a side of it one may look, in radians.
+    pub aside: f32,
+    /// Where one stands: the room it is in.
+    pub from: Block,
+}
+
+impl Sight {
+    /// Whether one there who looks so has it before them.
+    pub fn takes(&self, at: Vec3, heading: f32) -> bool {
+        let Block { min, max } = self.from;
+        let within = at.x > min.x && at.x < max.x && at.y > min.y && at.y < max.y && at.z > min.z - 1.0 && at.z < max.z;
+        let edge = vec2(at.x.clamp(self.x.0, self.x.1), at.y.clamp(self.y.0, self.y.1)) - at.ground();
+        if !within || edge.length() > self.reach {
+            return false;
+        }
+        let to = vec2((self.x.0 + self.x.1) / 2.0, (self.y.0 + self.y.1) / 2.0) - at.ground();
+        let off = |to: Vec2| wrapped(trig::atan2(to.y, to.x) - heading).abs();
+        off(edge).min(off(to)) < self.aside
+    }
 }
 
 /// Where a craft is and how it is turned, the swell in it: the way between its
@@ -172,6 +215,7 @@ impl CraftKind {
             CraftKind::Jetski => "JETSKI",
             CraftKind::Pike => "PIKE",
             CraftKind::Grampus => "GRAMPUS",
+            CraftKind::Marlin => "MARLIN",
         }
     }
 
@@ -182,6 +226,7 @@ impl CraftKind {
             CraftKind::Jetski => Class::Jetski,
             CraftKind::Pike => Class::Pike,
             CraftKind::Grampus => Class::Grampus,
+            CraftKind::Marlin => Class::Marlin,
         }
     }
 
@@ -193,12 +238,14 @@ impl CraftKind {
             CraftKind::Jetski => jetski::BLOCKS,
             CraftKind::Pike => sub::BLOCKS,
             CraftKind::Grampus => &[],
+            CraftKind::Marlin => marlin::BLOCKS,
         }
     }
 
     pub const fn stations(self) -> &'static [Station] {
         match self {
             CraftKind::Tender => boat::STATIONS,
+            CraftKind::Marlin => marlin::STATIONS,
             CraftKind::Jetski | CraftKind::Pike | CraftKind::Grampus => &[],
         }
     }
@@ -211,6 +258,7 @@ impl CraftKind {
             CraftKind::Jetski => jetski::BOTTOMS,
             CraftKind::Pike => sub::BOTTOMS,
             CraftKind::Grampus => grampus::BOTTOMS,
+            CraftKind::Marlin => marlin::BOTTOMS,
         }
     }
 
@@ -221,6 +269,7 @@ impl CraftKind {
             CraftKind::Jetski => 18.0,
             CraftKind::Pike => 22.0,
             CraftKind::Grampus => 190.0,
+            CraftKind::Marlin => 76.0,
         }
     }
 
@@ -277,6 +326,8 @@ pub struct Craft {
     /// turn. They change nothing but the picture.
     pub prop: u32,
     pub lean: Vec2,
+    /// What is worked from the deck of a MARLIN: her guns, and the call on her winch.
+    pub rig: Option<Rig>,
 }
 
 impl Craft {
@@ -307,6 +358,7 @@ impl Craft {
             sinking: 0,
             prop: 0,
             lean: Vec2::ZERO,
+            rig: (kind == CraftKind::Marlin).then(Rig::default),
         }
     }
 
@@ -349,6 +401,7 @@ impl Craft {
             CraftKind::Tender => boat::pose(self, tick),
             CraftKind::Jetski => jetski::pose(self, tick),
             CraftKind::Pike => sub::pose(self, tick),
+            CraftKind::Marlin => marlin::pose(self, tick),
             CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
@@ -381,6 +434,13 @@ impl Craft {
         walk(self.kind.blocks(), figure, at, go, fall)
     }
 
+    /// The station one uses who stands at a place in its own frame and looks along
+    /// `heading` there: what they look at within its [`Sight`], before the nearest.
+    pub fn station_for(&self, at: Vec3, heading: f32) -> Option<&'static Station> {
+        let seen = (self.kind.stations().iter()).find(|s| s.sight.is_some_and(|sight| sight.takes(at, heading)));
+        seen.or_else(|| self.station_near(at))
+    }
+
     /// The station nearest a place in its own frame, of those within reach.
     pub fn station_near(&self, at: Vec3) -> Option<&'static Station> {
         let far = |s: &Station| (s.at - at).length();
@@ -402,12 +462,10 @@ impl Craft {
             }
             CraftKind::Jetski => jetski::draw(self, d, part, tick, steer, lamps(self.pos)),
             CraftKind::Pike => sub::draw(self, d, part, tick, &lamps),
+            CraftKind::Marlin => marlin::draw(self, d, part, tick, self.pose(tick).to_local(eye), lamps(self.pos)),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
                 outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id, None);
-                if let Some(born) = self.gear.arc {
-                    gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick, water::shine(self.pos, eye, reach));
-                }
             }
         }
     }
@@ -506,8 +564,11 @@ pub struct Crafts {
     /// The bases on the seabed.
     pub bases: Vec<Base>,
     pub decoys: Vec<Decoy>,
-    /// The sentries' shots.
+    /// The sentries' shots, and the turrets'.
     pub bolts: Vec<Bolt>,
+    /// The extractors, the rigs and the turrets.
+    #[serde(default)]
+    pub works: Works,
 }
 
 /// What a diver is aboard.
@@ -657,6 +718,7 @@ impl Crafts {
     pub fn hold(&self, at: Vec3, radius: f32, tick: u32) -> bool {
         self.list.iter().any(|craft| craft.holds(at, radius, tick))
             || self.bases.iter().any(|base| base.holds(at, radius))
+            || self.works.holds(at, radius)
     }
 
     /// Whether a ball is in what a creature goes round: a base, or the large
@@ -680,7 +742,7 @@ impl Crafts {
 
     /// One step of every craft. `helm` is the input of whoever is at a craft's
     /// helm, and `Input::NONE` for one nobody drives. The large sub, what is
-    /// docked, and the jetskis, who keep clear of all the rest, move in
+    /// docked, the MARLINs, and the jetskis, who keep clear of all the rest, move in
     /// `World::step_vessels`.
     pub fn step(&mut self, helm: impl Fn(u32) -> Input, tuning: &Tuning) {
         let hung: Vec<(Vec3, f32)> = (self.list.iter())
@@ -693,11 +755,12 @@ impl Crafts {
                 craft.sinking -= 1;
                 match craft.kind {
                     CraftKind::Jetski => jetski::sink(craft),
+                    CraftKind::Marlin => marlin::sink(craft),
                     _ => sub::sink(craft, &tuning.sub),
                 }
                 continue;
             }
-            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski) {
+            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski | CraftKind::Marlin) {
                 continue;
             }
             let input = helm(craft.id);
@@ -735,6 +798,9 @@ impl Crafts {
                     "craft {} at ({}, {}, {}) is in the floor or a rock, or out of the water",
                     craft.id, at.x, at.y, at.z
                 ));
+            }
+            if craft.kind == CraftKind::Marlin && craft.whole() && marlin::aground(at, craft.heading) {
+                return Err(format!("craft {} at ({}, {}, {}) is on the ground or in a rock", craft.id, at.x, at.y, at.z));
             }
             if craft.kind == CraftKind::Jetski && craft.whole() && jetski::aground(at, craft.heading) {
                 return Err(format!("craft {} at ({}, {}, {}) is on the ground or in a rock", craft.id, at.x, at.y, at.z));

@@ -279,6 +279,24 @@ def room():
     return s
 
 
+def suit_bay():
+    s = Solid("base_suit", "What a suit bay has on its roof, over the shell of a room: a great diving helmet with a lit port to each side.")
+    s.lathe([(25.6, 9.6, 9.6), (27.4, 9.6, 9.6), (28.2, 7.4, 7.4)], 8, lambda span, _side: "trim" if span == 0 else HAZARD, axis="z", phase=EIGHTH)
+    s.ball((0, 0, 32.4), (7.6, 7.6, 6.8), lambda span, side: AMBER if side % 2 == 0 else HAZARD, sides=8, levels=4, phase=EIGHTH)
+    for quarter in range(4):
+        with s.at(0, 0, 32.6, rz=90 * quarter):
+            s.lathe([(6.2, 3.7, 3.7), (7.9, 3.4, 3.4), (8.1, 2.7, 2.7)], 8, lambda span, _side: STEEL if span == 0 else STEEL_LIGHT, phase=EIGHTH, ends=(None, LAMP))
+            s.box((8.2, 0, 0), (0.4, 0.5, 5.2), STEEL)
+            s.box((8.2, 0, 0), (0.4, 5.2, 0.5), STEEL)
+    s.lathe([(38.6, 1.6, 1.6), (39.8, 1.6, 1.6), (40.2, 1.0, 1.0)], 6, STEEL_LIGHT, axis="z", ends=(None, STEEL))
+    # A band round the walls, and a locker of tanks on one of them.
+    for quarter in range(4):
+        with s.at(rz=90 * quarter):
+            for y in (-19.4, 19.4):
+                s.box((ROOM + 0.5, y, 13.0), (0.8, 2.6, 15.0), "trim")
+    return s
+
+
 def dome():
     s = Solid("base_dome", "A base's room of glass from outside.")
     shape = cut_square(ROOM, 7)
@@ -483,6 +501,123 @@ def sentry_head():
     return s
 
 
+def rig():
+    s = Solid("base_rig", "A rig, the large extractor of a base: its skid, engine, tank and the frame its beam rocks on at (0, 0, 24).")
+    s.box((0, 0, 1.4), (38, 34, 2.8), IRON)
+    for side in (-1, 1):
+        s.box((0, side * 16.4, 2.2), (40, 2.6, 4.4), "trim" if side > 0 else HAZARD)
+        # The frame, an A on each side, and the bar across its top.
+        s.tube([(-7.5, side * 6.5, 2.8), (0, side * 4.6, 24)], 1.3, 6, STEEL_LIGHT)
+        s.tube([(7.5, side * 6.5, 2.8), (0, side * 4.6, 24)], 1.3, 6, STEEL_LIGHT)
+        s.tube([(-3.9, side * 5.6, 13), (3.9, side * 5.6, 13)], 0.8, 6, STEEL_DARK)
+    s.tube([(0, -6.4, 24), (0, 6.4, 24)], 1.5, 8, STEEL_DARK, ends=(HAZARD, HAZARD))
+    # The engine under the beam's tail, and the tank under its head.
+    with s.at(-13, 0, 2.8):
+        s.lathe([(0, 6.4, 6.4), (5.4, 6.4, 6.4), (7.0, 4.6, 4.6)], 10, lambda span, side: "trim" if span == 0 and side % 2 else CREAM, axis="z", ends=(None, STEEL_DARK))
+        s.lathe([(7.0, 1.8, 1.8), (10.4, 1.8, 1.8)], 8, IRON, axis="z", ends=(None, HAZARD))
+    with s.at(13, 0, 2.8):
+        s.lathe([(0, 4.4, 4.4), (4.4, 4.4, 4.4), (5.6, 2.6, 2.6)], 10, STEEL_DARK, axis="z", ends=(None, BLACK))
+    for side in (-1, 1):
+        with s.at(3, side * 12, 6.4, ry=90):
+            s.lathe([(-10, 2.2, 2.2), (-8.6, 3.5, 3.5), (8.6, 3.5, 3.5), (10, 2.2, 2.2)], 10, lambda span, _side: CREAM if span == 1 else STEEL_DARK, axis="z", ends=(STEEL_DARK, STEEL_DARK))
+            s.lathe([(-2, 3.8, 3.8), (2, 3.8, 3.8)], 10, "trim", axis="z", ends=(None, None))
+    # The mast of its lamp.
+    s.tube([(-15, 13, 2.8), (-15, 13, 31)], 0.9, 6, STEEL_DARK)
+    s.box((-15, 13, 31.4), (3.4, 3.4, 1.2), HAZARD)
+    return s
+
+
+def rig_beam():
+    s = Solid("rig_beam", "A rig's beam, which rocks about its middle: the head ahead over the well, the weight behind.")
+    s.loft(
+        [
+            section(-14, [(1.8, -1.6), (1.8, 1.6), (-1.8, 1.6), (-1.8, -1.6)]),
+            section(0, [(2.6, -2.2), (2.6, 2.2), (-2.6, 2.2), (-2.6, -2.2)]),
+            section(12, [(1.8, -1.6), (1.8, 1.6), (-1.8, 1.6), (-1.8, -1.6)]),
+        ],
+        lambda span, side: HAZARD if side % 2 else CREAM,
+        ends=(IRON, IRON),
+    )
+    s.box((-13.5, 0, -2.6), (6.4, 6.4, 6.4), IRON)
+    s.box((-13.5, 0, -2.6), (3.0, 7.2, 3.0), HAZARD)
+    s.prism([(11, -5.4), (14.6, -4.2), (15.4, 0), (14.6, 4.2), (11, 4.4)], -1.7, 1.7, STEEL_LIGHT)
+    s.tube([(13, 0, -4.4), (13, 0, -17)], 0.7, 6, STEEL_LIGHT)
+    s.gem((0, 0, 3.6), 1.4, LAMP)
+    return s
+
+
+def rig_cap():
+    s = Solid("rig_cap", "What a rig sets on a node of ore, which turns: three claws and the cap they hang from.")
+    for k in range(3):
+        with s.at(rz=120 * k):
+            s.tube([(10.5, 0, -0.6), (9.6, 0, 9), (6.0, 0, 16.6), (2.4, 0, 19.4)], 1.0, 5, HAZARD if k == 0 else STEEL_LIGHT, ends=(IRON, None))
+            s.box((10.6, 0, 0.6), (2.8, 3.4, 2.4), IRON)
+    s.lathe([(17.4, 3.2, 3.2), (20.4, 3.8, 3.8), (22.2, 2.0, 2.0)], 8, lambda span, _side: STEEL_DARK if span else CREAM, axis="z", ends=(IRON, LAMP))
+    return s
+
+
+def extractor():
+    s = Solid("extractor", "An extractor: three legs over a node of ore, and the tank on them; its bit hangs from (0, 0, 24).")
+    for k in range(3):
+        with s.at(rz=120 * k + 180):
+            s.tube([(14.5, 0, 0.4), (11.6, 0, 9.5), (4.6, 0, 20.4)], 1.15, 6, STEEL_LIGHT)
+            s.tube([(12.4, 0, 7.2), (9.2, 0, 13.4)], 1.8, 6, HAZARD, ends=(STEEL_DARK, STEEL_DARK))
+            s.box((14.6, 0, 0.5), (5.2, 5.6, 1.8), IRON)
+    # The collar the legs hang from, the tank, and its hood.
+    s.lathe([(18.2, 4.6, 4.6), (19.6, 6.6, 6.6), (20.4, 6.6, 6.6)], 8, lambda span, _side: IRON if span == 0 else STEEL_DARK, axis="z", phase=EIGHTH, ends=(BLACK, None))
+    s.lathe([(20.4, 5.4, 5.4), (30.8, 5.4, 5.4)], 8, lambda _span, side: CREAM if side % 2 else CREAM_DARK, axis="z", phase=EIGHTH)
+    s.lathe([(30.8, 6.2, 6.2), (32.4, 5.8, 5.8), (33.6, 3.0, 3.0)], 8, lambda span, _side: HAZARD if span == 0 else STEEL_DARK, axis="z", phase=EIGHTH, ends=(STEEL_DARK, IRON))
+    s.tube([(0, 0, 33.4), (0, 0, 34.8)], 0.8, 6, IRON)
+    # The motor on its back, and the nozzle a hose takes.
+    s.box((-7.0, 0, 25.4), (4.6, 6.2, 7.0), STEEL_DARK)
+    s.box((-9.5, 0, 25.4), (0.8, 4.6, 5.0), IRON)
+    s.tube([(4.6, 0, 28.6), (8.4, 0, 28.6), (9.2, 0, 31.2)], 1.3, 6, HAZARD, ends=(None, BLACK))
+    s.gem((5.4, 0, 23.6), 1.3, LAMP)
+    return s
+
+
+def extractor_bit():
+    s = Solid("extractor_bit", "An extractor's bit, which turns: its shaft down from the tank, and three rows of teeth.")
+    s.lathe([(-7.0, 1.5, 1.5), (-16.0, 1.5, 1.5)], 6, STEEL_DARK, axis="z")
+    s.lathe([(-10.0, 3.8, 3.8), (-11.2, 4.4, 4.4), (-12.4, 3.0, 3.0)], 8, lambda span, side: HAZARD if side % 2 else IRON, axis="z", ends=(IRON, IRON))
+    for row, (z, out) in enumerate([(-14.0, 7.4), (-17.0, 6.0), (-19.6, 4.0)]):
+        for k in range(3):
+            with s.at(0, 0, z, rz=120 * k + 40 * row):
+                s.prism([(1.0, -0.9), (out, -1.7), (out + 1.0, 0.2), (1.0, 1.2)], -0.7, 0.7, STEEL_LIGHT if row % 2 else STEEL)
+    s.lathe([(-15.8, 1.8, 1.8), (-20.6, 1.4, 1.4), (-23.0, 0.3, 0.3)], 6, IRON, axis="z", ends=(None, STEEL_LIGHT))
+    return s
+
+
+def turret():
+    s = Solid("turret", "A turret's three feet, its post and the drum of its shots; its head is at (0, 0, 15).")
+    for k in range(3):
+        with s.at(rz=120 * k + 60):
+            s.tube([(8.2, 0, 0.4), (5.6, 0, 4.0), (1.6, 0, 6.4)], 0.95, 6, STEEL_LIGHT)
+            s.box((8.6, 0, 0.4), (3.6, 3.8, 1.4), IRON)
+    s.lathe([(3.6, 2.8, 2.8), (5.0, 3.8, 3.8), (9.0, 3.8, 3.8), (10.4, 2.6, 2.6)], 8, lambda span, side: (HAZARD if side % 2 else CREAM) if span == 1 else STEEL_DARK, axis="z", phase=EIGHTH, ends=(IRON, None))
+    s.lathe([(10.4, 1.7, 1.7), (13.0, 1.7, 1.7)], 8, IRON, axis="z", phase=EIGHTH, ends=(None, STEEL_DARK))
+    return s
+
+
+def turret_head():
+    s = Solid("turret_head", "A turret's gun, which the game turns: a barrel ahead with a shroud, a lamp over it.")
+    s.loft(
+        [
+            section(-5.0, [(1.6, -1.8), (1.6, 1.8), (-1.6, 1.8), (-1.6, -1.8)]),
+            section(-2.0, [(2.7, -2.5), (2.7, 2.7), (-2.4, 2.7), (-2.4, -2.5)]),
+            section(3.4, [(2.2, -2.2), (2.2, 2.0), (-2.2, 2.0), (-2.2, -2.2)]),
+        ],
+        lambda span, side: HAZARD if span == 0 else CREAM if side % 2 else STEEL_LIGHT,
+        ends=(STEEL_DARK, STEEL_DARK),
+    )
+    s.tube([(2.0, 0, 0), (11.0, 0, 0)], 1.0, 6, IRON, ends=(STEEL_DARK, BLACK))
+    s.tube([(4.0, 0, 0), (8.2, 0, 0)], 1.6, 6, STEEL_DARK, ends=(STEEL, STEEL))
+    s.gem((2.6, 0, 2.9), 1.1, LAMP)
+    for side in (-1, 1):
+        s.box((-1.0, side * 3.0, -0.2), (4.0, 1.0, 2.6), STEEL_DARK)
+    return s
+
+
 def leg():
     s = Solid("base_foot", "The foot of a base's leg, on the ground.")
     s.lathe([(-1.2, 5.2, 5.2), (0.8, 4.8, 4.8), (3.4, 2.2, 2.2)], 8, lambda span, _side: IRON if span == 0 else HAZARD, axis="z", phase=EIGHTH)
@@ -490,7 +625,7 @@ def leg():
 
 
 def base():
-    for made in (room(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post(), sentry()):
+    for made in (room(), suit_bay(), dome(), dock_pool(), tube_hub(), shaft_hub(), foundation(), base_window(), base_hatch(), base_brace(), turbine(), heat_tap(), lamp_post(), sentry(), rig()):
         coats(made.name, made.note, made, BASE)
     for made in (
         join("base_join", "What joins a room to its cell's edge at +x.", 23.0),
@@ -500,6 +635,7 @@ def base():
     BASE.append(turbine_blades())
     BASE.append(leg())
     BASE.append(sentry_head())
+    BASE.extend((rig_beam(), rig_cap(), extractor(), extractor_bit(), turret(), turret_head()))
 
 
 def main():

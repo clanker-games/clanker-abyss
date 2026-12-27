@@ -19,8 +19,8 @@ use engine::Haze;
 use engine::assets::Assets;
 use engine::prelude::*;
 
-const STARTS: [&str; 16] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 25] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "extract", "rig"];
 
 fn assets() -> &'static Assets {
     Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"))
@@ -108,10 +108,10 @@ fn swimming(mut world: World, at: Vec3) -> World {
 }
 
 /// The light of the waves on the reef's floor and in its water (the engine's
-/// A199) is there by day for an eye in the open sea near the surface, moves with
-/// the game's steps, and is nowhere else.
+/// A199) is there by day for an eye in the open sea near the surface, and fainter by the
+/// moon, moves with the game's steps, and is nowhere else.
 #[test]
-fn the_waves_throw_their_light_by_day_and_near_the_surface() {
+fn the_waves_throw_the_suns_light_and_the_moons_near_the_surface() {
     let waves = |world: &World| {
         let d = seen(world);
         d.check_scenes().unwrap_or_else(|why| panic!("{why}"));
@@ -133,8 +133,10 @@ fn the_waves_throw_their_light_by_day_and_near_the_surface() {
     assert_eq!(strong(day), [128, 115]);
     assert_eq!(day.unwrap().tick, noon);
     let less = strong(at(reef, dusk));
-    assert!(less[0] > 20 && less[0] < 100 && less[1] > 20 && less[1] < 90, "{less:?}");
-    assert_eq!(strong(at(reef, night)), [0, 0]);
+    let moon = strong(at(reef, night));
+    for n in 0..2 {
+        assert!(moon[n] > 40 && moon[n] < less[n] && less[n] < strong(day)[n], "by day, dusk and night: {day:?} {less:?} {moon:?}");
+    }
     assert_eq!(at(vec3(3072.0, 1000.0, -900.0), noon), None, "none in the trench");
     assert_eq!(waves(&staged("boat")), None, "none seen from the deck");
     assert_eq!(waves(&staged("base")), None, "none in a room");
@@ -156,7 +158,7 @@ fn scenes() -> Vec<(&'static str, World)> {
     blast.tick = 100;
     for (far, born) in [(60.0, 96), (150.0, 90), (260.0, 92)] {
         let pos = blast.crafts.list[1].pos + vec3(far, 0.0, 10.0);
-        blast.arms.blasts.push(Blast { pos, born });
+        blast.arms.blasts.push(Blast { pos, reach: 80.0, born });
     }
     all.push(("blast", blast));
     let mut drops = staged("boat");

@@ -6,7 +6,7 @@ use abyss::dens::dens;
 use abyss::seabed::{
     BARGES, BASE_LEVEL, BASE_SITE, BLUE_HOLE, CAY, CEILING, CELL, COLUMNS, EAST, EAST_SITE, ATOLL, LIGHT_ISLE, ROWS, SOUTH, LANE, MARGIN, Ore,
     LANE_HALF, START_BOAT, Stands, WRECK, Zone, all_spots, blocked, corner_height, floor_height, floor_under,
-    from_lane, in_cave, in_rock, roof, solid, spots_near,
+    from_lane, in_cave, in_rock, roof, solid, spots_near, standing,
 };
 use abyss::water::{Cone, Hidden};
 use abyss::wreck::in_hold;
@@ -215,7 +215,7 @@ fn the_boat_lies_in_open_water() {
 #[test]
 fn every_spot_stands_on_the_ground_under_the_water_with_the_ore_of_its_zone() {
     let mut nodes = [0; Ore::ALL.len()];
-    for spot in all_spots() {
+    for (_, spot) in standing() {
         let pos = spot.pos();
         assert!(pos.z < -10.0, "a {:?} at ({}, {}) stands at {}", spot.stands, spot.x, spot.y, pos.z);
         let floor = floor_height(pos.x, pos.y);
@@ -305,9 +305,9 @@ fn the_spots_near_a_place_are_those_of_all_within_its_reach() {
     for at in [vec2(3072.0, 4352.0), vec2(100.0, 90.0), vec2(6000.0, 3000.0)] {
         let mut near: Vec<u32> = spots_near(at, 200.0).map(|(id, _)| id).collect();
         near.sort_unstable();
-        let all: Vec<u32> = (all_spots().iter().enumerate())
+        let all: Vec<u32> = standing()
             .filter(|(_, s)| (s.x as f32 - at.x).abs() <= 200.0 && (s.y as f32 - at.y).abs() <= 200.0)
-            .map(|(id, _)| id as u32)
+            .map(|(id, _)| id)
             .collect();
         assert_eq!(near, all);
     }

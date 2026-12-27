@@ -642,7 +642,7 @@ const CRUSTED: f32 = 9.0;
 /// The hot vents by each cell they may be of: [`Patches::vents`].
 fn vents() -> BTreeMap<i32, Vec<(Vec2, f32)>> {
     let mut by_cell: BTreeMap<i32, Vec<(Vec2, f32)>> = BTreeMap::new();
-    for spot in seabed::all_spots().iter().filter(|spot| spot.stands.warms()) {
+    for (_, spot) in seabed::standing().filter(|(_, spot)| spot.stands.warms()) {
         let at = vec2(spot.x as f32, spot.y as f32);
         if Zone::at(at) != Zone::Vents {
             continue;

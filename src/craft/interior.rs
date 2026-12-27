@@ -12,6 +12,7 @@ use engine::prelude::*;
 
 use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
 use super::dress::{self, Nook, Theme};
+use crate::base::plan::RIG_FEET;
 use super::sight::{Cone, Sight, Through as Ways};
 use crate::gait;
 use crate::surface::mix;
@@ -35,6 +36,8 @@ pub enum What {
     Pump,
     Crates,
     Suits,
+    /// The rig of a suit bay: a footplate, two bars to hold and a post with arms.
+    Rig,
     /// Water, open to the sea below.
     Pool,
     /// What fills an empty corner of a base's room.
@@ -816,6 +819,15 @@ impl Inside<'_> {
             What::Suits => {
                 let scale = (long / 14.0).min(1.0);
                 self.solid(d, ("in_suits", "in_suits_dark"), place(6.0, 0.0), quarter, scale);
+            }
+            What::Rig => {
+                // It stands in the corner and looks to the room's middle: from
+                // where one stands who is fitted, back.
+                let to = middle - own;
+                let feet = middle - to * (RIG_FEET / to.x.abs().max(1.0));
+                for solid in [("in_rig", "in_rig_dark"), ("in_rig_ring", "in_rig_ring_dark")] {
+                    self.solid(d, solid, feet.at_height(low.z), trig::atan2(to.y, to.x) / FRAC_PI_2, 1.0);
+                }
             }
             What::Bunk => {
                 // A corner of a base holds a small one.

@@ -11,7 +11,9 @@ use crate::craft::fit::Fitting;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::crew::At;
 use crate::heights::{ATOLL, LIGHT_ISLE, RING};
+use crate::life::Kind;
 use crate::{boat, seabed, sub};
+use crate::supply::contracts::CONTRACTS;
 use crate::supply::goods::Good;
 use crate::ways::wrapped;
 
@@ -29,8 +31,13 @@ impl World {
     /// Water near the boat the large sub fits in, clear of the floor by as
     /// much again as she is deep, and lies level in.
     pub fn open_water(&self) -> Option<Vec3> {
+        self.open_water_past(0.0)
+    }
+
+    /// The same no nearer the boat than this.
+    fn open_water_past(&self, least: f32) -> Option<Vec3> {
         let boat = self.crafts.home().pos.ground();
-        rings(boat).find_map(|at| {
+        rings(boat).filter(|at| (*at - boat).length() >= least).find_map(|at| {
             let pos = at.at_height(-(self.tuning.vessels.drive.draught + 50.0));
             let clear = [0.0, 1.0, 2.0, 3.0].into_iter().all(|heading| {
                 [0.0, -60.0].into_iter().all(|down| {
@@ -89,10 +96,104 @@ impl World {
         self.stand_by_the_davit(1);
     }
 
+    /// A MARLIN for member 1, chum in the stores: `marlin`, beside the boat they stand
+    /// on; `fishing`, with them on her deck, out where nothing keeps the hunters off;
+    /// `giant`, there over deep water, the big bait in the stores.
+    pub(crate) fn stage_marlin(&mut self, name: &str) {
+        let boat = self.crafts.home().pos.ground();
+        for (good, count) in [(Good::Biogel, 30), (Good::Torpedo, 24), (Good::Bait, u32::from(name == "giant") * 2)] {
+            self.supply.stores.add(good, count);
+        }
+        let (from, deep) = match name {
+            "marlin" => (0.0, 40.0),
+            "fishing" => (self.tuning.boat.safe + 260.0, 180.0),
+            _ => (self.tuning.boat.safe + 260.0, 420.0),
+        };
+        // Room for her to turn, and water that is so deep all round.
+        let found = (2..80).flat_map(|ring| (0..16).map(move |way| (ring, way))).find_map(|(ring, way)| {
+            let at = boat + Vec2::from_angle(way as f32 * std::f32::consts::TAU / 16.0) * (ring as f32 * 60.0);
+            let round = |far: f32| (0..8).map(move |n| at + Vec2::from_angle(n as f32 * std::f32::consts::TAU / 8.0) * far);
+            let clear = round(90.0).chain(round(40.0)).chain([at]).all(|at| {
+                seabed::floor_height(at.x, at.y) < -deep && !seabed::solid(at.at_height(-8.0), 12.0)
+            });
+            ((at - boat).length() >= from.max(150.0) && clear).then_some(at)
+        });
+        let at = found.expect("the sea has such water");
+        let id = self.add_craft(CraftKind::Marlin, at.at_height(0.0), -std::f32::consts::FRAC_PI_2);
+        if name != "marlin" {
+            let diver = self.crew.get_mut(1);
+            diver.at = At::Deck { craft: id };
+            diver.pos = vec3(-34.0, 0.0, crate::marlin::DECK);
+            diver.heading = std::f32::consts::PI;
+            diver.tilt = 0.1;
+        }
+    }
+
     /// Member 1 at the helm of a large sub fitted for work, a small sub in her
     /// bay.
     pub(crate) fn stage_grampus(&mut self) {
         let at = self.open_water().expect("the sea has open water near the boat");
+        self.stage_grampus_at(at);
+    }
+
+    /// The same away from the boat, where things hunt, with a pack of lancers that
+    /// comes at her from both sides: what her arc ring is for.
+    pub(crate) fn stage_ring(&mut self) {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_past(least).expect("the sea has open water off the boat");
+        self.stage_grampus_at(at);
+        self.tend(true);
+        self.life.creatures.retain(|creature| (creature.pos - at).length() > 700.0);
+        for (along, side) in [(-110.0, 210.0), (0.0, -230.0), (90.0, 250.0), (130.0, -200.0), (-60.0, -260.0)] {
+            self.loose_near(Kind::Lancer, at + vec3(along, side, -20.0));
+        }
+        self.life.alert(at, 500.0);
+    }
+
+    /// Member 1 in a PIKE in open water off the boat, armed with all there is, a pack
+    /// of hunters coming, and what a diver throws and shoots on them.
+    pub(crate) fn stage_fight(&mut self) {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_past(least).expect("the sea has open water off the boat");
+        let id = self.add_craft(CraftKind::Pike, at, 0.0);
+        self.crew.get_mut(1).at = At::Helm { craft: id };
+        self.crew.get_mut(1).pos = Vec3::ZERO;
+        self.tend(true);
+        self.life.creatures.retain(|creature| (creature.pos - at).length() > 700.0);
+        self.refit(id, |fits| {
+            for (slot, fitting) in [(0, Fitting::PikePlating), (5, Fitting::RivetGun), (7, Fitting::Warheads)] {
+                fits.put(slot, fitting).expect("each goes in its slot");
+            }
+        });
+        self.outfit(1, "dusk");
+        let kit = &mut self.crew.get_mut(1).kit;
+        kit.worn.wear(Good::BrimstoneGun);
+        kit.worn.wear(Good::CargoHarness);
+        for (good, count) in [(Good::NoiseMaker, 5), (Good::Tnt, 5)] {
+            kit.pack.add(good, count);
+        }
+        for (kind, turn, off, up) in [
+            (Kind::Lancer, 0.35, 300.0, 20.0),
+            (Kind::Lancer, -0.4, 320.0, 30.0),
+            (Kind::Snapper, 0.05, 250.0, 5.0),
+            (Kind::Snapper, 0.12, 265.0, 15.0),
+            (Kind::Snapper, -0.05, 270.0, -5.0),
+            (Kind::Lancer, 2.8, 360.0, 20.0),
+        ] {
+            let out = Vec2::from_angle(turn) * off;
+            self.loose_near(kind, at + out.at_height(up));
+        }
+        self.life.alert(at, 400.0);
+    }
+
+    /// A creature at a place, or as near over it as there is water for one.
+    fn loose_near(&mut self, kind: Kind, at: Vec3) {
+        let floor = seabed::floor_height(at.x, at.y) + 30.0;
+        let at = at.ground().at_height(at.z.max(floor).min(-30.0));
+        self.life.loose(&mut self.ids, &self.tuning.life, kind, at);
+    }
+
+    fn stage_grampus_at(&mut self, at: Vec3) {
         let id = self.add_craft(CraftKind::Grampus, at, 0.0);
         self.refit(id, |fits| {
             for (slot, fitting) in [
@@ -124,35 +225,144 @@ impl World {
         diver.tilt = 0.05;
     }
 
+    /// Member 1 by the rig of a suit bay, in a suit that holds three, with the stores
+    /// full and all that a bay fits open to them.
+    pub(crate) fn stage_suits(&mut self) {
+        let bay = [
+            (Part::SuitBay, [2, 0, 0], 0),
+            (Part::Hatch, [2, 0, 0], 0),
+            (Part::Window, [2, 0, 0], 3),
+        ];
+        self.stage_rooms(&bay);
+        self.stock_up();
+        for contract in CONTRACTS.iter().filter(|contract| contract.tier <= 4) {
+            self.supply.contracts.met.insert(contract.id);
+        }
+        self.outfit(1, "suits");
+        let diver = self.crew.get_mut(1);
+        diver.pos = crate::base::cell_at([2, 0, 1]) + vec3(7.0, 7.0, 0.0);
+        diver.heading = std::f32::consts::FRAC_PI_4;
+    }
+
     /// Member 1 in a base of a few rooms, and a kit or two of every part in
     /// the stores.
     pub(crate) fn stage_base(&mut self) {
+        self.stage_rooms(&BUNK_ROOM);
+    }
+
+    /// The base of both, with these in the cell at the end of its tube.
+    fn stage_rooms(&mut self, end: &[(Part, [i8; 3], u8)]) {
         let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-300.0..-80.0).contains(&seabed::floor_height(at.x, at.y));
+        // The first level ground that takes all of it.
+        let id = self.build_whole(rings(boat).filter(deep), &[&SMALL_BASE[..], end].concat());
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Deck { craft: id };
+        diver.pos = crate::base::cell_at([0, 0, 1]);
+        diver.heading = 0.0;
+        diver.tilt = 0.0;
+    }
+
+    /// Member 1 in the water by the rig of a base on the copper field, which is at
+    /// work, with sentries by it.
+    pub(crate) fn stage_rig(&mut self) {
+        let site = &crate::sites::SITES[0];
+        let toward = (site.field - site.ground).normalized();
+        let near = (0..12).map(move |n| site.ground + toward * (110.0 - n as f32 * 12.0));
+        let mut parts = [&SMALL_BASE[..], &BUNK_ROOM].concat();
+        parts.extend([
+            (Part::Turbine, [2, 1, 0], 0),
+            (Part::Turbine, [1, 2, 0], 0),
+            (Part::Cells, [2, 0, 0], 2),
+            (Part::Rig, [0, -1, 0], 0),
+            (Part::Sentry, [0, 1, 0], 0),
+            (Part::Sentry, [-1, -1, 0], 0),
+        ]);
+        let id = self.build_whole(near, &parts);
+        let mut events = Vec::new();
+        self.step_works(&mut events);
+        if let Some(base) = self.crafts.base_mut(id) {
+            base.hull.power = 200.0;
+        }
+        let drill = self.crafts.works.drills.first_mut().expect("the base has a rig");
+        drill.on = true;
+        let at = drill.at;
+        self.member_by(at + vec3(0.0, 0.0, 14.0), 70.0);
+    }
+
+    /// Member 1 in the water by an extractor that is at work on the reef's edge, with a
+    /// turret by it, the first wave a few seconds off.
+    pub(crate) fn stage_extract(&mut self) {
+        let boat = self.crafts.home().pos;
+        let away = self.tuning.boat.safe + 160.0;
+        let mut nodes: Vec<Vec3> = (self.mining.near(boat.ground(), 1600.0))
+            .filter(|node| node.is_cut() && node.ore() == crate::seabed::Ore::Copper)
+            .map(|node| node.pos())
+            .filter(|at| (*at - boat).length() > away && at.z < -70.0)
+            .collect();
+        nodes.sort_by(|a, b| (*a - boat).length().total_cmp(&(*b - boat).length()));
+        let nobody = |_: Vec3, _: Vec3| false;
+        for at in nodes {
+            let look = |to: Vec3| {
+                let eye = to + vec3(-40.0, 4.0, 40.0);
+                Sight { eye, way: crate::ways::unit(to - eye), room: None, lift: 0 }
+            };
+            let Some(first) = self.aim_works(Part::Extractor, &look(at + vec3(0.0, 0.0, 9.0)), &nobody).filter(|ghost| ghost.ok.is_ok()) else {
+                continue;
+            };
+            let gun = (0..8).find_map(|way| {
+                let off = Vec2::from_angle(way as f32 * std::f32::consts::FRAC_PI_4) * 34.0;
+                let to = (at.ground() + off).at_height(seabed::floor_height(at.x + off.x, at.y + off.y));
+                self.aim_works(Part::Turret, &look(to), &nobody).filter(|ghost| ghost.ok.is_ok())
+            });
+            let Some(gun) = gun else {
+                continue;
+            };
+            self.place_works(&first);
+            self.place_works(&gun);
+            let first = self.tuning.works.first;
+            let drill = &mut self.crafts.works.drills[0];
+            (drill.on, drill.hum) = (true, first.saturating_sub(480));
+            for _ in 0..9 {
+                drill.held.add(Good::Copper, 1);
+            }
+            self.member_by(at + vec3(0.0, 0.0, 16.0), 62.0);
+            return;
+        }
+        panic!("the reef has no copper that takes an extractor and a turret");
+    }
+
+    /// Put member 1 in open water so far from a place, looking at it, with the gear of
+    /// the first two tiers and what they need to build.
+    fn member_by(&mut self, at: Vec3, far: f32) {
+        self.stock_up();
+        for part in [Part::Extractor, Part::Turret, Part::Rig] {
+            if let Some(good) = Good::of_part(part) {
+                self.supply.stores.add(good, 4);
+            }
+        }
+        let place = (0..16).map(|way| at + Vec2::from_angle(way as f32 * std::f32::consts::FRAC_PI_8).at_height(0.25) * far);
+        let place = place.into_iter().find(|to| !self.stops_diver(*to) && !seabed::floor_between(*to, at));
+        let pos = place.unwrap_or(at + vec3(0.0, 0.0, far));
+        let (heading, tilt) = crate::ways::heading_tilt(at - pos);
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Water;
+        (diver.pos, diver.vel, diver.heading, diver.tilt) = (pos, Vec3::ZERO, heading, tilt);
+        diver.air = diver.gear(&self.tuning).air;
+    }
+
+    /// Build all of a base at the first of some places that takes it, and put a kit or
+    /// two of every part in the stores. Its id.
+    fn build_whole(&mut self, mut places: impl Iterator<Item = Vec2>, parts: &[(Part, [i8; 3], u8)]) -> u32 {
         let nobody = |_: Vec3, _: Vec3| false;
         let tuning = self.tuning.base.clone();
-        let deep = |at: &Vec2| (-300.0..-80.0).contains(&seabed::floor_height(at.x, at.y));
-        let parts = [
-            (Part::Foundation, [0, 0, -1], 0),
-            (Part::Room, [0, 0, 0], 0),
-            (Part::Hatch, [0, 0, 0], 2),
-            (Part::Tube, [1, 0, 0], 0),
-            (Part::Room, [2, 0, 0], 0),
-            (Part::Window, [2, 0, 0], 0),
-            (Part::Bunk, [2, 0, 0], 1),
-            (Part::Fabricator, [0, 0, 0], 0),
-            (Part::Locker, [0, 0, 0], 3),
-            (Part::Turbine, [1, 1, 0], 0),
-            (Part::Brace, [0, 0, 0], 1),
-            (Part::Sentry, [1, -1, 0], 0),
-        ];
-        // The first level ground that takes all of it.
-        let built = rings(boat).filter(deep).find_map(|at| {
+        let built = places.find_map(|at| {
             let mut ids = self.ids.clone();
             let mut bases = Vec::new();
             let eye = at.at_height(seabed::floor_height(at.x, at.y) + 60.0);
-            let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None };
+            let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None, lift: 0 };
             let first = build::aim(&bases, Part::Foundation, &sight, &tuning, &nobody, &seabed::hot)?;
-            for (part, cell, side) in parts {
+            for &(part, cell, side) in parts {
                 // The first platform is the lattice's own level.
                 let cell = [cell[0], cell[1], cell[2] + 1];
                 let ghost = build::Ghost {
@@ -167,7 +377,7 @@ impl World {
             }
             Some((bases, ids))
         });
-        let (bases, ids) = built.expect("the sea has level ground near the boat");
+        let (bases, ids) = built.expect("the sea has level ground for the base");
         let id = bases[0].id;
         self.ids = ids;
         self.crafts.bases = bases;
@@ -177,10 +387,26 @@ impl World {
                 self.store_good(good);
             }
         }
-        let diver = self.crew.get_mut(1);
-        diver.at = At::Deck { craft: id };
-        diver.pos = crate::base::cell_at([0, 0, 1]);
-        diver.heading = 0.0;
-        diver.tilt = 0.0;
+        id
     }
 }
+
+/// What goes in the cell at the end of its tube: a room to sleep in.
+const BUNK_ROOM: [(Part, [i8; 3], u8); 3] = [
+    (Part::Room, [2, 0, 0], 0),
+    (Part::Window, [2, 0, 0], 0),
+    (Part::Bunk, [2, 0, 0], 1),
+];
+
+/// A first base, with what makes it live, and a tube that leads on.
+const SMALL_BASE: [(Part, [i8; 3], u8); 9] = [
+    (Part::Foundation, [0, 0, -1], 0),
+    (Part::Room, [0, 0, 0], 0),
+    (Part::Hatch, [0, 0, 0], 2),
+    (Part::Tube, [1, 0, 0], 0),
+    (Part::Fabricator, [0, 0, 0], 0),
+    (Part::Locker, [0, 0, 0], 3),
+    (Part::Turbine, [1, 1, 0], 0),
+    (Part::Brace, [0, 0, 0], 1),
+    (Part::Sentry, [1, -1, 0], 0),
+];

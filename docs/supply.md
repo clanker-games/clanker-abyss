@@ -22,17 +22,17 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 
 | Tier | Contract | Wants | Opens |
 |---|---|---|---|
-| 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp |
+| 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp; the noise maker is open from the start |
 | | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
-| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights, sentry |
-| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk |
-| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells |
-| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool |
+| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry |
+| | Deeper lungs | weave, biogel | the Marlin, twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
+| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
 | | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the dome |
-| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor |
-| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring |
+| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler, brimstone gun, sulfur warheads |
+| | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
 | 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
@@ -59,7 +59,9 @@ From the first PIKE on, the line knows her too. Her pilot is told what she can c
 
 The jetski, 400 credits from the second contract on, is never asked for: what she costs is a third of a PIKE, and the line is the way to the PIKE. One who rides her is told where to ride.
 
-A PIKE or a jetski that is lost is replaced for a quarter of her price, `Supply::price`. With no PIKE left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
+The MARLIN, 1,600 credits from Deeper lungs on, is never asked for either: she is a second way to earn, by fighting. A hunt of three waves takes a pot of chum, 3 biogel, and brings 12 to 21 biogel and 2 to 4 prime catch for one alone, about 200 to 400 credits, and twice that for a crew of four; the same water gives nothing more for 8 minutes. Prime catch and the big bait are `Good::hunted`: they lie nowhere in the sea and nothing is made of them.
+
+A PIKE, a jetski or a MARLIN that is lost is replaced for a quarter of her price, `Supply::price`. With no PIKE left that comes before the contracts: a crew that lost her with an empty purse had her whole price to earn again.
 
 ## Drops
 
@@ -73,9 +75,27 @@ A PIKE or a jetski that is lost is replaced for a quarter of her price, `Supply:
 
 Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level of its slot, and each level is better in every way than the last. A diver's `Stats` are all another module reads. Below 240 units the water is cold and air goes faster without a warm suit; below what the suit is good for the deep wears the diver down, slowly at first.
 
+## What a suit bay fits
+
+`rig.rs`. Beside the seven slots a suit takes attachments, at the rig of a suit bay in a base and nowhere else. There are four places on a body and two things for each, so a diver chooses:
+
+| Place | One | Or the other |
+|---|---|---|
+| Helmet | Headlamp: a lamp of 200 units where one looks, beside the one in the lamp slot | Echo mask: `ping` shows ore and creatures within 420 for a while, every 10 s |
+| Shoulder | Shoulder gun: one hit of 1 every 1.25 s at the nearest hunter in 150 that it has a clear line to | Jolt coil: stuns what bites for 2.5 s, 0.4 s for what has 40 health or more, once in 25 s |
+| Back | Booster: `boost` pushes at 165 units a second for 0.6 s, once in 8 s | Spare lung: 30 s of air after the tank and before any flask, filled again where one breathes |
+| Belt | Magnet: pulls in loot within 80, and picks up what lies on the floor within 60 | Muffler: a cutter and weapons are heard half as far |
+
+- How many work at once goes by the suit, `[supply.rig] holds`: 1 with none, then 2, 2, 3, 3. Who goes back to a lesser suit keeps all they had, and the last ones fitted stand idle.
+- An attachment is made as it is fitted, from the stores, and goes in the stores when it comes off. None is sold, bought or in a workshop's list. The jolt coil, the muffler and the echo mask take sulfur.
+- What is on is `Kit::rig`, saved by its `on` and `spare`; waits are not kept. Ask `kit.works(good, tuning)`, never `rig.on`.
+- The gun is small on purpose: it kills a snapper in 1.3 s and a warden not in 90. It shoots nothing that does not hunt, and is heard within 40 units.
+
 ## Weapons and what floats loose
 
-`hands.rs`. The knife and the shock lance reach a little ahead; a bolt flies to the first thing it meets; the rail spear strikes everything on its line. None is loaded: the wait between strokes and the noise are what they cost. The lance stuns, which is how one diver gets away from a maw. A kill leaves biogel in the water, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
+`hands.rs`. The knife and the shock lance reach a little ahead; a bolt flies to the first thing it meets; the rail spear strikes everything on its line. None is loaded: the wait between strokes and the noise are what they cost. The lance stuns, which is how one diver gets away from a maw. The brimstone gun's slug is one of `src/arms.rs`'s shots: it flies, and bursts on what it meets. `World::would_strike` says whether what is in hand would hit now, for the cross.
+
+Three goods are thrown, `src/thrown.rs`, with `decoy`, and `ping` goes to the next: a noise maker, which is prey to all that hunts for 15 s and draws them off the crew; TNT, 3.5 s from the hand to the blast; and a flare. The last kind picked is `Kit::throws`. What each weapon is worth is measured by `cargo test --test combat better -- --nocapture`: four hunters at one diver take 12 s and nearly all their health with the knife, 5 s with the bolt gun, 8 with the lance, 4 with the brimstone gun and 6 with the rail spear.  A kill leaves biogel in the water, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
 
 ## Several players
 

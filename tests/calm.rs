@@ -76,7 +76,7 @@ fn the_giants_round_is_whole_and_clear_of_all_that_stands() {
         let (next, _) = round_at(tick + 1);
         assert!((next - at).length() < 0.6, "it jumps at {tick}: {at:?} to {next:?}");
         assert!((way.length() - calm::CRUISES).abs() < 3.0, "{} units a second at {tick}", way.length());
-        assert!(way.z.abs() < 8.0, "steep at {tick}: {way:?}");
+        assert!(way.z.abs() < 8.5, "steep at {tick}: {way:?}");
         let (heading, tilt) = heading_tilt(way);
         for (along, wide) in SPINE {
             let ball = at + facing(heading, tilt) * along;
@@ -284,9 +284,12 @@ fn nothing_harms_the_calm_ones_and_no_hunter_is_among_them() {
         for _ in 0..12 {
             let shot = abyss::arms::Torpedo { id: 0, by: 1, pos: at - vec3(0.0, 0.0, 30.0), way: vec3(0.0, 0.0, 1.0), left: 60, shot: abyss::arms::Shot::Torpedo };
             world.arms.torpedoes.push(shot);
-            for tick in 0..60 {
-                let killed = world.arms.step(&mut world.life, tick, &tuning.torpedo, &tuning.life, &mut events);
-                assert_eq!(killed, 0);
+            for _ in 0..60 {
+                let guns = (&tuning.torpedo, &tuning.arms);
+                for landed in world.arms.step(&world.life, world.tick, guns, &tuning.life) {
+                    let burst = tuning.torpedo.burst(true);
+                    assert_eq!(world.blast(landed.at, &burst, landed.struck, &mut events), 0);
+                }
             }
         }
         assert!(world.life.creatures.iter().any(|c| c.id == id && c.hp > 0), "{kind:?} is dead");

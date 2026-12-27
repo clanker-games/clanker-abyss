@@ -13,6 +13,7 @@ use super::drops::{Drop, DropTuning, Phase};
 use super::gear::{Slot, Stats, Strain};
 use super::goods::Good;
 use super::requests::prey_title;
+use super::rig::Ready;
 use super::{Kit, Supply, SupplyTuning};
 
 /// The units of a metre: all that a player reads is in metres.
@@ -26,6 +27,9 @@ const BAD: Color = Color::hex(0xff_5f_4d);
 const AIR: Color = Color::hex(0x6f_dd_f0);
 const BACK: Color = Color::rgba(6, 18, 30, 168);
 const WELL: Color = Color::rgba(2, 8, 14, 200);
+
+/// The steps of a spare lung whose bar is full.
+const SPARE: f32 = 1800.0;
 
 /// The steps a line of the feed shows for, and the most lines.
 const NOTE_STEPS: u32 = 200;
@@ -102,6 +106,8 @@ pub struct Vitals {
     /// Units under the surface.
     pub depth: f32,
     pub strain: Strain,
+    /// The steps of air in a spare lung while they breathe from it, or 0.
+    pub spare: f32,
 }
 
 struct Pencil<'a>(&'a mut DrawList);
@@ -145,15 +151,21 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     p.panel(Rect::new(x, y, 178.0, 54.0));
     let blink = tick % 30 < 18;
     // Air, in the seconds it lasts at this depth.
-    let share = vitals.air.map_or(1.0, |air| air / stats.air.max(1) as f32);
+    let spares = vitals.spare > 0.0;
+    let left = vitals.air.map(|air| if spares { vitals.spare } else { air });
+    // What a spare lung holds is little beside a tank: its bar is its own.
+    let whole = if spares { vitals.spare.max(SPARE) } else { stats.air.max(1) as f32 };
+    let share = left.map_or(1.0, |air| air / whole);
     let low = share < 0.25;
     // In the cold each breath takes more of it.
     let cold = vitals.air.is_some() && vitals.strain.air > 1.35;
-    let (name, color) = if cold && tick % 120 < 60 { ("COLD", GOLD) } else { ("AIR", DIM) };
+    let (name, color) = if spares {
+        ("SPARE", GOLD)
+    } else if cold && tick % 120 < 60 { ("COLD", GOLD) } else { ("AIR", DIM) };
     p.text(x + 7.0, y + 7.0, name, color);
     let bar = Rect::new(x + 66.0, y + 6.0, 74.0, 10.0);
     p.bar(bar, share, if low { BAD } else { AIR });
-    match vitals.air {
+    match left {
         Some(air) if !low || blink => {
             let seconds = (air / vitals.strain.air.max(0.1) / 60.0).ceil();
             p.ends(x + 172.0, y + 7.0, &format!("{seconds:.0}"), if low { BAD } else { INK });
@@ -179,6 +191,24 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     p.text(x + 7.0, y + 39.0, "DEPTH", DIM);
     p.bar(Rect::new(x + 66.0, y + 38.0, 74.0, 10.0), deep, color);
     p.ends(x + 172.0, y + 39.0, &format!("{:.0}m", vitals.depth.max(0.0) / METRE), color);
+}
+
+/// What a suit bay has fitted to them, over the gauges: a tile each, filled as far as
+/// it is ready and edged in light while it is at work.
+pub fn draw_fitted(d: &mut DrawList, ready: &[Ready]) {
+    let mut p = Pencil(d);
+    for (place, fitted) in ready.iter().enumerate() {
+        let (x, y) = (8.0 + place as f32 * 25.0, 262.0);
+        if fitted.busy {
+            p.0.round_rect(Rect::new(x - 1.0, y - 1.0, 24.0, 25.0), 5.0, GOLD).tag("gauge", 0);
+        }
+        p.panel(Rect::new(x, y, 22.0, 23.0));
+        if fitted.busy {
+            p.0.round_rect(Rect::new(x, y, 22.0, 23.0), 4.0, Color::rgb(24, 46, 60)).tag("gauge", 0);
+        }
+        p.good(x + 3.0, y + 2.0, fitted.good);
+        p.bar(Rect::new(x + 2.0, y + 18.0, 18.0, 4.0), fitted.share, if fitted.share >= 1.0 { GOOD } else { AIR });
+    }
 }
 
 /// The pack and what is in hand, at the lower right.

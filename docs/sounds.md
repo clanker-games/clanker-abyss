@@ -10,24 +10,30 @@ is on the owner's machine.
 
 | Sound | When |
 |---|---|
-| `fire`, `dry`, `blast` | a torpedo leaves, none is left, it bursts |
+| `fire`, `dry`, `blast` | a torpedo leaves, none is left, it bursts, as TNT does |
+| `rivet`, `slug`, `burst` | the PIKE's rivet gun, nine steps apart; the brimstone gun, and its slug going off. Not yet heard by the owner, nor is the new `blast` |
+| `throw`, `rattle` | a diver throws something; a noise maker calls, `Event::Rattled`. Not yet heard by the owner |
 | `find` | a box of the earlier crew is opened |
 | `mined`, `gather`, `banked` | a shard is cut loose, a thing is picked up, sold or sent up, goods go into the stores |
 | `alerted`, `bitten`, `killed` | a creature heard that, a hull is bitten, a creature is done for |
 | `lost`, `breach`, `weld`, `creak` | a hull gives way, is holed, is mended; deep water leans on it, now and then past nine tenths of what it bears |
-| `ping`, `arc`, `decoy` | the sonar, the arc ring, a decoy |
+| `ping`, `arc`, `arc_fizz`, `decoy` | the sonar, the arc ring as it strikes, and with nothing near it to strike, a decoy |
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |
 | `horn` | the boat's horn: a friend has come aboard |
 | `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; the lifter leaves with what was sold and sent up |
 | `contract`, `tier`, `made`, `wear`, `use` | a contract or a request met, a tier opened, a thing made, put on, used up |
 | `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now. The last is a pin the chart does not take, too |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |
+| `boost`, `shot`, `jolt` | what a suit bay fitted does its part: the booster, the shoulder gun, the jolt coil. The echo mask has the sonar's `ping`. Not yet heard by the owner |
+| `fitted` | a suit bay's arm sets a thing on a suit; `remove` as it takes one off. Not yet heard by the owner |
+| `harpoon`, `repeater`, `hooked`, `chum` | the MARLIN's bow gun and her side guns, `HuntEvent::Shot`; the harpoon's line holds something; the pot or the big bait goes on the winch's hook. None heard by the owner yet |
 | `hurt`, `air_low` | a diver is bitten; a quarter of the air is left, and again each ten seconds under an eighth |
 | `wake` | a diver out cold is awake again, in a berth or by a friend |
 | `splash_in`, `surface`, `step` | a diver goes in, comes up, sets a boot on a deck. The first is a PIKE's canopy too, as it comes out of the water and goes under: `VesselEvent::Surfaced` and `Submerged` |
 | `slap`, `wade` | a fin comes down on the sand, and in the shallows, of one who walks ashore: `Event::Stepped`. Not yet heard by the owner |
 | `scanned` | the scanner has it; a diver marks a thing, `Event::Marked`, or pins a place, `Event::Pinned`, which all of the crew hear. A pin taken off is silent |
 | `place`, `remove`, `power_down`, `power_up` | a base's part set down or taken away; its power goes and comes back |
+| `drill_up`, `drill_down`, `wave_horn` | an extractor or a rig starts, or is mended; it stops, or is full; hunters come for it: `WorksEvent`. Not yet heard by the owner |
 
 ## Voices
 
@@ -35,11 +41,13 @@ Levels are times the sound's own, which is already set for one that goes on.
 
 | Voice | While | Level and pitch |
 |---|---|---|
-| `boat_engine` | the TENDER is under way or idling | 0.4 to 1, 0.7 to 1.4 with her speed |
+| `boat_engine` | the TENDER or a MARLIN is under way or idling | 0.4 to 1, 0.7 to 1.4 with her speed |
+| `drum` | what hangs from a MARLIN's winch calls, `Rig::calls`, at its place under her | 1 |
 | `jet_engine` | a jetski is ridden | 0.4 to 1, 0.7 to 1.5 with her speed |
 | `sub_motor` | the PIKE is driven | 0.3 to 1, 0.7 to 1.6 with her speed |
 | `great_motor` | the GRAMPUS is under way | 0.4 to 1, 0.8 to 1.25 with her speed |
 | `cutter` | a laser is on | 1; pitch 1.1 while it cuts |
+| `drill` | an extractor or a rig is at work | 1; pitch 0.85 to 1.15 as the next wave nears |
 | `flare` | a flare burns: the nearest | 1, by its place |
 | `glider` | not named by the game yet: a diver holds one that runs | 1 |
 | `breath` | a diver is under water | 1 for their own, 0.5 for a friend's |

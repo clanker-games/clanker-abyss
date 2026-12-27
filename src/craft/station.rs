@@ -34,6 +34,8 @@ pub enum Post {
     Bunk,
     /// The chart of the sea, and the crew's pins on it.
     Chart,
+    /// The rig of a suit bay, which fits things to a suit.
+    Rig,
 }
 
 impl Post {
@@ -52,6 +54,7 @@ impl Post {
             Post::Control => "BASE CONTROL",
             Post::Bunk => "BUNK",
             Post::Chart => "CHART",
+            Post::Rig => "SUIT RIG",
         }
     }
 
