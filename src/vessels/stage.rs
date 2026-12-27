@@ -111,12 +111,22 @@ impl World {
         let boat = self.crafts.home().pos.ground();
         let deep = |at: &Vec2| (-300.0..-80.0).contains(&seabed::floor_height(at.x, at.y));
         // The first level ground that takes all of it.
-        let id = self.build_whole(rings(boat).filter(deep), &SMALL_BASE);
+        let id = self.build_whole(rings(boat).filter(deep), 0, &SMALL_BASE);
         let diver = self.crew.get_mut(1);
         diver.at = At::Deck { craft: id };
         diver.pos = crate::base::cell_at([0, 0, 1]);
         diver.heading = 0.0;
         diver.tilt = 0.0;
+    }
+
+    /// Member 1 in the water by a base of rooms on rooms, set high over the ground, with
+    /// all to build on.
+    pub(crate) fn stage_tower(&mut self) {
+        let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-230.0..-150.0).contains(&seabed::floor_height(at.x, at.y));
+        let id = self.build_whole(rings(boat).filter(deep), 6, &TOWER);
+        let at = self.crafts.bases.iter().find(|base| base.id == id).expect("it was built").frame.to_world(crate::base::cell_at([1, 0, 1]));
+        self.member_by(at, 170.0);
     }
 
     /// Member 1 in the water by the rig of a base on the copper field, which is at
@@ -134,7 +144,7 @@ impl World {
             (Part::Sentry, [0, 1, 0], 0),
             (Part::Sentry, [-1, -1, 0], 0),
         ]);
-        let id = self.build_whole(near, &parts);
+        let id = self.build_whole(near, 0, &parts);
         let mut events = Vec::new();
         self.step_works(&mut events);
         if let Some(base) = self.crafts.base_mut(id) {
@@ -207,16 +217,17 @@ impl World {
         diver.air = diver.gear(&self.tuning).air;
     }
 
-    /// Build all of a base at the first of some places that takes it, and put a kit or
+    /// Build all of a base at the first of some places that takes it, its first piece
+    /// so many metres over the ground, and put a kit or
     /// two of every part in the stores. Its id.
-    fn build_whole(&mut self, mut places: impl Iterator<Item = Vec2>, parts: &[(Part, [i8; 3], u8)]) -> u32 {
+    fn build_whole(&mut self, mut places: impl Iterator<Item = Vec2>, lift: u8, parts: &[(Part, [i8; 3], u8)]) -> u32 {
         let nobody = |_: Vec3, _: Vec3| false;
         let tuning = self.tuning.base.clone();
         let built = places.find_map(|at| {
             let mut ids = self.ids.clone();
             let mut bases = Vec::new();
             let eye = at.at_height(seabed::floor_height(at.x, at.y) + 60.0);
-            let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None, lift: 0 };
+            let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None, lift };
             let first = build::aim(&bases, Part::Foundation, &sight, &tuning, &nobody, &seabed::hot)?;
             for &(part, cell, side) in parts {
                 // The first platform is the lattice's own level.
@@ -261,4 +272,20 @@ const SMALL_BASE: [(Part, [i8; 3], u8); 12] = [
     (Part::Turbine, [1, 1, 0], 0),
     (Part::Brace, [0, 0, 0], 1),
     (Part::Sentry, [1, -1, 0], 0),
+];
+
+/// A base of rooms on rooms.
+const TOWER: [(Part, [i8; 3], u8); 12] = [
+    (Part::Foundation, [0, 0, -1], 0),
+    (Part::Foundation, [1, 0, -1], 0),
+    (Part::Room, [0, 0, 0], 0),
+    (Part::Hatch, [0, 0, 0], 2),
+    (Part::Room, [1, 0, 0], 0),
+    (Part::Window, [1, 0, 0], 0),
+    (Part::Room, [0, 0, 1], 0),
+    (Part::Window, [0, 0, 1], 2),
+    (Part::Dome, [0, 0, 2], 0),
+    (Part::Lamp, [1, 0, 1], 0),
+    (Part::Turbine, [0, 1, 0], 0),
+    (Part::Fabricator, [0, 0, 0], 3),
 ];

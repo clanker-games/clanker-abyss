@@ -17,8 +17,8 @@ use abyss::ways::unit;
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::prelude::*;
 
-const STARTS: [&str; 15] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 18] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "extract", "rig", "tower"];
 
 fn started(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })

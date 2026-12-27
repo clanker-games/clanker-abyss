@@ -764,9 +764,10 @@ impl World {
                     Err(Why::Enough)
                 } else if !deep_enough(at) {
                     Err(Why::Surface)
-                } else if feet.chain(works.turrets.iter().map(|turret| turret.at)).any(|other| near(&other)) || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, MIDDLE), WIDE)) {
-                    Err(Why::Occupied)
-                } else if busy(at + vec3(0.0, 0.0, MIDDLE), vec3(WIDE, WIDE, MIDDLE)) {
+                } else if feet.chain(works.turrets.iter().map(|turret| turret.at)).any(|other| near(&other))
+                    || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, MIDDLE), WIDE))
+                    || busy(at + vec3(0.0, 0.0, MIDDLE), vec3(WIDE, WIDE, MIDDLE))
+                {
                     Err(Why::Occupied)
                 } else {
                     Ok(())
@@ -795,9 +796,10 @@ impl World {
             Err(Why::Surface)
         } else if !level || seabed::solid(at + vec3(0.0, 0.0, 12.0), TURRET_WIDE) {
             Err(Why::Ground)
-        } else if others.into_iter().any(|other| (other - at).length() < APART * 0.8) || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, 9.0), TURRET_WIDE)) {
-            Err(Why::Occupied)
-        } else if busy(at + vec3(0.0, 0.0, 9.0), vec3(TURRET_WIDE, TURRET_WIDE, 9.0)) {
+        } else if others.into_iter().any(|other| (other - at).length() < APART * 0.8)
+            || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, 9.0), TURRET_WIDE))
+            || busy(at + vec3(0.0, 0.0, 9.0), vec3(TURRET_WIDE, TURRET_WIDE, 9.0))
+        {
             Err(Why::Occupied)
         } else {
             Ok(())

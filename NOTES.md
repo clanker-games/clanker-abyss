@@ -15,9 +15,19 @@ v0.3, dated today, and commits nothing. -->
 - Rooms, domes, tubes and shafts stack on one another, with a ladder between them. Guns, lamps and turbines stand on a room's roof.
 - Foundations, rooms, tubes, shafts, windows, lockers and lamps are made on the spot from plate, glass and wire in the stores. No kit from orbit is needed.
 - A base goes on nearly any ground, not only the flats, and the line for a builder says so.
+- Extractors: a small drill you set on a crystal or a vein with B. Start it with E and it cuts by itself, up to 24 pieces, while you do something else. Take the ore with E, or bring a PIKE or the GRAMPUS beside it and it loads by itself.
+- The hum of an extractor calls hunters, in waves that grow with time, with depth and with the crew that is near. Stop it with E when you have enough: the waves come more slowly again after some quiet. With nobody near it stands still, and nothing comes for it.
+- Turrets stand on the sea floor by themselves, with no base. A turret holds 90 shots, and a plate gives it 30 more, with E.
+- The drill rig, for a base: it runs on the base's power, cuts up to six nodes round it at once and puts the ore straight into the stores. It calls twice the waves, so it wants sentries.
+- What is damaged of these is mended by hand with E, and what is lost is gone.
+- The GRAMPUS begins at a base. Her keel section, two hull rings and great drive are made at a base's fabricator, orbit builds the rest round them, and the contract Heavy keel asks for them. A crew that has her, or has her ordered, keeps her, and gets back what it had sent up for the old contract.
+- Fabricators and turbines can be made at a workshop too, from plate, wire and glass.
+- Orbit keeps the pattern of any gear it has sold the crew: every copy after the first costs a quarter. A crew of two or four is dressed for the trench sooner than one diver alone, and not later.
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
 
 ## Interface
+
+- The line of what is next leads to a first extractor and to a first base, with a mark at ground that takes one.
 
 ## Fixes
 

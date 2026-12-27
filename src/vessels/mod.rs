@@ -543,7 +543,7 @@ impl World {
                 events.push(Event::Vessel(VesselEvent::Bumped { craft: id, damage: 0, at }));
             }
         }
-        for index in 0..crafts.bases.len() {
+        for (index, rig) in rigs.into_iter().enumerate() {
             let id = crafts.bases[index].id;
             let pools: Vec<Host> =
                 dock::pools(&crafts.bases[index]).map(|berth| berth.host).collect();
@@ -555,7 +555,7 @@ impl World {
                 .filter(|craft| craft.hull.power < craft.stats(tuning).power)
                 .count() as f32
                 * FEEDS
-                + rigs[index];
+                + rig;
             let divers = (crew.divers.iter())
                 .filter(|diver| diver.here() && diver.aboard() == Some(id))
                 .count() as u32;

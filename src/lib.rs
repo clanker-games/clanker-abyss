@@ -435,6 +435,7 @@ impl World {
             "davit" => return self.stage_davit(),
             "extract" => return self.stage_extract(),
             "rig" => return self.stage_rig(),
+            "tower" => return self.stage_tower(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
