@@ -19,6 +19,14 @@ v0.3, dated today, and commits nothing. -->
 - You call the fight yourself. Put chum in the pot on her winch, eight biogel, and let it down: hunters come up for it in three waves, sharks first of all. The deeper you let it down and the farther out you are, the worse they are, and more come for a larger crew. What you beat is gaffed aboard, with prime catch to sell. A place is fished out for eight minutes after.
 - The harpoon's line holds what it strikes: hold the right button to reel it in. What is too heavy tows the boat.
 - A maw leaves its heart. Hang that on the MARLIN's hook over deep water and the giant squid comes up: it wraps its arms round her and squeezes until you shoot it loose. Its eyes are where it hurts. It flees once behind its ink and comes back. Dead, it pays 3,500 credits, and nothing answers a heart for three days.
+- Extractors: a small drill you set on a crystal or a vein with B. Start it with E and it cuts by itself, up to 24 pieces, while you do something else. Take the ore with E, or bring a PIKE or the GRAMPUS beside it and it loads by itself.
+- The hum of an extractor calls hunters, in waves that grow with time, with depth and with the crew that is near. Stop it with E when you have enough: the waves come more slowly again after some quiet. With nobody near it stands still, and nothing comes for it.
+- Turrets stand on the sea floor by themselves, with no base. A turret holds 90 shots, and a plate gives it 30 more, with E.
+- The drill rig, for a base: it runs on the base's power, cuts up to six nodes round it at once and puts the ore straight into the stores. It calls twice the waves, so it wants sentries.
+- What is damaged of these is mended by hand with E, and what is lost is gone.
+- The GRAMPUS begins at a base. Her keel section, two hull rings and great drive are made at a base's fabricator, orbit builds the rest round them, and the contract Heavy keel asks for them. A crew that has her, or has her ordered, keeps her, and gets back what it had sent up for the old contract.
+- Fabricators and turbines can be made at a workshop too, from plate, wire and glass.
+- Orbit keeps the pattern of any gear it has sold the crew: every copy after the first costs a quarter. A crew of two or four is dressed for the trench sooner than one diver alone, and not later.
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
 - A new room for a base, the suit bay. Step onto its footplate and press E, and its arms fit things to the suit you wear, made there from what is in the stores. A better suit holds more of them: one with no suit, two on the ribbed and plated suits, three on the thermal and abyssal ones.
 - Headlamp or echo mask on the helmet. The headlamp lights what you look at and leaves your lamp for something else; with the mask Q listens, and shows the ore and creatures near you for a while.
@@ -59,6 +67,7 @@ v0.3, dated today, and commits nothing. -->
 - What you can throw next, and how many, is shown beside your pack. Q goes to the next kind.
 - The cross turns red when what is in your hand would strike.
 - The workshop's page has shelves, so you find a thing without a long scroll.
+- The line of what is next leads to a first extractor and to a first base, with a mark at ground that takes one.
 
 ## Fixes
 

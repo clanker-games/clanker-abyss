@@ -52,6 +52,11 @@ The MARLIN:
 1. `start = "squid"`: at the helm of the GRAMPUS where the giant squid lives, with a PIKE in her bay and a maw's heart in your pack. V sees her from outside. Let it take her and shock it with the right button; take the PIKE out and shoot at its eyes; then swim out and let it take you. Is it frightening, is there time to see it coming, and does the view swing too hard when it has you?
 2. `start = "sharks"`: a diver with a bolt gun and sharks about. Do they circle too long, or not long enough?
 3. In open deep water, on the surface in a PIKE, let go of the heart from the pack beside her: the squid comes up. Do its arms out of the water look right?
+1. `start = "extract"`: an extractor at work with a turret by it, and the first wave a few seconds off. Is it a fight, and does it leave you time to do something else? Its numbers are in `[works]`: `first`, `every`, `strength`, `grows`.
+2. `start = "rig"`: the drill rig of a base with three sentries. Are the waves too much for one, or too little for two?
+3. `start = "tower"`: rooms on rooms, set high. B, then Q and C while the first piece of a new base is in hand. Is the lift by the metre right?
+4. The sounds of the drill, up and down, and the horn of a wave: nobody has heard them.
+5. A new game to the GRAMPUS: does the base on the way to her feel like a reason, or an errand?
 
 ## What only you can check
 

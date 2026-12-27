@@ -493,6 +493,7 @@ impl World {
             "squid" => return self.stage_squid(),
             "sharks" => return self.stage_sharks(),
             "walker" => return self.stage_walker(),
+            "tower" => return self.stage_tower(),
             "sub" => {
                 let boat = self.crafts.home().pos;
                 self.add_craft(CraftKind::Pike, boat + vec3(-60.0, -60.0, -20.0), 0.0);
@@ -505,7 +506,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, fight, afloat, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, suits, fitted, squid or sharks"
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, ore, slope, trench, hunt, fight, afloat, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks"
             ),
         };
         let dive = matches!(name, "dive" | "dusk" | "deep" | "fitted");

@@ -21,6 +21,7 @@ use crate::crew::At;
 use crate::mining::Node;
 use crate::seabed::{Ore, Zone, floor_height};
 use crate::sites::{SITES, Site};
+use crate::works::deep_enough;
 use crate::World;
 
 /// What a contract is short of.
@@ -404,7 +405,7 @@ impl World {
         }
         // What works for them while they do something else.
         if self.crafts.works.drills.is_empty() && self.has_part(Part::Extractor) {
-            let ore = self.mining.near(home.pos.ground(), 700.0).filter(|node| node.ore() == Ore::Copper && node.is_cut());
+            let ore = self.mining.near(home.pos.ground(), 700.0).filter(|node| node.ore() == Ore::Copper && node.is_cut() && deep_enough(node.pos()));
             let near = |node: &Node| (node.heart() - home.pos).length();
             return Some(Next {
                 text: "Dive to ore, press {build} and set an extractor on it".into(),

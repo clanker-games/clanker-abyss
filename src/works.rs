@@ -287,6 +287,11 @@ fn ore_of(spot: u32) -> Option<Ore> {
     }
 }
 
+/// Whether there is water enough over a node for an extractor to stand on it.
+pub fn deep_enough(node: Vec3) -> bool {
+    node.z + TALL < -2.0
+}
+
 /// The node whose foot is at a place.
 fn node_at(at: Vec3) -> Option<u32> {
     (seabed::spots_near(at.ground(), 4.0)).find(|(id, spot)| ore_of(*id).is_some() && (spot.pos() - at).length() < 1.0).map(|(id, _)| id)
@@ -752,9 +757,10 @@ impl World {
                     Err(Why::HasOne)
                 } else if feet.clone().count() >= tuning.most {
                     Err(Why::Enough)
-                } else if at.z + TALL > -8.0 {
+                } else if !deep_enough(at) {
                     Err(Why::Surface)
-                } else if feet.chain(works.turrets.iter().map(|turret| turret.at)).any(|other| near(&other)) || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, MIDDLE), WIDE)) 
+                } else if feet.chain(works.turrets.iter().map(|turret| turret.at)).any(|other| near(&other))
+                    || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, MIDDLE), WIDE))
                     || busy(at + vec3(0.0, 0.0, MIDDLE), vec3(WIDE, WIDE, MIDDLE))
                 {
                     Err(Why::Occupied)
@@ -781,11 +787,12 @@ impl World {
         let others = works.drills.iter().filter(|drill| !drill.is_rig()).map(|drill| drill.at).chain(works.turrets.iter().map(|turret| turret.at));
         let ok = if works.turrets.len() >= tuning.most_turrets {
             Err(Why::Enough)
-        } else if at.z + TURRET_TALL > -8.0 {
+        } else if at.z + TURRET_TALL > -2.0 {
             Err(Why::Surface)
         } else if !level || seabed::solid(at + vec3(0.0, 0.0, 12.0), TURRET_WIDE) {
             Err(Why::Ground)
-        } else if others.into_iter().any(|other| (other - at).length() < APART * 0.8) || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, 9.0), TURRET_WIDE)) 
+        } else if others.into_iter().any(|other| (other - at).length() < APART * 0.8)
+            || self.crafts.bases.iter().any(|base| base.holds(at + vec3(0.0, 0.0, 9.0), TURRET_WIDE))
             || busy(at + vec3(0.0, 0.0, 9.0), vec3(TURRET_WIDE, TURRET_WIDE, 9.0))
         {
             Err(Why::Occupied)

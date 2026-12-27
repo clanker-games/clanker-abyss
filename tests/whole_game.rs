@@ -35,7 +35,7 @@ use abyss::supply::goods::{Class, Good};
 use abyss::supply::screens::{Page, Press, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::ways::{heading_tilt, wrapped};
-use abyss::works::{Work, WorksEvent};
+use abyss::works::{Work, WorksEvent, deep_enough};
 use abyss::{BUILD, Event, FIRE, MINE, TABLET, Tuning, USE, World};
 use engine::assets::Assets;
 use engine::buttons::Names;
@@ -1429,7 +1429,7 @@ impl Hand<'_> {
             let boat = now.world.crafts.home().pos;
             let deep = may_dive(&now.world, self.member);
             (now.world.mining.near(boat.ground(), 900.0))
-                .filter(|node| node.is_cut() && node.ore() == Ore::Copper && -node.heart().z < deep && !in_cave(node.heart()))
+                .filter(|node| node.is_cut() && node.ore() == Ore::Copper && deep_enough(node.pos()) && -node.heart().z < deep && !in_cave(node.heart()))
                 .map(|node| node.heart())
                 .min_by(|a, b| (*a - boat).length().total_cmp(&(*b - boat).length()))
         };

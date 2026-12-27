@@ -124,6 +124,16 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air. With no bunk one wakes in the rooms of the large sub or the base they were last in, unless they have been on the boat since: `Diver::quarters`.
 - Who leaves the match or the session aboard a sub or in a base comes back where they stood, and one who has never been here comes in where the crew is, when that is far from the boat: `World::come_back`.
 
+## Extractors, turrets and the rig
+
+`src/works.rs`, its numbers in `[works]`. An extractor and a turret stand on the ground with no base; the rig is a part of a base, `Part::Rig`, and its drill is in `Works::drills` with the piece's id. All of them are set with `build`, as `Goes::Ground` parts, by `World::aim_works` and `place_works`.
+
+- An extractor stands on a node that is cut by hand and takes ore as long as it runs and one of the crew is within `near`. It keeps `holds` pieces. A diver takes them with `use`; a PIKE or a GRAMPUS within `hose` of it takes them by itself, `World::hosed`.
+- The rig cuts up to `rig_ores` nodes in `rig_reach`, needs `rig_uses` power a second, and gives to the crew's stores.
+- While one runs its hum adds up, `Drill::hum`, and calls waves by `World::send_wave`: the first after 40 s, then one each 50 s, with (2 + 2 a wave) times 1 to 2 and more for the depth, 2 for a rig, and 0.6 more for each of the crew near but the first. After 14 waves they grow no more. Stopped, it forgets a wave each 30 s.
+- What the waves do, by `tests/works.rs`: an extractor with nobody to defend it breaks after 101 s at copper, 87 at sulfur, 67 at lumen. Two turrets hold copper and sulfur for 12 minutes, four at lumen fall after 7. A rig with three sentries stood 12 waves in 10 minutes.
+- Starts: `extract`, `rig`, and `tower` for rooms on rooms.
+
 ## What a match and a save cost
 
 A craft is under 1 KB as data and a base of 40 pieces about 4 KB. Decks of bases are made once a step for each base with a diver in it. What only shows, drips, sparks, a lamp's swing, is worked from the step count.

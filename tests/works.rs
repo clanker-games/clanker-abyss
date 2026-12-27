@@ -297,7 +297,7 @@ fn a_rig_fills_the_stores_on_the_power_of_its_base() {
 /// Every one of them comes back from a save as it was.
 #[test]
 fn a_save_keeps_them_all() {
-    for start in ["extract", "rig"] {
+    for start in ["extract", "rig", "tower"] {
         let mut world = started(start);
         waited(&mut world, 700);
         let save = world.save().expect("it saves");

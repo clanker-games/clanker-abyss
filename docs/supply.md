@@ -13,7 +13,10 @@ How the crew goes from a small boat over a reef to a great sub in the trench. Th
 ## Bought or made
 
 - **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Garnet, from the shallows, goes into a hatch, floodlights and an arc lamp, and jade, from the cobalt's depth, into a plated suit, a cargo harness and a shock lance: ways to what orbit sells, for a crew with more ore than credits. No contract wants either. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, and one press on a contract makes all the parts it wants, so nobody presses a button forty times.
-- **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, every part of a base. Most simple gear can be bought too, for those with more credits than scrap. Scrap is sold on the shelf of parts once the fleet is refitted, at 5 apiece: a third cheaper than the plate it makes, and dear enough that nothing made of bought goods alone sells for more than it cost, which a test holds.
+- **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, the parts of a base but the simple ones. Most simple gear can be bought too, for those with more credits than scrap. Scrap is sold on the shelf of parts once the fleet is refitted, at 5 apiece: a third cheaper than the plate it makes, and dear enough that nothing made of bought goods alone sells for more than it cost, which a test holds.
+- **Made at a base alone**, at its fabricator, `Recipe::at_base`: the GRAMPUS's keel section, hull rings and great drive. So a base comes before her. `World::next_at_base` leads there. A save that had sent goods up for the old contract gets them back, `Contracts::refund`.
+- Foundations, rooms, tubes, shafts, windows, lockers and lamps are made as they are set, from the stores.
+- Orbit keeps the pattern of gear it has sold, `Supply::patterns`: a copy costs a quarter, `COPIES`, for everybody and for good, and sells for no more than that. It hangs on the crew and not on who is here, so nothing is gained by coming or going. By the model all of a crew have the abyssal suit after 162 minutes alone, 130 as two and 106 as four; before it was 154, 147 and 145.
 - Selling a part always pays a little more than selling what it is made of, and never more than it costs to buy.
 
 ## Contracts
@@ -24,13 +27,13 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 |---|---|---|---|
 | 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp; the noise maker is open from the start |
 | | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
-| | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
-| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry |
+| | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft, extractor |
+| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry, turret |
 | | Deeper lungs | weave, biogel | the Marlin, twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
-| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet |
-| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster |
+| | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet, drill rig |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster, the GRAMPUS's main parts |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
-| | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the Gurnard, the dome |
+| | Heavy keel | a keel section, two hull rings, a great drive | the Grampus, its first fittings, the Gurnard, the dome |
 | 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler, brimstone gun, sulfur warheads |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather, Gurnard plating |
@@ -109,5 +112,5 @@ The purse, the stores, the contracts and the drops are the crew's. The pack and 
 - A lamp lights the dark: with none, what is near grows dim below 170 units and at night. `World::lamp` is the reach of a diver's lamp, of a craft's, or of a flare that burns near, and it pushes the murk back; what a lamp lights is `docs/lights.md`.
 - `tests/first_hour.rs` plays the first hour with a player's inputs alone, and orders both subs. `HOUR_SHOTS=out/hour cargo test --test first_hour` draws each part of it. Its hands do in a minute and a half what `tests/supply_balance.rs` gives a crew seven minutes for.
 - `tests/first_sub.rs` plays from the deck to the first PIKE, alone and as four, all by inputs: 9 to 12 and 5 to 9 minutes, by the luck of the game, for hands that never stop to think, where the model says about an hour for people. It holds that no wait is long, that the line of what is next is never empty and that it fits. `cargo test --test first_sub -- --nocapture` prints both evenings (`EVENING=7` is another game), with what each diver's time went to and what they were told.
-- `tests/whole_game.rs` goes on from there. What it said of the way from the PIKE to the GRAMPUS on 2026-12-22, three seas each: alone 41, 38 and 41 minutes in all, 10 of them saving after the last contract with nothing else to do, before cobalt paid 30 for 22 and the GRAMPUS cost 4,000 for 4,800; 31 each and 4 of saving after. As four 30, 29 and 32, then 24, 27 and 31.
+- `tests/whole_game.rs` goes on from there. What it said of the way from the PIKE to the GRAMPUS on 2026-12-22, three seas each: alone 41, 38 and 41 minutes in all, 10 of them saving after the last contract with nothing else to do, before cobalt paid 30 for 22 and the GRAMPUS cost 4,000 for 4,800; 31 each and 4 of saving after. As four 30, 29 and 32, then 24, 27 and 31. On 2026-12-27, with a base to build and the GRAMPUS's main parts to make there first: 35, 33 and 32 alone, 28, 28 and 21 as four.
 - To try it: `cargo play` with `start = "shop"` in `tuning.toml`, on the boat with credits, full stores and three tiers met; `dusk` and `deep`, a diver in the gear for the slope and for the trench.
