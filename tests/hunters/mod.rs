@@ -38,6 +38,8 @@ pub enum Role {
     /// The pump, once she is hurt, else a gun.
     Mender(u8),
     Helm,
+    /// No post at all: they wind, and look on.
+    Watch,
 }
 
 /// One hand of a crew that lets a pot down so deep.
@@ -85,6 +87,8 @@ impl Hunter {
         } else {
             match self.role {
                 Role::Helm => Does::Helm,
+                Role::Watch if matches!(diver.at, At::Deck { .. }) => return Input::NONE,
+                Role::Watch => Does::Mend,
                 Role::Gun(gun) => Does::Mount(gun),
                 Role::Mender(gun) => {
                     let mending = matches!(diver.at, At::Deck { .. }) && boat.hull.points < whole;
@@ -115,7 +119,10 @@ impl Hunter {
             to.x -= 3.0;
         }
         let mut next = to;
-        if blocked(diver.pos, to) {
+        let abreast = (diver.pos.x - to.x).abs() < 1.2;
+        if wants == Does::Helm && !abreast && (diver.pos.x > -11.5 && diver.pos.x < 21.5) {
+            next = vec3(to.x, diver.pos.y, diver.pos.z);
+        } else if !(wants == Does::Helm && abreast) && blocked(diver.pos, to) {
             // In between the guns and the seat to a lane by the bulwark, and along it.
             let side = if diver.pos.y < 0.0 { -9.8 } else { 9.8 };
             let (from, end) = if to.x > diver.pos.x { (-15.0, 25.0) } else { (25.0, -15.0) };

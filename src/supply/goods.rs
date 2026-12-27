@@ -257,8 +257,8 @@ pub const GOODS: &[About] = &[
     about(Good::HeatTap, "Heat tap", Base, (0, 0, 1800), "Strong power, from a vent."),
     about(Good::Sentry, "Sentry", Base, (0, 0, 380), "Shoots what hunts near a base."),
     about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
-    about(Good::Bait, "Big bait", Raw, (4, 90, 0), "On a Marlin's hook, it calls the giant."),
-    about(Good::Catch, "Prime catch", Raw, (1, 60, 0), "What a hunt from the Marlin brings in."),
+    about(Good::Bait, "Big bait", Raw, (4, 60, 0), "On a Marlin's hook, it calls the giant."),
+    about(Good::Catch, "Prime catch", Raw, (1, 30, 0), "What a hunt from the Marlin brings in."),
 ];
 
 impl Good {
@@ -287,6 +287,12 @@ impl Good {
     /// Whether a diver can carry it.
     pub fn carried(self) -> bool {
         self.bulk() > 0
+    }
+
+    /// Whether only the MARLIN's hunts bring it: it lies nowhere in the sea, and nothing
+    /// is made of it.
+    pub const fn hunted(self) -> bool {
+        matches!(self, Good::Bait | Good::Catch)
     }
 
     /// What it is to a craft, for a fitting.

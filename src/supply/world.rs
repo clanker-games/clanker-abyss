@@ -18,6 +18,8 @@ use crate::{Event, FIRE, TABLET, USE, World, seabed};
 /// How deep the water must be where a drop lands: a vessel wants more.
 const POD_WATER: f32 = 14.0;
 const VESSEL_WATER: f32 = 46.0;
+/// A boat is long and draws little.
+const BOAT_WATER: f32 = 26.0;
 /// The large sub draws more than any reef has.
 const LARGE_WATER: f32 = 84.0;
 /// How deep a vessel floats as its cradle lets go of it.
@@ -28,6 +30,7 @@ const FLOATS: f32 = 16.0;
 pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
     let deep = match room {
         room if room > 100.0 => LARGE_WATER,
+        room if room > 50.0 => BOAT_WATER,
         room if room > 20.0 => VESSEL_WATER,
         _ => POD_WATER,
     };
@@ -271,6 +274,7 @@ impl World {
         }
         for good in Good::all() {
             let count = match good.class() {
+                Class::Raw if good.hunted() => 2,
                 Class::Raw => 24,
                 Class::Part => 12,
                 Class::Field => 6,

@@ -216,7 +216,7 @@ impl Evening {
                 .sum();
             all
         };
-        (Good::all().filter(|good| good.class() == Class::Raw))
+        (Good::all().filter(|good| good.class() == Class::Raw && !good.hunted()))
             .max_by(|a, b| rate(*a).total_cmp(&rate(*b)))
             .expect("there are goods")
     }

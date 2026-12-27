@@ -93,11 +93,10 @@ pub struct HuntTuning {
     pub winds: f32,
     pub calls_from: f32,
     /// The steps to the first wave, and from one beaten to the next; how many there
-    /// are; and how far off a wave is first there.
+    /// are. Each swims in from out of sight, ten seconds or more.
     pub first: u32,
     pub between: u32,
     pub waves: u8,
-    pub from: f32,
     /// The steps the boat is still prey after the last of them.
     pub minded: u32,
     /// How far round where the last wave of a call was beaten nothing more comes for
@@ -374,7 +373,7 @@ const fn many(kind: Kind) -> &'static str {
 /// How fast the boat may go for a call to be heard.
 const DRIFTS: f32 = 40.0;
 /// How far from the boat what was called has got away.
-const AWAY: f32 = 620.0;
+const AWAY: f32 = 1200.0;
 /// How long one that was called may take before the next wave no longer waits for it.
 const PATIENCE: u32 = 60 * 75;
 /// How deep a wave comes in at the most, from however deep it was called: so that who
@@ -621,7 +620,7 @@ impl World {
         let diver = self.crew.get(member);
         let (drive, chums, baits) = (-diver.moves().axis_y(), diver.presses(FIRE), diver.presses(MINE));
         let numbers = &self.tuning.marlin.hunt;
-        let (chum, winds) = (numbers.chum, numbers.winds);
+        let (chum, winds, first) = (numbers.chum, numbers.winds, numbers.first);
         let tick = self.tick;
         let Some(craft) = self.crafts.get_mut(id).filter(|craft| craft.whole()) else { return };
         let over = marlin::call_at(craft, tick).0.ground();
@@ -629,7 +628,12 @@ impl World {
         let bottom = (-seabed::floor_height(over.x, over.y) - 24.0).max(0.0);
         let Some(rig) = &mut craft.rig else { return };
         // Forward is up, and back is down.
+        let was = rig.out;
         rig.out = (rig.out - drive * winds * DT).clamp(0.0, bottom.min(LINE_MOST));
+        // It is heard where it comes to rest, and not on its way there.
+        if rig.out != was && rig.waves == 0 && rig.load == Load::Chum {
+            rig.next = rig.next.max(first);
+        }
         if !chums && !baits {
             return;
         }
@@ -755,12 +759,16 @@ impl World {
                 return false;
             };
             if (creature.pos - boat).length() > AWAY || self.tick.wrapping_sub(called.since) > PATIENCE {
+                creature.raids = None;
                 lost += 1;
                 return false;
             }
-            // It came for this: it does not forget it for a rock in its way.
-            if creature.mood == Mood::Roam && self.tick.is_multiple_of(60) {
-                creature.mood = Mood::Hunt;
+            // It came for her, and goes after her where she goes.
+            if self.tick.is_multiple_of(30) {
+                creature.raids = Some(boat.ground().at_height(-RUNS_AT));
+                if creature.mood == Mood::Roam {
+                    creature.mood = Mood::Hunt;
+                }
             }
             true
         });
@@ -806,35 +814,19 @@ impl World {
 
     /// A wave comes for the call of a boat, from the depth it hangs at.
     fn send_wave(&mut self, id: u32, rig: &mut Rig, (boat, deep): (Vec3, f32), events: &mut Vec<Event>) {
-        let from = self.tuning.marlin.hunt.from;
         let (kinds, haul) = if rig.load == Load::Bait { (vec![(GIANT, 1)], 8) } else { answers(Zone::at(boat.ground()), deep, rig.waves) };
         // For more of a crew more of them come, and what they bring is shared by more.
         let aboard = self.crew.divers.iter().filter(|diver| diver.here() && diver.aboard() == Some(id)).count().clamp(1, 4) as u32;
         let kinds: Vec<(Kind, u32)> = if rig.load == Load::Bait { kinds } else { kinds.into_iter().map(|(kind, count)| (kind, (count * (2 + aboard)).div_ceil(3))).collect() };
         let haul = (haul * (1 + aboard)).div_ceil(2);
-        let toward = self.rng.range_f32(-std::f32::consts::PI, std::f32::consts::PI);
-        let mut came = 0;
-        let mut middle = boat;
-        for (kind, count) in kinds {
-            for n in 0..count {
-                if self.life.creatures.len() + 1 >= self.tuning.life.most {
-                    break;
-                }
-                // Beside one another, and round the boat to where there is water.
-                let place = (0..24).find_map(|try_| {
-                    let turn = toward + (came + n) as f32 * 0.16 + (try_ as f32 * 0.7) * if try_ % 2 == 0 { 1.0 } else { -1.0 };
-                    let at = boat + (Vec2::from_angle(turn) * (from - (try_ / 8) as f32 * 40.0)).at_height(-deep.clamp(20.0, RUNS_AT));
-                    let floor = seabed::floor_height(at.x, at.y);
-                    let at = at.ground().at_height(at.z.max(floor + 26.0));
-                    (floor < CEILING - 40.0 && !seabed::blocked(at, 12.0) && !self.crafts.hold(at, 12.0, self.tick)).then_some(at)
-                });
-                let Some(at) = place else { continue };
-                let creature = self.life.loose(&mut self.ids, &self.tuning.life, kind, at);
-                rig.called.push(Called { id: creature, since: self.tick });
-                middle = at;
-                came += 1;
-            }
-        }
+        let kinds: Vec<Kind> = kinds.into_iter().flat_map(|(kind, count)| (0..count).map(move |_| kind)).collect();
+        let eyes: Vec<Vec3> = self.crew.here().iter().map(|&member| self.body(member)).collect();
+        let at = boat.ground().at_height(-RUNS_AT);
+        let sent = self.life.send(&kinds, at, &eyes, &self.tuning.life, &mut self.rng, &mut self.ids);
+        let came = sent.len() as u32;
+        let first = sent.first().and_then(|(id, _)| self.life.creatures.iter().find(|creature| creature.id == *id));
+        let middle = first.map_or(boat, |creature| creature.pos);
+        rig.called.extend(sent.iter().map(|&(id, _)| Called { id, since: self.tick }));
         rig.waves += 1;
         rig.haul = rig.haul.max(haul);
         if came == 0 {

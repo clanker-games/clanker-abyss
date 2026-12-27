@@ -87,7 +87,6 @@ use vessels::doors::Slides;
 use seabed::{DEEPEST, Ore, START_BOAT, Zone};
 use sub::{CameraTuning, SubTuning};
 use supply::goods::Good;
-use supply::stock::Stock;
 use supply::{Supply, SupplyEvent, SupplyTuning};
 use water::{Bubble, Side, WaterTuning};
 use ways::facing;

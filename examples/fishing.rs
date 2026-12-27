@@ -29,7 +29,7 @@ fn main() {
     let hands: Vec<Hunter> = (0..crew.max(1) as usize)
         .map(|n| Hunter { member: n as u8 + 1, role: if crew == 0 { Role::Helm } else if crew == 1 { Role::Alone } else { roles[n] }, deep: deep as f32, winds: n == 0, load })
         .collect();
-    world.step_players(&vec![Input::NONE; hands.len()], &mut Vec::new());
+    world.step_players(&hands.iter().map(|hand| Input { member: hand.member, ..Input::NONE }).collect::<Vec<_>>(), &mut Vec::new());
     for hand in &hands {
         let diver = world.crew.get_mut(hand.member);
         diver.at = abyss::crew::At::Deck { craft: id };
@@ -44,7 +44,7 @@ fn main() {
             let path = format!("out/fishing/{name}-{:02}.png", (step - from) / every);
             picture.write_png(&path, 1).expect("a picture");
         }
-        let inputs: Vec<Input> = hands.iter().map(|hand| hand.hand(&world)).collect();
+        let inputs: Vec<Input> = hands.iter().map(|hand| Input { member: hand.member, ..hand.hand(&world) }).collect();
         world.step_players(&inputs, &mut Vec::new());
     }
     println!("out/fishing/{name}-*.png");
