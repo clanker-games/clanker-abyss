@@ -38,7 +38,7 @@ All round, by reach and strength:
 | Crystals; lantern stalks, bulbs and glow caps; glow weed | 56, 1.0; 56, 0.8; 34, 0.5 |
 | A vent, a small one, ember rock | 90, 1.0; 50, 0.7; 36, 0.5 |
 | The glowing jelly, the maw's lure, cinder and emberwing, the warden | 50, 0.7; 60, 0.9; 44, 0.7; 110, 1.0 |
-| A flare, a blast, a lance's or rail spear's strike, a spat ember | 200, 0.9; 160, 1.0; 80, 0.6; 50, 0.9 |
+| A flare, a torpedo's blast and more or less by its reach, a lance's or rail spear's strike, a spat ember | 200, 0.9; 220, 1.1; 80, 0.6; 50, 0.9 |
 | A cutter's beam, a weld in the water, the GRAMPUS's arc ring | 50, 0.7; 50, 0.8; 110, 0.9 |
 | Her sides, the TENDER's deck, from the mast and from the davit | 90, 0.4; 90, 0.5 each |
 | A base's lamp post, dock pool, windows and hatches | 120, 0.9; 90, 0.6; 60, 0.35 |

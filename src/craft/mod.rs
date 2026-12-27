@@ -443,9 +443,6 @@ impl Craft {
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
                 outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id, None);
-                if let Some(born) = self.gear.arc {
-                    gear::draw_arc(d, &self.frame(), &grampus::BALLS, born, tick, water::shine(self.pos, eye, reach));
-                }
             }
         }
     }

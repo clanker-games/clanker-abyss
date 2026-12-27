@@ -74,6 +74,9 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Sonar,
             Sort::Weapon,
             Sort::Store,
+            // From v0.9 on, at the end: a save of before has one slot less, which
+            // `Fits::grown` gives it.
+            Sort::Weapon,
         ],
         Class::Grampus => &[
             Sort::Hull,
@@ -118,10 +121,12 @@ pub enum Fitting {
     Workshop,
     Medbay,
     DockingBay,
+    RivetGun,
+    Warheads,
 }
 
 impl Fitting {
-    pub const ALL: [Fitting; 19] = [
+    pub const ALL: [Fitting; 21] = [
         Fitting::PlatingI,
         Fitting::PlatingII,
         Fitting::PlatingIII,
@@ -141,6 +146,8 @@ impl Fitting {
         Fitting::Workshop,
         Fitting::Medbay,
         Fitting::DockingBay,
+        Fitting::RivetGun,
+        Fitting::Warheads,
     ];
 
     /// The sort of slot it goes in.
@@ -155,7 +162,7 @@ impl Fitting {
             Fitting::CellBank | Fitting::Reactor => Sort::Core,
             Fitting::Floodlights => Sort::Lights,
             Fitting::Sonar => Sort::Sonar,
-            Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys => Sort::Weapon,
+            Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads => Sort::Weapon,
             Fitting::Hold | Fitting::PikeHold => Sort::Store,
             Fitting::Workshop | Fitting::Medbay => Sort::Room,
             Fitting::DockingBay => Sort::Bay,
@@ -165,7 +172,7 @@ impl Fitting {
     /// Whether it is made for a kind of craft.
     pub const fn fits(self, class: Class) -> bool {
         match self {
-            Fitting::PikePlating | Fitting::PikeRibs | Fitting::PikeHold => {
+            Fitting::PikePlating | Fitting::PikeRibs | Fitting::PikeHold | Fitting::RivetGun => {
                 matches!(class, Class::Pike)
             }
             Fitting::PlatingII
@@ -176,7 +183,7 @@ impl Fitting {
             Fitting::PlatingI | Fitting::Hold | Fitting::Workshop => {
                 matches!(class, Class::Tender | Class::Grampus)
             }
-            Fitting::Reactor | Fitting::CellBank | Fitting::Tubes | Fitting::Decoys => {
+            Fitting::Reactor | Fitting::CellBank | Fitting::Tubes | Fitting::Decoys | Fitting::Warheads => {
                 matches!(class, Class::Pike | Class::Grampus)
             }
             Fitting::TwinScrews | Fitting::SilentDrive | Fitting::Sonar => {
@@ -208,6 +215,8 @@ impl Fitting {
             Fitting::Workshop => "WORKSHOP",
             Fitting::Medbay => "MEDBAY",
             Fitting::DockingBay => "DOCKING BAY",
+            Fitting::RivetGun => "RIVET GUN",
+            Fitting::Warheads => "WARHEADS",
         }
     }
 
@@ -226,13 +235,15 @@ impl Fitting {
             Fitting::Floodlights => "lamps that reach further",
             Fitting::Sonar => "a ping marks ore and creatures",
             Fitting::Tubes => "torpedoes, more in the racks",
-            Fitting::ArcRing => "a shock for all that is close",
+            Fitting::ArcRing => "shocks all within 13 m of the hull",
             Fitting::Decoys => "a noise to chase, not you",
             Fitting::Hold => "room for more cargo",
             Fitting::PikeHold => "a second ore basket",
             Fitting::Workshop => "craft and refit at sea",
             Fitting::Medbay => "mends divers aboard",
             Fitting::DockingBay => "carries a Pike in the belly",
+            Fitting::RivetGun => "a fast gun, runs on power",
+            Fitting::Warheads => "torpedoes burst wider and harder",
         }
     }
 }
@@ -336,6 +347,14 @@ impl Fits {
             class,
             slots: vec![None; slots(class).len()],
         }
+    }
+
+    /// It with the slots its kind has now: one of an older save may have fewer, and
+    /// new ones come at the end.
+    pub fn grown(mut self) -> Fits {
+        let most = slots(self.class).len();
+        self.slots.resize(self.slots.len().max(most), None);
+        self
     }
 
     pub fn has(&self, fitting: Fitting) -> bool {

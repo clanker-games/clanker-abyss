@@ -15,11 +15,12 @@ use crate::base::plan;
 use crate::craft::deck::{self, Deck, is_shut};
 use crate::craft::dock::{self, Berth};
 use crate::craft::fit::Fitting;
-use crate::craft::gear;
+use crate::craft::gear::{self, NoShock};
 use crate::craft::panel::{Order, Panel};
 use crate::craft::station::{Post, Station, station_near};
 use crate::craft::{Aboard, CraftKind, grampus};
 use crate::crew::{At, Prompt};
+use crate::supply::gauges::METRE;
 use crate::supply::goods::Good;
 use crate::ways::{facing, wrapped};
 use crate::{BUILD, DECOY, Event, FIRE, LAMP, MINE, PING, USE, VIEW, World, seabed};
@@ -517,10 +518,9 @@ impl World {
     /// ping, decoys, and the large sub's own torpedoes and shock.
     fn work_gear(&mut self, member: u8, id: u32, helm: bool, events: &mut Vec<Event>) {
         let diver = self.crew.get(member).clone();
-        let gunner = (self.crew.divers.iter())
-            .any(|mate| mate.here() && mate.at == At::Guns { craft: id });
+        let gunner = self.gunned(id);
         let (heading, tilt) = self.view_of(member);
-        let World { tuning, crafts, life, ids, arms, tick, kills, supply, .. } = self;
+        let World { tuning, crafts, life, ids, tick, .. } = self;
         let tick = *tick;
         let Some(at) = crafts.list.iter().position(|craft| craft.id == id && craft.whole()) else {
             return;
@@ -573,24 +573,10 @@ impl World {
             return;
         }
         if diver.presses(MINE) {
-            let frame = craft.frame();
-            let hull = (&frame, &grampus::BALLS[..]);
-            let near: Vec<_> = life.creatures.iter().map(|creature| (creature.id, creature.kind)).collect();
-            let shock = (craft.fits.has(Fitting::ArcRing))
-                .then(|| craft.gear.shock(hull, &mut craft.hull.power, life, tick, numbers))
-                .flatten();
-            match shock {
-                Some(killed) => {
-                    *kills += killed.len() as u32;
-                    for (_, kind) in near.iter().filter(|(id, _)| killed.contains(id)) {
-                        supply.requests.slain(*kind);
-                    }
-                    let killed = killed.len() as u32;
-                    tell(VesselEvent::Shocked { craft: id, killed, at: place }, events);
-                }
-                None => tell(VesselEvent::Refused { member, at: place }, events),
-            }
+            self.shock(member, id, events);
         }
+        let World { tuning, crafts, ids, arms, .. } = self;
+        let craft = &mut crafts.list[at];
         if diver.holds(FIRE) && craft.fire_wait == 0 {
             craft.fire_wait = tuning.torpedo.wait;
             let way = facing(heading, tilt);
@@ -604,7 +590,7 @@ impl World {
             craft.torpedoes -= 1;
             let torpedo = Torpedo {
                 id: 0,
-                shot: Shot::Torpedo,
+                shot: if craft.fits.has(Fitting::Warheads) { Shot::Sulfur } else { Shot::Torpedo },
                 by: member,
                 pos: from,
                 way,
@@ -612,6 +598,45 @@ impl World {
             };
             arms.fire(ids, torpedo, events);
         }
+    }
+
+    /// The large sub's arc ring, by the one at her helm or her guns, who is told what
+    /// it did or why it did not.
+    fn shock(&mut self, member: u8, id: u32, events: &mut Vec<Event>) {
+        let World { tuning, crafts, life, tick, .. } = self;
+        let Some(craft) = crafts.get_mut(id) else {
+            return;
+        };
+        let (frame, at) = (craft.frame(), craft.pos.into());
+        let numbers = &tuning.vessels.gear;
+        let metres = numbers.arc_reach / METRE;
+        if !craft.fits.has(Fitting::ArcRing) {
+            self.crew.get_mut(member).kit.note("No arc ring: fit one at the refit console");
+            events.push(Event::Vessel(VesselEvent::Refused { member, at }));
+            return;
+        }
+        let near: Vec<_> = life.creatures.iter().map(|creature| (creature.id, creature.kind, creature.pos)).collect();
+        let power = &mut craft.hull.power;
+        let (said, event) = match craft.gear.shock((&frame, &grampus::BALLS), power, life, *tick, numbers) {
+            Ok(shocked) => {
+                let killed = shocked.killed.len() as u32;
+                for (_, kind, pos) in near.into_iter().filter(|(id, ..)| shocked.killed.contains(id)) {
+                    self.slain(kind, pos);
+                }
+                let said = match killed {
+                    0 => format!("Arc ring: {} shocked", shocked.struck),
+                    _ => format!("Arc ring: {} shocked, {killed} killed", shocked.struck),
+                };
+                (said, VesselEvent::Shocked { craft: id, struck: shocked.struck, killed, at })
+            }
+            Err(NoShock::Charging(steps)) => (format!("Arc ring charging: {} s", steps.div_ceil(60)), VesselEvent::Refused { member, at }),
+            Err(NoShock::NoPower) => ("Too little power for the arc ring".to_string(), VesselEvent::Refused { member, at }),
+            Err(NoShock::NothingNear) => (format!("Arc ring: nothing within {metres:.0} m of the hull"), VesselEvent::Fizzled { craft: id, at }),
+        };
+        let kit = &mut self.crew.get_mut(member).kit;
+        kit.notes.retain(|note| !note.text.starts_with("Arc ring"));
+        kit.note(&said);
+        events.push(Event::Vessel(event));
     }
 
     /// How many of a good the crew's stores have, and one taken or put back.

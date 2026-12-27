@@ -54,7 +54,11 @@ const AWASH: f32 = -1.0;
 /// The solids of a small sub but its propeller.
 fn pike(fits: &Fits, look: &Look) -> impl Iterator<Item = &'static str> {
     let plate = fits.has(Fitting::PikePlating) || fits.has(Fitting::PikeRibs);
-    let more = [plate.then_some("sub_plate"), fits.has(Fitting::PikeHold).then_some("sub_hold")];
+    let more = [
+        plate.then_some("sub_plate"),
+        fits.has(Fitting::PikeHold).then_some("sub_hold"),
+        fits.has(Fitting::RivetGun).then_some("sub_gun"),
+    ];
     ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"].into_iter().chain(more.into_iter().flatten())
 }
 

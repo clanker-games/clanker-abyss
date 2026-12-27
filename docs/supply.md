@@ -22,16 +22,16 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 
 | Tier | Contract | Wants | Opens |
 |---|---|---|---|
-| 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp |
+| 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp; the noise maker is open from the start |
 | | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft |
-| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, floodlights, sentry |
-| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung |
+| 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry |
+| | Deeper lungs | weave, biogel | twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet |
 | 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
 | | Heavy keel | alloy, cells, plate, glass | the Grampus, its first fittings, the dome |
-| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler |
+| 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler, brimstone gun, sulfur warheads |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather |
 | 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
@@ -91,7 +91,9 @@ Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level
 
 ## Weapons and what floats loose
 
-`hands.rs`. The knife and the shock lance reach a little ahead; a bolt flies to the first thing it meets; the rail spear strikes everything on its line. None is loaded: the wait between strokes and the noise are what they cost. The lance stuns, which is how one diver gets away from a maw. A kill leaves biogel in the water, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
+`hands.rs`. The knife and the shock lance reach a little ahead; a bolt flies to the first thing it meets; the rail spear strikes everything on its line. None is loaded: the wait between strokes and the noise are what they cost. The lance stuns, which is how one diver gets away from a maw. The brimstone gun's slug is one of `src/arms.rs`'s shots: it flies, and bursts on what it meets. `World::would_strike` says whether what is in hand would hit now, for the cross.
+
+Three goods are thrown, `src/thrown.rs`, with `decoy`, and `ping` goes to the next: a noise maker, which is prey to all that hunts for 15 s and draws them off the crew; TNT, 3.5 s from the hand to the blast; and a flare. The last kind picked is `Kit::throws`. What each weapon is worth is measured by `cargo test --test combat better -- --nocapture`: four hunters at one diver take 12 s and nearly all their health with the knife, 5 s with the bolt gun, 8 with the lance, 4 with the brimstone gun and 6 with the rail spear.  A kill leaves biogel in the water, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
 
 ## Several players
 

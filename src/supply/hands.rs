@@ -3,7 +3,8 @@
 //!
 //! The knife and the shock lance reach a little ahead of the diver. A bolt
 //! flies and stops in the first thing it meets. The rail spear strikes
-//! everything on its line at once. None needs anything loaded: what holds
+//! everything on its line at once, and the brimstone gun's slugs burst, which is
+//! `src/arms.rs`. None needs anything loaded: what holds
 //! them back is the wait between two strokes, and the noise, which calls
 //! what is near.
 
@@ -42,6 +43,9 @@ pub struct HandsTuning {
     pub bolt: WeaponTuning,
     pub lance: WeaponTuning,
     pub spear: WeaponTuning,
+    /// From v0.9 on.
+    #[serde(default = "brimstone_since_v0_9")]
+    pub brimstone: WeaponTuning,
     /// How fast a bolt flies, in units a second.
     pub bolt_speed: f32,
     /// How near a diver takes up what floats loose, how fast it sinks, and
@@ -59,12 +63,17 @@ pub struct HandsTuning {
     pub flare_reach: f32,
 }
 
+fn brimstone_since_v0_9() -> WeaponTuning {
+    WeaponTuning { damage: 4, reach: 300.0, aim: 1.0, wait: 52, stun: 20, heard: 150.0 }
+}
+
 impl HandsTuning {
     pub fn of(&self, weapon: Option<Good>) -> &WeaponTuning {
         match weapon {
             Some(Good::BoltGun) => &self.bolt,
             Some(Good::ShockLance) => &self.lance,
             Some(Good::RailSpear) => &self.spear,
+            Some(Good::BrimstoneGun) => &self.brimstone,
             _ => &self.knife,
         }
     }
@@ -118,6 +127,18 @@ pub struct Hands {
     pub flashes: Vec<Flash>,
     pub loot: Vec<Loot>,
     pub flares: Vec<Flare>,
+    /// The brimstone gun's slugs that left this step, for the rest of the game to
+    /// take over: empty between steps.
+    #[serde(default)]
+    pub slugs: Vec<Slug>,
+}
+
+/// A slug on its way out of a diver's gun.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Slug {
+    pub by: u32,
+    pub from: Vec3,
+    pub way: Vec3,
 }
 
 /// A diver striking: who, from where, which way, with what.
@@ -197,6 +218,8 @@ impl Hands {
                 way: stroke.way,
                 left: numbers.reach,
             }),
+            // Its slug bursts, so it is one of `World::arms`: `World::loose_slugs`.
+            Some(Good::BrimstoneGun) => self.slugs.push(Slug { by: stroke.by, from: stroke.from, way: stroke.way }),
             Some(Good::RailSpear) => {
                 // As far as the ground lets it.
                 let mut far = 0.0;
@@ -228,7 +251,7 @@ impl Hands {
                 }
             }
         }
-        if stroke.weapon != Some(Good::BoltGun) {
+        if !matches!(stroke.weapon, Some(Good::BoltGun | Good::BrimstoneGun)) {
             self.flashes.push(Flash {
                 from: stroke.from,
                 to,

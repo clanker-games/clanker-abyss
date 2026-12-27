@@ -60,6 +60,7 @@ pub const OPEN: &[Good] = &[
     Good::Patch,
     Good::AirFlask,
     Good::Fins,
+    Good::NoiseMaker,
 ];
 
 pub const CONTRACTS: &[Contract] = &[
@@ -97,7 +98,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "A sub of your own, if you can feed it.",
         wants: &[(Good::Plate, 8), (Good::Wire, 6), (Good::Glass, 4)],
         pays: 450,
-        opens: &[Good::Pike, Good::Torpedo, Good::Floodlights, Good::Sentry],
+        opens: &[Good::Pike, Good::Torpedo, Good::RivetGun, Good::Floodlights, Good::Sentry],
     },
     Contract {
         id: ContractId::DeeperLungs,
@@ -110,6 +111,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::TwinTank,
             Good::PlatedSuit,
             Good::Cell,
+            Good::Tnt,
             Good::SuitBay,
             Good::Headlamp,
             Good::SpareLung,
@@ -193,6 +195,8 @@ pub const CONTRACTS: &[Contract] = &[
         wants: &[(Good::Sulfur, 12), (Good::Alloy, 8)],
         pays: 2000,
         opens: &[
+            Good::BrimstoneGun,
+            Good::Warheads,
             Good::HeatTap,
             Good::PlatingTwo,
             Good::Medbay,

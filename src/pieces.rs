@@ -78,6 +78,7 @@ pub fn far(name: &'static str) -> &'static str {
 type Slabs = &'static [(f32, &'static [&'static str])];
 pub const DRY: &[(&str, Slabs)] = &[
     ("sub", &[(-1.0, &["sub__over1_1", "sub__over1_2", "sub__over1_3", "sub__over1_4"]), (2.0, &["sub__over2_1", "sub__over2_2", "sub__over2_3", "sub__over2_4"]), (5.0, &["sub__over3_1", "sub__over3_2", "sub__over3_3", "sub__over3_4"])]),
+    ("sub_gun", &[]),
     ("sub_hold", &[]),
     ("sub_paint_0", &[(-1.0, &["sub_paint_0__over1_1", "sub_paint_0__over1_2"]), (2.0, &["sub_paint_0__over2_1", "sub_paint_0__over2_2"]), (5.0, &["sub_paint_0__over3_1"])]),
     ("sub_paint_1", &[(-1.0, &["sub_paint_1__over1_1", "sub_paint_1__over1_2"]), (2.0, &["sub_paint_1__over2_1", "sub_paint_1__over2_2"]), (5.0, &["sub_paint_1__over3_1"])]),
@@ -480,6 +481,7 @@ pub const PIECES: &[(&str, &[&str])] = &[
     ("sponge_barrel", &["sponge_barrel__1", "sponge_barrel__2", "sponge_barrel__3", "sponge_barrel__4"]),
     ("sponge_vase", &["sponge_vase__1", "sponge_vase__2", "sponge_vase__3", "sponge_vase__4"]),
     ("sub", &["sub__1", "sub__2", "sub__3", "sub__4", "sub__5", "sub__6", "sub__7", "sub__8"]),
+    ("sub_gun", &["sub_gun__1", "sub_gun__2", "sub_gun__3", "sub_gun__4", "sub_gun__5", "sub_gun__6", "sub_gun__7", "sub_gun__8"]),
     ("sub_hold", &["sub_hold__1", "sub_hold__2"]),
     ("sub_paint_0", &["sub_paint_0__1", "sub_paint_0__2"]),
     ("sub_paint_1", &["sub_paint_1__1", "sub_paint_1__2"]),

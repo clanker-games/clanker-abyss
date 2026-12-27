@@ -1202,6 +1202,7 @@ impl World {
             None => Tool::Knife,
             Some(Good::BoltGun) => Tool::BoltGun,
             Some(Good::ShockLance) => Tool::ShockLance,
+            Some(Good::BrimstoneGun) => Tool::Brimstone,
             Some(_) => Tool::RailSpear,
         }
     }

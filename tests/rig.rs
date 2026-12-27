@@ -59,7 +59,7 @@ fn every_attachment_has_a_place_and_can_be_made_at_a_bay_alone() {
         assert!(Mount::of(good).is_some());
         assert_eq!((good.about().price, good.bulk()), (0, 0), "{good:?} is not sold, and lies in the stores");
         let world = started("shop");
-        assert!(!abyss::supply::screens::listed_recipes(&world.supply).contains(&good), "{good:?} is on a workshop's page");
+        assert!(!abyss::supply::screens::listed_recipes(&world.supply, None).contains(&good), "{good:?} is on a workshop's page");
     }
 }
 

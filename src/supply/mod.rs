@@ -51,6 +51,8 @@ use rig::{Rig, RigTuning};
 use screens::Screen;
 use stock::Stock;
 
+use crate::thrown::Throw;
+
 /// The numbers of supply, `[supply]` of `tuning.toml`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -186,6 +188,8 @@ impl SupplyEvent {
                 Some(Good::BoltGun) => "bolt",
                 Some(Good::ShockLance) => "lance",
                 Some(Good::RailSpear) => "spear",
+                // Its slug is heard as a shot of the game's.
+                Some(Good::BrimstoneGun) => return None,
                 _ => "knife",
             },
             SupplyEvent::Struck { .. } => "struck",
@@ -338,6 +342,11 @@ pub struct Kit {
     /// What a suit bay has fitted to their suit.
     #[serde(default)]
     pub rig: Rig,
+    /// What they throw next, and the steps until they may.
+    #[serde(default)]
+    pub throws: Throw,
+    #[serde(default)]
+    pub throw_wait: u32,
 }
 
 impl Kit {
@@ -636,6 +645,12 @@ impl Supply {
             Command::Use(good) => {
                 if good.class() != Class::Field || *good == Good::Torpedo {
                     return Err(Refusal::Nothing);
+                }
+                // What is thrown goes in the throwing hand, and leaves it by a button.
+                if let Some(what) = Throw::ALL.into_iter().find(|what| what.good() == *good && *what != Throw::Flare) {
+                    kit.throws = what;
+                    kit.note(&format!("Ready to throw: {}", good.title()));
+                    return Ok(());
                 }
                 if !kit.pack.take(*good, 1) {
                     return Err(Refusal::Goods);

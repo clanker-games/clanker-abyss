@@ -41,6 +41,7 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `sub_paint_7` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In white. |
 | `sub_plate` | 27 x 14 x 7 | -5 | Plating for the PIKE, fitted over its flanks and its nose. |
 | `sub_hold` | 15 x 7 x 4 | -9 | The PIKE's hold: two baskets slung between its skids. |
+| `sub_gun` | 13 x 3 x 5 | -10 | The PIKE's rivet gun: a drum and two barrels on a mount under its nose. Its muzzles are at (17.6, 0.9 and -0.9, -6.4). |
 | `sub_prop` | 3 x 9 x 9 | -4 | The PIKE's screw, five blades that the game spins about x. |
 | `torpedo` | 14 x 4 x 4 | -2 | A torpedo: a red nose, a hazard band and four fins. |
 | `pod` | 14 x 14 x 18 | -8 | A supply pod from orbit, shut and floating: 16 tall, its origin in its middle. |
@@ -70,8 +71,10 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `item_canister` | 3 x 2 x 5 | 0 | A canister of gas or air. |
 | `item_core` | 3 x 3 x 4 | 0 | A lumen core: the trench's ore in a cage, for deep machines. |
 | `item_salvage` | 5 x 4 x 2 | 0 | A bundle of scrap from a wreck. |
-| `blast` | 2 x 2 x 2 | -1 | A torpedo's blast, which the game grows: a star of points. |
-| `blast_core` | 2 x 2 x 2 | -1 | The middle of a blast. |
+| `blast` | 2 x 2 x 2 | -1 | A lump of a blast's fire, which the game grows, at its hottest. |
+| `blast_warm` | 2 x 2 x 2 | -1 | The same as it cools. |
+| `blast_low` | 2 x 2 x 2 | -1 | The same as it goes out. |
+| `blast_core` | 2 x 2 x 2 | -1 | The flash a blast begins with. |
 | `bubble` | 2 x 2 x 2 | -1 | A bubble. |
 | `speck` | 2 x 2 x 2 | -1 | A speck adrift in the water, which the game makes small. |
 
@@ -207,6 +210,9 @@ Abyss Miner's divers and what they hold.
 | `tool_flare` | 7 x 2 x 2 | -1 | A flare, lit: its flame is at (3.6, 0, 0). |
 | `dart` | 7 x 2 x 2 | -1 | The dart gun's dart. |
 | `tool_scooter` | 8 x 6 x 5 | -2 | A scooter that tows a diver: two grips, a ducted screw. The hands hold it at (0, 1.9, 0) and (0, -1.9, 0). |
+| `tool_brimstone` | 13 x 2 x 5 | -1 | The brimstone gun: a fat barrel, a glass drum of sulfur over it. Its muzzle is at (9.6, 0, 0.9). |
+| `tool_noise` | 7 x 4 x 4 | -2 | A noise maker: a tin drum on a clapper, thrown to call what hunts. |
+| `tool_tnt` | 5 x 3 x 4 | -2 | TNT: a bundle of red sticks in two bands, with a clock on it. |
 | `rig_headlamp` | 4 x 3 x 2 | 2 | A headlamp on its strap. Its origin is at the neck; it goes with the head. |
 | `rig_echo` | 3 x 4 x 4 | 1 | An echo mask: a dish over each ear and a fin that calls. Its origin is at the neck; it goes with the head. |
 | `rig_gun` | 3 x 2 x 3 | -1 | The foot of a shoulder gun, on top of the right shoulder; its head turns on it, 1.5 over its origin. |

@@ -54,7 +54,10 @@ pub enum VesselEvent {
     /// A door was shut or opened.
     Doors { member: u8, hull: u32, at: Place3 },
     Pinged { craft: u32, heard: u32, at: Place3 },
-    Shocked { craft: u32, killed: u32, at: Place3 },
+    /// The arc ring struck this many, and killed so many of them.
+    Shocked { craft: u32, struck: u32, killed: u32, at: Place3 },
+    /// It found nothing within its reach.
+    Fizzled { craft: u32, at: Place3 },
     Decoyed { craft: u32, at: Place3 },
     Docked { member: u8, craft: u32, at: Place3 },
     Undocked { member: u8, craft: u32, at: Place3 },
@@ -84,6 +87,7 @@ impl VesselEvent {
             | E::Doors { at, .. }
             | E::Pinged { at, .. }
             | E::Shocked { at, .. }
+            | E::Fizzled { at, .. }
             | E::Decoyed { at, .. }
             | E::Docked { at, .. }
             | E::Undocked { at, .. }
@@ -108,6 +112,7 @@ impl VesselEvent {
             E::Raised { .. } => "power_up",
             E::Pinged { .. } => "ping",
             E::Shocked { .. } => "arc",
+            E::Fizzled { .. } => "arc_fizz",
             E::Decoyed { .. } => "decoy",
             E::Welded { .. } => "weld",
             E::Docked { .. } => "clamp",

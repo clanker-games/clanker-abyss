@@ -10,12 +10,14 @@ is on the owner's machine.
 
 | Sound | When |
 |---|---|
-| `fire`, `dry`, `blast` | a torpedo leaves, none is left, it bursts |
+| `fire`, `dry`, `blast` | a torpedo leaves, none is left, it bursts, as TNT does |
+| `rivet`, `slug`, `burst` | the PIKE's rivet gun, nine steps apart; the brimstone gun, and its slug going off. Not yet heard by the owner, nor is the new `blast` |
+| `throw`, `rattle` | a diver throws something; a noise maker calls, `Event::Rattled`. Not yet heard by the owner |
 | `find` | a box of the earlier crew is opened |
 | `mined`, `gather`, `banked` | a shard is cut loose, a thing is picked up, sold or sent up, goods go into the stores |
 | `alerted`, `bitten`, `killed` | a creature heard that, a hull is bitten, a creature is done for |
 | `lost`, `breach`, `weld`, `creak` | a hull gives way, is holed, is mended; deep water leans on it, now and then past nine tenths of what it bears |
-| `ping`, `arc`, `decoy` | the sonar, the arc ring, a decoy |
+| `ping`, `arc`, `arc_fizz`, `decoy` | the sonar, the arc ring as it strikes, and with nothing near it to strike, a decoy |
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |
 | `horn` | the boat's horn: a friend has come aboard |
 | `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; the lifter leaves with what was sold and sent up |

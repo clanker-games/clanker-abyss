@@ -3,7 +3,8 @@
 //!
 //! A ping runs out from the craft; what it has passed shows on the picture
 //! for a while, creature and ore, and what hears it may come. The shock hurts
-//! and throws off whatever is close to the hull. A decoy drifts and calls:
+//! and throws off whatever is within its reach of the hull, and takes no power when
+//! nothing is. A decoy drifts and calls:
 //! hunters go for it before they go for a craft.
 
 use engine::prelude::*;
@@ -11,9 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use super::deck::Frame;
 use crate::compass::clear_of;
-use crate::life::Life;
+use crate::life::{Creature, Life};
 use crate::seabed;
-use crate::sub::unit;
+use crate::sub::{heading_tilt, pointing, unit};
 use crate::{pieces, water};
 
 /// The numbers of all three.
@@ -86,9 +87,13 @@ pub struct Decoy {
 
 /// How wide a decoy is to what bites it.
 pub const DECOY_RADIUS: f32 = 4.0;
-/// How far out a shock shows, and the steps it does for.
-const ARC_SHOWS: f32 = 46.0;
-pub const ARC_STEPS: u32 = 24;
+/// How far out a shock's rings run, about as far as it reaches, and the steps a
+/// shock shows for.
+const ARC_SHOWS: f32 = 104.0;
+pub const ARC_STEPS: u32 = 34;
+
+/// The steps before a ring that found nothing near may be tried again.
+const ARC_TRIES: u32 = 30;
 
 /// A craft's gear, as it stands.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -96,9 +101,33 @@ pub struct Gear {
     pub ping: Option<Ping>,
     pub ping_wait: u32,
     pub arc_wait: u32,
-    /// The step of the last shock, while it shows.
+    /// The step of the last shock, while it shows, and where each creature was that
+    /// it struck.
     pub arc: Option<u32>,
+    #[serde(default)]
+    pub arcs: Vec<Vec3>,
     pub decoy_wait: u32,
+    /// Steps until the small sub's gun fires again.
+    #[serde(default)]
+    pub rivet_wait: u32,
+}
+
+/// What a shock did.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Shocked {
+    /// How many it struck, and those of them it killed.
+    pub struck: u32,
+    pub killed: Vec<u32>,
+}
+
+/// Why the ring gives no shock. It takes no power for that.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoShock {
+    /// It charges, for this many steps more.
+    Charging(u32),
+    NoPower,
+    /// Nothing is within its reach.
+    NothingNear,
 }
 
 /// How far a place is from a hull that is a row of balls; under 0 inside it.
@@ -112,7 +141,7 @@ pub fn from_hull(frame: &Frame, balls: &[(f32, f32)], at: Vec3) -> f32 {
 impl Gear {
     /// One step of its waits.
     pub fn step(&mut self, tick: u32, tuning: &GearTuning) {
-        for wait in [&mut self.ping_wait, &mut self.arc_wait, &mut self.decoy_wait] {
+        for wait in [&mut self.ping_wait, &mut self.arc_wait, &mut self.decoy_wait, &mut self.rivet_wait] {
             *wait = wait.saturating_sub(1);
         }
         if self.ping.is_some_and(|ping| ping.over(tick, tuning)) {
@@ -120,6 +149,7 @@ impl Gear {
         }
         if self.arc.is_some_and(|born| tick.wrapping_sub(born) >= ARC_STEPS) {
             self.arc = None;
+            self.arcs.clear();
         }
     }
 
@@ -146,8 +176,8 @@ impl Gear {
         Some(life.alert(at, reach * tuning.ping_heard))
     }
 
-    /// Shock whatever is close to the hull. The creatures it killed, or None
-    /// when it cannot yet.
+    /// Shock whatever is within the ring's reach of the hull. With nothing there it
+    /// only crackles, and costs nothing.
     pub fn shock(
         &mut self,
         (frame, balls): (&Frame, &[(f32, f32)]),
@@ -155,27 +185,42 @@ impl Gear {
         life: &mut Life,
         tick: u32,
         tuning: &GearTuning,
-    ) -> Option<Vec<u32>> {
-        if self.arc_wait > 0 || *power < tuning.arc_uses {
-            return None;
+    ) -> Result<Shocked, NoShock> {
+        if self.arc_wait > 0 {
+            return Err(NoShock::Charging(self.arc_wait));
+        }
+        if *power < tuning.arc_uses {
+            return Err(NoShock::NoPower);
+        }
+        self.arc = Some(tick);
+        self.arcs.clear();
+        if in_shock((frame, balls), life, tuning).next().is_none() {
+            self.arc_wait = ARC_TRIES;
+            return Err(NoShock::NothingNear);
         }
         *power -= tuning.arc_uses;
         self.arc_wait = tuning.arc_wait;
-        self.arc = Some(tick);
-        let mut killed = Vec::new();
+        let mut shocked = Shocked::default();
         for creature in &mut life.creatures {
-            if from_hull(frame, balls, creature.pos) > tuning.arc_reach {
+            if creature.kind.calm() || from_hull(frame, balls, creature.pos) > tuning.arc_reach {
                 continue;
             }
             let axis = frame.to_world(vec3(frame.to_local(creature.pos).x, 0.0, 0.0));
             creature.struck(tuning.arc_damage, unit(creature.pos - axis) * 140.0, 90);
+            self.arcs.push(creature.pos);
+            shocked.struck += 1;
             if creature.hp <= 0 {
-                killed.push(creature.id);
+                shocked.killed.push(creature.id);
             }
         }
         life.creatures.retain(|creature| creature.hp > 0);
-        Some(killed)
+        Ok(shocked)
     }
+}
+
+/// The creatures a shock would strike now.
+pub fn in_shock<'a>((frame, balls): (&'a Frame, &'a [(f32, f32)]), life: &'a Life, tuning: &'a GearTuning) -> impl Iterator<Item = &'a Creature> {
+    (life.creatures.iter()).filter(move |creature| !creature.kind.calm() && from_hull(frame, balls, creature.pos) <= tuning.arc_reach)
 }
 
 /// Let a decoy go at `at`, if fewer than the most are out.
@@ -214,21 +259,81 @@ pub fn step_decoys(decoys: &mut Vec<Decoy>) {
 
 const SPARK: Color = Color::hex(0xb8_ff_f2);
 
-/// The shock's part of the scene: rings of light that run out from the hull.
-pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], born: u32, tick: u32, shine: f32) {
+/// The shock's part of the scene: rings of light that run out from the hull as far as
+/// it reaches, and a crooked bolt to each creature it struck.
+pub fn draw_arc(d: &mut DrawList, frame: &Frame, balls: &[(f32, f32)], gear: &Gear, tick: u32, shine: f32) {
+    let Some(born) = gear.arc else {
+        return;
+    };
     let age = tick.wrapping_sub(born) as f32 / ARC_STEPS as f32;
+    // One that struck nothing is only a crackle on the plates.
+    let struck = !gear.arcs.is_empty();
+    let left = (1.0 - age).max(0.0);
+    let shine = shine * if struck { 1.0 } else { 0.6 };
+    let grown = 1.0 - left * left;
     for (index, (along, radius)) in balls.iter().enumerate() {
-        let out = radius + 6.0 + ARC_SHOWS * age;
-        for bolt in 0..8 {
-            let turn = (bolt as f32 + (index as f32 * 0.37) + (tick / 3 % 5) as f32 * 0.2) / 8.0;
+        let out = radius + 6.0 + grown * if struck { ARC_SHOWS } else { 10.0 };
+        for bolt in 0..12 {
+            let turn = (bolt as f32 + (index as f32 * 0.37) + (tick / 3 % 5) as f32 * 0.2) / 12.0;
             let (sin, cos) = trig::sin_cos(turn * std::f32::consts::TAU);
             let at = frame.to_world(vec3(along + (bolt % 3) as f32 * 9.0 - 9.0, cos * out, sin * out));
-            d.block(at, vec3(9.0 * (1.2 - age), 2.0, 2.0), SPARK)
+            let wide = 0.4 + 2.2 * left;
+            // Water carries it and air does not.
+            if at.z > -3.0 {
+                continue;
+            }
+            d.block(at, vec3(6.0 + 10.0 * left, wide, wide), SPARK)
                 .turn(frame.heading + bolt as f32)
-                .shine(shine)
+                .shine(shine * left)
                 .no_shadow()
                 .tag("arc", index as u32);
         }
+    }
+    // It crawls over her bow, where the helm looks out.
+    for fork in 0..9_u32 {
+        let (sin, cos) = trig::sin_cos(fork as f32 * 0.7 + born as f32);
+        let near = frame.to_world(vec3(178.0, cos * 26.0, sin * 20.0));
+        let far = frame.to_world(vec3(196.0 + 26.0 * grown, cos * (40.0 + 60.0 * grown), sin * (30.0 + 46.0 * grown)));
+        draw_bolt(d, (near, far), if struck { 1.5 } else { 0.6 } * left, shine, tick, 200 + fork);
+    }
+    for (index, &to) in gear.arcs.iter().enumerate() {
+        // From the plates nearest it.
+        let local = frame.to_local(to);
+        let from = (balls.iter())
+            .map(|&(along, radius)| (vec3(along, 0.0, 0.0), radius))
+            .min_by(|a, b| ((local - a.0).length() - a.1).total_cmp(&((local - b.0).length() - b.1)))
+            .map(|(middle, radius)| frame.to_world(middle + unit(local - middle) * radius));
+        if let Some(from) = from {
+            draw_bolt(d, (from, to), 3.4 * left, shine, tick, index as u32);
+        }
+    }
+}
+
+/// A crooked bolt of light between two places, another way every other step.
+fn draw_bolt(d: &mut DrawList, (from, to): (Vec3, Vec3), wide: f32, shine: f32, tick: u32, id: u32) {
+    if wide < 0.1 {
+        return;
+    }
+    let along = to - from;
+    let bits = ((along.length() / 14.0) as u32).clamp(3, 12);
+    let mut was = from;
+    for bit in 1..=bits {
+        let share = bit as f32 / bits as f32;
+        let jag = |salt: u32| (seabed::mixed((tick / 2 + bit) as i32, id as i32, salt) % 100) as f32 / 100.0 - 0.5;
+        let off = if bit == bits { 0.0 } else { 13.0 };
+        let next = from + along * share + vec3(jag(1), jag(2), jag(3)) * off;
+        let part = next - was;
+        let (heading, tilt) = heading_tilt(part);
+        if was.z.max(next.z) > -1.0 {
+            was = next;
+            continue;
+        }
+        d.block(was + part * 0.5, vec3(part.length().max(0.5), wide, wide), SPARK)
+            .orient(pointing(heading, tilt))
+            .shine(shine)
+            .no_shadow()
+            .tag("arc", 100 + id);
+        was = next;
     }
 }
 

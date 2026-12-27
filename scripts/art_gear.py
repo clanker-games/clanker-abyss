@@ -122,6 +122,17 @@ def sub_hold():
     return s
 
 
+def sub_gun():
+    s = Solid("sub_gun", "The PIKE's rivet gun: a drum and two barrels on a mount under its nose. Its muzzles are at (17.6, 0.9 and -0.9, -6.4).")
+    s.box((8.0, 0, -5.4), (4.2, 2.6, 1.4), IRON)
+    s.soft_box((8.2, 0, -6.6), (6.4, 3.2, 2.0), HAZARD, cut=0.35)
+    for side in (-1, 1):
+        s.lathe([(11.0, 0.55, 0.55, side * 0.9, -6.4), (17.6, 0.45, 0.45, side * 0.9, -6.4)], 6, STEEL_LIGHT, ends=(None, BLACK))
+        s.lathe([(12.4, 0.8, 0.8, side * 0.9, -6.4), (14.6, 0.8, 0.8, side * 0.9, -6.4)], 6, IRON)
+    s.lathe([(6.0, 1.6, 1.6, 0, -8.0), (8.8, 1.6, 1.6, 0, -8.0)], 8, STEEL, ends=(STEEL_LIGHT, STEEL_LIGHT))
+    return s
+
+
 def sub_prop():
     s = Solid("sub_prop", "The PIKE's screw, five blades that the game spins about x.")
     s.lathe([(-1.8, 0, 0), (-0.4, 1.1, 1.1), (1.2, 1.1, 1.1)], 5, IRON)
@@ -412,11 +423,11 @@ def bubble():
     return s
 
 
-def blast():
-    s = Solid("blast", "A torpedo's blast, which the game grows: a star of points.")
-    s.ball((0, 0, 0), 0.75, "t", sides=6, levels=2)
+def blast(name, note, ball, points):
+    s = Solid(name, note)
+    s.ball((0, 0, 0), 0.8, ball, sides=7, levels=3)
     for x, y, z in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-        s.gem((x * 0.55, y * 0.55, z * 0.55), (0.45 if x else 0.22, 0.45 if y else 0.22, 0.45 if z else 0.22), "s")
+        s.gem((x * 0.62, y * 0.62, z * 0.62), (0.38 if x else 0.3, 0.38 if y else 0.3, 0.38 if z else 0.3), points)
     return s
 
 
@@ -426,6 +437,7 @@ SOLIDS = [
     *paints("sub_paint", "The PIKE's painted plates and fins.", sub_paint),
     sub_plate(),
     sub_hold(),
+    sub_gun(),
     sub_prop(),
     torpedo(),
     pod("pod", "A supply pod from orbit, shut and floating: 16 tall, its origin in its middle.", False),
@@ -455,8 +467,10 @@ SOLIDS = [
     canister(),
     core(),
     salvage(),
-    blast(),
-    simple_gem("blast_core", "The middle of a blast.", "8"),
+    blast("blast", "A lump of a blast's fire, which the game grows, at its hottest.", "t", "8"),
+    blast("blast_warm", "The same as it cools.", ("s", (-14, -2)), ("s", (-4, 4))),
+    blast("blast_low", "The same as it goes out.", ("v", (14, -4)), ("r", (-24, -4))),
+    blast("blast_core", "The flash a blast begins with.", "8", "8"),
     bubble(),
     simple_gem("speck", "A speck adrift in the water, which the game makes small.", "O"),
 ]

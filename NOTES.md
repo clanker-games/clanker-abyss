@@ -22,11 +22,23 @@ v0.3, dated today, and commits nothing. -->
 - Booster or spare lung on the back. Shift gives one hard push the way you swim, once in 8 seconds. The lung is 30 seconds more of air, and fills again wherever you breathe.
 - Magnet or muffler on the belt. The magnet pulls in what floats loose and picks up what lies on the floor. The muffler halves how far your cutter and weapons are heard.
 
+- A torpedo is worth firing. It hits harder than before, its blast reaches 10 m and is a fireball you feel, and it curves after what hunts you. Amber corners show which one it will go for.
+- Torpedoes cost less than half as much, and one round at the workshop makes four.
+- The arc ring reaches 13 m, over twice as far, and two shocks kill a maw. The gunner's panel says how many are in reach and when it is ready. You see the bolts strike, and are told what it did or why it did not fire.
+- The PIKE can carry a rivet gun, which runs on her power and needs no rounds. B still fires a torpedo.
+- Throw a noise maker with C and whatever hunts you goes for it instead. It is made by hand from scrap and copper.
+- Throw TNT with C, made from sulfur and plate. It goes off after three and a half seconds and will not hurt you.
+- The brimstone gun, made with sulfur: its slugs burst among a pack.
+- Sulfur warheads, for the PIKE and the GRAMPUS: torpedoes that hit nearly twice as hard and blast out to 15 m.
+- The shock lance hits harder and reaches 8 m.
 ## Interface
 
 - One press of Use at a ladder in the GRAMPUS or a base takes you the whole way up or down, and the line on screen says which. Press it again on the way to turn back.
 - The chart in the boat's wheelhouse opens for anyone near the table who looks at it, not only from one spot.
 - What you have fitted shows over your air and health in the water, and fills up again as it gets ready.
+- What you can throw next, and how many, is shown beside your pack. Q goes to the next kind.
+- The cross turns red when what is in your hand would strike.
+- The workshop's page has shelves, so you find a thing without a long scroll.
 
 ## Fixes
 

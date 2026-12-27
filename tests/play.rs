@@ -340,7 +340,7 @@ fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
     // Fired down at the floor, each bursts on it.
     let bursts: Vec<_> = (events.iter())
         .filter_map(|(_, event)| match event {
-            Event::Exploded { at: [x, y, z] } => Some(vec3(*x, *y, *z)),
+            Event::Exploded { at: [x, y, z], .. } => Some(vec3(*x, *y, *z)),
             _ => None,
         })
         .collect();
@@ -351,15 +351,17 @@ fn torpedoes_leave_one_a_wait_run_out_and_burst_on_the_floor() {
 }
 
 #[test]
-fn a_blast_hurts_what_it_strikes_more_than_what_is_near_and_is_heard() {
+fn a_blast_hurts_what_it_strikes_most_and_what_is_off_it_less_and_is_heard() {
     let mut world = empty_sea("ore");
     let craft = my_sub(&world);
     let ahead = sub::nose(craft, world.tick) + sub::facing(craft.heading, craft.tilt) * 40.0;
     let tuning = world.tuning.life.clone();
+    let aside = abyss::ways::aside(craft.heading) * 72.0;
     let struck = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead);
-    let near = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead + vec3(0.0, 0.0, 30.0));
+    let near = world.life.loose(&mut world.ids, &tuning, Kind::Maw, ahead + aside);
     for creature in &mut world.life.creatures {
         creature.mood = Mood::Roam;
+        creature.goal = creature.pos;
     }
     let mut events = Vec::new();
     world.step(&Input::NONE.holding(FIRE), &mut events);
@@ -369,6 +371,8 @@ fn a_blast_hurts_what_it_strikes_more_than_what_is_near_and_is_heard() {
     let hp = |id: u32| world.life.creatures.iter().find(|c| c.id == id).map(|c| c.hp);
     let whole = world.tuning.life.maw.hp;
     assert_eq!(hp(struck), Some(whole - world.tuning.torpedo.damage), "{events:?}");
-    assert_eq!(hp(near), Some(whole - world.tuning.torpedo.splash_damage), "{events:?}");
+    let (torpedo, left) = (&world.tuning.torpedo, hp(near).expect("it lives"));
+    let took = whole - left;
+    assert!((torpedo.splash_damage..torpedo.damage).contains(&took), "it took {took}: {events:?}");
     assert_eq!(world.life.hunters(), 2);
 }

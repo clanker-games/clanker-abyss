@@ -113,6 +113,9 @@ pub struct Screen {
     /// The request whose LET GO has been pressed once: a second press does it.
     #[serde(default)]
     pub letting_go: Option<RequestId>,
+    /// The shelf of the workshop: a class of goods, or None for all of them.
+    #[serde(default)]
+    pub bench: Option<Class>,
     pub basket: Stock,
     pub said: Option<Said>,
     /// The steps the press, and an arrow, have been held for: a held one
@@ -131,6 +134,7 @@ impl Default for Screen {
             tier: 1,
             requests: false,
             letting_go: None,
+            bench: None,
             basket: Stock::new(),
             said: None,
             held: 0,
@@ -144,6 +148,8 @@ impl Default for Screen {
 pub enum Press {
     Page(Page),
     Shelf(Shelf),
+    /// A shelf of the workshop, None for all of them.
+    Bench(Option<Class>),
     Tier(u32),
     Requests,
     /// One more in the basket, and one fewer.
@@ -264,9 +270,43 @@ fn card(place: usize) -> Rect {
 /// The same of a page with so many: where they are more than fill it, each is
 /// less high, down to the height of an icon.
 fn card_of(place: usize, count: usize) -> Rect {
+    card_under(0.0, place, count)
+}
+
+/// The same with `top` of the page over them for something else.
+fn card_under(top: f32, place: usize, count: usize) -> Rect {
     let (column, row) = (place % 2, place / 2);
-    let step = (LEFT.h / count.div_ceil(2).max(1) as f32).floor().clamp(18.0, 26.0);
-    Rect::new(106.0 + column as f32 * 187.0, 37.0 + row as f32 * step, 184.0, step - 2.0)
+    let step = ((LEFT.h - top) / count.div_ceil(2).max(1) as f32).floor().clamp(18.0, 26.0);
+    Rect::new(106.0 + column as f32 * 187.0, 37.0 + top + row as f32 * step, 184.0, step - 2.0)
+}
+
+/// The workshop's shelves, by the class of what they make: None is all of them.
+pub const BENCHES: [Option<Class>; 6] = [
+    None,
+    Some(Class::Part),
+    Some(Class::Field),
+    Some(Class::Gear),
+    Some(Class::Fitting),
+    Some(Class::Base),
+];
+
+/// How much of the workshop's page its shelves take, and the most recipes there is
+/// room for under them.
+const BENCHES_HIGH: f32 = 20.0;
+pub const BENCH_CARDS: usize = 26;
+
+/// A shelf's name. That of all of them says so when there are more than it shows.
+pub fn bench_title(bench: Option<Class>) -> &'static str {
+    match bench {
+        None if RECIPES.len() > BENCH_CARDS => "MOST",
+        None => "ALL",
+        Some(Class::Part) => "PARTS",
+        Some(Class::Field) => "FIELD",
+        Some(Class::Gear) => "GEAR",
+        Some(Class::Fitting) => "SUBS",
+        Some(Class::Base) => "BASE",
+        Some(class) => class.title(),
+    }
 }
 
 /// The cells of the pack and of the stores: how many across, and one's place.
@@ -353,17 +393,18 @@ fn makes_for(supply: &Supply, owed: &[(Good, u32)], kit: &Kit, place: &Place) ->
     place.workshop && make.iter().any(|(good, _)| supply.plan(*good, kit, place).is_ok())
 }
 
-/// The recipes the workshop lists: the open ones first. Not those of a base's parts,
-/// which a builder makes as they set them (`World::makes_part`).
-pub fn listed_recipes(supply: &Supply) -> Vec<Good> {
+/// The recipes a shelf of the workshop lists: the open ones first, and no more than
+/// there is room for. Not those of a base's parts, which a builder makes as they set
+/// them (`World::makes_part`), nor a suit bay's.
+pub fn listed_recipes(supply: &Supply, bench: Option<Class>) -> Vec<Good> {
     let of = |open: bool| {
         (RECIPES.iter())
             .map(|recipe| recipe.makes)
-            .filter(|good| good.class() != Class::Base)
-            .filter(|good| good.class() != Class::Attachment)
+            .filter(|good| !matches!(good.class(), Class::Base | Class::Attachment))
+            .filter(move |good| bench.is_none_or(|class| class == good.class()))
             .filter(move |good| supply.contracts.opened(*good) == open)
     };
-    of(true).chain(of(false)).collect()
+    of(true).chain(of(false)).take(BENCH_CARDS).collect()
 }
 
 /// Every widget of the page that is open, none for none.
@@ -440,11 +481,14 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
             put(rect, Press::Launch, live);
         }
         Page::Workshop => {
-            let recipes = listed_recipes(supply);
+            for (place, bench) in BENCHES.into_iter().enumerate() {
+                put(Rect::new(106.0 + place as f32 * 62.0, 37.0, 59.0, 16.0), Press::Bench(bench), true);
+            }
+            let recipes = listed_recipes(supply, screen.bench);
             let count = recipes.len();
             for (place, good) in recipes.into_iter().enumerate() {
                 let live = supply.plan(good, kit, view.place).is_ok();
-                put(card_of(place, count), Press::Make(good), live);
+                put(card_under(BENCHES_HIGH, place, count), Press::Make(good), live);
             }
         }
         Page::Pack => {
@@ -552,7 +596,8 @@ impl Screen {
                 let on = contract_card(0);
                 vec2(on.center().x, on.bottom() - 15.0)
             }
-            Page::Orders | Page::Workshop => card(0).center(),
+            Page::Orders => card(0).center(),
+            Page::Workshop => card_under(BENCHES_HIGH, 0, BENCH_CARDS).center(),
             Page::Pack => cell(PACK_AT, 0).center(),
             Page::Rig => fit_row(0).center(),
         };
@@ -641,6 +686,7 @@ impl Screen {
                 self.cursor = cursor;
             }
             Press::Shelf(shelf) => self.shelf = shelf,
+            Press::Bench(bench) => self.bench = bench,
             Press::Tier(tier) => (self.tier, self.requests) = (tier, false),
             Press::Requests => self.requests = true,
             Press::Buy(good) => {

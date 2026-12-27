@@ -44,7 +44,7 @@ fn seats(world: &World) -> [Input; 4] {
 #[allow(clippy::disallowed_types)]
 fn main() {
     let assets = Assets::load(World::ASSETS).expect("the assets load");
-    for start in ["deck", "dive", "ore", "trench", "afloat", "grampus", "base", "grampus x4", "base x4"] {
+    for start in ["deck", "dive", "ore", "trench", "afloat", "grampus", "base", "fight", "grampus x4", "base x4"] {
         let tuning = Tuning {
             start: start.trim_end_matches(" x4").into(),
             ..Tuning::default()
@@ -66,6 +66,13 @@ fn main() {
             world.step_players(&seats(&world), &mut events);
         }
         let step = began.elapsed().as_secs_f64() * 1000.0 / 600.0;
+        if start == "fight" {
+            // Two blasts at their widest, near by.
+            for (off, age) in [(90.0, 9), (150.0, 14)] {
+                let pos = world.body(1) + vec3(off, off * 0.3, 0.0);
+                world.arms.blasts.push(abyss::arms::Blast { pos, reach: 80.0, born: world.tick - age });
+            }
+        }
         // Each seat's frame, the least of many so a busy machine says less, and
         // the slowest seat of them.
         let frames = (0..4).filter(|seat| world.crew.seated(*seat).is_some()).map(|seat| {

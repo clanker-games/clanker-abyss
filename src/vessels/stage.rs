@@ -10,6 +10,7 @@ use crate::craft::dock::{self, Host};
 use crate::craft::fit::Fitting;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::crew::At;
+use crate::life::Kind;
 use crate::{seabed, sub};
 use crate::supply::contracts::CONTRACTS;
 use crate::supply::goods::Good;
@@ -28,8 +29,13 @@ impl World {
     /// Water near the boat the large sub fits in, clear of the floor by as
     /// much again as she is deep, and lies level in.
     pub fn open_water(&self) -> Option<Vec3> {
+        self.open_water_past(0.0)
+    }
+
+    /// The same no nearer the boat than this.
+    fn open_water_past(&self, least: f32) -> Option<Vec3> {
         let boat = self.crafts.home().pos.ground();
-        rings(boat).find_map(|at| {
+        rings(boat).filter(|at| (*at - boat).length() >= least).find_map(|at| {
             let pos = at.at_height(-(self.tuning.vessels.drive.draught + 50.0));
             let clear = [0.0, 1.0, 2.0, 3.0].into_iter().all(|heading| {
                 [0.0, -60.0].into_iter().all(|down| {
@@ -75,6 +81,67 @@ impl World {
     /// bay.
     pub(crate) fn stage_grampus(&mut self) {
         let at = self.open_water().expect("the sea has open water near the boat");
+        self.stage_grampus_at(at);
+    }
+
+    /// The same away from the boat, where things hunt, with a pack of lancers that
+    /// comes at her from both sides: what her arc ring is for.
+    pub(crate) fn stage_ring(&mut self) {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_past(least).expect("the sea has open water off the boat");
+        self.stage_grampus_at(at);
+        self.tend(true);
+        self.life.creatures.retain(|creature| (creature.pos - at).length() > 700.0);
+        for (along, side) in [(-110.0, 210.0), (0.0, -230.0), (90.0, 250.0), (130.0, -200.0), (-60.0, -260.0)] {
+            self.loose_near(Kind::Lancer, at + vec3(along, side, -20.0));
+        }
+        self.life.alert(at, 500.0);
+    }
+
+    /// Member 1 in a PIKE in open water off the boat, armed with all there is, a pack
+    /// of hunters coming, and what a diver throws and shoots on them.
+    pub(crate) fn stage_fight(&mut self) {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_past(least).expect("the sea has open water off the boat");
+        let id = self.add_craft(CraftKind::Pike, at, 0.0);
+        self.crew.get_mut(1).at = At::Helm { craft: id };
+        self.crew.get_mut(1).pos = Vec3::ZERO;
+        self.tend(true);
+        self.life.creatures.retain(|creature| (creature.pos - at).length() > 700.0);
+        self.refit(id, |fits| {
+            for (slot, fitting) in [(0, Fitting::PikePlating), (5, Fitting::RivetGun), (7, Fitting::Warheads)] {
+                fits.put(slot, fitting).expect("each goes in its slot");
+            }
+        });
+        self.outfit(1, "dusk");
+        let kit = &mut self.crew.get_mut(1).kit;
+        kit.worn.wear(Good::BrimstoneGun);
+        kit.worn.wear(Good::CargoHarness);
+        for (good, count) in [(Good::NoiseMaker, 5), (Good::Tnt, 5)] {
+            kit.pack.add(good, count);
+        }
+        for (kind, turn, off, up) in [
+            (Kind::Lancer, 0.35, 300.0, 20.0),
+            (Kind::Lancer, -0.4, 320.0, 30.0),
+            (Kind::Snapper, 0.05, 250.0, 5.0),
+            (Kind::Snapper, 0.12, 265.0, 15.0),
+            (Kind::Snapper, -0.05, 270.0, -5.0),
+            (Kind::Lancer, 2.8, 360.0, 20.0),
+        ] {
+            let out = Vec2::from_angle(turn) * off;
+            self.loose_near(kind, at + out.at_height(up));
+        }
+        self.life.alert(at, 400.0);
+    }
+
+    /// A creature at a place, or as near over it as there is water for one.
+    fn loose_near(&mut self, kind: Kind, at: Vec3) {
+        let floor = seabed::floor_height(at.x, at.y) + 30.0;
+        let at = at.ground().at_height(at.z.max(floor).min(-30.0));
+        self.life.loose(&mut self.ids, &self.tuning.life, kind, at);
+    }
+
+    fn stage_grampus_at(&mut self, at: Vec3) {
         let id = self.add_craft(CraftKind::Grampus, at, 0.0);
         self.refit(id, |fits| {
             for (slot, fitting) in [
