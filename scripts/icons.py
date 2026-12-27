@@ -1311,7 +1311,6 @@ ICONS = [
     foundation, room, passage, shaft, hatch, window, brace, locker, bunk,
     fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry, suit_bay,
     headlamp, echo_mask, shoulder_gun, jolt_coil, booster, spare_lung, magnet, muffler,
-    fabricator, power_cells, turbine, base_lamp, dome, dock_pool, heat_tap, sentry,
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, big_bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
