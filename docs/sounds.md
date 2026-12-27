@@ -14,6 +14,8 @@ is on the owner's machine.
 | `find` | a box of the earlier crew is opened |
 | `mined`, `gather`, `banked` | a shard is cut loose, a thing is picked up, sold or sent up, goods go into the stores |
 | `alerted`, `bitten`, `killed` | a creature heard that, a hull is bitten, a creature is done for |
+| `stirs`, `leviathan_dead` | a leviathan has found somebody, or another has come: a shudder in the water that the whole crew hears, and no call; one is dead |
+| `stunned`, `seized`, `let_go`, `ink` | one that charged ran into rock; arms or coils close on somebody, and open; the squid's cloud |
 | `lost`, `breach`, `weld`, `creak` | a hull gives way, is holed, is mended; deep water leans on it, now and then past nine tenths of what it bears |
 | `ping`, `arc`, `decoy` | the sonar, the arc ring, a decoy |
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |

@@ -85,6 +85,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 bite: 1.0,
                 bend: 0.5,
                 seen: None,
+                arms: None,
             };
             beasts::draw(
                 d,

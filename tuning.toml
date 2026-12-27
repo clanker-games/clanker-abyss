@@ -63,18 +63,18 @@ charge_damage = 6         # hits it takes at its middle: a lancer has 5
 charge_edge = 2           # and at its edge
 charge_wait = 45          # steps between two
 charge_heard = 380.0      # how far it is heard
-chum = 3                  # biogel a pot of chum takes
+chum = 8                  # biogel a pot of chum takes
 winds = 44.0              # units a second the winch runs
 calls_from = 16.0         # units of line out before anything hears it
 first = 240               # steps to the first wave, which swims in from out of sight
 between = 150             # steps from one beaten to the next
 waves = 3                 # how many there are
 minded = 600              # steps she is still prey after the last
-fished_round = 560.0      # how far round a hunt that is over nothing more comes for chum
+fished_round = 900.0      # how far round a hunt that is over nothing more comes for chum
 fished_for = 28800        # and for how many steps: 8 minutes
 gaffs = 340.0             # how far off what floats is gaffed
 gaffed_at = 60.0          # units a second it comes in at
-bait_over = 320.0         # how deep the water is at the least for the big bait
+bait_over = 320.0         # how deep the water is at the least for a maw's heart
 bait_line = 160.0         # units of line it wants
 bait_waits = 900          # steps it hangs before it is found
 
@@ -227,6 +227,79 @@ upkeep_every = 30         # steps between looks at which dens are awake
 refill = 18000            # steps a thinned den takes to fill again
 most = 420                # the most creatures awake at once
 
+dazed = 130               # steps one that charges into rock lies there, hurt twice as much
+
+[life.leviathan]          # the warden and the giant squid, one of each
+lose = 1500.0             # how far off its prey is when one gives up
+unseen = 2400             # steps it looks for one it cannot see
+warns = 260               # steps from when the warden finds somebody to its first charge
+days = 3.0                # the game's days until another comes where one died
+mends = 600               # steps in which one out of sight mends a hit
+by_hand = 0.5             # the part of a hit a diver's own weapon does to one
+warden = 2500             # credits orbit pays for one dead
+squid = 3500
+cores = 3                 # and the cores that float there
+
+[life.grip]               # how the squid takes hold, and the coiler
+from = 210.0              # how far off it stops and flings its arms wide
+wind = 54                 # steps it does
+speed = 2.7               # how many times its speed it then comes at
+steps = 62                # for how many steps at the most
+warns = 330               # steps from when it finds somebody to its first strike
+wait = 260                # and from one to the next
+catches = 62.0            # how far its long arms catch a diver from
+catches_hull = 34.0       # and a hull
+squeeze = 60              # steps between two squeezes of a diver
+squeeze_hull = 90         # and of a hull
+frees = 18                # what makes it let go of a diver: 3 for a hit it takes, 1 for a pull
+frees_craft = 36          # of a small craft
+frees_large = 72          # of the large sub
+most = 1080               # steps it holds a craft at the most
+flees = 0.35              # the share of its hits left at which it flees, once
+drags = 0.93              # the share of its speed a small craft keeps each step in its arms
+drags_large = 0.985       # and the large sub
+coil_frees = 8            # a coiler: what frees a diver of it
+coil_most = 260           # steps it holds
+coil_squeeze = 50         # steps between two squeezes
+
+[life.shark_ways]
+wary = 420                # steps one goes round what it has found before it turns in
+wait = 230                # and between two passes
+bold = 80                 # the same with blood in the water
+ring = 150.0              # how wide its ring is
+near = 84.0               # and how far it draws in
+blood = 1200              # steps blood lasts
+smells = 560.0            # how far off a shark smells it
+stirs = 260.0             # how near it makes one bold
+dares = 150.0             # how deep one needs no blood to turn in on somebody
+
+[life.shark]              # the slopes and the kelp: rings its prey, and turns in
+hp = 9
+speed = 92.0
+damage = 22
+hull = 12
+sight = 260.0
+radius = 9.0
+biogel = 3
+
+[life.great_shark]        # three of them, alone
+hp = 34
+speed = 88.0
+damage = 48
+hull = 30
+sight = 330.0
+radius = 16.0
+biogel = 8
+
+[life.squid]              # one, in the open dark under the wall; the damage is a squeeze's
+hp = 150
+speed = 84.0
+damage = 17
+hull = 34
+sight = 430.0
+radius = 18.0
+biogel = 16
+
 [life.snapper]            # the reef's edge, the flats and the kelp: small, in packs
 hp = 2
 speed = 74.0
@@ -291,7 +364,7 @@ radius = 14.0
 biogel = 2
 
 [life.warden]             # the old one of the trench: rams hulls
-hp = 90
+hp = 140
 speed = 96.0
 damage = 70
 hull = 45

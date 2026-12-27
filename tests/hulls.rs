@@ -10,7 +10,7 @@ use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::hulls::{Growing, Hull, given};
 use abyss::seabed::{self, Spot, Stands};
 use abyss::water::Hidden;
-use abyss::{Tuning, World, boat};
+use abyss::{Tuning, World, boat, marlin};
 use engine::assets::Assets;
 use engine::prelude::*;
 
@@ -81,9 +81,9 @@ fn ways(kind: CraftKind) -> Vec<(Vec3, f32)> {
     spots.sort_by(|a, b| top(b).total_cmp(&top(a)));
     let headings = [0.4, 2.0, -2.4];
     match kind {
-        CraftKind::Tender => (spots.iter().take(1500).enumerate())
+        CraftKind::Tender | CraftKind::Marlin => (spots.iter().take(1500).enumerate())
             .map(|(n, spot)| (spot.pos().ground().at_height(0.0), headings[n % 3]))
-            .filter(|&(at, heading)| !boat::aground(at, heading))
+            .filter(|&(at, heading)| if kind == CraftKind::Tender { !boat::aground(at, heading) } else { !marlin::aground(at, heading) })
             .take(40)
             .collect(),
         _ => {
@@ -94,7 +94,7 @@ fn ways(kind: CraftKind) -> Vec<(Vec3, f32)> {
     }
 }
 
-const KINDS: [CraftKind; 3] = [CraftKind::Tender, CraftKind::Pike, CraftKind::Grampus];
+const KINDS: [CraftKind; 4] = [CraftKind::Tender, CraftKind::Pike, CraftKind::Grampus, CraftKind::Marlin];
 
 #[test]
 fn nothing_soft_grows_through_a_hull() {

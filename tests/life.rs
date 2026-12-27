@@ -46,7 +46,7 @@ impl Sea {
     fn step(&mut self, prey: &[Prey]) {
         self.tick += 1;
         let (tuning, tick) = (&self.tuning, self.tick);
-        let bites = self.life.step(Around { prey, walls: &|_, _| false, bulks: &self.bulks }, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
+        let bites = self.life.step(Around { prey, walls: &|_, _| false, bulks: &self.bulks, held: None }, tuning, tick, &mut self.rng, &mut self.ids, &mut self.events);
         self.bites.extend(bites.into_iter().map(|bite| (tick, bite)));
     }
 
@@ -624,7 +624,7 @@ fn a_base_keeps_a_hunter_out_and_the_warden_reaches_the_large_sub() {
     for _ in 0..500 {
         sea.tick += 1;
         let (tuning, tick) = (&sea.tuning, sea.tick);
-        let bites = sea.life.step(Around { prey: &[diver(at)], walls: &room, bulks: &[] }, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
+        let bites = sea.life.step(Around { prey: &[diver(at)], walls: &room, bulks: &[], held: None }, tuning, tick, &mut sea.rng, &mut sea.ids, &mut sea.events);
         assert!(bites.is_empty(), "{bites:?}");
         assert!((sea.pos(id) - at).length() > 40.0);
     }

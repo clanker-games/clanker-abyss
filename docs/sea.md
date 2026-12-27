@@ -63,7 +63,7 @@ A noise calls only what lives no more than 50 units under it, so nothing of the 
 
 `Life::send_wave` sends hunters at a place, of its zone's kinds: about as many as take the hits it is asked for, from one side or, where they are many, two or three. They wake out of sight, come whatever is between, and go for what of the crew's is within 420 units of the place, `life::RAID`, and for what is prey as `Quarry::Works`, which nothing else in the sea minds. With nothing left there they lose heart, and with nobody near they sleep as all do.
 
-The crew's fishing boat, the MARLIN, calls hunters up herself: what answers goes by the zone and by how deep her pot hangs, `hunt::answers`. To 130 units it is snappers, below that lancers and coilers among them, and from 320 the deep's own, maws over the vents and the trench.
+The crew's fishing boat, the MARLIN, calls hunters up herself: what answers goes by the zone and by how deep her pot hangs, `hunt::answers`. It is sharks first of all, with snappers to 130 units and lancers or coilers below that; from 320 it is lancers with a great shark, and maws over the vents and the trench. A maw's heart on her hook brings the giant squid.
 
 Where they live is worked out from the sea, some 900 creatures in all. Only the dens within 1,060 units of somebody are awake, 760 for one at the trench's floor, which is always past what they see, and a den that was thinned fills again after 5 minutes, unseen. Turtles wake only while 24 places of `life.most` stay free, so they never keep a hunter out.
 

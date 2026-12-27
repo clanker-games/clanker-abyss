@@ -12,10 +12,9 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - The MARLIN, a fishing boat with guns, comes down from orbit for 1,600 credits once Deeper lungs is met. She has a harpoon at the bow, a repeater to each side, and depth charges off the stern, with a post for each of four. One alone can fight her too: whoever steers has the harpoon while nobody stands to it.
-- You call the fight yourself. Put chum in the pot on her winch, three biogel, and let it down: hunters come up for it in three waves. The deeper you let it down and the farther out you are, the worse they are, and more come for a larger crew. What you beat is gaffed aboard, with prime catch to sell. A place is fished out for eight minutes after.
+- You call the fight yourself. Put chum in the pot on her winch, eight biogel, and let it down: hunters come up for it in three waves, sharks first of all. The deeper you let it down and the farther out you are, the worse they are, and more come for a larger crew. What you beat is gaffed aboard, with prime catch to sell. A place is fished out for eight minutes after.
 - The harpoon's line holds what it strikes: hold the right button to reel it in. What is too heavy tows the boat.
-- A maw leaves a big bait. Hang it on the MARLIN's hook over deep water, and something comes for it.
-
+- A maw leaves its heart. Hang that on the MARLIN's hook over deep water and the giant squid comes up: it wraps its arms round her and squeezes until you shoot it loose. Its eyes are where it hurts. It flees once behind its ink and comes back. Dead, it pays 3,500 credits, and nothing answers a heart for three days.
 - Small creatures leave the GRAMPUS alone: they do not hunt her, bite her, sting her or burn her in passing. The maws of the trench are the smallest that still come at her.
 
 ## Interface

@@ -88,8 +88,10 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - `World::deck_sight` is the eye of one at a post or her helm. It is worked from the state alone and never from a `Decor`, since shots go by it: what lies under the cross is shot at, a creature a little ahead of where it swims.
 - `Craft::rig` is the state of her deck: each gun's aim, wait and heat, the harpoon's line, how much of the winch's is out and what hangs from it, and who came for it. Only the load is saved. `World::hunt` is what is on its way from her: shots and charges, and where the sea is fished out.
 - The call: `World::call_heard` says whether what hangs there is heard, and why not, which the winch's strip shows. `hunt::answers` is the table of what comes, by the zone, the depth and the wave; a third more come for each more of the crew aboard. They come by `Life::send`, from out of sight, and run in shallow so that who is on deck sees them, with foam over their backs, `draw_risen`.
-- She is prey only while a call is out or its hunters are about, and 10 seconds after, `Rig::prey`, with somebody aboard: a row of six balls under her. At any other time nothing minds her, nor by the TENDER.
-- What floats near her is gaffed into the stores, a pack that a diver lost excepted. `hunt::remains` is what a creature leaves, whatever kills it.
+- She is prey only while a call is out or its hunters are about, and 10 seconds after, `Rig::prey`, with somebody aboard: a row of six balls as wide as her hull. At any other time nothing minds her, nor by the TENDER.
+- A maw's heart on the hook, let down where the water is deep enough, brings the giant squid, `Life::call_squid`: the one there is, with the wounds it has, and nothing while it is dead. It takes hold of her by the side, `seize` in `src/squid.rs`, and not from under her keel, so the guns of that side bear on it. It lets go once it has been hit enough, flees once behind its ink and is back.
+- A round or a harpoon in the squid's eye counts three times, as any hit there does. What her guns kill is buried by `Life::bury`, so a dead leviathan is remembered and paid for.
+- What floats near her is gaffed into the stores, a pack that a diver lost too.
 - Lost, she sinks as a PIKE does and is replaced for a quarter. The pump in her helm's seat mends her while `use` is held.
 
 ## Bases

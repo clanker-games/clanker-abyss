@@ -60,6 +60,7 @@ pub const OPEN: &[Good] = &[
     Good::Patch,
     Good::AirFlask,
     Good::Fins,
+    Good::Bait,
 ];
 
 pub const CONTRACTS: &[Contract] = &[

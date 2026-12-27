@@ -870,7 +870,282 @@ def with_mirror(solid):
     return [solid, other]
 
 
-SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind", "turtle_fore", "turtle_tip", "turtle_hind", "whale_fin", "whale_fin_marks")
+# The sharks: a gray one of the slope, 46 long, and the great one, of the same
+# parts made heavier, 104 long. Their game is the ring they swim round what they
+# hunt, so what shows from the side is the fin, the tail and the pale belly.
+
+GRAY = [("K", (0, 8)), ("L", (0, 0)), ("M", (0, 0)), ("N", (0, 0))]
+SLATE = [("K", (0, 0)), ("K", (4, 10)), ("L", (4, 4)), ("M", (4, 2))]
+WHITE = ("8", (0, -2))
+
+
+def shark(name, note, c, rings, sail, second, eye, gills, teeth, scars=()):
+    s = Solid(name, note)
+
+    def key(span, side):
+        # The back dark down to a line along its middle, and white under it.
+        if side in (1, 2):
+            return c[0] if span % 3 == 1 else c[1]
+        return c[2] if side in (0, 3) else WHITE
+
+    s.loft([ring(*r) for r in rings], key, ends=(c[1], None))
+    fin_fan(s, *sail, c[1], c[2])
+    fin_fan(s, *second[0], c[1], c[2])
+    fin_fan(s, *second[1], c[1], c[2])
+    x, y, z, size = eye
+    eyes(s, x, y, z, size, BLACK, c[3])
+    for side in (-1, 1):
+        x, y, z, long, apart, count = gills
+        for k in range(count):
+            s.quad((x - k * apart, side * y, z + long), (x - k * apart - 0.5, side * (y + 0.05), z + long), (x - k * apart - 0.9, side * y, z - long), (x - k * apart - 0.4, side * y, z - long), c[0])
+        x, y, z, size, apart, count = teeth
+        for k in range(count):
+            at = x - k * apart
+            s.flat((at + size * 0.6, side * (y + k * apart * 0.42), z), (at - size * 0.6, side * (y + (k + 0.8) * apart * 0.42), z), (at, side * (y + k * apart * 0.42 - size * 0.3), z - size * 1.5), TOOTH)
+        for a, b in scars:
+            s.quad((a[0], side * a[1], a[2]), (a[0] - 1.0, side * a[1], a[2] - 0.7), (b[0] - 1.0, side * b[1], b[2] - 0.7), (b[0], side * b[1], b[2]), c[3])
+    return s
+
+
+def shark_jaw(name, note, c, long, wide, high, teeth):
+    s = Solid(name, note)
+    s.loft(
+        [[(0, wide, 0.4), (0, wide * 0.6, -high), (0, -wide * 0.6, -high), (0, -wide, 0.4)], [(long * 0.6, wide * 0.72, 0.3), (long * 0.6, wide * 0.4, -high * 0.7), (long * 0.6, -wide * 0.4, -high * 0.7), (long * 0.6, -wide * 0.72, 0.3)], [(long, 0, 0.4)]],
+        lambda span, side: ("u", (0, -10)) if side == 3 else WHITE,
+        ends=(("u", (0, -20)), None),
+    )
+    for side in (-1, 1):
+        for k in range(teeth):
+            t = (k + 0.5) / teeth
+            x = long * (0.18 + 0.72 * t)
+            y = wide * (1 - t) * 0.95 + 0.15
+            s.flat((x + long * 0.07, side * (y - wide * 0.06), 0.3), (x - long * 0.07, side * (y + wide * 0.06), 0.3), (x, side * y * 0.92, 0.3 + long * 0.17), TOOTH)
+    return s
+
+
+def shark_tail(name, note, c, back, high, low):
+    """The tail fin, long over and short under, its stalk's end at the origin."""
+    s = Solid(name, note)
+    thick = back * 0.09
+    s.loft([[(1.0, thick, 0), (1.0, 0, thick * 1.5), (1.0, -thick, 0), (1.0, 0, -thick * 1.5)], [(-back * 0.35, 0, high * 0.12)]], c[1])
+    s.quad((0, 0, thick), (-back * 0.5, 0, high * 0.6), (-back * 0.78, 0, high * 0.56), (-back * 0.32, 0, 0), c[1])
+    s.quad((-back * 0.5, 0, high * 0.6), (-back, 0, high), (-back * 1.04, 0, high * 0.86), (-back * 0.78, 0, high * 0.56), c[2])
+    s.flat((-back * 0.86, 0, high * 0.62), (-back * 1.04, 0, high * 0.86), (-back * 0.78, 0, high * 0.56), c[0])
+    s.quad((0, 0, -thick), (-back * 0.32, 0, 0), (-back * 0.52, 0, -low * 0.5), (-back * 0.3, 0, -low * 0.5), c[1])
+    s.flat((-back * 0.3, 0, -low * 0.5), (-back * 0.52, 0, -low * 0.5), (-back * 0.6, 0, -low), c[2])
+    return s
+
+
+def shark_fin(name, note, c, long, wide, sweep):
+    s = Solid(name, note)
+    t = wide * 0.07
+    chords = [(0.0, 0.0, -wide, t), (long * 0.5, -sweep * 0.42, -wide * 0.9 - sweep * 0.3, t * 0.7), (long, -sweep, -sweep - wide * 0.24, t * 0.2)]
+    rings = [[(fore, y, z), (fore, y, -z), (hind, y, -z * 0.3), (hind, y, z * 0.3)] for y, fore, hind, z in chords]
+    s.loft(rings, lambda span, side: c[1 + span % 2] if side in (3, 0) else WHITE, ends=(c[1], c[0]))
+    return s
+
+
+def gray_shark():
+    return shark(
+        "shark",
+        "A gray shark of the slope: lean, its back dark and its belly white.",
+        GRAY,
+        [(20.5, 0.9, 0.7, 0.5, 0.5), (17.0, 2.5, 1.9, 0.4, 1.0), (12.0, 3.7, 3.3, 0.2, 2.6), (5.0, 4.2, 4.3, 0, 3.7), (-3.0, 3.6, 3.9, 0, 3.3), (-10.5, 2.0, 2.4, 0.1, 2.0), (-16.0, 0.9, 1.2, 0.2, 1.1), (-18.0, 0.8, 0.9, 0.3, 0.9)],
+        ((6.5, 0, 4.0), (-1.5, 0, 3.8), [(1.6, 0, 9.2), (-0.8, 0, 11.6), (-2.2, 0, 11.2), (-3.4, 0, 5.2)]),
+        (((-9.5, 0, 2.4), (-12.5, 0, 1.9), [(-12.0, 0, 4.4), (-13.4, 0, 4.2), (-14.0, 0, 2.8)]), ((-8.0, 0, -2.3), (-11.5, 0, -1.8), [(-10.8, 0, -4.8), (-12.4, 0, -4.6), (-13.0, 0, -2.6)])),
+        (15.0, 3.0, 1.0, 0.6),
+        (9.4, 4.02, 0.4, 1.5, 0.95, 5),
+        (17.6, 1.5, -0.3, 0.7, 1.1, 5),
+    )
+
+
+def great_shark():
+    return shark(
+        "great",
+        "The great shark: as long as a bus and as deep as a man is tall, scarred.",
+        SLATE,
+        [(46.0, 1.6, 1.4, 2.0, 0.8), (41.0, 5.4, 4.4, 1.4, 2.2), (32.0, 9.0, 8.6, 0.6, 6.4), (20.0, 11.6, 12.0, 0, 10.4), (4.0, 12.0, 12.6, 0, 11.2), (-12.0, 9.2, 10.2, 0, 8.8), (-26.0, 5.2, 6.4, 0.2, 5.4), (-37.0, 2.5, 3.2, 0.5, 3.0), (-42.0, 2.2, 2.4, 0.6, 2.4)],
+        ((14.0, 0, 11.8), (-6.0, 0, 11.4), [(4.0, 0, 23.0), (-3.0, 0, 30.0), (-7.0, 0, 29.4), (-7.4, 0, 21.0), (-11.0, 0, 14.0)]),
+        (((-24.0, 0, 6.2), (-30.0, 0, 4.8), [(-28.6, 0, 10.4), (-32.0, 0, 10.0), (-33.4, 0, 6.6)]), ((-20.0, 0, -6.0), (-28.0, 0, -4.8), [(-26.0, 0, -12.0), (-30.0, 0, -11.4), (-31.4, 0, -6.4)])),
+        (35.4, 8.0, 3.4, 1.5),
+        (24.0, 11.0, 0.6, 4.4, 2.4, 5),
+        (41.6, 3.6, -0.8, 1.7, 2.5, 6),
+        scars=(((8.0, 11.7, 4.6), (-6.0, 10.9, 1.6)), ((4.0, 11.9, 2.6), (-8.0, 10.6, -0.6)), ((28.0, 9.8, 5.0), (22.0, 11.2, 2.0))),
+    )
+
+
+# The giant squid, the leviathan of the open dark: 118 of mantle and head behind
+# where its arms join, and 90 of arms ahead of that. +x is where the arms point.
+# The game puts the arms together link by link (`src/squid.rs`), so a link is a
+# length that thins from its front to its end by `THINS`, and the next is it again
+# that much smaller.
+
+DEEP_RED = [("u", (14, -24)), ("u", (16, -14)), ("u", (20, -4)), ("v", (22, 6))]
+SUCKER = ("e", (-8, 2))
+ARM_LONG, ARM_WIDE, THINS = 15.0, 4.6, 0.86
+SPOT = lit(("6", (0, 0)))
+
+
+def tube_ring(x, wide, high, dz=0.0, sides=10):
+    return [(x, wide * math.cos(TAU * k / sides), dz + high * math.sin(TAU * k / sides)) for k in range(sides)]
+
+
+def squid_mantle():
+    s = Solid("squid_mantle", "The giant squid's mantle, 106 long, from its collar behind the head at its origin to its point.")
+    c = DEEP_RED
+
+    def key(span, side):
+        if side in (1, 2, 3):
+            return c[0] if side == 2 or span % 2 else c[1]
+        if side in (0, 4):
+            return c[2]
+        return ("w", (24, 6)) if side in (6, 7) and span < 5 else c[3]
+
+    s.loft(
+        [tube_ring(3, 13.0, 12.4), tube_ring(-1, 16.4, 15.8), tube_ring(-16, 18.4, 17.6), tube_ring(-36, 18.8, 17.8), tube_ring(-58, 16.4, 15.4), tube_ring(-78, 11.6, 10.6), tube_ring(-94, 5.8, 5.4), [(-107, 0, 0)]],
+        key,
+        ends=(("u", (0, -28)), None),
+    )
+    # The pen under the hide, a ridge down the back.
+    s.loft([[(-4, 2.4, 15.6), (-4, 0, 17.8), (-4, -2.4, 15.6)], [(-40, 2.8, 17.0), (-40, 0, 19.8), (-40, -2.8, 17.0)], [(-84, 1.2, 8.8), (-84, 0, 10.6), (-84, -1.2, 8.8)], [(-100, 0, 4.0)]], c[0])
+    return s
+
+
+def squid_spots():
+    s = Solid("squid_spots", "The lights in the giant squid's hide, which run and flash: it goes with `squid_mantle`.")
+    rows = [(-10, 17.9, 17.2), (-24, 18.9, 18.0), (-38, 19.0, 18.0), (-52, 17.6, 16.6), (-66, 15.1, 14.0), (-80, 11.2, 10.4)]
+    for k, (x, wide, high) in enumerate(rows):
+        for angle in (0.05, 0.5, 0.95) if k % 2 else (0.27, 0.74):
+            for side in (-1, 1):
+                a = angle
+                y, z = wide * math.cos(a), high * math.sin(a)
+                size = 1.9 - k * 0.14 - (0.5 if angle > 0.6 else 0)
+                s.gem((x, side * y, z), (size * 1.5, size * 0.55, size), SPOT)
+    return s
+
+
+def squid_fin():
+    s = Solid("squid_fin", "The giant squid's fin for +y, a broad leaf by the mantle's point, from its root at its origin; the game waves it about x.")
+    c = DEEP_RED
+    roots = [(16, 0, 0), (4, 0, 0), (-10, 0, 0), (-24, 0, 0), (-36, 0, 0)]
+    mids = [(9, 9, 0), (2, 16, 0), (-11, 19, 0), (-25, 15, 0), (-38, 7, 0)]
+    tips = [(9, 9, 0), (-3, 26, 0), (-15, 32, 0), (-29, 25, 0), (-42, 9, 0)]
+    for k in range(4):
+        s.quad(roots[k], roots[k + 1], mids[k + 1], mids[k], c[1] if k % 2 else c[0])
+        s.quad(mids[k], mids[k + 1], tips[k + 1], tips[k], c[2] if k % 2 else c[1])
+    return s
+
+
+def squid_head():
+    s = Solid("squid_head", "The giant squid's head, 28 long, the mantle's collar behind its origin and its arms joined 14 ahead of it.")
+    c = DEEP_RED
+    s.loft(
+        [tube_ring(-8, 10.6, 10.0), tube_ring(0, 12.6, 11.6), tube_ring(7, 12.8, 11.4), tube_ring(14, 11.0, 10.4), tube_ring(18, 9.0, 8.8)],
+        lambda span, side: (c[0] if side == 2 else c[1]) if side in (1, 2, 3) else c[2] if side in (0, 4) else c[3],
+        ends=(c[0], ("u", (0, -26))),
+    )
+    # The siphon, under it.
+    s.tube([(-6, 0, -9), (2, 0, -13.4), (10, 0, -15)], [4.6, 3.6, 2.6], 6, c[3], ends=(None, BLACK))
+    # The sockets of its eyes.
+    for side in (-1, 1):
+        ring_out = [(3 + 7.4 * math.cos(TAU * k / 8), side * 12.2, 2.4 + 7.0 * math.sin(TAU * k / 8)) for k in range(8)]
+        ring_in = [(3 + 5.6 * math.cos(TAU * k / 8), side * 14.0, 2.4 + 5.4 * math.sin(TAU * k / 8)) for k in range(8)]
+        back = [(3 + 8.6 * math.cos(TAU * k / 8), side * 9.0, 2.4 + 8.0 * math.sin(TAU * k / 8)) for k in range(8)]
+        s.loft([back, ring_out, ring_in], lambda span, _side: c[1] if span == 0 else c[3], ends=(False, BLACK))
+    return s
+
+
+def squid_eye():
+    s = Solid("squid_eye", "The giant squid's eye for +y, as wide as a diver is tall: gold, lit, with a black slot, looking along +y from its origin.")
+    gold, rim = lit(("s", (-4, 0))), lit(("r", (-12, 0)))
+    for size, y, key in ((5.6, 0.2, rim), (4.2, 1.3, gold)):
+        s.loft([[(size * math.cos(TAU * k / 8), y - 0.9, size * 0.96 * math.sin(TAU * k / 8)) for k in range(8)], [(size * 0.72 * math.cos(TAU * k / 8), y + 0.5, size * 0.7 * math.sin(TAU * k / 8)) for k in range(8)]], key)
+    s.quad((-3.4, 1.95, 1.0), (3.4, 1.95, 1.0), (2.8, 1.95, -1.0), (-2.8, 1.95, -1.0), BLACK)
+    s.flat((-3.4, 1.95, 1.0), (3.4, 1.95, 1.0), (0, 1.95, 1.9), BLACK)
+    return s
+
+
+def squid_beak(name, note, sign):
+    s = Solid(name, note)
+    s.loft(
+        [[(0, 5.0, 0), (0, 3.4, sign * 5.0), (0, -3.4, sign * 5.0), (0, -5.0, 0)], [(6, 3.6, 0.4 * sign), (6, 2.2, sign * 3.8), (6, -2.2, sign * 3.8), (6, -3.6, 0.4 * sign)], [(13, 0, -1.8 * sign)]],
+        lambda span, side: "9" if span == 0 else ("K", (0, -2)),
+    )
+    return s
+
+
+def squid_link():
+    s = Solid("squid_link", "A link of the giant squid's arm, 15 long along +x and thinning by 0.86; its suckers are on its -z side, which is turned inward.")
+    c = DEEP_RED
+    near, far, sides = ARM_WIDE, ARM_WIDE * THINS, 7
+
+    def round_(x, r):
+        return [(x, r * math.cos(TAU * k / sides + TAU / 4), r * math.sin(TAU * k / sides + TAU / 4)) for k in range(sides)]
+
+    s.loft([round_(-2.6, near * 0.8), round_(0, near), round_(ARM_LONG * 0.5, (near + far) * 0.5), round_(ARM_LONG, far), round_(ARM_LONG + 1.8, far * 0.8)], lambda span, side: (c[1] if span % 2 else c[0]) if side in (6, 0) else c[2] if side in (1, 5) else c[3])
+    for x, r in ((3.4, near * 0.96), (10.6, far * 1.06)):
+        for side in (-1, 1):
+            s.gem((x, side * r * 0.44, -r * 0.86), (1.9, 1.5, 0.9), SUCKER)
+    return s
+
+
+def squid_tip():
+    s = Solid("squid_tip", "The end of the giant squid's arm, as a link of it is, drawn out to a point.")
+    c = DEEP_RED
+    sides = 7
+
+    def round_(x, r, z=0.0):
+        return [(x, r * math.cos(TAU * k / sides + TAU / 4), z + r * math.sin(TAU * k / sides + TAU / 4)) for k in range(sides)]
+
+    s.loft([round_(-2.6, ARM_WIDE * 0.8), round_(0, ARM_WIDE), round_(14, ARM_WIDE * 0.62), round_(27, ARM_WIDE * 0.28), [(40, 0, 0)]], lambda span, side: c[1] if side in (6, 0) else c[2] if side in (1, 5) else c[3])
+    for x, r in ((3, 4.2), (10, 3.2), (17, 2.3)):
+        s.gem((x, 0, -r), (1.7, 1.5, 0.8), SUCKER)
+    return s
+
+
+def squid_cord():
+    s = Solid("squid_cord", "A length of the giant squid's two long arms, 18 along +x, as thick at one end as at the other.")
+    c = DEEP_RED
+    s.tube([(-1.5, 0, 0), (0, 0, 0), (18, 0, 0), (19.5, 0, 0)], [1.8, 2.3, 2.3, 1.8], 6, lambda span, side: c[1] if side in (1, 2) else c[2] if side in (0, 3) else c[3])
+    return s
+
+
+def squid_club():
+    s = Solid("squid_club", "The hooked club at the end of each long arm of the giant squid, 34 along +x; its suckers and hooks are on its -z side.")
+    c = DEEP_RED
+    s.loft(
+        [[(-1, 2.2, 0), (-1, 0, 2.2), (-1, -2.2, 0), (-1, 0, -2.0)], [(8, 6.0, 0), (8, 0, 2.6), (8, -6.0, 0), (8, 0, -2.0)], [(20, 6.6, 0), (20, 0, 2.2), (20, -6.6, 0), (20, 0, -1.8)], [(34, 0, 0.6)]],
+        lambda span, side: (c[0] if span == 1 else c[1]) if side in (0, 1) else c[3],
+    )
+    for x, y, size in ((6, 2.6, 1.5), (11, 3.4, 1.9), (16.5, 3.5, 2.0), (22, 2.8, 1.6)):
+        for side in (-1, 1):
+            s.gem((x, side * y, -2.0), (size, size, 0.9), SUCKER)
+            s.flat((x + size, side * (y + 1.4), -1.6), (x - size, side * (y + 1.4), -1.6), (x - size * 0.6, side * (y + 0.6), -5.4), TOOTH)
+    return s
+
+
+def ink():
+    s = Solid("ink", "A ball of a cloud of ink, 1 to each side; the game heaps and swells them.")
+    s.ball((0, 0, 0), (1, 1, 1), lambda span, side: "9" if (span + side) % 2 else ("K", (0, -9)), sides=7, levels=3)
+    s.rough(0.12)
+    return s
+
+
+# What a maw leaves that the giant squid comes for.
+
+
+def bait():
+    s = Solid("bait", "A maw's heart, the great bait: a lump of dark meat with its lure still alight in it, 9 across.")
+    s.ball((0, 0, 0), (4.6, 3.8, 3.8), lambda span, side: ("u", (0, -8)) if (span + side) % 3 else ("v", (0, -4)), sides=7, levels=3)
+    s.rough(0.5)
+    for x, y, z, size in ((2.6, 1.6, 2.4, 1.3), (-1.4, -2.6, 2.0, 1.0), (0.6, 2.8, -1.8, 0.9), (-3.0, 1.2, 0.6, 1.1)):
+        s.gem((x, y, z), size, lit("6"))
+    s.tube([(3.6, 0, 1.0), (6.4, 0.8, 2.2), (8.6, 0.4, 1.0)], [1.4, 1.0, 0.5], 5, ("v", (0, -8)))
+    s.tube([(-3.4, 0.6, 1.2), (-6.0, 0.2, 3.2), (-7.2, -0.8, 5.2)], [1.5, 1.1, 0.6], 5, ("u", (0, -4)))
+    return s
+
+
+SIDED = ("snapper_fin", "lancer_fin", "maw_fin", "clamper_leg", "clamper_claw", "emberwing_wing", "emberwing_tip", "skate_wing", "skate_tip", "cinder_leg", "cinder_jaw", "drifter_fore", "drifter_hind", "turtle_fore", "turtle_tip", "turtle_hind", "whale_fin", "whale_fin_marks", "shark_fin", "great_fin", "squid_fin", "squid_eye")
 
 SOLIDS = [
     snapper(),
@@ -938,5 +1213,26 @@ SOLIDS = [
     squidlet(),
     star(),
     urchin(),
+    gray_shark(),
+    shark_jaw("shark_jaw", "A gray shark's lower jaw, which the game opens about y; it hinges at (13, 0, -0.9).", GRAY, 5.6, 2.7, 1.5, 4),
+    shark_tail("shark_tail", "A gray shark's tail, which the game wags about its origin; it joins at (-17.6, 0, 0.3).", GRAY, 9.0, 11.0, 6.0),
+    shark_fin("shark_fin", "A gray shark's side fin for +y, at (7, 3.4, -1.8).", GRAY, 11.0, 5.2, 6.6),
+    great_shark(),
+    shark_jaw("great_jaw", "The great shark's lower jaw; it hinges at (31, 0, -2.4).", SLATE, 12.6, 7.0, 4.0, 6),
+    shark_tail("great_tail", "The great shark's tail; it joins at (-41, 0, 0.6).", SLATE, 21.0, 26.0, 17.0),
+    shark_fin("great_fin", "The great shark's side fin for +y, at (17, 10, -5.4).", SLATE, 27.0, 13.0, 15.0),
+    squid_mantle(),
+    squid_spots(),
+    squid_fin(),
+    squid_head(),
+    squid_eye(),
+    squid_beak("squid_beak", "The giant squid's upper beak, at (17, 0, 1) of its head.", 1),
+    squid_beak("squid_beak_low", "The giant squid's lower beak, at (17, 0, -1) of its head.", -1),
+    squid_link(),
+    squid_tip(),
+    squid_cord(),
+    squid_club(),
+    bait(),
+    ink(),
 ]
 SOLIDS = [part for solid in SOLIDS for part in (with_mirror(solid) if solid.name in SIDED else [solid])]

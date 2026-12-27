@@ -158,7 +158,7 @@ impl Arms {
             events.push(Event::Exploded { at: at.into() });
             for creature in &mut life.creatures {
                 let damage = if Some(creature.id) == struck {
-                    tuning.damage
+                    tuning.damage * creature.worth_at(at)
                 } else if (creature.pos - at).length() <= tuning.splash {
                     tuning.splash_damage
                 } else {
@@ -169,7 +169,7 @@ impl Arms {
                 creature.struck(damage, creature.vel + away * 60.0, 20);
                 killed += hurt(creature, events);
             }
-            life.creatures.retain(|creature| creature.hp > 0);
+            life.bury();
             life.alert(at, tuning.heard);
         }
         killed

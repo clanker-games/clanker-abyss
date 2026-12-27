@@ -56,6 +56,9 @@ pub struct Kept {
     /// none, and its chart is worked from the rest of it.
     #[serde(default)]
     pub explored: crate::chart::Explored,
+    /// The leviathans, with their wounds, and how long the dead are gone for.
+    #[serde(default)]
+    pub elders: Vec<crate::leviathans::Elder>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -143,6 +146,7 @@ impl World {
             finds: self.finds,
             pins: self.pins.clone(),
             explored: self.explored.clone(),
+            elders: self.life.elders.iter().cloned().map(crate::leviathans::Elder::asleep).collect(),
         }
     }
 
@@ -217,6 +221,7 @@ impl World {
         world.deepest = kept.deepest;
         world.lessons = kept.lessons;
         world.finds = kept.finds;
+        world.life.elders = kept.elders;
         world.pins = crate::pins::mended(kept.pins);
         world.explored = if kept.explored.is_whole() { kept.explored } else { world.charted_by_what_is_kept() };
         Ok(world)

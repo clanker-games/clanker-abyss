@@ -94,6 +94,7 @@ pub const DRY: &[(&str, Slabs)] = &[
 /// Each solid with triangles that give light, marked `shine` in its file, and
 /// the middle of them, in order of name.
 pub const LIT: &[(&str, Vec3)] = &[
+    ("bait", vec3(-0.3, 0.8, 0.8)),
     ("base_sentry_head", vec3(4.6, 0.0, 0.3)),
     ("base_sentry_head__3", vec3(4.6, -0.3, 0.3)),
     ("base_sentry_head__4", vec3(4.6, 0.3, 0.3)),
@@ -212,6 +213,9 @@ pub const LIT: &[(&str, Vec3)] = &[
     ("sea_pen_lit_far", vec3(0.7, 2.1, 14.3)),
     ("shard_ember", vec3(0.1, 0.0, 7.2)),
     ("shard_lumen", vec3(-0.1, 0.0, 2.5)),
+    ("squid_eye", vec3(0.0, 0.6, 0.0)),
+    ("squid_eye_l", vec3(0.0, -0.6, 0.0)),
+    ("squid_spots", vec3(-46.4, 0.0, 7.1)),
     ("sub_pods", vec3(13.9, 0.0, -1.3)),
     ("sub_pods__12", vec3(13.9, -3.6, -1.3)),
     ("sub_pods__16", vec3(13.9, 3.6, -1.3)),
@@ -231,6 +235,14 @@ pub const LIT: &[(&str, Vec3)] = &[
     ("vent_small", vec3(0.6, 0.6, 13.2)),
     ("warden_head", vec3(32.0, 0.0, 7.8)),
     ("warden_link", vec3(-12.0, 0.0, 4.4)),
+    ("whale_fin_marks", vec3(-6.3, 14.6, 0.8)),
+    ("whale_fin_marks_l", vec3(-6.3, -14.6, 0.8)),
+    ("whale_head_marks", vec3(42.8, 0.0, 4.9)),
+    ("whale_link_0_marks", vec3(-14.0, 0.0, 7.1)),
+    ("whale_link_1_marks", vec3(-12.0, 0.0, 5.3)),
+    ("whale_link_2_marks", vec3(-9.8, 0.0, 3.2)),
+    ("whale_shoulder_marks", vec3(15.0, 0.0, 7.0)),
+    ("whale_tail_marks", vec3(-17.8, 0.0, 14.3)),
 ];
 
 /// Each solid that has a plainer one for far off, in order of name.
