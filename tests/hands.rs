@@ -77,12 +77,13 @@ fn holed(world: &mut World, hull: u32, room: u8, at: Vec3, welded: u32) {
 }
 
 /// In the command room, wherever one stands who can reach a hole of any height:
-/// the torch comes to it, stays on it, and goes again, and nothing leaps.
+/// the torch comes to it, stays on it, and goes again, and nothing leaps. By the
+/// ladder it has to be faced: with their back to it, `use` climbs.
 #[test]
 fn a_torch_is_on_the_breach_it_welds() {
     for wall in [26.0, -26.0] {
         for high in [4.0, 9.0, 14.0] {
-            for (x, off, looks) in [(100.0, 7.0, 0.0), (96.0, 8.0, 0.8), (103.0, 6.0, PI), (100.0, 19.0, -1.0)] {
+            for (x, off, looks) in [(100.0, 7.0, 0.0), (96.0, 8.0, 0.8), (95.0, 6.0, PI), (100.0, 19.0, -1.0)] {
                 let (mut world, hull) = started("grampus");
                 let hole = vec3(100.0, wall, grampus::UPPER + high);
                 let feet = vec3(x, wall - f32::signum(wall) * off, grampus::UPPER);

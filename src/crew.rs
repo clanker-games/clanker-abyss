@@ -196,6 +196,10 @@ pub struct Diver {
     /// The large sub or the base whose rooms they were last in, unless they
     /// have been on the boat since: where they wake with no bunk.
     pub quarters: Option<u32>,
+    /// The way a ladder is taking them that they took with `use`: up over 0, down
+    /// under it, till they are off it. 0 while none does.
+    #[serde(default)]
+    pub climbs: i8,
     /// This step's input, and the last one's.
     pub input: Input,
     pub prev: Input,
@@ -228,6 +232,8 @@ pub enum Prompt {
     Damage { hull: u32 },
     /// The chart of the sea.
     Chart { hull: u32 },
+    /// Take the ladder to the floor over this one or under it, all the way.
+    Ladder { hull: u32, up: bool },
     /// Held: weld a breach shut, or patch a wreck.
     Weld { hull: u32, breach: u32 },
     Patch { craft: u32 },
@@ -292,6 +298,8 @@ impl Prompt {
             Prompt::Refit { .. } => "refit and paint",
             Prompt::Damage { .. } => "damage control",
             Prompt::Chart { .. } => "read the chart",
+            Prompt::Ladder { up: true, .. } => "climb up",
+            Prompt::Ladder { up: false, .. } => "climb down",
             Prompt::Weld { .. } => "hold: weld the breach",
             Prompt::Patch { .. } => "hold: patch the wreck",
             Prompt::Heal { .. } => "mend your wounds",
@@ -330,6 +338,7 @@ impl Diver {
             outside: false,
             bunk: None,
             quarters: None,
+            climbs: 0,
             input: Input::NONE,
             prev: Input::NONE,
         }
@@ -739,6 +748,7 @@ impl World {
         diver.known = true;
         diver.at = At::Deck { craft: aboard };
         diver.pos = feet;
+        diver.climbs = 0;
         diver.vel = Vec3::ZERO;
         diver.heading = 0.0;
         diver.tilt = 0.1;
@@ -779,7 +789,16 @@ impl World {
                         let go = if go.length() > 0.0 { go.normalized() * tuning.walk } else { Vec2::ZERO };
                         let climb = f32::from(u8::from(input.a)) - f32::from(u8::from(input.b));
                         let was = diver.pos;
-                        diver.pos = aboard.go(diver.pos, go, climb, drive);
+                        // One whom a ladder takes goes all the way with it, unless they
+                        // climb by hand.
+                        if climb != 0.0 || diver.out > 0 {
+                            diver.climbs = 0;
+                        }
+                        if diver.climbs == 0 {
+                            diver.pos = aboard.go(diver.pos, go, climb, drive);
+                        } else {
+                            (diver.pos, diver.climbs) = aboard.taken(diver.pos, diver.climbs);
+                        }
                         diver.vel = ((diver.pos - was) * (1.0 / DT)).ground().at_height(0.0);
                         diver.stride = (diver.stride + (diver.vel.length() * 0.12) as u32) % 256;
                         return Went::On;
@@ -948,7 +967,7 @@ impl World {
                     return self.room_prompt(member, id, &aboard);
                 }
                 let craft = self.crafts.get(id)?;
-                match craft.station_near(diver.pos)?.does {
+                match craft.station_for(diver.pos, diver.heading)?.does {
                     Does::Helm => self.crew.pilot(id).is_none().then_some(Prompt::Helm { craft: id }),
                     Does::Store => Some(Prompt::Store),
                     Does::Orders => Some(Prompt::Orders),

@@ -14,7 +14,7 @@ use crate::craft::gear::{self, Found};
 use crate::craft::interior::{self, Inside};
 use crate::craft::sight::Sight;
 use crate::craft::{Aboard, Craft, CraftKind, grampus};
-use crate::crew::{At, Diver};
+use crate::crew::{At, Diver, Prompt};
 use crate::mining::Node;
 use crate::supply::goods::Good;
 use crate::work::draw_breaches;
@@ -174,9 +174,10 @@ impl World {
             if helm {
                 hints.push(Hint::key("{view}", if diver.outside { "inside" } else { "outside" }));
             }
-        } else if aboard.rooms(|deck, _, _| deck.ladder_near(diver.pos).is_some()) == Some(true) {
-            hints.push(Hint::key(buttons::A, "climb up"));
-            hints.push(Hint::key(buttons::B, "climb down"));
+        } else if let Some(Prompt::Ladder { up, .. }) = prompt {
+            if aboard.both_ways(diver.pos) {
+                hints.push(Hint::note(if up { "look down to go down" } else { "look up to go up" }));
+            }
         } else if matches!(aboard, Aboard::Base(_)) {
             hints.push(Hint::key("{build}", "build"));
         }

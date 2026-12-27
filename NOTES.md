@@ -13,7 +13,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- One press of Use at a ladder in the GRAMPUS or a base takes you the whole way up or down, and the line on screen says which. Press it again on the way to turn back.
+- The chart in the boat's wheelhouse opens for anyone near the table who looks at it, not only from one spot.
+
 ## Fixes
+
+- In a base of three floors you can climb on from the middle one.
 
 # v0.8 · 2026-12-25
 
