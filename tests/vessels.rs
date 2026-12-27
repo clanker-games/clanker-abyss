@@ -883,3 +883,41 @@ fn a_large_sub_never_comes_down_in_a_rock() {
     assert!(open > 2000, "{open} places for her in all the sea");
     assert!(bad.is_empty(), "{} of {open} places: {:?}", bad.len(), &bad[..bad.len().min(5)]);
 }
+
+/// A swimmer over the flats, with a contract that lets the crew build.
+fn builder(stores: &[(Good, u32)]) -> World {
+    let mut world = started("deck");
+    world.supply.contracts.met.insert(ContractId::Footing);
+    world.supply.stores = Stock::of(stores);
+    let at = BASE_SITE + vec3(-70.0, 0.0, 60.0);
+    let (heading, tilt) = heading_tilt(BASE_SITE - at);
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos, diver.heading, diver.tilt) = (At::Water, at, heading, tilt);
+    world
+}
+
+/// With no kit in the stores a simple part is made of what is there, as it is set,
+/// and a first one stands as high as it was lifted.
+#[test]
+fn a_part_is_made_of_plate_as_it_is_set_and_lifted_by_hand() {
+    let world = builder(&[(Good::Scrap, 2), (Good::Plate, 4)]);
+    assert!(world.has_part(Part::Foundation) && !world.has_part(Part::Room));
+    let (low, _) = played(world.clone(), "build:1 wait:2 fire:1 wait:2");
+    let (high, events) = played(world, "build:1 wait:2 ping:1 wait:1 ping:1 wait:1 ping:1 wait:1 decoy:1 wait:1 fire:1 wait:2");
+    let floor = |world: &World| world.crafts.bases[0].frame.pos.z;
+    assert!((floor(&high) - floor(&low) - 16.0).abs() < 1.0, "{} and {}", floor(&high), floor(&low));
+    assert!(events.iter().any(|event| matches!(event, Event::Vessel(VesselEvent::Built { part: Part::Foundation, .. }))));
+    // Three plates went, and what is left is short for more.
+    assert_eq!((high.stored(Good::Plate), high.stored(Good::Scrap)), (1, 2));
+    assert_eq!(high.crew.get(1).build, Some(Part::Tube), "{:?}", high.kits());
+}
+
+/// What the stores are short for is shown, and is not set.
+#[test]
+fn a_part_the_stores_are_short_for_is_not_set() {
+    let world = builder(&[(Good::Plate, 1)]);
+    let (world, events) = played(world, "build:1 wait:2 fire:1 wait:2");
+    assert_eq!(world.crew.get(1).build, Some(Part::Foundation));
+    assert!(world.crafts.bases.is_empty());
+    assert!(events.iter().any(|event| matches!(event, Event::Vessel(VesselEvent::Refused { .. }))));
+}

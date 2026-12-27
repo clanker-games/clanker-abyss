@@ -54,9 +54,9 @@ impl Why {
     pub const fn title(self) -> &'static str {
         match self {
             Why::Nowhere => "nothing to build on here",
-            Why::TooNear => "too near a base to start another",
-            Why::Ground => "the ground is in the way",
-            Why::TooHigh => "too high for its legs",
+            Why::TooNear => "too near a base: build on to that one",
+            Why::Ground => "the ground is in the way: raise it",
+            Why::TooHigh => "too high for its legs: lower it",
             Why::Surface => "too near the surface",
             Why::TooDeep => "too deep: add braces or foundations",
             Why::Full => "the base is as big as it gets",
@@ -85,6 +85,11 @@ pub struct Ghost {
 }
 
 impl Ghost {
+    /// Whether it would start a base, and so may be lifted over the ground.
+    pub fn starts(&self) -> bool {
+        self.base.is_none()
+    }
+
     /// Its middle, in the sea.
     pub fn middle(&self) -> Vec3 {
         self.frame.to_world(place_of(self.part, self.cell, self.side))
@@ -99,6 +104,8 @@ pub struct Sight {
     pub way: Vec3,
     /// The base and the room the builder is inside, if any.
     pub room: Option<(u32, [i8; 3])>,
+    /// How many metres over the ground a first piece is held, past the least.
+    pub lift: u8,
 }
 
 /// How far a place is off the line of sight, less for one nearer. None past
@@ -217,26 +224,44 @@ fn beside(part: Part, piece: &Piece) -> Vec<[i8; 3]> {
                 [x - back, y - across, level],
             ]);
         }
-        let stacks = match (part, piece.part) {
-            (Part::Shaft, Part::Shaft) => true,
-            // On a platform stands anything; and a platform goes under it.
-            (Part::Foundation, under) => under.goes() == Goes::Cell,
-            (_, Part::Foundation) => true,
-            _ => false,
-        };
-        if stacks {
-            if part != Part::Foundation {
-                cells.push([x, y, level + 1]);
-            }
-            if piece.part != Part::Foundation {
-                cells.push([x, y, level - 1]);
+        let (over, under) = stacks(part, piece.part);
+        for (there, level) in [(over, level + 1), (under, level - 1)] {
+            for (i, j) in (0..across).flat_map(|i| (0..across).map(move |j| (i, j))).filter(|_| there) {
+                cells.push([x - i, y - j, level]);
             }
         }
     }
     cells
 }
 
-/// The first piece of a new base, on the ground the builder looks at.
+/// Whether a part may stand on a piece, and whether it may go under it.
+const fn stacks(part: Part, piece: Part) -> (bool, bool) {
+    match (part, piece) {
+        // On a platform stands anything; and a platform goes under what has air.
+        (Part::Foundation, under) => (false, matches!(under.goes(), Goes::Cell)),
+        (_, Part::Foundation) => (true, false),
+        // What has air stands on what has air, with a ladder between: but a pool
+        // wants open water under it.
+        (Part::DockPool, _) => (false, false),
+        (over, Part::DockPool) => (matches!(over.goes(), Goes::Cell | Goes::Yard), false),
+        (over, _) if matches!(over.goes(), Goes::Cell) => {
+            let on = matches!(piece.goes(), Goes::Cell);
+            (on, on)
+        }
+        // A gun, a lamp or a turbine stands on a roof, but not on one of glass, nor
+        // on a passage's.
+        (over, Part::Room) => (matches!(over, Part::Lamp | Part::Sentry | Part::Turbine), false),
+        _ => (false, false),
+    }
+}
+
+/// How far over the ground a first piece's floor is at the least, and how much more
+/// each metre a builder lifts it is.
+const LEAST: f32 = 5.0;
+pub const METRE: f32 = 8.0;
+
+/// The first piece of a new base, on the ground the builder looks at, or as far over
+/// it as they lift it.
 fn begin(
     bases: &[Base],
     part: Part,
@@ -245,7 +270,7 @@ fn begin(
     busy: &dyn Fn(Vec3, Vec3) -> bool,
     hot: &dyn Fn(Vec2) -> bool,
 ) -> Option<Ghost> {
-    if !matches!(part, Part::Foundation | Part::Room) || sight.room.is_some() {
+    if !matches!(part, Part::Foundation | Part::Room | Part::Dome | Part::DockPool) || sight.room.is_some() {
         return None;
     }
     let steps = (tuning.reach / 4.0) as i32;
@@ -266,7 +291,7 @@ fn begin(
         .into_iter()
         .map(|(x, y)| under(x, y))
         .fold(f32::MIN, f32::max);
-    frame.pos.z = top + 5.0;
+    frame.pos.z = top + LEAST + f32::from(sight.lift) * METRE;
     let mut ghost = Ghost {
         base: None,
         frame,
@@ -308,7 +333,7 @@ pub fn may_place(
         }
         for cell in piece.cells() {
             let [x, y, level] = cell;
-            if x.abs() > tuning.wide || y.abs() > tuning.wide || !(-1..=tuning.tall).contains(&level)
+            if x.abs() > tuning.wide || y.abs() > tuning.wide || level.abs() > tuning.tall
             {
                 return Err(Why::Full);
             }
@@ -338,7 +363,9 @@ pub fn may_place(
         }
     }
     for cell in piece.cells() {
-        clear_of_ground(&ghost.frame, cell, ghost.part, tuning)?;
+        // What stands on another piece has no legs of its own.
+        let stood = base.is_some_and(|base| base.at([cell[0], cell[1], cell[2] - 1]).is_some());
+        clear_of_ground(&ghost.frame, cell, ghost.part, stood, tuning)?;
         let at = ghost.frame.to_world(cell_at(cell) + vec3(0.0, 0.0, LEVEL / 2.0));
         if busy(at, vec3(CELL / 2.0, CELL / 2.0, LEVEL / 2.0)) {
             return Err(Why::Occupied);
@@ -407,6 +434,7 @@ fn clear_of_ground(
     frame: &Frame,
     cell: [i8; 3],
     part: Part,
+    stood: bool,
     tuning: &BaseTuning,
 ) -> Result<(), Why> {
     let middle = cell_at(cell);
@@ -430,7 +458,7 @@ fn clear_of_ground(
         return Err(Why::Ground);
     }
     let level_down = f32::from(cell[2]) * LEVEL;
-    if frame.pos.z + level_down - lowest > tuning.legs {
+    if !stood && frame.pos.z + level_down - lowest > tuning.legs {
         return Err(Why::TooHigh);
     }
     Ok(())

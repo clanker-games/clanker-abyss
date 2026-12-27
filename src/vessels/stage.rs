@@ -131,7 +131,7 @@ impl World {
             let mut ids = self.ids.clone();
             let mut bases = Vec::new();
             let eye = at.at_height(seabed::floor_height(at.x, at.y) + 60.0);
-            let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None };
+            let sight = Sight { eye, way: crate::ways::unit(vec3(0.02, 0.0, -1.0)), room: None, lift: 0 };
             let first = build::aim(&bases, Part::Foundation, &sight, &tuning, &nobody, &seabed::hot)?;
             for (part, cell, side) in parts {
                 // The first platform is the lattice's own level.

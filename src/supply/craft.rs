@@ -68,6 +68,14 @@ pub const RECIPES: &[Recipe] = &[
     recipe(Good::ShockLance, 1, 300, &[(Good::Jade, 4), (Good::Wire, 2), (Good::Cell, 3)]),
     recipe(Good::Hatch, 1, 120, &[(Good::Garnet, 1), (Good::Plate, 2)]),
     recipe(Good::Floodlights, 1, 240, &[(Good::Garnet, 6), (Good::Glass, 3), (Good::Wire, 3)]),
+    // The simple parts of a base, which a builder makes as they set them.
+    recipe(Good::Foundation, 1, 120, &[(Good::Plate, 3)]),
+    recipe(Good::Room, 1, 180, &[(Good::Plate, 5), (Good::Glass, 1)]),
+    recipe(Good::Tube, 1, 90, &[(Good::Plate, 2)]),
+    recipe(Good::Shaft, 1, 90, &[(Good::Plate, 2), (Good::Wire, 1)]),
+    recipe(Good::Window, 1, 90, &[(Good::Glass, 3)]),
+    recipe(Good::Locker, 1, 90, &[(Good::Plate, 2), (Good::Wire, 1)]),
+    recipe(Good::BaseLamp, 1, 60, &[(Good::Glass, 1), (Good::Wire, 1)]),
     recipe(Good::RailSpear, 1, 360, &[(Good::Core, 1), (Good::Alloy, 4), (Good::Cell, 2)]),
 ];
 

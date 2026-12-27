@@ -16,6 +16,7 @@ use crate::craft::sight::Sight;
 use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Diver};
 use crate::mining::Node;
+use crate::supply::craft::recipe_of;
 use crate::supply::goods::Good;
 use crate::work::draw_breaches;
 use crate::{CANVAS_SIZE, World, hud, seabed};
@@ -156,7 +157,11 @@ impl World {
         }
         if diver.build.is_some() {
             hints.push(Hint::key("{fire}", "set it"));
-            hints.push(Hint::key("{use}", "next kit"));
+            hints.push(Hint::key("{use}", "next part"));
+            if self.ghost(member).is_some_and(|ghost| ghost.starts()) {
+                hints.push(Hint::key("{ping}", "higher"));
+                hints.push(Hint::key("{decoy}", "lower"));
+            }
             hints.push(Hint::key("{mine}", "take away"));
             hints.push(Hint::key("{build}", "stop building"));
             return Some(hints);
@@ -377,16 +382,28 @@ impl World {
         let Some(part) = self.crew.get(member).build else {
             return;
         };
-        let left = Good::of_part(part).map_or(0, |good| self.stored(good));
+        let good = Good::of_part(part);
+        let left = good.map_or(0, |good| self.stored(good));
         let ghost = self.ghost(member);
+        let has = self.has_part(part);
+        let made = good.filter(|_| left == 0).and_then(recipe_of).map(|recipe| {
+            let each: Vec<String> = recipe.from.iter().map(|(good, count)| format!("{count} {}", good.title().to_uppercase())).collect();
+            format!("{}: {}", part.title(), each.join(", "))
+        });
         let mut lines = vec![
-            (format!("{} x{left}", part.title()), if left > 0 { INK } else { WARN }),
+            (made.unwrap_or_else(|| format!("{} x{left}", part.title())), if has { INK } else { WARN }),
             (part.note().to_uppercase(), DIM),
         ];
         match ghost.as_ref().map(|ghost| ghost.ok) {
+            Some(Ok(())) if !has => lines.push(("THE STORES ARE SHORT FOR ONE".into(), WARN)),
             Some(Ok(())) => lines.push(("{fire} SET IT HERE".into(), GOOD)),
             Some(Err(why)) => lines.push((why.title().to_uppercase(), WARN)),
+            None if self.crafts.bases.is_empty() => lines.push(("LOOK AT THE GROUND: NEARLY ANY WILL DO".into(), AMBER)),
             None => lines.push(("LOOK AT THE GROUND OR THE BASE".into(), AMBER)),
+        }
+        if ghost.as_ref().is_some_and(|ghost| ghost.starts()) {
+            let lift = self.crew.get(member).lift;
+            lines.push((format!("{{ping}} {{decoy}} {lift}M OVER THE GROUND"), if lift > 0 { INK } else { DIM }));
         }
         if let Some(ghost) = &ghost
             && part != Part::Foundation

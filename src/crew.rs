@@ -189,6 +189,8 @@ pub struct Diver {
     pub chart: chart::Table,
     /// The base's part in their hands, while they build.
     pub build: Option<Part>,
+    /// How many metres they lift a base's first piece over the ground.
+    pub lift: u8,
     /// Whether they steer the large sub by a view of her from outside.
     pub outside: bool,
     /// The bunk they wake in, by the piece of a base it is.
@@ -327,6 +329,7 @@ impl Diver {
             panel: None,
             chart: chart::Table::default(),
             build: None,
+            lift: 0,
             outside: false,
             bunk: None,
             quarters: None,

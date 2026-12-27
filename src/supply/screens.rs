@@ -322,11 +322,13 @@ fn makes_for(supply: &Supply, owed: &[(Good, u32)], kit: &Kit, place: &Place) ->
     place.workshop && make.iter().any(|(good, _)| supply.plan(*good, kit, place).is_ok())
 }
 
-/// The recipes the workshop lists: the open ones first.
+/// The recipes the workshop lists: the open ones first. Not those of a base's parts,
+/// which a builder makes as they set them (`World::makes_part`).
 pub fn listed_recipes(supply: &Supply) -> Vec<Good> {
     let of = |open: bool| {
         (RECIPES.iter())
             .map(|recipe| recipe.makes)
+            .filter(|good| good.class() != Class::Base)
             .filter(move |good| supply.contracts.opened(*good) == open)
     };
     of(true).chain(of(false)).collect()

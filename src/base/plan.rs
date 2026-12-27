@@ -133,13 +133,14 @@ fn joins(airy: &[&Piece], out: &mut Inside) {
                 });
             }
         }
-        if piece.part == Part::Shaft {
-            let over = [piece.cell[0], piece.cell[1], piece.cell[2] + 1];
-            if let Some(b) = holder(over).filter(|b| airy[*b].part == Part::Shaft) {
-                out.ladders.push(Ladder {
-                    at: cell_at(piece.cell).ground(),
-                    rooms: (a, b),
-                });
+        // What stands on another has a ladder between the two, one at the most: up
+        // the middle of the first cell they share, which nothing ever stands in.
+        let mut joined: Vec<usize> = Vec::new();
+        for cell in piece.cells() {
+            let over = [cell[0], cell[1], cell[2] + 1];
+            if let Some(b) = holder(over).filter(|b| !joined.contains(b)) {
+                joined.push(b);
+                out.ladders.push(Ladder { at: cell_at(cell).ground(), rooms: (a, b) });
             }
         }
     }

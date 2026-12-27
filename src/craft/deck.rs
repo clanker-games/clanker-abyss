@@ -305,18 +305,22 @@ impl Deck<'_> {
         })
     }
 
+    /// The ladder within reach of a walker that leads the way asked for: at one
+    /// place there may be two, one down from a floor and one up from it.
+    fn ladder_going(&self, at: Vec3, up: bool) -> Option<&Ladder> {
+        self.ladders.iter().find(|ladder| {
+            let (low, high) = self.ends(ladder);
+            let near = (at.ground() - ladder.at).length() <= LADDER_REACH;
+            near && at.z >= low - 0.5 && at.z <= high + 0.5 && up == (at.z < high - 0.5)
+        })
+    }
+
     /// A climb of `by`, up over 0, on the ladder in reach. None when there is
     /// none that way. Off its ends the climber stands on the floor there.
     pub fn climb(&self, at: Vec3, by: f32) -> Option<Vec3> {
         let ladder = match self.on_ladder(at) {
             Some(ladder) => ladder,
-            None => {
-                let (ladder, up) = self.ladder_near(at)?;
-                if up != (by > 0.0) {
-                    return None;
-                }
-                ladder
-            }
+            None => self.ladder_going(at, by > 0.0)?,
         };
         let (low, high) = self.ends(ladder);
         let z = (at.z + by).clamp(low, high);
