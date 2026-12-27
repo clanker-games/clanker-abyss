@@ -58,14 +58,14 @@ fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
     let assets = Assets::load(World::ASSETS).expect("the assets load");
     let sprite = assets.sprite("chart").expect("the chart");
     let picture = abyss::chart::picture();
-    let side = abyss::chart::SIDE;
-    let wrong = (0..side * side).filter(|n| sprite.pixel(0, (n % side) as u32, (n / side) as u32) != picture[*n]).count();
+    let (side, down) = abyss::chart::PICTURE;
+    let wrong = (0..side * down).filter(|n| sprite.pixel(0, (n % side) as u32, (n / side) as u32) != picture[*n]).count();
     assert_eq!(wrong, 0, "run `cargo run -q --release --example seabed`");
 }
 
 #[test]
 fn every_start_passes_the_checks_of_a_step() {
-    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "shore", "boat night", "dive night", "afloat night"] {
+    for start in ["boat", "deck", "shop", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "shore", "boat night", "dive night", "afloat night"] {
         let world = started(start);
         if let Err(problem) = check_state(&world) {
             panic!("start = {start}: {problem}");

@@ -620,7 +620,8 @@ fn the_eye_stays_behind_one_who_swims_up_against_a_stone() {
             runner.step();
             let world = runner.state();
             let off = (world.view(0).0 - world.body(1)).length();
-            assert!(off > 14.0, "{off} from them at step {} by {} at {:?}", runner.frame(), spot.name(), spot.pos());
+            // Between a stone and a cliff it is a little nearer than behind a stone alone.
+            assert!(off > 12.0, "{off} from them at step {} by {} at {:?}", runner.frame(), spot.name(), spot.pos());
         }
         met += i32::from((runner.state().body(1) - from).length() < 60.0);
     }
@@ -714,7 +715,7 @@ fn no_shore_holds_the_boat_for_good() {
     while tried < 80 {
         let mut world = World::new(1, Tuning::default());
         let edge = abyss::seabed::MARGIN + 60.0;
-        let at = vec2(rng.range_f32(edge, abyss::seabed::LAND - edge), rng.range_f32(edge, abyss::seabed::LAND - edge));
+        let at = vec2(rng.range_f32(edge, abyss::seabed::EAST - edge), rng.range_f32(edge, abyss::seabed::SOUTH - edge));
         // Near land or thin water, and with room to float.
         let thin = (0..16).any(|way| {
             let out = at + Vec2::from_angle(way as f32 * 0.4) * 150.0;

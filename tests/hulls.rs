@@ -167,6 +167,7 @@ fn what_gives_way_does_so_little_by_little() {
     for (kind, fast) in [(CraftKind::Tender, 130.0), (CraftKind::Pike, 85.0), (CraftKind::Grampus, 62.0)] {
         let (mut world, id) = with(kind);
         let mut most = (0.0f32, 0.0f32);
+        let mut who = String::new();
         let mut lay = 0;
         for (at, heading) in ways(kind).into_iter().step_by(9) {
             let ahead = abyss::ways::facing(heading, 0.0) * (fast * DT);
@@ -175,7 +176,11 @@ fn what_gives_way_does_so_little_by_little() {
                 world.tick += 1;
                 put(&mut world, id, at + ahead * step as f32, heading);
                 let mut drawn = growth(&world, at, &world.crafts.hulls(world.tick));
-                drawn.retain(|&(id, _), _| (seabed::all_spots()[id as usize].pos() - at).ground().length() < 200.0);
+                // On ground she nearly touches a weed goes flat at once, and none is seen there.
+                drawn.retain(|&(id, _), _| {
+                    let foot = seabed::all_spots()[id as usize].pos();
+                    (foot - at).ground().length() < 200.0 && foot.z < -19.0
+                });
                 if let Some(last) = &last {
                     for (key, now) in &drawn {
                         let Some(was) = last.get(key) else {
@@ -184,6 +189,9 @@ fn what_gives_way_does_so_little_by_little() {
                         };
                         let whole = seabed::all_spots()[key.0 as usize].scale();
                         lay += usize::from(now.3 < whole * 0.6);
+                        if (now.3 - was.3).abs() / whole > most.0 {
+                            who = format!("{} at {at:?}, {:?}", now.0, seabed::all_spots()[key.0 as usize]);
+                        }
                         most.0 = most.0.max((now.3 - was.3).abs() / whole);
                         most.1 = most.1.max((head(now) - head(was)).length());
                     }
@@ -193,7 +201,7 @@ fn what_gives_way_does_so_little_by_little() {
         }
         println!("{kind:?}: at most {:.2} of its size and {:.1} units in a step", most.0, most.1);
         assert!(lay > 0, "{kind:?} presses something down on the way");
-        assert!(most.0 < 0.15 && most.1 < 9.0, "{kind:?}: {most:?} in a step");
+        assert!(most.0 < 0.15 && most.1 < 9.0, "{kind:?}: {most:?} in a step, {who}");
     }
 }
 

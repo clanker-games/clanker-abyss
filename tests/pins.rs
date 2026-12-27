@@ -5,14 +5,14 @@ use abyss::boat::DECK;
 use abyss::crew::{At, COLORS, MEMBERS};
 use abyss::pins::{MOST, Pin, PinKind};
 use abyss::save::Kept;
-use abyss::seabed::{CAY, LAND, floor_height};
+use abyss::seabed::{CAY, EAST, SOUTH, floor_height};
 use abyss::surface::swell;
 use abyss::{Event, Tuning, World};
 use engine::parts::check_gpu;
 use engine::prelude::*;
 
-const STARTS: [&str; 15] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
+const STARTS: [&str; 16] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base"];
 
 fn started(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })
@@ -145,7 +145,7 @@ fn there_are_no_more_than_there_may_be_and_none_nowhere() {
     }
     // Past the edge it is kept in the sea, or is refused where that is land.
     if let (Some(_), _) = set(&mut world, 1, vec2(-900.0, 9e9), PinKind::Place) {
-        assert_eq!(world.pins[0].at, vec2(32.0, LAND - 32.0));
+        assert_eq!(world.pins[0].at, vec2(32.0, SOUTH - 32.0));
     }
     world.check_invariants().expect("in the sea");
 }
@@ -207,7 +207,7 @@ fn pins_are_kept_and_bad_ones_are_dropped() {
         bad(|pin| pin.id = 25),
         bad(|pin| pin.id = 6),
         bad(|pin| pin.at.x = 10.0),
-        bad(|pin| pin.at.y = LAND),
+        bad(|pin| pin.at.y = SOUTH),
         bad(|pin| pin.at.x = f32::NAN),
     ];
     for pin in &all_bad {
@@ -379,7 +379,7 @@ fn pins_on_land_and_in_the_sea_s_corner_are_drawn_from_every_start() {
     for start in STARTS {
         let mut world = started(start);
         assert!(set(&mut world, 1, CAY, PinKind::Camp).0.is_some());
-        for (id, at) in [(20, vec2(32.0, 32.0)), (21, vec2(LAND - 32.0, LAND - 32.0))] {
+        for (id, at) in [(20, vec2(32.0, 32.0)), (21, vec2(EAST - 32.0, SOUTH - 32.0))] {
             world.pins.push(Pin { id, member: 8, at, kind: PinKind::Place });
         }
         world.check_invariants().expect("they may stand");

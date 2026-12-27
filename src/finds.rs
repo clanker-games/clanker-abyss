@@ -1,5 +1,5 @@
 //! The boxes an earlier crew left on their way down: two in every zone, put
-//! there by hand, each with something of use in it and a line or two of what
+//! there by hand, and in the east those of the light's keeper, each with something of use in it and a line or two of what
 //! became of them. A box is opened once, by whoever comes to it first, and
 //! the whole crew reads what is in its lid.
 //!
@@ -62,7 +62,7 @@ const fn find(
 
 /// Every box, in the order its crew left them. A save keeps which are open
 /// by their places here: a new one goes at the end.
-pub const FINDS: [Find; 18] = [
+pub const FINDS: [Find; 25] = [
     find(
         Zone::Reef,
         "The mooring",
@@ -224,6 +224,63 @@ pub const FINDS: [Find; 18] = [
         &[(Good::RailSpear, 1), (Good::Core, 1)],
         ["One lamp left, and I leave it lit.", "If you read this, do not cut here."],
         &[("lantern_stalk", (-22.0, 10.0), 0.4, 1.0), ("crate_b", (12.0, 12.0), 0.7, 1.2)],
+    ),
+    // The keeper of the light, who was there before the four and saw them pass.
+    find(
+        Zone::Lantern,
+        "The keeper's locker",
+        (7392.0, 4312.0),
+        &[(Good::SteelTank, 1), (Good::Flare, 2)],
+        ["If my light is on, you are welcome.", "Take the tank. I have gills by now."],
+        &[("locker", (-16.0, 6.0), 0.4, 1.0), ("life_ring", (15.0, -8.0), 1.1, 1.0)],
+    ),
+    find(
+        Zone::Lantern,
+        "The keyhole",
+        (7626.0, 4925.0),
+        &[(Good::Garnet, 6), (Good::Medgel, 2)],
+        ["The turtles sleep here in a blow.", "I count them out in the morning."],
+        &[("shell_spiral", (12.0, -8.0), 0.4, 1.2)],
+    ),
+    find(
+        Zone::Flats,
+        "The keeper's garden",
+        (7196.0, 5404.0),
+        &[(Good::Plate, 4), (Good::Glass, 2)],
+        ["Flat as a table. I grew grass on it.", "Build here if you come to stay."],
+        &[("marker", (26.0, 0.0), 0.0, 1.4), ("barrel", (-20.0, 14.0), 1.2, 1.0)],
+    ),
+    find(
+        Zone::Kelp,
+        "The drying line",
+        (8520.0, 4690.0),
+        &[(Good::Weave, 4), (Good::AirFlask, 2)],
+        ["Amber kelp keeps better than green.", "The coiler thinks so too."],
+        &[("crate", (14.0, 10.0), 0.4, 0.9), ("beacon", (-16.0, 8.0), 0.0, 1.4)],
+    ),
+    find(
+        Zone::Graveyard,
+        "The bargeman's box",
+        (7066.0, 3330.0),
+        &[(Good::Cell, 2), (Good::Alloy, 2)],
+        ["Two barges, one night, my light out.", "I have not let it go out since."],
+        &[("container", (-44.0, 14.0), 0.9, 1.0), ("wreck_pipe", (24.0, 18.0), 2.1, 1.0)],
+    ),
+    find(
+        Zone::Wall,
+        "The long line",
+        (7236.0, 2790.0),
+        &[(Good::Torpedo, 3), (Good::Alloy, 2)],
+        ["Four divers went by, heading west.", "I flashed. Only one of them waved."],
+        &[("rock_c", (-26.0, 0.0), 0.7, 1.0), ("boat_anchor", (18.0, 8.0), 0.6, 1.2)],
+    ),
+    find(
+        Zone::Hollows,
+        "The blue rooms",
+        (7950.0, 2262.0),
+        &[(Good::Cobalt, 6), (Good::Core, 1)],
+        ["You can hear the sea turn over here.", "I came down once. Once was enough."],
+        &[("crystal_blue", (-20.0, 10.0), 0.4, 1.0), ("bench", (18.0, 14.0), 0.8, 1.0)],
     ),
 ];
 

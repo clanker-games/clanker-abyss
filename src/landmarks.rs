@@ -87,7 +87,7 @@ const fn landmark(
     }
 }
 
-const LANDMARKS: [Landmark; 20] = [
+const LANDMARKS: [Landmark; 32] = [
     // The reef: arches of coral a diver swims through, in sight of the boat.
     landmark("reef_arch", (3080.0, 4584.0), 1.5, 1.0, 1.0, REEF_ARCH),
     landmark("reef_arch", (2776.0, 4344.0), 0.1, 1.0, 1.0, REEF_ARCH),
@@ -114,6 +114,24 @@ const LANDMARKS: [Landmark; 20] = [
     landmark("wreck_bow", (4330.0, 1130.0), 4.0, 1.1, 16.0, BOW),
     landmark("wreck_mast", (4640.0, 4120.0), 0.9, 1.0, 1.0, MAST),
     landmark("rock_arch", (5150.0, 4420.0), 1.9, 1.1, 8.0, ARCH),
+    // The atoll: arches in its lagoon and at the mouth that faces the Gate, and an
+    // anchor by the isle.
+    landmark("reef_arch", (7225.0, 4540.0), 1.6, 1.0, 1.0, REEF_ARCH),
+    landmark("reef_arch", (7640.0, 4330.0), 0.5, 1.05, 1.0, REEF_ARCH),
+    landmark("reef_arch", (7830.0, 4600.0), 2.4, 1.0, 1.0, REEF_ARCH),
+    landmark("anchor", (7420.0, 4390.0), 2.1, 0.8, 0.0, ANCHOR),
+    // What died in the east's shallows, over the way round the atoll.
+    landmark("ribs", (8060.0, 5420.0), 0.7, 1.5, 4.0, RIBS),
+    // The barges, one in two and one down by the bow.
+    landmark("wreck_bow", (7190.0, 3262.0), 2.7, 0.9, 10.0, BOW),
+    landmark("wreck_stern", (6952.0, 3398.0), 0.4, 0.9, 10.0, STERN),
+    landmark("wreck_mast", (7070.0, 3452.0), 5.4, 0.9, 1.0, MAST),
+    // Over the drop, and by the way in at the deep gate.
+    landmark("rock_arch", (7420.0, 2820.0), 0.4, 1.6, 14.0, ARCH),
+    landmark("rock_arch", (6660.0, 2280.0), 1.5, 1.5, 14.0, ARCH),
+    // The galleries' columns.
+    landmark("cave_column", (7885.0, 2215.0), 0.7, 1.4, 6.0, COLUMN),
+    landmark("cave_column", (8010.0, 2312.0), 3.1, 1.4, 6.0, COLUMN),
 ];
 
 /// The farthest any reaches from its place, at a size of 1.

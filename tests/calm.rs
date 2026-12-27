@@ -439,10 +439,10 @@ fn crabs_seen(eye: Vec3, tick: u32, who: &[Vec3]) -> BTreeMap<u32, (Vec3, f32)> 
 fn the_crabs_run_from_who_comes_dig_in_and_never_jump() {
     let homes: Vec<Vec3> = crabs::homes().collect();
     let dry = homes.iter().filter(|home| home.z > 0.0).count();
-    println!("{} crabs, {dry} of them on the cay", homes.len());
-    assert!(homes.len() > 60 && (3..=9).contains(&dry));
+    println!("{} crabs, {dry} of them on the two isles", homes.len());
+    assert!(homes.len() > 60 && (12..=40).contains(&dry));
     for home in &homes {
-        assert!(matches!(Zone::at(home.ground()), Zone::Reef | Zone::Flats), "{home:?}");
+        assert!(matches!(Zone::at(home.ground()), Zone::Reef | Zone::Lantern | Zone::Flats), "{home:?}");
     }
     for &home in homes.iter().step_by(6) {
         // One who swims over it from one side to the other, a unit a step.

@@ -16,7 +16,7 @@ use std::sync::OnceLock;
 
 use engine::prelude::*;
 
-use crate::heights::{CELL, LAND, from_shore, mixed, noise};
+use crate::heights::{CELL, EAST, SOUTH, from_shore, mixed, noise, on_the_rim};
 use crate::hulls::{self, Given, Growing};
 use crate::pieces;
 use crate::seabed::floor_height;
@@ -31,7 +31,7 @@ fn shore(at: Vec2) -> f32 {
 /// that the file's own land, which is coarser from far, never shows over it.
 pub(crate) fn lifted(height: i32, at: Vec2) -> f32 {
     let high = height as f32;
-    if crate::heights::on_the_rim(at) { high + (high * 0.06).clamp(0.0, 5.0) } else { high }
+    if on_the_rim(at) { high + (high * 0.06).clamp(0.0, 5.0) } else { high }
 }
 
 /// The ground of the rim at a place, as it is drawn near by.
@@ -93,7 +93,8 @@ fn cut(corners: [Vec3; 3], field: &dyn Fn(Vec3) -> f32) -> (Vec<[Vec3; 3]>, Vec<
 pub(crate) fn land_parts(corners: [Vec3; 3], steep: &dyn Fn(Vec2) -> f32, tone: u32) -> Vec<([Vec3; 3], String)> {
     let light = (tone % 5) as i32 - 2;
     let sandy = |at: Vec3| 9.0 + 5.0 * soft(at.ground(), 70.0, 700) - at.z;
-    let rocky = |at: Vec3| (steep(at.ground()) - 0.78 + 0.25 * soft(at.ground(), 90.0, 704)).min(-sandy(at) * 0.2);
+    // Down by the sand a slope is rock sooner, or a row of green teeth stood at its foot.
+    let rocky = |at: Vec3| (steep(at.ground()) - 0.45 - 0.33 * ((at.z - 12.0) / 26.0).clamp(0.0, 1.0) + 0.25 * soft(at.ground(), 90.0, 704)).min(-sandy(at) * 0.2);
     let mut parts: Vec<(Land, [Vec3; 3])> = Vec::new();
     let (rock, rest) = cut(corners, &rocky);
     parts.extend(rock.into_iter().map(|part| (Land::Rock, part)));
@@ -154,10 +155,10 @@ const SQUARE: f32 = 384.0;
 fn trees() -> &'static [(Vec3, f32, Vec<Stood>)] {
     static TREES_: OnceLock<Vec<(Vec3, f32, Vec<Stood>)>> = OnceLock::new();
     TREES_.get_or_init(|| {
-        let side = (LAND / SQUARE).ceil() as i32;
+        let (across, down) = squares_of();
         let each = (SQUARE / APART).ceil() as i32;
         let mut squares = Vec::new();
-        for (sj, si) in (0..side).flat_map(|j| (0..side).map(move |i| (j, i))) {
+        for (sj, si) in (0..down).flat_map(|j| (0..across).map(move |i| (j, i))) {
             let corner = vec2(si as f32, sj as f32) * SQUARE;
             let mut stood = Vec::new();
             for (j, i) in (0..each).flat_map(|j| (0..each).map(move |i| (sj * each + j, si * each + i))) {
@@ -173,15 +174,24 @@ fn trees() -> &'static [(Vec3, f32, Vec<Stood>)] {
     })
 }
 
+/// How many squares there are across the sea and down it.
+fn squares_of() -> (i32, i32) {
+    ((EAST / SQUARE).ceil() as i32, (SOUTH / SQUARE).ceil() as i32)
+}
+
+/// Whether a place is in the sea's file by so much each way.
+fn inside(at: Vec2, by: f32) -> bool {
+    at.x > by && at.y > by && at.x < EAST - by && at.y < SOUTH - by
+}
+
 /// What stands at a place of the rim, if anything.
 fn tree(at: Vec2, (i, j): (i32, i32)) -> Option<Stood> {
-    let inside = CELL as f32..LAND - CELL as f32;
-    if !inside.contains(&at.x) || !inside.contains(&at.y) {
+    if !inside(at, CELL as f32) {
         return None;
     }
-    // The far side of the crest is seen by nobody.
+    // The far side of the outer crest is seen by nobody. An isle has what is put there.
     let foot = ground(at);
-    if foot.z < 6.0 || !(-45.0..330.0).contains(&shore(at)) {
+    if foot.z < 6.0 || shore(at) < -45.0 || !on_the_rim(at) {
         return None;
     }
     let near = |x: f32, y: f32| ground(at + vec2(x, y)).z;
@@ -209,9 +219,9 @@ fn ranges() -> &'static [Stood] {
     static RANGES: OnceLock<Vec<Stood>> = OnceLock::new();
     RANGES.get_or_init(|| {
         let mut all = Vec::new();
-        for (cell, out, names, salt) in [(330.0_f32, 170.0..470.0_f32, ["rim_hill_0", "rim_hill_1"], 720), (640.0, 850.0..1500.0, ["rim_peak_0", "rim_peak_1"], 730)] {
-            let (first, last) = ((-2000.0 / cell) as i32, ((LAND + 2000.0) / cell) as i32);
-            for (j, i) in (first..=last).flat_map(|j| (first..=last).map(move |i| (j, i))) {
+        for (cell, out, names, salt) in [(330.0_f32, 330.0..640.0_f32, ["rim_hill_0", "rim_hill_1"], 720), (640.0, 1250.0..1900.0, ["rim_peak_0", "rim_peak_1"], 730)] {
+            let [first, right, last] = [-2600.0, EAST + 2600.0, SOUTH + 2600.0].map(|end| (end / cell) as i32);
+            for (j, i) in (first..=last).flat_map(|j| (first..=right).map(move |i| (j, i))) {
                 let at = vec2(i as f32 + 0.2 + 0.6 * draw(i, j, salt), j as f32 + 0.2 + 0.6 * draw(i, j, salt + 1)) * cell;
                 if !out.contains(&-shore(at)) {
                     continue;
@@ -251,10 +261,10 @@ fn streams() -> &'static [Stream] {
     static STREAMS: OnceLock<Vec<Stream>> = OnceLock::new();
     STREAMS.get_or_init(|| {
         let mut found: Vec<(f32, Stream)> = Vec::new();
-        let across = (LAND / 96.0) as i32;
-        for (j, i) in (1..across).flat_map(|j| (1..across).map(move |i| (j, i))) {
+        let (across, down) = ((EAST / 96.0) as i32, (SOUTH / 96.0) as i32);
+        for (j, i) in (1..down).flat_map(|j| (1..across).map(move |i| (j, i))) {
             let mut at = vec2(i as f32, j as f32) * 96.0;
-            if !(20.0..110.0).contains(&shore(at)) || floor_height(at.x, at.y) < 85.0 {
+            if shore(at) < 20.0 || !on_the_rim(at) || floor_height(at.x, at.y) < 85.0 {
                 continue;
             }
             let top = floor_height(at.x, at.y);
@@ -417,10 +427,10 @@ const WALL: [(f32, &[Grows]); 4] = [
 fn wall() -> &'static [(Vec3, f32, Vec<Growth>)] {
     static WALLS: OnceLock<Vec<(Vec3, f32, Vec<Growth>)>> = OnceLock::new();
     WALLS.get_or_init(|| {
-        let side = (LAND / SQUARE).ceil() as i32;
+        let (across, down) = squares_of();
         let each = (SQUARE / WALL_APART).ceil() as i32;
         let mut squares = Vec::new();
-        for (sj, si) in (0..side).flat_map(|j| (0..side).map(move |i| (j, i))) {
+        for (sj, si) in (0..down).flat_map(|j| (0..across).map(move |i| (j, i))) {
             let grown: Vec<Growth> = (0..each)
                 .flat_map(|j| (0..each).map(move |i| (sj * each + j, si * each + i)))
                 .filter_map(|(j, i)| {
@@ -441,8 +451,7 @@ fn wall() -> &'static [(Vec3, f32, Vec<Growth>)] {
 
 /// What grows at a place of the wall, if anything.
 fn growth(at: Vec2, (i, j): (i32, i32)) -> Option<Growth> {
-    let inside = CELL as f32 * 2.0..LAND - CELL as f32 * 2.0;
-    if !inside.contains(&at.x) || !inside.contains(&at.y) || !(0.0..430.0).contains(&shore(at)) {
+    if !inside(at, CELL as f32 * 2.0) || shore(at) < 0.0 || !(on_the_rim(at) || shore(at) < 430.0) {
         return None;
     }
     let height = |dx: f32, dy: f32| floor_height(at.x + dx, at.y + dy);

@@ -26,7 +26,7 @@ use crate::beasts::{self, Beast, Motion};
 use crate::dens::dens;
 use crate::landmarks::in_landmark;
 use crate::seabed::{
-    CEILING, CELL, LAND, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
+    CEILING, CELL, EAST, SOUTH, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
 };
 use crate::pieces;
 use crate::water::{self, Hides};
@@ -98,7 +98,7 @@ impl Kind {
     /// The kind that comes when mining calls something in a zone.
     pub const fn of(zone: Zone) -> Kind {
         match zone {
-            Zone::Reef | Zone::Flats | Zone::Kelp => Kind::Snapper,
+            Zone::Reef | Zone::Lantern | Zone::Flats | Zone::Kelp => Kind::Snapper,
             Zone::Graveyard | Zone::BlueHole | Zone::Wall | Zone::Hollows => Kind::Lancer,
             Zone::Vents => Kind::Emberwing,
             Zone::Trench => Kind::Maw,
@@ -543,7 +543,7 @@ pub(crate) fn body(breed: &Breed) -> f32 {
 /// surface or no higher than its kind's `top`, and on its own side of the rock over
 /// a cave.
 pub(crate) fn held(at: Vec3, body: f32, top: f32) -> Vec3 {
-    let (x, y) = (at.x.clamp(EDGE, LAND - EDGE), at.y.clamp(EDGE, LAND - EDGE));
+    let (x, y) = (at.x.clamp(EDGE, EAST - EDGE), at.y.clamp(EDGE, SOUTH - EDGE));
     let mut low = floor_height(x, y) + body + CLEAR;
     let mut high = (CEILING - body - CLEAR).max(if top > CEILING { top } else { f32::MIN });
     if let Some((under, over)) = roof(x, y) {
@@ -565,7 +565,7 @@ fn too_thin(at: Vec3, body: f32) -> bool {
 
 /// Whether a place is of the shallows, where nothing that keeps to the deep stays.
 fn shallows(at: Vec3) -> bool {
-    matches!(Zone::at(at.ground()), Zone::Reef | Zone::Flats | Zone::Kelp)
+    Zone::at(at.ground()).is_shallow()
 }
 
 /// Whether something that stands is where a creature would be.
@@ -603,7 +603,7 @@ fn newborn(id: u32, kind: Kind, breed: &Breed, at: Vec3, heading: f32) -> Creatu
 pub(crate) fn nearest(at: Vec3, eyes: &[Vec3]) -> f32 {
     (eyes.iter())
         .map(|&eye| (eye - at).length() / water::closes_in(-eye.z))
-        .fold(LAND * 4.0, f32::min)
+        .fold(EAST * 4.0, f32::min)
 }
 
 /// What a step of the creatures works with.

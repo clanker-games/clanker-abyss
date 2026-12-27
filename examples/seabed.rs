@@ -9,6 +9,20 @@ use std::path::Path;
 
 fn main() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    // What stands on the floor is worked from the heights in the file, and the assets
+    // load only with a picture of the right size: where either is of another shape of
+    // the sea, that comes first.
+    let bare = abyss::seabed::bare_land();
+    let heights = |text: &str| -> Vec<String> {
+        text.lines().skip_while(|line| !line.starts_with("heights")).take_while(|line| *line != "keys").map(String::from).collect()
+    };
+    let land = folder.join("sea.land");
+    if std::fs::read_to_string(&land).is_ok_and(|text| heights(&text) != heights(&bare)) {
+        write(&land, bare.as_bytes());
+    }
+    let (across, down) = abyss::chart::PICTURE;
+    let picture = engine::rgba_png_bytes(across as u32, down as u32, &abyss::chart::picture());
+    write(&folder.join("chart.png"), &picture);
     abyss::seabed::write_anew();
     let floor = abyss::seabed::floor_files();
     for (name, text) in [
@@ -22,18 +36,14 @@ fn main() {
         ("ship.mesh", abyss::wreck::wreck_mesh()),
     ] {
         let path = folder.join(name);
-        if let Err(error) = std::fs::write(&path, &text) {
-            eprintln!("{}: {error}", path.display());
-            std::process::exit(1);
-        }
+        write(&path, text.as_bytes());
         println!("{}: {} lines, {} bytes", path.display(), text.lines().count(), text.len());
     }
-    let side = abyss::chart::SIDE as u32;
-    let picture = engine::rgba_png_bytes(side, side, &abyss::chart::picture());
-    let path = folder.join("chart.png");
-    if let Err(error) = std::fs::write(&path, &picture) {
+}
+
+fn write(path: &Path, bytes: &[u8]) {
+    if let Err(error) = std::fs::write(path, bytes) {
         eprintln!("{}: {error}", path.display());
         std::process::exit(1);
     }
-    println!("{}: {} bytes", path.display(), picture.len());
 }

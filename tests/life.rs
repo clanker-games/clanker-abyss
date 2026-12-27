@@ -11,7 +11,7 @@ use abyss::{Tuning, World};
 use abyss::dens::dens;
 use abyss::life::{Around, Bite, Kind, Life, LifeTuning, Mood, Prey, Quarry};
 use abyss::seabed::{
-    BASE_SITE, LAND, START_BOAT, Zone, floor_height, in_cave, in_rock, roof, solid,
+    BASE_SITE, EAST, START_BOAT, Zone, floor_height, in_cave, in_rock, roof, solid,
 };
 use abyss::surface::{DAY, SEEN_BELOW};
 use abyss::wreck::in_wreck;
@@ -90,7 +90,7 @@ fn every_den_is_in_water_its_creatures_fit_in_and_each_zone_has_its_own() {
         let breed = tuning.breed(den.kind);
         assert!((1..=6).contains(&den.count), "{den:?}");
         assert!(!solid(den.home, 1.0), "{den:?} is in the ground");
-        assert!(den.home.z < -20.0 && den.home.x > 100.0 && den.home.x < LAND - 100.0, "{den:?}");
+        assert!(den.home.z < -20.0 && den.home.x > 100.0 && den.home.x < EAST - 100.0, "{den:?}");
         *kinds.entry(den.kind.tag()).or_default() += den.count;
         let zone = zones.entry(format!("{:?}", Zone::at(den.home.ground()))).or_default();
         if !zone.contains(&den.kind.tag()) {
@@ -254,7 +254,7 @@ fn a_lancer_strikes_one_who_stays_and_misses_one_who_steps_aside() {
 /// A place in the shallows and one in the deep, no farther apart than a lancer
 /// sees, in open water with nothing between them; and the way from one to the other.
 fn edges() -> Vec<(Vec3, Vec3)> {
-    let up = |at: Vec2| matches!(Zone::at(at), Zone::Reef | Zone::Flats | Zone::Kelp);
+    let up = |at: Vec2| Zone::at(at).is_shallow();
     let open = |at: Vec2| {
         let at = at.at_height(floor_height(at.x, at.y) + 45.0);
         (at.z < -30.0 && roof(at.x, at.y).is_none() && !solid(at, 14.0)).then_some(at)
@@ -282,7 +282,7 @@ fn edges() -> Vec<(Vec3, Vec3)> {
 }
 
 fn shallow(at: Vec3) -> bool {
-    matches!(Zone::at(at.ground()), Zone::Reef | Zone::Flats | Zone::Kelp)
+    Zone::at(at.ground()).is_shallow()
 }
 
 #[test]

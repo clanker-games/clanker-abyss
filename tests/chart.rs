@@ -2,14 +2,15 @@
 //! set on it, where it is read, and what its picture gives away.
 
 use abyss::boat::{self, DECK};
-use abyss::chart::{self, FOOT_LONG, MAP, OnChart, SIDE, in_sea, kind_row, names, on_map, picture};
+use abyss::chart::{self, FOOT_LONG, MAP, OnChart, PICTURE, UNITS, in_sea, kind_row, names, on_map, picture};
 use abyss::craft::station::Post;
 use abyss::craft::{CraftKind, Does, grampus, look};
 use abyss::crew::{At, Prompt};
 use abyss::hud::{BAR, hints, name_buttons, shown_len};
 use abyss::pins::{MOST, PinKind};
+use abyss::heights::ATOLL;
 use abyss::save::Kept;
-use abyss::seabed::{BLUE_HOLE, CAY, LAND, START_BOAT, Zone, all_spots, floor_height};
+use abyss::seabed::{BLUE_HOLE, CAY, EAST, SOUTH, START_BOAT, Zone, all_spots, floor_height};
 use abyss::vessels::VesselEvent;
 use abyss::vessels::hands::Page;
 use abyss::{Event, FIRE, MINE, Tuning, USE, World};
@@ -144,22 +145,22 @@ fn each_charts_what_is_near_them_by_what_they_are_in() {
     assert!(!world.explored.has(empty.ground()));
     // What has rooms sees furthest, and goes off the edge of the sea with no harm.
     let mut all = started("deck");
-    for at in [vec2(0.0, 0.0), vec2(LAND, LAND), vec2(-900.0, 3000.0), vec2(9000.0, 9000.0)] {
+    for at in [vec2(0.0, 0.0), vec2(EAST, SOUTH), vec2(-900.0, 3000.0), vec2(12000.0, 9000.0)] {
         all.explored.reveal(at, chart::LARGE);
     }
-    assert!(all.explored.has(vec2(1.0, 1.0)) && all.explored.has(vec2(LAND - 1.0, LAND - 1.0)));
-    assert!(!all.explored.has(vec2(-1.0, 5.0)) && !all.explored.has(vec2(5.0, LAND)));
+    assert!(all.explored.has(vec2(1.0, 1.0)) && all.explored.has(vec2(EAST - 1.0, SOUTH - 1.0)));
+    assert!(!all.explored.has(vec2(-1.0, 5.0)) && !all.explored.has(vec2(5.0, SOUTH)));
 }
 
 #[test]
 fn the_whole_sea_is_a_hundred_parts_of_it() {
     let mut world = started("deck");
-    world.explored.reveal(vec2(LAND / 2.0, LAND / 2.0), LAND);
+    world.explored.reveal(vec2(EAST / 2.0, SOUTH / 2.0), EAST);
     assert_eq!(world.explored.share(), 1.0);
     // All of it may be charted by one who swims: no water lies out of reach.
     let mut swum = started("deck");
     for j in 0..192 {
-        for i in 0..192 {
+        for i in 0..288 {
             let at = vec2(i as f32 * 32.0 + 16.0, j as f32 * 32.0 + 16.0);
             if floor_height(at.x, at.y) < -10.0 {
                 swum.explored.reveal(at, chart::SWIMMING);
@@ -422,9 +423,27 @@ fn the_chart_is_kept() {
     check_state(&mended).expect("a good world");
 }
 
+/// A crew of v0.8 had a chart of the first crater alone: all of it is kept, and the
+/// east is there to be charted.
+#[test]
+fn a_chart_of_before_the_sea_grew_is_kept() {
+    let text = std::fs::read_to_string("tests/saves/v0.8.json").expect("its save");
+    let save: Save = serde_json::from_str(&text).expect("a save");
+    let list = serde_json::to_string(&save.read::<Kept>().expect("it reads").explored).expect("a list");
+    assert_eq!(list.split(',').count(), 288, "it has the squares of the first crater");
+    let mut world = World::load(3, Tuning::default(), &save).expect("it loads");
+    for (at, charted) in [((1500.0, 2000.0), true), ((5900.0, 5900.0), true), ((3000.0, 5900.0), false), ((7680.0, 4470.0), false)] {
+        assert_eq!(world.explored.has(vec2(at.0, at.1)), charted, "{at:?}");
+    }
+    world.explored.reveal(ATOLL, 200.0);
+    let again = World::load(3, Tuning::default(), &world.save().expect("a save")).expect("it loads");
+    assert!(again.explored.has(ATOLL) && again.explored == world.explored);
+    check_state(&again).expect("a good world");
+}
+
 #[test]
 fn the_saves_of_old_releases_have_what_the_crew_must_have_seen() {
-    for tag in ["v0.1", "v0.4"] {
+    for tag in ["v0.1", "v0.4", "v0.8"] {
         let text = std::fs::read_to_string(format!("tests/saves/{tag}.json")).expect("its save");
         let save: Save = serde_json::from_str(&text).expect("a save");
         let world = World::load(3, Tuning::default(), &save).unwrap_or_else(|why| panic!("{tag}: {why}"));
@@ -445,12 +464,15 @@ fn names_stand_clear_of_one_another_and_come_with_their_zone() {
     let mut world = started("deck");
     let zones: Vec<Zone> = names(&world.explored).into_iter().map(|(zone, _)| zone).collect();
     assert_eq!(zones, [Zone::Reef], "a new crew");
-    world.explored.reveal(vec2(LAND / 2.0, LAND / 2.0), LAND);
+    world.explored.reveal(vec2(EAST / 2.0, SOUTH / 2.0), EAST);
     let all = names(&world.explored);
-    assert_eq!(all.len(), Zone::ALL.len());
+    // The east has kelp, a graveyard, a wall and caves of its own, each by its name.
+    assert_eq!(all.len(), Zone::ALL.len() + 4);
+    assert!(Zone::ALL.iter().all(|zone| all.iter().any(|(named, _)| named == zone)));
+    let titles: std::collections::BTreeSet<String> = all.iter().map(|(_, lines)| format!("{} {}", lines[0].0, lines[1].0)).collect();
+    assert_eq!(titles.len(), all.len());
     let boat = on_map(START_BOAT.ground());
-    for (n, (zone, lines)) in all.iter().enumerate() {
-        assert_eq!(format!("{} {}", lines[0].0, lines[1].0), zone.title());
+    for (n, (_, lines)) in all.iter().enumerate() {
         for (text, rect) in lines {
             assert!(MAP.contains_rect(*rect), "{text} is off the map");
             assert!(!rect.overlaps(Rect::centered(boat, 14.0, 14.0)), "{text} is on the boat");
@@ -484,7 +506,7 @@ fn every_line_of_the_page_fits() {
     let mut world = reading(started("deck"));
     let mut longest = (0, String::new());
     let mut all = started("deck").explored;
-    all.reveal(vec2(LAND / 2.0, LAND / 2.0), LAND);
+    all.reveal(vec2(EAST / 2.0, SOUTH / 2.0), EAST);
     world.explored = all;
     for full in [false, true] {
         for n in 0..if full { MOST } else { 1 } {
@@ -606,8 +628,8 @@ fn the_hands_at_the_chart_do_nothing_else() {
 fn the_picture_hides_what_is_under_rock() {
     let picture = picture();
     let near = |at: Vec2| {
-        let pixel = at * (SIDE as f32 / LAND);
-        let color = picture[pixel.y as usize * SIDE + pixel.x as usize];
+        let pixel = at * (1.0 / UNITS);
+        let color = picture[pixel.y as usize * PICTURE.0 + pixel.x as usize];
         // The band it is, whatever light falls on it.
         let far = |band: Color, light: f32| {
             let part = |a: u8, b: u8| (f32::from(a) * light - f32::from(b)).abs();

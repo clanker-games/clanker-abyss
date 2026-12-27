@@ -3,6 +3,7 @@
 //! `tests/tunings/` has the `tuning.toml` of each release, and `tests/saves/`
 //! what the first and the last before v0.5 saved for a crew that had a PIKE, a
 //! base and a GRAMPUS, as [`Save`] writes it: `tests/whole_game.rs` played there.
+//! That of v0.8 is v0.4's, opened there, charted farther and saved again.
 
 use abyss::crew::At;
 use abyss::{Tuning, World};
@@ -58,10 +59,10 @@ fn an_old_world_plays_by_todays_numbers() {
     assert_eq!(World::load(1, own.clone(), &save).expect("it opens").tuning, own);
 }
 
-/// A crew of v0.1 and one of v0.4 come back to all they had, and play on.
+/// Crews of v0.1, v0.4 and v0.8 come back to all they had, and play on.
 #[test]
 fn the_saves_of_old_releases_open_and_are_played_on() {
-    for tag in ["v0.1", "v0.4"] {
+    for tag in ["v0.1", "v0.4", "v0.8"] {
         let text = std::fs::read_to_string(format!("tests/saves/{tag}.json")).expect("its save");
         let save: Save = serde_json::from_str(&text).expect("a save");
         let old = parse_tuning::<Tuning>(&of_release(tag)).expect("its tuning");
@@ -121,7 +122,8 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
                 holds(&format!("{place}.{key}"), value, new.get(key).unwrap_or(&Value::Null));
             }
         }
-        (Value::Array(old), Value::Array(new)) if old.len() == new.len() => {
+        // The chart grew with the sea.
+        (Value::Array(old), Value::Array(new)) if old.len() == new.len() || place.ends_with(".explored") && old.len() < new.len() => {
             for (n, (old, new)) in old.iter().zip(new).enumerate() {
                 holds(&format!("{place}.{n}"), old, new);
             }

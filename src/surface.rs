@@ -21,10 +21,10 @@ use std::sync::OnceLock;
 use engine::assets::Piece;
 use engine::prelude::*;
 
-use crate::heights::{CAY, from_shore};
-use crate::{night, rim};
+use crate::heights::{CAY, LIGHT_ISLE, from_shore};
+use crate::{night, pieces, rim};
 use crate::water::Hides;
-use crate::seabed::{CELL, CELLS, DEEPEST, LAND, corner_height, floor_height, mixed, sea};
+use crate::seabed::{CELL, COLUMNS, DEEPEST, EAST, ROWS, SOUTH, corner_height, floor_height, mixed, sea};
 
 /// The side of the pattern of the waves, and its cells a side.
 pub const TILE: f32 = 192.0;
@@ -286,13 +286,13 @@ pub fn surface_mesh() -> String {
         text.push_str(&solid_text(name, &faces));
     }
 
-    let across = CELLS + 1;
-    let heights: Vec<i32> = (0..across * across)
+    let across = COLUMNS + 1;
+    let heights: Vec<i32> = (0..across * (ROWS + 1))
         .map(|n| corner_height(n % across, n / across))
         .collect();
     let height = |i: i32, j: i32| heights[(j * across + i) as usize];
-    for row in 0..CELLS / ISLE_CELLS {
-        for column in 0..CELLS / ISLE_CELLS {
+    for row in 0..ROWS / ISLE_CELLS {
+        for column in 0..COLUMNS / ISLE_CELLS {
             let (ci, cj) = (column * ISLE_CELLS, row * ISLE_CELLS);
             let mut faces = Vec::new();
             let mut foam = Vec::new();
@@ -359,8 +359,8 @@ pub(crate) const CAMP: &str = "cay_camp";
 type Stood = (&'static str, f32, f32, f32, f32);
 
 /// What stands on the sand cay, each its solid, its place off [`CAY`], its
-/// heading and its size. `shore::things` is what of them stops a walker.
-pub(crate) const ON_THE_CAY: [Stood; 5] = [
+/// heading and its size. `shore::things` is what of it stops a walker.
+const ON_THE_CAY: [Stood; 5] = [
     (CAMP, -2.0, -8.0, 0.4, 1.0),
     ("cay_palm", -14.0, -26.0, -2.2, 1.0),
     ("cay_palm", 17.0, 4.0, 0.5, 0.86),
@@ -368,10 +368,65 @@ pub(crate) const ON_THE_CAY: [Stood; 5] = [
     ("cay_palm", -18.0, -20.0, 1.9, 0.58),
 ];
 
-/// Where a thing of the cay stands, its heading and its size.
-pub(crate) fn on_the_cay(&(_, x, y, heading, size): &Stood) -> (Vec3, f32, f32) {
-    let at = CAY + vec2(x, y);
-    (at.at_height(floor_height(at.x, at.y)), heading, size)
+/// The solids of the second reef's isle: the keeper's hut and the old lighthouse.
+pub(crate) const HUT: &str = "keeper_hut";
+pub(crate) const LIGHTHOUSE: &str = "lighthouse";
+
+/// What stands on the isle of the atoll, each its place off [`LIGHT_ISLE`].
+const ON_THE_ISLE: [Stood; 6] = [
+    (LIGHTHOUSE, -26.0, -20.0, 0.9, 1.0),
+    (HUT, 14.0, 20.0, 0.5, 1.0),
+    ("cay_palm", 22.0, -18.0, -0.4, 1.0),
+    ("cay_palm", 30.0, -10.0, 0.6, 0.72),
+    ("cay_palm", -20.0, 24.0, 2.4, 0.9),
+    ("cay_palm", -4.0, 40.0, 1.4, 0.62),
+];
+
+/// The isles one can walk on.
+pub(crate) const ISLES: [Vec2; 2] = [CAY, LIGHT_ISLE];
+
+/// What stands on the isles: each its solid, where, its heading and its size.
+pub(crate) fn stood() -> &'static [(&'static str, Vec3, f32, f32)] {
+    static STOOD: OnceLock<Vec<(&'static str, Vec3, f32, f32)>> = OnceLock::new();
+    STOOD.get_or_init(|| {
+        let of = |isle: Vec2, all: &'static [Stood]| {
+            all.iter().map(move |&(name, x, y, heading, size)| {
+                let at = isle + vec2(x, y);
+                (name, at.at_height(floor_height(at.x, at.y)), heading, size)
+            })
+        };
+        of(CAY, &ON_THE_CAY).chain(of(LIGHT_ISLE, &ON_THE_ISLE)).collect()
+    })
+}
+
+/// How high the lighthouse's lamp is over its foot.
+const LAMP_AT: f32 = 103.0;
+
+/// How strongly the lighthouse shines at a step, 0 to 1: a long flash and a short one
+/// every seven seconds, for whoever looks for the second reef.
+pub(crate) fn flashes(tick: u32) -> f32 {
+    let at = (tick % 420) as f32 / 60.0;
+    let flash = |from: f32, long: f32| (1.0 - ((at - from - long * 0.5).abs() / (long * 0.5)).powi(4)).max(0.0);
+    flash(0.3, 1.5).max(flash(2.4, 0.7))
+}
+
+/// The lighthouse for the scene of an eye over the water, near or far.
+fn draw_lighthouse(d: &mut DrawList, eye: Vec3, tick: u32) {
+    let Some(&(_, at, heading, size)) = stood().iter().find(|stood| stood.0 == LIGHTHOUSE) else {
+        return;
+    };
+    let shine = flashes(tick);
+    let lamp = if shine > 0.05 { "lighthouse_lamp" } else { "lighthouse_lamp_dark" };
+    for name in [LIGHTHOUSE, "lighthouse_top", lamp] {
+        pieces::solid(d, name, at, shine).turn(heading).scale(size).no_shadow().tag("lighthouse", 0);
+    }
+    // From far off the lamp is less than a point of the picture, and its glare is what
+    // one sees, most of all by night.
+    let lamp = at + vec3(0.0, 0.0, LAMP_AT * size);
+    let glare = ((lamp - eye).length() - 700.0).max(0.0) * crate::ways::mix(0.012, 0.005, daylight(tick).0) * shine;
+    if glare > 0.5 {
+        d.solid("blast_core", lamp).scale(glare).no_shadow().shine(shine).tag("lighthouse", 1);
+    }
 }
 
 /// The clouds' solids.
@@ -578,6 +633,10 @@ const WAVES_REACH: f32 = 760.0;
 /// How far under the surface is looked down into from over it.
 pub const SEEN_BELOW: f32 = 600.0;
 
+/// How near an isle what stands on it is drawn with the water round the eye, and not
+/// with what is far.
+const NEAR_ISLE: f32 = SEEN_BELOW + 400.0;
+
 /// What is far from an eye over the water: the sky, the crater's rim and the
 /// open sea, a scene of its own.
 pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3, tint: (Color, Color), tick: u32) {
@@ -588,8 +647,7 @@ pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3,
         .tint(tint.0, tint.1)
         .haze(sky.horizon, 500.0, 6400.0)
         .sky(sky.top, sky.horizon);
-    let middle = LAND / 2.0;
-    d.block(vec3(middle, middle, -4.0), vec3(LAND * 3.0, LAND * 3.0, 4.0), sky.sea)
+    d.block(vec3(EAST / 2.0, SOUTH / 2.0, -4.0), vec3(EAST * 3.0, EAST * 3.0, 4.0), sky.sea)
         .no_shadow()
         .tag("open_sea", 0);
     for piece in shores() {
@@ -599,6 +657,10 @@ pub fn sky(d: &mut DrawList, camera: Camera3, eye: Vec3, sky: &Sky, light: Vec3,
         d.solid(name, piece.at).no_shadow().tag("shore", piece.index);
     }
     rim::draw_rim(d, eye, tick, rim::Part::Far, &camera, &|at| near_land(at, eye));
+    // Near by it is of the scene before this one.
+    if (LIGHT_ISLE - eye.ground()).length() >= NEAR_ISLE {
+        draw_lighthouse(d, eye, tick);
+    }
     for n in 0..11 {
         let draw = |salt: i32| (mixed(n, salt, 450) % 1000) as f32 / 1000.0;
         // Each creeps round the sky, all the way in some hours.
@@ -673,14 +735,14 @@ pub fn draw_over(d: &mut DrawList, camera: &Camera3, eye: Vec3, tick: u32) {
         }
     }
     rim::draw_rim(d, eye, tick, rim::Part::Near, camera, &|at| near_land(at, eye));
-    if (CAY - eye.ground()).length() < SEEN_BELOW + 400.0 {
-        for (index, stood) in ON_THE_CAY.iter().enumerate() {
-            let (at, heading, size) = on_the_cay(stood);
-            d.solid(stood.0, at)
-                .turn(heading)
-                .scale(size)
-                .tag("cay", index as u32);
+    for (index, &(name, at, heading, size)) in stood().iter().enumerate() {
+        if name != LIGHTHOUSE && (at - eye).ground().length() < NEAR_ISLE {
+            // Somebody has left a lamp on in the hut.
+            pieces::solid(d, name, at, 1.0).turn(heading).scale(size).tag("cay", index as u32);
         }
+    }
+    if (LIGHT_ISLE - eye.ground()).length() < NEAR_ISLE {
+        draw_lighthouse(d, eye, tick);
     }
     let dark = 1.0 - daylight(tick).0;
     night::draw_path(d, eye, tick, dark);

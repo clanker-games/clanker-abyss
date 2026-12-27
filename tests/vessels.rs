@@ -859,8 +859,8 @@ fn a_large_sub_never_comes_down_in_a_rock() {
     let world = World::new(1, Tuning::default());
     let drive = &world.tuning.vessels.drive;
     let (mut open, mut bad) = (0, Vec::new());
-    let across = (abyss::seabed::LAND / 32.0) as i32;
-    for place in 0..across * across {
+    let (across, down) = ((abyss::seabed::EAST / 32.0) as i32, (abyss::seabed::SOUTH / 32.0) as i32);
+    for place in 0..across * down {
         let at = vec2((place % across) as f32, (place / across) as f32) * 32.0;
         // Nor does the small one, nor a jetski, which come down in less water.
         let small = !world.clear_water(at, 40.0) || !abyss::seabed::blocked(at.at_height(-16.0), world.tuning.sub.radius);
