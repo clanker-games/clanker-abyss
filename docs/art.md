@@ -629,6 +629,10 @@ What is giant in the deep of Abyss Miner.
 | `kelp_giant` | 51 x 47 x 45 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end. |
 | `kelp_giant_far` | 51 x 47 x 45 | 0 | The length of giant kelp for far off. |
 | `kelp_giant_top` | 58 x 53 x 35 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface. |
+| `kelp_giant_amber_foot` | 41 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem, in the amber of the east. |
+| `kelp_giant_amber` | 51 x 47 x 45 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end, in the amber of the east. |
+| `kelp_giant_amber_far` | 51 x 47 x 45 | 0 | The length of giant kelp for far off, in the amber of the east. |
+| `kelp_giant_amber_top` | 58 x 53 x 35 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface, in the amber of the east. |
 | `fan_giant` | 214 x 38 x 149 | -12 | A giant sea fan of the wall, 150 high and 190 wide, wine red, that bows over to +y. |
 | `fan_giant_v` | 200 x 38 x 148 | -12 | The giant sea fan in plum. |
 | `fan_giant_g` | 203 x 38 x 151 | -12 | The giant sea fan in gold. |

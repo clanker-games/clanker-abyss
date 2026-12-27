@@ -20,7 +20,7 @@ fn each_field_is_many_times_as_thick_with_ore_as_its_zone() {
         let zone = all_spots().iter().filter(|spot| matches!(spot.stands, Stands::Node(_)) && abyss::seabed::Zone::at(spot.pos().ground()) == site.zone && !site.has(spot.pos().ground())).count();
         let mut area = 0;
         for j in 0..192 {
-            for i in 0..192 {
+            for i in 0..288 {
                 area += u32::from(abyss::seabed::Zone::at(vec2(i as f32 * 32.0, j as f32 * 32.0)) == site.zone);
             }
         }

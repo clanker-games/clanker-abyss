@@ -14,7 +14,7 @@ use engine::prelude::*;
 use crate::heights::{east_tunnel_places, first_tunnel_places};
 use crate::calm::round_at;
 use crate::life::{Kind, nearest};
-use crate::seabed::{BASE_SITE, BLUE_HOLE, EAST, Pass, SOUTH, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid, solid_but_giants};
+use crate::seabed::{ATOLL, BASE_SITE, BLUE_HOLE, EAST, Pass, SOUTH, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid, solid_but_giants};
 
 /// Creatures that live together.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -251,8 +251,8 @@ pub fn dens() -> &'static [Den] {
                     _ => 0,
                 };
                 let edge = Pass::Since.edge(at) < EDGE as f32;
-                // None near the reef where a crew starts.
-                let near = (at - START_BOAT.ground()).length() < 1500.0;
+                // None near the reef where a crew starts, nor in sight of the second one.
+                let near = (at - START_BOAT.ground()).length() < 1500.0 || (at - ATOLL).length() < 1000.0;
                 if !edge && !near && roof(at.x, at.y).is_none() && draw(2) % 100 < kept {
                     add(&mut dens, Pass::Since, Kind::Shark, at, 1 + draw(3) % 2, draw(4));
                 }

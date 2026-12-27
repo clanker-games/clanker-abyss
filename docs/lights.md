@@ -104,6 +104,8 @@ From over the water one sees 330 units into it at night, `seen`, and more of the
 
 **Sparks** light where a diver, a small craft or a torpedo goes through dark water, up to 220 in a frame, none for one who holds still. They tell nothing that is not seen already.
 
+**What it costs** by the processor, at 640x360, before and with it and the coast (`src/rim.rs`): the deck by day 12.0 and 12.6 ms, over the water by day 7.9 and 9.7, close by the coast by day 8.4 and 11.2, there at night 8.3 and 21.6, most of that the halos of the moon and its path, which a window that falls behind drops first; a dive by day and the trench as before. No graphics card was timed.
+
 ## What a better lamp buys
 
 How far something still stands out from the water, in the deep: **none 260, hand lamp 340, arc lamp 400**. Before it was 240, 340 and 400. On 2026-12-24 the murk was pushed back everywhere, in the deep by about a fifth: over its open floor it is now 340, 420 and 520, where it was 280, 340 and 400.

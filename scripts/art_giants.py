@@ -81,6 +81,15 @@ def kelp_giant_top():
     return s
 
 
+def in_amber(made):
+    """A solid of the giant kelp in the amber of the east: `kelp_giant_top` as
+    `kelp_giant_amber_top`."""
+    s = Solid(made.name.replace("giant", "giant_amber"), made.note.rstrip(".") + ", in the amber of the east.")
+    turned = {"f": ("p", (4, -14)), "g": ("q", (8, -10)), "h": ("q", (10, 4)), "i": ("r", (12, 2))}
+    s.faces = [(p, q, r) + turned.get(key, (key, nudge)) for p, q, r, key, nudge in made.faces]
+    return s
+
+
 # The wall.
 
 
@@ -329,6 +338,10 @@ SOLIDS = [
     kelp_giant(),
     kelp_giant_far(),
     kelp_giant_top(),
+    in_amber(kelp_giant_foot()),
+    in_amber(kelp_giant()),
+    in_amber(kelp_giant_far()),
+    in_amber(kelp_giant_top()),
     fan_giant("fan_giant", "A giant sea fan of the wall, 150 high and 190 wide, wine red, that bows over to +y.", WINE_C, 5),
     fan_giant("fan_giant_v", "The giant sea fan in plum.", PLUM_C, 11),
     fan_giant("fan_giant_g", "The giant sea fan in gold.", AMBER_C, 21),

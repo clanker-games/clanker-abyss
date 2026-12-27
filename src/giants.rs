@@ -21,7 +21,7 @@ use engine::prelude::*;
 use crate::calm;
 use crate::dens::dens;
 use crate::finds;
-use crate::heights::noise;
+use crate::heights::{FIRST, noise};
 use crate::hulls::Hull;
 use crate::landmarks;
 use crate::pieces;
@@ -743,14 +743,20 @@ fn draw_one(d: &mut DrawList, id: u32, giant: &Giant, (eye, reach): (Vec3, f32),
         Grows::Kelp { lengths } => {
             let plain = off > PLAINER;
             let joints: Vec<Vec3> = stalk(giant, tick, hidden.folds.then_some(eye), hidden.hulls).collect();
+            // The kelp of the east is amber.
+            let [foot, length, far, head] = if giant.at.x > FIRST as f32 {
+                ["kelp_giant_amber_foot", "kelp_giant_amber", "kelp_giant_amber_far", "kelp_giant_amber_top"]
+            } else {
+                ["kelp_giant_foot", "kelp_giant", "kelp_giant_far", "kelp_giant_top"]
+            };
             for (n, pair) in joints.windows(2).enumerate() {
                 let top = n > usize::from(lengths);
                 let (name, size) = match (top, plain) {
-                    (true, true) => ("kelp_giant_far", 0.7),
-                    (true, false) => ("kelp_giant_top", 1.0),
-                    (false, false) if n == 0 => ("kelp_giant_foot", 1.0),
-                    (false, true) => ("kelp_giant_far", 1.0),
-                    (false, false) => ("kelp_giant", 1.0),
+                    (true, true) => (far, 0.7),
+                    (true, false) => (head, 1.0),
+                    (false, false) if n == 0 => (foot, 1.0),
+                    (false, true) => (far, 1.0),
+                    (false, false) => (length, 1.0),
                 };
                 let on = along(pair[1] - pair[0], giant.turn + n as f32 * 1.1);
                 d.solid(name, pair[0]).scale(giant.scale * size).orient(on).no_shadow().tag(tag.0, tag.1);
