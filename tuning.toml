@@ -425,10 +425,10 @@ radius = 14.0
 biogel = 2
 
 [life.warden]             # the old one of the trench: rams hulls
-hp = 140
+hp = 240
 speed = 96.0
 damage = 70
-hull = 45
+hull = 26
 sight = 360.0
 radius = 28.0
 biogel = 12
