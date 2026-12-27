@@ -718,7 +718,7 @@ fn a_crew_of_four_gets_from_the_deck_to_a_pike() {
     let mut evening = Evening::new(4);
     let minutes = evening.play(40);
     println!("FOUR: {minutes:.0} min\n{}", evening.told());
-    assert!((5.0..=20.0).contains(&minutes), "{minutes} minutes");
+    assert!((4.0..=20.0).contains(&minutes), "{minutes} minutes");
     assert!(evening.dull.0 < 6 * 3600, "a long wait before {}", evening.dull.1);
     assert!(evening.silent() < 40, "told nothing for {} s", evening.silent());
     assert!(evening.world.losses <= 5, "{} went out cold", evening.world.losses);

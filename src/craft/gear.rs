@@ -202,25 +202,33 @@ impl Gear {
         self.arc_wait = tuning.arc_wait;
         let mut shocked = Shocked::default();
         for creature in &mut life.creatures {
-            if creature.kind.calm() || from_hull(frame, balls, creature.pos) > tuning.arc_reach {
+            if !shocks((frame, balls), creature, tuning) {
                 continue;
             }
             let axis = frame.to_world(vec3(frame.to_local(creature.pos).x, 0.0, 0.0));
             creature.struck(tuning.arc_damage, unit(creature.pos - axis) * 140.0, 90);
             self.arcs.push(creature.pos);
             shocked.struck += 1;
+            creature.loosen();
             if creature.hp <= 0 {
                 shocked.killed.push(creature.id);
             }
         }
-        life.creatures.retain(|creature| creature.hp > 0);
+        life.bury();
         Ok(shocked)
     }
 }
 
 /// The creatures a shock would strike now.
 pub fn in_shock<'a>((frame, balls): (&'a Frame, &'a [(f32, f32)]), life: &'a Life, tuning: &'a GearTuning) -> impl Iterator<Item = &'a Creature> {
-    (life.creatures.iter()).filter(move |creature| !creature.kind.calm() && from_hull(frame, balls, creature.pos) <= tuning.arc_reach)
+    (life.creatures.iter()).filter(move |creature| shocks((frame, balls), creature, tuning))
+}
+
+/// Whether the arc ring reaches a creature. What has hold of her it does wherever the
+/// middle of it is.
+fn shocks((frame, balls): (&Frame, &[(f32, f32)]), creature: &Creature, tuning: &GearTuning) -> bool {
+    let reach = tuning.arc_reach + if creature.grips().is_some() { 20.0 } else { 0.0 };
+    !creature.kind.calm() && from_hull(frame, balls, creature.pos) <= reach
 }
 
 /// Let a decoy go at `at`, if fewer than the most are out.

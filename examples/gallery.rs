@@ -15,6 +15,8 @@
 //! - `--beasts PHASE` draws every creature put together, at one phase.
 //! - `--stroke NAME LONG` draws one creature, so long, at the eight places of
 //!   its stroke, and in a last row at four of them bent to the right; NAME is as in `beasts::Beast`.
+//! - `--squid PHASE` draws the giant squid at six things it does: swimming, flaring,
+//!   reaching, and holding a diver, a small sub and the large one.
 //! - `--true` draws every cell at one scale, to compare sizes.
 
 use std::path::Path;
@@ -128,6 +130,10 @@ fn main() {
             "--beasts" => {
                 let phase = number() as u32;
                 return creatures(&assets, &out, phase, turn, tilt);
+            }
+            "--squid" => {
+                let phase = number() as u32;
+                return squid(&assets, &out, phase, turn, tilt);
             }
             "--stroke" => {
                 let name = args.next().unwrap_or_default();
@@ -302,17 +308,20 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
         (Beast::Cinder, 38.0, 0.0),
         (Beast::Turtle, 40.0, 0.0),
         (Beast::WhaleShark, 176.0, 22.0),
+        (Beast::Shark, 46.0, 0.0),
+        (Beast::GreatShark, 104.0, 0.0),
+        (Beast::Squid, 230.0, 0.0),
     ];
     let mut d = DrawList::new();
-    let middle = vec3(200.0, 0.0, -100.0);
+    let middle = vec3(250.0, 0.0, -100.0);
     d.clear(Color::hex(0x2a_6f_88));
     let tipped = Turn3::about(vec3(1.0, 0.0, 0.0), -tilt.to_radians());
-    d.scene(Camera3::look(middle + vec3(0.0, 4000.0, 0.0), middle).height(310.0))
+    d.scene(Camera3::look(middle + vec3(0.0, 4000.0, 0.0), middle).height(375.0))
         .light(tipped.apply(LIGHT))
         .soft()
         .tint(LIT, SHADE);
     for (k, &(beast, long, back)) in list.iter().enumerate() {
-        let at = vec3((k % 5) as f32 * 100.0, 0.0, -((k / 5) as f32) * 100.0);
+        let at = vec3((k % 6) as f32 * 100.0, 0.0, -((k / 6) as f32) * 100.0);
         let size = 92.0 / long;
         let turn = tipped * Turn3::about_z(turn.to_radians());
         let motion = Motion {
@@ -320,9 +329,45 @@ fn creatures(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
             bite: (phase % 256) as f32 / 256.0,
             bend: 0.0,
             seen: None,
+            arms: None,
         };
         let at = at + turn.apply(vec3(back * size, 0.0, 0.0));
         beasts::draw(&mut d, beast, at, turn, size, &motion, ("beast", k as u32));
+    }
+    d.end_scene();
+    finish(&d, assets, out);
+}
+
+/// The giant squid at what it does with its arms.
+fn squid(assets: &Assets, out: &str, phase: u32, turn: f32, tilt: f32) {
+    use abyss::beasts::{self, Beast, Motion};
+    use abyss::squid::Arms;
+    let held = |wide: f32, off: f32, axis: Vec3| Arms { share: 1.0, reach: 1.0, flash: 1.0, at: vec3(off, 0.0, 0.0), axis, wide, ..Arms::default() };
+    let along = vec3(0.0, 1.0, 0.0);
+    let list = [
+        Arms::default(),
+        Arms { flare: 1.0, flash: 1.0, ..Arms::default() },
+        Arms { flare: 0.2, reach: 1.0, flash: 1.0, at: vec3(190.0, 20.0, 10.0), wide: 4.0, ..Arms::default() },
+        held(3.0, 27.0, vec3(0.0, 0.0, 1.0)),
+        held(11.0, 36.0, along),
+        held(36.0, 61.0, along),
+    ];
+    let mut d = DrawList::new();
+    let middle = vec3(260.0, 0.0, -110.0);
+    d.clear(Color::hex(0x2a_6f_88));
+    let tipped = Turn3::about(vec3(1.0, 0.0, 0.0), -tilt.to_radians());
+    d.scene(Camera3::look(middle + vec3(0.0, 6000.0, 0.0), middle).height(470.0)).light(tipped.apply(LIGHT)).soft().tint(LIT, SHADE);
+    for (k, arms) in list.into_iter().enumerate() {
+        let at = vec3((k % 3) as f32 * 260.0, 0.0, -((k / 3) as f32) * 230.0);
+        let turn = tipped * Turn3::about_z(turn.to_radians());
+        let motion = Motion { beat: phase, bite: arms.flare, bend: 0.0, seen: None, arms: Some(arms) };
+        beasts::draw(&mut d, Beast::Squid, at, turn, 1.0, &motion, ("beast", k as u32));
+        if arms.share > 0.0 {
+            let long = if arms.wide > 30.0 { 200.0 } else { arms.wide * 3.0 };
+            let (a, b) = if arms.axis.z > 0.5 { (arms.wide, 14.0) } else { (arms.wide * 1.4, arms.wide * 1.4) };
+            let size = if arms.axis.z > 0.5 { vec3(a * 1.4, a * 1.4, b) } else { vec3(a, long, b) };
+            d.block(at + turn.apply(arms.at), size, Color::hex(0xe3_ad_27)).orient(turn);
+        }
     }
     d.end_scene();
     finish(&d, assets, out);
@@ -344,7 +389,7 @@ fn stroke(assets: &Assets, out: &str, name: &str, long: f32, turn: f32, tilt: f3
     for k in 0..12_u32 {
         let at = vec3((k % 4) as f32 * 100.0, 0.0, -((k / 4) as f32) * 90.0);
         let bend = if k < 8 { 0.0 } else { 1.0 };
-        let motion = Motion { beat: k * 32, bite: 0.0, bend, seen: None };
+        let motion = Motion { beat: k * 32, bite: 0.0, bend, seen: None, arms: None };
         let turn = tipped * Turn3::about_z(turn.to_radians()) * Turn3::about(vec3(1.0, 0.0, 0.0), bend * -0.3);
         beasts::draw(&mut d, beast, at, turn, 92.0 / long, &motion, ("beast", k));
     }

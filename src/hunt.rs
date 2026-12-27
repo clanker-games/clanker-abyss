@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use crate::arms;
 use crate::craft::{Craft, CraftKind, Part};
 use crate::crew::{At, Prompt};
-use crate::life::{Kind, LifeTuning, Mood, Prey, Quarry};
+use crate::life::{Kind, Mood, Prey, Quarry};
 use crate::marlin::{self, HARPOON, MOUNTS, TILTS, WINCH};
 use crate::pieces;
 use crate::seabed::{self, CEILING, Zone};
@@ -33,13 +33,6 @@ use crate::vessels::VesselEvent;
 use crate::water;
 use crate::ways::{facing, heading_tilt, pointing, unit, wrapped};
 use crate::{Event, FIRE, MINE, Place3, World};
-
-/// What a creature that was killed leaves in the water, whatever killed it. A maw leaves
-/// the big bait.
-pub(crate) fn remains(kind: Kind, tuning: &LifeTuning) -> Stock {
-    let bait = u32::from(kind == Kind::Maw);
-    Stock::of(&[(Good::Biogel, tuning.breed(kind).biogel), (Good::Bait, bait)])
-}
 
 // The numbers.
 
@@ -913,7 +906,7 @@ impl World {
     /// Take those killed out of the sea.
     fn bury_struck(&mut self, dead: &[u32]) {
         let slain: Vec<_> = (self.life.creatures.iter()).filter(|creature| dead.contains(&creature.id)).map(|creature| (creature.kind, creature.pos)).collect();
-        self.life.creatures.retain(|creature| creature.hp > 0);
+        self.life.bury();
         for (kind, at) in slain {
             self.slain(kind, at);
         }

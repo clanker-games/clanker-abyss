@@ -341,7 +341,7 @@ impl World {
     }
 
     /// The same, for one that takes longer to read.
-    fn tell_for(&mut self, text: &str, steps: u32) {
+    pub(crate) fn tell_for(&mut self, text: &str, steps: u32) {
         for diver in self.crew.divers.iter_mut().filter(|diver| diver.here()) {
             diver.kit.note_for(text, steps);
         }

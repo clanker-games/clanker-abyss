@@ -11,7 +11,7 @@ use super::parts::Part;
 use super::{Base, cell_at};
 use crate::Event;
 use crate::arms;
-use crate::life::{Life, Mood};
+use crate::life::Life;
 use crate::seabed;
 use crate::pieces;
 use crate::water;
@@ -87,12 +87,11 @@ fn strike(id: u32, at: Vec3, life: &mut Life, bolts: &mut Vec<Bolt>, tick: u32, 
         })
         .filter(|creature| !seabed::floor_between(at, creature.pos))
         .min_by(|a, b| far(a.pos).total_cmp(&far(b.pos)))?;
-    creature.hp -= tuning.damage;
-    creature.mood = Mood::Recoil { steps: 30 };
+    creature.struck(tuning.damage, creature.vel, 30);
     bolts.push(Bolt { from: id, at, to: creature.pos, born: tick });
     let killed = arms::hurt(creature, events);
     if killed > 0 {
-        life.creatures.retain(|creature| creature.hp > 0);
+        life.bury();
     }
     Some(killed)
 }

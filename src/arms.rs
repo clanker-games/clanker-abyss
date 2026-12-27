@@ -547,7 +547,7 @@ impl World {
         for creature in &mut self.life.creatures {
             let radius = breeds.breed(creature.kind).radius;
             let far = creature.balls(radius).map(|(ball, wide)| (ball - at).length() - wide).fold(f32::MAX, f32::min).max(0.0);
-            let hits = if Some(creature.id) == struck { burst.damage } else { burst.hits(far) };
+            let hits = if Some(creature.id) == struck { burst.damage * creature.worth_at(at) } else { burst.hits(far) };
             if hits <= 0 {
                 continue;
             }
@@ -559,7 +559,7 @@ impl World {
                 killed.push((creature.kind, creature.pos));
             }
         }
-        self.life.creatures.retain(|creature| creature.hp > 0);
+        self.life.bury();
         for &(kind, pos) in &killed {
             self.slain(kind, pos);
         }
@@ -584,7 +584,7 @@ impl World {
     pub(crate) fn slain(&mut self, kind: Kind, at: Vec3) {
         self.kills += 1;
         self.supply.requests.slain(kind);
-        let left = crate::hunt::remains(kind, &self.tuning.life);
+        let left = self.tuning.life.leaves(kind);
         self.supply.hands.leave(&mut self.ids, at, left, self.tick, false);
     }
 
@@ -613,13 +613,13 @@ impl World {
         };
         // It stings and hardly throws, or a stream of them would hold anything off.
         let mood = creature.mood;
-        creature.struck(self.tuning.arms.rivet_damage, creature.vel * 0.9 + landed.way * 8.0, 4);
+        creature.struck(self.tuning.arms.rivet_damage * creature.worth_at(landed.at), creature.vel * 0.9 + landed.way * 8.0, 4);
         if creature.kind.calm() {
             return;
         }
         if hurt(creature, events) > 0 {
-            let (id, kind, pos) = (creature.id, creature.kind, creature.pos);
-            self.life.creatures.retain(|creature| creature.id != id);
+            let (kind, pos) = (creature.kind, creature.pos);
+            self.life.bury();
             self.slain(kind, pos);
         } else if mood != crate::life::Mood::Roam {
             creature.mood = mood;
