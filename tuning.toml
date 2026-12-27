@@ -198,6 +198,7 @@ nugget = { reach = 24.0, strength = 0.5 }
 crystal = { reach = 56.0, strength = 1.0 }
 stalk = { reach = 56.0, strength = 0.8 }        # lantern stalks, bulbs and glow caps
 weed = { reach = 34.0, strength = 0.5 }
+tree = { reach = 190.0, strength = 0.8 }       # each of the two of a tree of the trench
 vent = { reach = 90.0, strength = 1.0 }
 small_vent = { reach = 50.0, strength = 0.7 }
 ember_rock = { reach = 36.0, strength = 0.5 }

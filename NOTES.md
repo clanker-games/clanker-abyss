@@ -46,6 +46,10 @@ v0.3, dated today, and commits nothing. -->
 - A new small vehicle: the GURNARD, a walking suit for the sea floor. It strides, leaps on its jets, punches with its right fist and drills ore with its left arm. Drop hard out of a leap and what is under it is hurt; brace and it takes less than half of a bite. The contract Heavy keel opens it, for 2,600 credits, and it sinks to its feet by the boat.
 - The GRAMPUS carries it. It stands in a cradle in the bay beside your PIKE, with no fitting to buy: board it there and it drops out under her, or walk or jet up to her and press E to dock. A base's dock pool takes it too. It is mended, charged and emptied in both.
 - Gurnard plating takes it down to the trench floor.
+- Giants grow in the deep. The kelp forest is kelp nearly to the surface, thick enough to lose a sub in, and it parts round your hull. Coral fans and shelves as wide as a house stand on the wall, and you can drive under the shelves. In the trench stand glowing trees taller than the GRAMPUS is long.
+- Four skeletons of something huge lie in the deep, with ribs to drive between. A PIKE fits through all of them and the GRAMPUS through three.
+- There are fewer small plants in the kelp, on the wall and in the trench, so the big shapes stand out.
+- Four rich fields of ore, each with level open ground beside it for a base: copper on the flats, cobalt on a ledge of the wall, sulfur by the vents and lumen in the trench.
 
 ## Interface
 

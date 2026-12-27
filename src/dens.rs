@@ -14,7 +14,7 @@ use engine::prelude::*;
 use crate::heights::tunnel_places;
 use crate::calm::round_at;
 use crate::life::{Kind, nearest};
-use crate::seabed::{BASE_SITE, BLUE_HOLE, LAND, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid};
+use crate::seabed::{BASE_SITE, BLUE_HOLE, LAND, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid, solid_but_giants};
 
 /// Creatures that live together.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -119,11 +119,11 @@ fn add(dens: &mut Vec<Den>, kind: Kind, at: Vec2, count: u32, draw: u32) {
     let mut home = at.at_height((floor + up).min(-22.0));
     // Out of what stands there: over it, or nowhere.
     for _ in 0..4 {
-        if solid(home, 5.0) {
+        if solid_but_giants(home, 5.0) {
             home.z += 16.0;
         }
     }
-    if home.z > -20.0 || solid(home, 5.0) {
+    if home.z > -20.0 || solid_but_giants(home, 5.0) {
         return;
     }
     if kind.hunts() {

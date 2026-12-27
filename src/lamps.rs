@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::base::parts::Part;
 use crate::craft::{CraftKind, grampus};
+use crate::giants;
 use crate::hulls::Hull;
 use crate::life::{Kind, Life};
 use crate::mining::Mining;
@@ -100,6 +101,9 @@ pub struct LampTuning {
     pub crystal: Glow,
     pub stalk: Glow,
     pub weed: Glow,
+    /// Each of the two lights of a tree of the trench ([`crate::giants`]).
+    #[serde(default = "since_giants")]
+    pub tree: Glow,
     pub vent: Glow,
     pub small_vent: Glow,
     pub ember_rock: Glow,
@@ -126,6 +130,11 @@ pub(crate) fn since_v0_4() -> LampTuning {
 
 fn head_since_v0_9() -> Beam {
     crate::Tuning::default().lamps.head
+}
+
+/// Today's light of a tree, for a world made before there were any.
+fn since_giants() -> Glow {
+    crate::Tuning::default().lamps.tree
 }
 
 /// The colors of what shines, each as its solid has it with its nudge.
@@ -307,6 +316,13 @@ impl Lamps {
         }
     }
 
+    /// The trees of the trench, each by its foot and at its crown.
+    fn giant(&mut self, tuning: &LampTuning) {
+        for (id, at) in giants::lights_near(self.eye.ground(), self.full + tuning.tree.reach) {
+            self.glow(at, TEAL, tuning.tree, 1.0, ("tree", id));
+        }
+    }
+
     /// The creatures that shine, and what they spit.
     fn living(&mut self, tuning: &LampTuning, life: &Life) {
         for creature in &life.creatures {
@@ -398,6 +414,7 @@ fn put(d: &mut DrawList, lamps: &[Lamp]) {
 pub fn of_the_sea(d: &mut DrawList, camera: &Camera3, full: f32, tick: u32, tuning: &LampTuning, mining: &Mining, life: &Life) {
     let mut lamps = Lamps::new(tuning, camera.from, full, tick, None);
     lamps.grown(tuning, mining, u32::MAX, &|_| false, &[]);
+    lamps.giant(tuning);
     lamps.living(tuning, life);
     put(d, &lamps.done(camera, tuning));
 }
@@ -423,6 +440,7 @@ impl World {
             // What a base stands over is not drawn, and neither is its light.
             let shard = self.tuning.laser.shard_steps * 10;
             lamps.grown(tuning, &self.mining, shard, &|at| self.crafts.hides(at), &self.crafts.hulls(self.tick));
+            lamps.giant(tuning);
             lamps.living(tuning, &self.life);
             self.lamps_burning(&mut lamps);
             self.lamps_built(&mut lamps);
