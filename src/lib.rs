@@ -52,6 +52,7 @@ pub mod save;
 pub mod seabed;
 pub mod shoals;
 pub mod shore;
+pub mod sites;
 pub mod sub;
 pub mod supply;
 pub mod surface;
