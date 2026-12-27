@@ -62,12 +62,12 @@ The sea:
 
 ## What only you can check
 
-- **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.
+- **Speed.** F3 on the reef, in `cargo play` and in the shipped player. A frame has 16.7 ms. The graphics card draws the scenes (the engine's A192), 2 to 3 ms at 1920x1080 on the owner's, and F3 says `gpu` and the size. Where it says `cpu`, the processor draws them: the cloud machine, with no graphics card, showed 17 to 22 in the window and 32 to 42 frames a second. There v0.8 and this version take as long as one another at 14 of 16 places; the kelp forest takes a third more, 13 ms for 10, and so does the boat seen from above, and by the coast at night it is 22. F4 goes between the two. If it is over, `shadow_steps = 0` in `[water]` takes about a quarter off.
 - **Two machines.** Host a match, have a friend join from their own computer, and look at `again` and `waited` on F3. Four players on one machine stayed in step over iroh; two machines have never tried.
 - **A shared world.** Sign in, make one, leave, and come back the next day. The sign-in and the hub were never reached from here.
 - **The sounds.** All 54 were made without being heard. No creature has a call: those are recordings to pick with `sound_pick.py`.
 - **The browser.** GitHub builds the page on a push that changes the build, and it was never opened. `ship-ubuntu-latest-web` on the newest run of the Actions tab is that page, and the Windows and Mac zips are beside it. To build it here, install `wasm-bindgen-cli` and run `cargo ship web`, then `cargo ship serve`.
-- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in about 31 minutes alone and 24 to 31 as four; the model says about two hours for people. They go out cold about twice on the way, mostly on the wall, at 25 to 40 m, to a pack of lancers.
+- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in 34 to 40 minutes alone, 24 to 27 as two and 20 to 26 as four; the model says about two hours for people. They go out cold up to four times on the way, to sharks and lancers on the wall and the kelp's deep side. The numbers of the sharks are `[life.shark_ways]`.
 
 ## Numbers to turn
 

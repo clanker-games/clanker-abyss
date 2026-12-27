@@ -1424,16 +1424,17 @@ impl Hand<'_> {
     /// An extractor on the ore by the boat: set, started, held against what comes till
     /// it has a load, and emptied.
     fn extract(&mut self) -> Go {
-        let node = {
+        let found = {
             let now = self.now();
             let boat = now.world.crafts.home().pos;
             let deep = may_dive(&now.world, self.member);
             (now.world.mining.near(boat.ground(), 900.0))
                 .filter(|node| node.is_cut() && node.ore() == Ore::Copper && deep_enough(node.pos()) && -node.heart().z < deep && !in_cave(node.heart()))
-                .map(|node| node.heart())
-                .min_by(|a, b| (*a - boat).length().total_cmp(&(*b - boat).length()))
+                .filter(|node| !self.left.contains(&node.spot))
+                .map(|node| (node.spot, node.heart()))
+                .min_by(|(_, a), (_, b)| (*a - boat).length().total_cmp(&(*b - boat).length()))
         };
-        let Some(heart) = node else {
+        let Some((spot, heart)) = found else {
             return self.rest(60);
         };
         self.sail(heart.ground(), NEAR_ENOUGH + 80.0)?;
@@ -1445,6 +1446,8 @@ impl Hand<'_> {
                 self.tap(BUILD)?;
             }
             if !set {
+                // Next time by another.
+                self.left.push(spot);
                 return Ok(());
             }
         }

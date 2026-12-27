@@ -325,20 +325,20 @@ coil_most = 260           # steps it holds
 coil_squeeze = 50         # steps between two squeezes
 
 [life.shark_ways]
-wary = 420                # steps one goes round what it has found before it turns in
-wait = 230                # and between two passes
-bold = 80                 # the same with blood in the water
+wary = 540                # steps one goes round what it has found before it turns in
+wait = 300                # and between two passes
+bold = 120                 # the same with blood in the water
 ring = 150.0              # how wide its ring is
 near = 84.0               # and how far it draws in
-blood = 1200              # steps blood lasts
-smells = 560.0            # how far off a shark smells it
-stirs = 260.0             # how near it makes one bold
-dares = 150.0             # how deep one needs no blood to turn in on somebody
+blood = 720              # steps blood lasts
+smells = 360.0            # how far off a shark smells it
+stirs = 170.0             # how near it makes one bold
+dares = 170.0             # how deep one needs no blood to turn in on somebody
 
 [life.shark]              # the slopes and the kelp: rings its prey, and turns in
 hp = 9
 speed = 92.0
-damage = 22
+damage = 17
 hull = 12
 sight = 260.0
 radius = 9.0
@@ -347,7 +347,7 @@ biogel = 3
 [life.great_shark]        # three of them, alone
 hp = 34
 speed = 88.0
-damage = 48
+damage = 38
 hull = 30
 sight = 330.0
 radius = 16.0

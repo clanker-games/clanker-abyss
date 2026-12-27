@@ -43,7 +43,7 @@ pub struct SharkTuning {
 }
 
 pub(crate) fn since_v0_9() -> SharkTuning {
-    SharkTuning { wary: 420, wait: 230, bold: 80, ring: 150.0, near: 84.0, blood: 1200, smells: 560.0, stirs: 260.0, dares: 150.0 }
+    SharkTuning { wary: 540, wait: 300, bold: 120, ring: 150.0, near: 84.0, blood: 720, smells: 360.0, stirs: 170.0, dares: 170.0 }
 }
 
 /// The most places with blood that are kept, and how far apart they are.

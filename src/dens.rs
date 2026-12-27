@@ -245,16 +245,16 @@ pub fn dens() -> &'static [Den] {
                 let part = |n: u32| 0.15 + (draw(n) % 700) as f32 / 1000.0;
                 let at = vec2(gx as f32 + part(0), gy as f32 + part(1)) * SHARKS as f32;
                 let kept = match Zone::at(at) {
-                    Zone::Flats => 42,
-                    Zone::Kelp => 60,
-                    Zone::Graveyard | Zone::Wall => 72,
+                    Zone::Flats => 24,
+                    Zone::Kelp => 32,
+                    Zone::Graveyard | Zone::Wall => 48,
                     _ => 0,
                 };
                 let edge = Pass::Since.edge(at) < EDGE as f32;
                 // None near the reef where a crew starts, nor in sight of the second one.
                 let near = (at - START_BOAT.ground()).length() < 1500.0 || (at - ATOLL).length() < 1000.0;
                 if !edge && !near && roof(at.x, at.y).is_none() && draw(2) % 100 < kept {
-                    add(&mut dens, Pass::Since, Kind::Shark, at, 1 + draw(3) % 2, draw(4));
+                    add(&mut dens, Pass::Since, Kind::Shark, at, 1 + u32::from(draw(3) % 3 == 0), draw(4));
                 }
             }
         }
