@@ -820,6 +820,7 @@ launcher = { torpedoes = 8 }
 [base]
 reach = 170.0             # how far a builder reaches
 apart = 420.0             # how near another base no new one starts
+near = 240.0              # how near a piece of a base a turbine, a rig, a sentry, a tap or a lamp may stand by itself: 30 m
 most = 4                  # bases
 pieces = 60               # pieces of one base
 wide = 6                  # cells from the first a base goes, on the ground

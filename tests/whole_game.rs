@@ -1313,18 +1313,20 @@ impl Hand<'_> {
         self.tap(USE)
     }
 
-    /// Cycle the parts in hand to one. Whether it is there to take.
+    /// Take a part in hand, by the menu of them. Whether it is there to take.
     fn take_in_hand(&mut self, part: Part) -> Go<bool> {
         if self.now().world.crew.get(self.member).build.is_none() {
             self.tap(BUILD)?;
         }
-        for _ in 0..24 {
-            if self.now().world.crew.get(self.member).build == Some(part) {
-                return Ok(true);
-            }
-            self.tap(USE)?;
+        if self.now().world.crew.get(self.member).build.is_none_or(|own| own == part) {
+            return Ok(self.now().world.crew.get(self.member).build.is_some());
         }
-        Ok(false)
+        self.tap(USE)?;
+        let good = Good::of_part(part).expect("a part is a good");
+        let picked = self.press(Press::Part(good))?;
+        self.shut()?;
+        self.step(Input::NONE)?;
+        Ok(picked && self.now().world.crew.get(self.member).build == Some(part))
     }
 
     /// Look at a place, till the view is there.

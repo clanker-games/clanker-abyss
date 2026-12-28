@@ -8,7 +8,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::parts::Part;
-use super::{Base, cell_at};
+use super::{Base, Piece};
 use crate::Event;
 use crate::arms;
 use crate::life::Life;
@@ -45,8 +45,8 @@ const SHOWS: u32 = 7;
 /// How high its gun turns over its cell's floor.
 const GUN: f32 = 22.0;
 
-fn gun(base: &Base, cell: [i8; 3]) -> Vec3 {
-    base.frame.to_world(cell_at(cell) + vec3(0.0, 0.0, GUN))
+fn gun(base: &Base, piece: &Piece) -> Vec3 {
+    base.frame.to_world(piece.foot() + vec3(0.0, 0.0, GUN))
 }
 
 /// One step of a base's sentries. How many creatures they killed.
@@ -54,7 +54,7 @@ pub fn step(base: &mut Base, life: &mut Life, bolts: &mut Vec<Bolt>, tick: u32, 
     let mut killed = 0;
     let guns: Vec<(u32, Vec3)> = (base.pieces.iter())
         .filter(|piece| piece.part == Part::Sentry)
-        .map(|piece| (piece.id, gun(base, piece.cell)))
+        .map(|piece| (piece.id, gun(base, piece)))
         .collect();
     for (id, at) in guns {
         let ready = tick.wrapping_add(id * 17).is_multiple_of(tuning.wait.max(1));
@@ -134,7 +134,7 @@ pub fn draw_head(
 pub fn draw(d: &mut DrawList, bases: &[Base], bolts: &[Bolt], eye: Vec3, reach: f32, tick: u32) {
     for base in bases {
         for piece in base.pieces.iter().filter(|piece| piece.part == Part::Sentry) {
-            let at = gun(base, piece.cell);
+            let at = gun(base, piece);
             if (at - eye).length() > reach + 20.0 {
                 continue;
             }

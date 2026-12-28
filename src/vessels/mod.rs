@@ -21,7 +21,7 @@ use std::f32::consts::TAU;
 use engine::prelude::*;
 use serde::Serialize;
 
-use crate::base::parts::Part;
+use crate::base::parts::{Goes, Part};
 use crate::base::{CELL, plan, sentry};
 use crate::craft::deck::{self, Frame};
 use crate::craft::dock::{self, Berth, Host};
@@ -182,9 +182,12 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
         }
     }
     for base in &crafts.bases {
-        for piece in base.pieces.iter().filter(|piece| piece.cells().next().is_some()) {
-            let middle = plan::middle(piece.part, piece.cell) + vec3(0.0, 0.0, 11.0);
-            let radius = f32::from(piece.part.across()) * CELL * 0.45;
+        for piece in base.pieces.iter().filter(|piece| matches!(piece.part.goes(), Goes::Cell | Goes::Yard)) {
+            let middle = piece.foot() + vec3(0.0, 0.0, 11.0);
+            let radius = match piece.alone {
+                Some(_) => piece.part.stands().0 + 4.0,
+                None => f32::from(piece.part.across()) * CELL * 0.45,
+            };
             balls.push((base.frame.to_world(middle), radius));
         }
     }
@@ -632,7 +635,7 @@ impl World {
             *kills += sentry::step(base, life, &mut crafts.bolts, tick, &tuning.base.sentry, events);
             for event in &events[before..] {
                 if let Event::Killed { kind, at, .. } = event {
-                    let left = tuning.life.leaves(*kind);
+                    let left = tuning.life.leaves_alone(*kind);
                     supply.hands.leave(ids, vec3(at[0], at[1], at[2]), left, tick, false);
                     supply.requests.slain(*kind);
                 }

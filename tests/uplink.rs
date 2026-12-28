@@ -305,7 +305,7 @@ fn an_uplink_goes_where_its_cable_can() {
     let base = &world.crafts.bases[0];
     let tuning: &BaseTuning = &world.tuning.base;
     let nobody = |_: Vec3, _: Vec3| false;
-    let ghost = Ghost { base: Some(base.id), frame: base.frame, part: Part::Uplink, cell: [0, 0, 1], side: 2, ok: Ok(()) };
+    let ghost = Ghost { base: Some(base.id), frame: base.frame, part: Part::Uplink, cell: [0, 0, 1], side: 2, alone: None, ok: Ok(()) };
     assert_eq!(build::may_place(Some(base), &ghost, tuning, &nobody, &seabed::hot), Err(Why::HasUplink));
     let mut without = base.clone();
     without.pieces.retain(|piece| piece.part != Part::Uplink);
@@ -328,7 +328,7 @@ fn the_cable_goes_up_from_the_topmost_roof() {
     let mut base = world.crafts.bases[0].clone();
     let foot = base.cable().expect("a cable").foot;
     let cell = base.pieces.iter().find(|piece| piece.part == Part::Uplink).expect("one").cell;
-    base.pieces.push(abyss::base::Piece { id: 9999, part: Part::Room, cell: [cell[0], cell[1], cell[2] + 1], side: 0 });
+    base.pieces.push(abyss::base::Piece { id: 9999, part: Part::Room, cell: [cell[0], cell[1], cell[2] + 1], side: 0, alone: None });
     assert_eq!(base.cable().expect("a cable").foot, foot + abyss::base::LEVEL);
     assert!(lowered(0) == 0.0 && lowered(600) < -400.0);
 }

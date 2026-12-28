@@ -6,6 +6,7 @@ use engine::prelude::*;
 use super::contracts::{CONTRACTS, TIERS};
 use super::goods::{Class, Good};
 use super::hands::Fight;
+use super::screens::Page;
 use super::stock::Stock;
 use super::turn::{Given, Station, Turn};
 use super::uplink::Float;
@@ -172,6 +173,14 @@ impl World {
         let given = self.supply.turn(&turn, &mut diver.kit, (&mut self.life, &self.tuning.life), &mut asked, &open);
         if diver.kit.loaded && diver.kit.loaded_in.is_none() {
             diver.kit.loaded_in = diver.aboard();
+        }
+        // The part they picked is in their hands, and with nothing to build there is
+        // nothing to pick.
+        if let Some(part) = diver.kit.screen.picked.take().and_then(Good::base_part) {
+            diver.build = diver.build.map(|_| part);
+        }
+        if diver.build.is_none() && diver.kit.screen.page == Some(Page::Parts) {
+            diver.kit.screen.close();
         }
         // What they wear may have changed, and what they used helps them.
         let most = diver.gear(&self.tuning);

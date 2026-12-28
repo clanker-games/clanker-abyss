@@ -133,6 +133,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     kit.screen.open(Page::Workshop, &supply);
     shot("workshop-later", &supply, &kit, &aboard)?;
+    // A base's parts, told of in the workshop and picked from in the building mode.
+    for (name, supply) in [("early", Supply::new(&tuning)), ("later", supply.clone())] {
+        kit.screen.open(Page::Workshop, &supply);
+        kit.screen.bench = Some(Class::Base);
+        shot(&format!("workshop-base-{name}"), &supply, &kit, &aboard)?;
+        kit.screen.open_parts(Some(Good::Turbine), &supply);
+        shot(&format!("parts-{name}"), &supply, &kit, &Place::default())?;
+    }
     kit.screen.open(Page::Pack, &supply);
     let view = View {
         supply: &supply,
@@ -162,6 +170,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         kit.screen.open(page, &full);
         shot(&format!("{}-full", page.title().to_lowercase()), &full, &kit, &aboard)?;
     }
+    kit.screen.open_parts(Some(Good::Room), &full);
+    shot("parts-full", &full, &kit, &Place::default())?;
     // A diver at work, and one in trouble.
     kit.notes.clear();
     kit.note_goods(Good::Copper, 2);

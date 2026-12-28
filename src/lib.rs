@@ -509,6 +509,8 @@ impl World {
             "tower" => return self.stage_tower(),
             "uplink" => return self.stage_uplink(),
             "float" => return self.stage_float(),
+            "shaft" => return self.stage_shaft(),
+            "outpost" => return self.stage_outpost(),
             "lantern" => return self.stage_lantern(),
             "sub" => {
                 let boat = self.crafts.home().pos;
@@ -522,7 +524,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 platform, boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, ball, walker, launcher, grampus, ring, base, extract, rig, tower, uplink, float, suits, fitted, squid or sharks, \
+                 platform, boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, ball, walker, launcher, grampus, ring, base, extract, rig, tower, uplink, float, shaft, outpost, suits, fitted, squid or sharks, \
                  each at night with \" night\" after it"
             ),
         };

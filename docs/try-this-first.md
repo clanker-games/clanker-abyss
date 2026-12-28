@@ -9,7 +9,7 @@ What was built since v0.8, in the night of 2026-12-26, has been played by code a
 1. `start = "platform"`: a new game, on the rig. Follow the yellow line at the top. It leads from the first dive to a boat, a sub, a base, the GRAMPUS and the last contract.
 2. `start = "shop"`: on the boat with 6,000 credits, full stores and three tiers of contracts met. Order a PIKE or a GRAMPUS, watch it come down, board it. For a GRAMPUS sail to deep water first: the line says where.
 3. `start = "grampus"`: at the helm of the large sub, with a PIKE in her bay. Walk her rooms, refit and paint her, take the PIKE out.
-4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
+4. `start = "base"`: in a small base with kits of every part. B, then E for the menu of parts, the left button to set the one you picked.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
 Every other start: `boat`, a new game as it was, on a TENDER, `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
@@ -24,6 +24,14 @@ Every other start: `boat`, a new game as it was, on a TENDER, `deck` on the boat
 
 1. `start = "uplink"`: in a base by its uplink, with 12,000 credits. E, and order plating I to III and some plate: the fittings go to the boat, for this base has no dock pool, and the plate comes down the cable. Go out and watch it. Is 600 credits the right price, and is the way to it early enough?
 2. `start = "float"`: by the stores of the GRAMPUS, away from the boat. E, ORDERS, SELL: sell a few things and close the page. The float goes up with them and hunters come. Is the wave too much for what a load brings, or too little? Its numbers are `[supply.float]`.
+
+## New since v0.9, never played by a person
+
+1. `start = "base"`: B, then E. Is every part easy to find in the menu, and does it say enough?
+2. `start = "outpost"`: a turbine, a sentry and a drill rig stand by themselves near a base, and you hold another turbine. Look at the ground and set it. Is 30 m far enough, `near` in `[base]`?
+3. `start = "shaft"`: at the foot of a shaft of three floors. E climbs. Is the hitch gone on your screen, and is the climb too fast?
+4. `start = "deck"`: the workshop in the wheelhouse, its BASE tab.
+5. `start = "rig"`: what the sentries kill leaves no biogel. Is a rig still worth it?
 
 ## New since v0.8, never played by a person
 

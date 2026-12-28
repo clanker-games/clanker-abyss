@@ -582,7 +582,7 @@ const HAND: (f32, f32) = (13.9, 13.6);
 const FOOT: (f32, f32) = (4.7, 5.3);
 /// The most a hand or a foot goes in a step: a little more than one does who
 /// climbs as fast as they can.
-const GRASPS: f32 = 1.4;
+const GRASPS: f32 = 2.1;
 
 /// The rung nearest a height over the floor at the ladder's foot. Between the
 /// ceiling of the one room and the floor of the next, where none is seen, they

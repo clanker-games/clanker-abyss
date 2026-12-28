@@ -5,13 +5,14 @@ use std::f32::consts::FRAC_PI_2;
 
 use engine::prelude::*;
 
-use super::build::{Ghost, place_of};
+use super::build::Ghost;
 use super::parts::{Goes, Part};
 use super::plan::{self, HIGH, SIDES};
-use super::{Base, CELL, Piece, cell_at};
+use super::{Base, CELL, Piece};
 use crate::craft::interior::{self, Inside, Leaf, Skin, slid};
 use crate::pieces;
 use crate::seabed;
+use crate::ways::{heading_tilt, pointing};
 use crate::water;
 
 const LEG: Color = Color::hex(0x5f_67_7a);
@@ -159,8 +160,10 @@ pub fn draw(
 ) {
     for base in bases {
         for piece in &base.pieces {
-            let at = base.frame.to_world(cell_at(piece.cell));
-            if (at - eye).length() > reach + CELL * 1.5 {
+            let at = base.frame.to_world(piece.foot());
+            // The line that ties what stands alone to its base goes on out of sight.
+            let long = if piece.alone.is_some() { 280.0 } else { CELL * 1.5 };
+            if (at - eye).length() > reach + long {
                 continue;
             }
             // From inside one sees what stands outside, and no shells but
@@ -171,12 +174,16 @@ pub fn draw(
             let shine = if base.hull.dark() { 0.0 } else { water::shine(at, eye, reach) };
             let mut pen = Pen { base, d, tag: piece.id, shine };
             draw_piece(&mut pen, piece, tick, open(doors, piece).0);
+            if piece.alone.is_some() {
+                let line = cable(base, piece.foot());
+                draw_cable(d, &line, (eye, reach), LEG, ("base", piece.id));
+            }
         }
     }
 }
 
 fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
-    let at = plan::middle(piece.part, piece.cell);
+    let at = piece.foot();
     let lit = !pen.base.hull.dark();
     let glow = if lit { LAMP } else { DARK };
     let glass = if lit { GLASS } else { DARK };
@@ -279,6 +286,39 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
     }
 }
 
+/// The way of the cable that ties what stands alone, its foot at `foot` in a base's
+/// frame, to the nearest piece of it: along the floor, and up to that piece's floor.
+pub fn cable(base: &Base, foot: Vec3) -> Vec<Vec3> {
+    let Some((piece, _)) = base.nearest(foot) else {
+        return Vec::new();
+    };
+    let (from, held) = (base.frame.to_world(foot), base.frame.to_world(piece.foot()));
+    let back = (from - held).ground();
+    let half = f32::from(piece.part.across()) * CELL * 0.36;
+    let to = held + (back.normalized() * half.min(back.length())).at_height(0.0);
+    let parts = ((to - from).ground().length() / 22.0).ceil().max(1.0) as u32;
+    let lies = |n: u32| {
+        let at = from.ground() + (to - from).ground() * (n as f32 / parts as f32);
+        at.at_height(seabed::floor_height(at.x, at.y) + 1.0)
+    };
+    // A platform is reached under its top.
+    let up = if piece.part == Part::Foundation { super::LEVEL - 5.0 } else { 0.0 };
+    (0..=parts).map(lies).chain([to + vec3(0.0, 0.0, up)]).collect()
+}
+
+/// A cable by the places it goes by, as far as the eye sees.
+pub fn draw_cable(d: &mut DrawList, line: &[Vec3], (eye, reach): (Vec3, f32), color: Color, tag: (&'static str, u32)) {
+    for ends in line.windows(2) {
+        let (from, along) = (ends[0], ends[1] - ends[0]);
+        let middle = from + along * 0.5;
+        if (middle - eye).length() > reach + 20.0 || along.length() < 0.5 {
+            continue;
+        }
+        let (heading, tilt) = heading_tilt(along);
+        d.block(middle, vec3(along.length() + 0.8, 1.5, 1.5), color).orient(pointing(heading, tilt)).no_shadow().tag(tag.0, tag.1);
+    }
+}
+
 /// What joins a piece to the next, from its shell to the cell's edge, on each
 /// side that is joined.
 fn draw_joins(pen: &mut Pen, piece: &Piece, at: Vec3, join: &Shape) {
@@ -328,6 +368,7 @@ pub fn with_rooms<T>(base: &Base, tick: u32, doors: &[f32], work: impl FnOnce(&I
         water: &base.hull.water,
         shut: base.hull.shut,
         doors,
+        lids: &[],
         wheel: Vec2::ZERO,
         lit,
         skin: skin(base.trim.color(), lit),
@@ -338,11 +379,12 @@ pub fn with_rooms<T>(base: &Base, tick: u32, doors: &[f32], work: impl FnOnce(&I
 }
 
 /// A base's rooms as an eye inside sees them. `eye` is in the sea; `doors` are
-/// the hatches' as [`draw`] takes them, and `between` those between rooms.
-pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32, doors: &[Door], between: &[f32]) {
+/// the hatches' as [`draw`] takes them, `between` those between rooms and `lids` the
+/// gratings over the ladders' wells.
+pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32, doors: &[Door], (between, lids): (&[f32], &[f32])) {
     with_rooms(base, tick, between, |inside| {
         let eye = base.frame.to_local(eye);
-        inside.draw(d, eye);
+        Inside { lids, ..*inside }.draw(d, eye);
         for piece in base.pieces.iter().filter(|piece| piece.part == Part::Hatch) {
             let middle = plan::middle(Part::Room, piece.cell);
             let (_, way) = SIDES[piece.side as usize % 4];
@@ -409,6 +451,7 @@ pub fn draw_ghost(d: &mut DrawList, ghost: &Ghost, tick: u32) {
     };
     let across = f32::from(ghost.part.across()) * CELL;
     let size = match ghost.part.goes() {
+        Goes::Yard if ghost.alone.is_some() => vec3(ghost.part.stands().0 * 2.0, ghost.part.stands().0 * 2.0, HIGH),
         Goes::Cell if matches!(ghost.part, Part::Tube | Part::Shaft) => vec3(CELL, 19.0, HIGH),
         Goes::Cell | Goes::Yard => vec3(across - 2.0, across - 2.0, HIGH),
         Goes::Wall if ghost.side.is_multiple_of(2) => vec3(4.0, 30.0, 18.0),
@@ -417,7 +460,7 @@ pub fn draw_ghost(d: &mut DrawList, ghost: &Ghost, tick: u32) {
         Goes::Ground if ghost.part == Part::Turret => vec3(12.0, 12.0, 18.0),
         Goes::Ground => vec3(20.0, 20.0, 34.0),
     };
-    let middle = place_of(ghost.part, ghost.cell, ghost.side);
+    let middle = ghost.place();
     let mut bar = |off: Vec3, size: Vec3| {
         d.block(ghost.frame.to_world(middle + off), size, color)
             .turn(ghost.frame.heading)
