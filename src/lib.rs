@@ -493,6 +493,7 @@ impl World {
             "marlin" | "fishing" | "giant" => return self.stage_marlin(name),
             "extract" => return self.stage_extract(),
             "rig" => return self.stage_rig(),
+            "siege" => return self.stage_siege(),
             "squid" => return self.stage_squid(),
             "sharks" => return self.stage_sharks(),
             "walker" => return self.stage_walker(),

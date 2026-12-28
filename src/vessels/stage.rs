@@ -347,19 +347,20 @@ impl World {
     /// Member 1 in the water by the rig of a base on the copper field, which is at
     /// work, with sentries by it.
     pub(crate) fn stage_rig(&mut self) {
-        let site = &crate::sites::SITES[0];
+        let parts = [&SMALL_BASE[..], &BUNK_ROOM, &RIG].concat();
+        self.stage_rig_at(&crate::sites::SITES[0], &parts);
+    }
+
+    /// The same on the sulfur pan, where waves are larger: four sentries round a small
+    /// room braced against the depth.
+    pub(crate) fn stage_siege(&mut self) {
+        self.stage_rig_at(&crate::sites::SITES[2], &SIEGE);
+    }
+
+    fn stage_rig_at(&mut self, site: &crate::sites::Site, parts: &[(Part, [i8; 3], u8)]) {
         let toward = (site.field - site.ground).normalized();
         let near = (0..12).map(move |n| site.ground + toward * (110.0 - n as f32 * 12.0));
-        let mut parts = [&SMALL_BASE[..], &BUNK_ROOM].concat();
-        parts.extend([
-            (Part::Turbine, [2, 1, 0], 0),
-            (Part::Turbine, [1, 2, 0], 0),
-            (Part::Cells, [2, 0, 0], 2),
-            (Part::Rig, [0, -1, 0], 0),
-            (Part::Sentry, [0, 1, 0], 0),
-            (Part::Sentry, [-1, -1, 0], 0),
-        ]);
-        let id = self.build_whole(near, 0, &parts);
+        let id = self.build_whole(near, 0, parts);
         let mut events = Vec::new();
         self.step_works(&mut events);
         if let Some(base) = self.crafts.base_mut(id) {
@@ -478,6 +479,33 @@ const BUNK_ROOM: [(Part, [i8; 3], u8); 3] = [
     (Part::Room, [2, 0, 0], 0),
     (Part::Window, [2, 0, 0], 0),
     (Part::Bunk, [2, 0, 0], 1),
+];
+
+/// What stands about the first base for a rig to work by it.
+const RIG: [(Part, [i8; 3], u8); 6] = [
+    (Part::Turbine, [2, 1, 0], 0),
+    (Part::Turbine, [1, 2, 0], 0),
+    (Part::Cells, [2, 0, 0], 2),
+    (Part::Rig, [0, -1, 0], 0),
+    (Part::Sentry, [0, 1, 0], 0),
+    (Part::Sentry, [-1, -1, 0], 0),
+];
+
+/// A rig in the deep and its four sentries.
+const SIEGE: [(Part, [i8; 3], u8); 13] = [
+    (Part::Foundation, [0, 0, -1], 0),
+    (Part::Foundation, [1, 0, -1], 0),
+    (Part::Room, [0, 0, 0], 0),
+    (Part::Brace, [0, 0, 0], 0),
+    (Part::Brace, [0, 0, 0], 1),
+    (Part::Cells, [0, 0, 0], 2),
+    (Part::Turbine, [1, 0, 0], 0),
+    (Part::Turbine, [1, 1, 0], 0),
+    (Part::Rig, [0, -1, 0], 0),
+    (Part::Sentry, [0, 1, 0], 0),
+    (Part::Sentry, [-1, 0, 0], 0),
+    (Part::Sentry, [-1, -1, 0], 0),
+    (Part::Sentry, [1, -1, 0], 0),
 ];
 
 /// A first base, with what makes it live, and a tube that leads on.

@@ -274,7 +274,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             continue;
         }
         let over = creature.pos + vec3(0.0, 0.0, tuning.life.breed(creature.kind).radius + 4.0);
-        if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at)) {
+        // None through rock: it would look to be in it.
+        let shows = |at: &Vec2| on_canvas(*at) && !floor_between(eye, creature.pos);
+        if let Some(at) = camera.project(over, CANVAS_SIZE).filter(shows) {
             d.triangle(
                 vec2(at.x - 4.0, at.y - 7.0),
                 vec2(at.x + 4.0, at.y - 7.0),

@@ -26,7 +26,7 @@ use crate::beasts::{self, Beast, Motion};
 use crate::dens::dens;
 use crate::landmarks::in_landmark;
 use crate::seabed::{
-    CEILING, CELL, EAST, SOUTH, Zone, rock_between, floor_height, in_rock, in_roof, roof, solid,
+    CEILING, CELL, EAST, SOUTH, Zone, rock_between, floor_height, in_cave, in_rock, in_roof, roof, solid,
 };
 use crate::leviathans::{self, Does, Elder, LeviathanTuning};
 use crate::pieces;
@@ -839,6 +839,27 @@ impl Life {
     pub fn tend(&mut self, eyes: &[Vec3], tuning: &LifeTuning, tick: u32, ids: &mut Ids) {
         if tick.is_multiple_of(tuning.upkeep_every.max(1)) {
             self.tend_now(eyes, tuning, tick, ids);
+            self.free_the_trapped(eyes, tuning);
+        }
+    }
+
+    /// One of a wave that swam into a cave, and cannot get on, wakes anew in open water
+    /// on the other side of what it was sent at: it would stay in the rock for good, and
+    /// the next wave wait for it. Only where nobody sees it go.
+    fn free_the_trapped(&mut self, eyes: &[Vec3], tuning: &LifeTuning) {
+        for creature in &mut self.creatures {
+            let Some(at) = creature.raids.filter(|at| creature.stuck > 0 && in_cave(creature.pos) && !in_cave(*at)) else {
+                continue;
+            };
+            if eyes.iter().any(|&eye| !rock_between(eye, creature.pos)) {
+                continue;
+            }
+            let from = (creature.pos - at).ground();
+            // Not all by one way, each a little aside of the others.
+            let angle = wrapped(trig::atan2(from.y, from.x) + PI + (creature.id % 7) as f32 * 0.3 - 0.9);
+            if let Some(place) = raids_from(at, angle, eyes, tuning) {
+                (creature.pos, creature.vel, creature.stuck) = (place, Vec3::ZERO, 0);
+            }
         }
     }
 
@@ -1034,7 +1055,7 @@ impl Life {
             let round = Vec2::from_angle(wrapped(n as f32 * 2.4)) * (12.0 + n as f32 * 4.0);
             let start = from[n % from.len()];
             let near = held(start + round.at_height((n % 3) as f32 * 8.0), body(breed), CEILING);
-            let place = if in_way(near, body(breed)) || !unseen(near, eyes, tuning) { start } else { near };
+            let place = if in_way(near, body(breed)) || in_cave(near) && !in_cave(at) || !unseen(near, eyes, tuning) { start } else { near };
             let id = self.loose(ids, tuning, kind, place);
             if let Some(creature) = self.creatures.last_mut() {
                 creature.raids = Some(at);
@@ -1289,16 +1310,18 @@ fn unseen(place: Vec3, eyes: &[Vec3], tuning: &LifeTuning) -> bool {
 }
 
 /// Where a side of a wave wakes: out of everybody's sight, in water it can swim in,
-/// as near the way asked for as there is such a place, or none anywhere.
+/// as near the way asked for as there is such a place, or none anywhere. In no cave
+/// but for what is in one itself: few find the way out.
 fn raids_from(at: Vec3, angle: f32, eyes: &[Vec3], tuning: &LifeTuning) -> Option<Vec3> {
     // Off to one side of the angle and the other, farther each time; and at each
     // from near to far.
     let ways = (0..24).map(|n| angle + (n / 2 + n % 2) as f32 * if n % 2 == 0 { 0.26 } else { -0.26 });
     let places = ways.flat_map(|way| (0..6).map(move |n| (way, 400.0 + n as f32 * 145.0)));
+    let caved = in_cave(at);
     let water = places.map(|(way, far)| at + (Vec2::from_angle(wrapped(way)) * far).at_height(20.0)).filter_map(|place| {
         let inside = place.x.min(place.y) > EDGE * 2.0 && place.x < EAST - EDGE * 2.0 && place.y < SOUTH - EDGE * 2.0;
         let place = held(place, 14.0, CEILING);
-        (inside && !in_way(place, 14.0)).then_some(place)
+        (inside && !in_way(place, 14.0) && (caved || !in_cave(place))).then_some(place)
     });
     let mut spare = None;
     for place in water {

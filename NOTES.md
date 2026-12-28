@@ -13,7 +13,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The panel of an extractor or a drill rig says HEALTH, not SOUND, for how whole it is.
+- The red mark over a hunter shows only where rock does not hide it. The marks round the cross still tell where it is.
+
 ## Fixes
+
+- Hunters of a wave no longer get stuck inside rock on their way to a drill rig, where they held up the next waves.
 
 # v0.9 · 2026-12-27
 

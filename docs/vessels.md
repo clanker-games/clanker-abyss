@@ -131,9 +131,9 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 
 - An extractor stands on a node that is cut by hand and takes ore as long as it runs and one of the crew is within `near`. It keeps `holds` pieces. A diver takes them with `use`; a PIKE or a GRAMPUS within `hose` of it takes them by itself, `World::hosed`.
 - The rig cuts up to `rig_ores` nodes in `rig_reach`, needs `rig_uses` power a second, and gives to the crew's stores.
-- While one runs its hum adds up, `Drill::hum`, and calls waves by `World::send_wave`: the first after 40 s, then one each 50 s, with (2 + 2 a wave) times 1 to 2 and more for the depth, 2 for a rig, and 0.6 more for each of the crew near but the first. After 14 waves they grow no more. Stopped, it forgets a wave each 30 s.
+- While one runs its hum adds up, `Drill::hum`, and calls waves by `World::send_wave`: the first after 40 s, then one each 50 s, with (2 + 2 a wave) times 1 to 2 and more for the depth, 2 for a rig, and 0.6 more for each of the crew near but the first. After 14 waves they grow no more. Stopped, it forgets a wave each 30 s. The next waits while 10 of the last are about, so none may be stuck: a wave wakes in no cave, and one that swims into one and cannot get on wakes anew in open water, unseen, `Life::free_the_trapped`.
 - What the waves do, by `tests/works.rs`: an extractor with nobody to defend it breaks after 101 s at copper, 87 at sulfur, 67 at lumen. Two turrets hold copper and sulfur for 12 minutes, four at lumen fall after 7. A rig with three sentries stood 12 waves in 10 minutes.
-- Starts: `extract`, `rig`, and `tower` for rooms on rooms.
+- Starts: `extract`, `rig`, `siege` on the sulfur pan, and `tower` for rooms on rooms.
 
 ## What a match and a save cost
 

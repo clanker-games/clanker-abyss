@@ -297,7 +297,7 @@ fn a_rig_fills_the_stores_on_the_power_of_its_base() {
 /// Every one of them comes back from a save as it was.
 #[test]
 fn a_save_keeps_them_all() {
-    for start in ["extract", "rig", "tower"] {
+    for start in ["extract", "rig", "siege", "tower"] {
         let mut world = started(start);
         waited(&mut world, 700);
         let save = world.save().expect("it saves");
@@ -405,4 +405,37 @@ fn a_rig_is_held_by_its_sentries() {
         );
     }
     assert!(!drill(&world).broken());
+}
+
+/// By the sulfur pan are caves with thin mouths. None of a wave wakes in one, and none
+/// that swims into one stays there, or the waves after it would wait for it.
+#[test]
+fn no_hunter_of_a_wave_stays_in_the_rock() {
+    let mut world = started("siege");
+    // Those that are stuck are looked for with the dens.
+    world.tuning.life.upkeep_every = Tuning::default().life.upkeep_every;
+    let sentries = world.crafts.bases[0].pieces.iter().filter(|piece| piece.part == Part::Sentry).count();
+    assert_eq!(sentries, 4);
+    let place = world.crew.get(1).pos;
+    let (mut known, mut caved) = (Vec::new(), std::collections::BTreeMap::new());
+    for _ in 0..480 * 60 {
+        let diver = world.crew.get_mut(1);
+        (diver.air, diver.health, diver.pos, diver.vel) = (9000, 100, place, Vec3::ZERO);
+        drill_mut(&mut world).hp = 400;
+        world.crafts.bases[0].hull.power = 200.0;
+        world.step(&Input::NONE, &mut Vec::new());
+        for creature in world.life.creatures.iter().filter(|creature| creature.raids.is_some()) {
+            let inside = abyss::seabed::in_cave(creature.pos);
+            if !known.contains(&creature.id) {
+                known.push(creature.id);
+                assert!(!inside, "{:?} wakes in a cave at {:?}", creature.kind, creature.pos);
+            }
+            let steps = caved.entry(creature.id).or_insert(0);
+            *steps = if inside { *steps + 1 } else { 0 };
+            assert!(*steps < 20 * 60, "{:?} is stuck in the rock at {:?}", creature.kind, creature.pos);
+        }
+    }
+    let waves = drill(&world).waves;
+    println!("{waves} waves, {} hunters", known.len());
+    assert!(waves >= 9, "{waves} waves in 8 minutes");
 }

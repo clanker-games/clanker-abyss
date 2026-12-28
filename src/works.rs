@@ -995,7 +995,7 @@ impl World {
             return lines;
         }
         if whole < 1.0 {
-            lines.push((format!("SOUND {:.0}%", whole * 100.0), if whole < HURT { WARN } else { AMBER }));
+            lines.push((format!("HEALTH {:.0}%", whole * 100.0), if whole < HURT { WARN } else { AMBER }));
         }
         let still = self.life.raiders_at(drill.middle());
         if still > 0 {
