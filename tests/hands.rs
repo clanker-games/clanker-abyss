@@ -13,7 +13,7 @@ use abyss::figure::{self, Tool};
 use abyss::supply::goods::Good;
 use abyss::supply::screens;
 use abyss::vessels::hands::{Open, Page};
-use abyss::{MINE, Tuning, USE, World, boat, work};
+use abyss::{MINE, Tuning, USE, World, boat, rig, work};
 use engine::assets::Assets;
 use engine::prelude::*;
 
@@ -287,33 +287,39 @@ fn hands_are_at_the_consoles() {
     }
 }
 
-/// Whoever reads the chart or refits in the boat's wheelhouse has their hands on
-/// it, on the swell too, and so has one at the large sub's chart.
+/// Whoever reads the chart in the boat's wheelhouse has their hands on it, on the swell
+/// too, and so has one at the drydock's console and at the large sub's chart.
 #[test]
-fn hands_are_at_the_chart_and_the_boats_console() {
+fn hands_are_at_the_chart_and_the_drydocks_console() {
     let (deck, _) = started("deck");
+    // The console has something to work on.
+    let mut docked = deck.clone();
+    (docked.crafts.list[0].pos, docked.crafts.list[0].heading) = (rig::AT + rig::DOCK, -FRAC_PI_2);
     let (sub, hull) = started("grampus");
     let boat_at = |does: Does| boat::STATIONS.iter().find(|station| station.does == does).expect("it").to;
     let post = grampus::STATIONS.iter().find(|station| station.post == Post::Chart).expect("a chart");
-    let home = deck.crafts.home().id;
+    let (home, rig) = (deck.crafts.home().id, deck.crafts.rig().id);
+    let console = rig::STATIONS.iter().find(|station| station.does == Does::Refit).expect("the drydock's console").to;
     for (mut world, on, page, feet, faces, floor) in [
-        (deck.clone(), home, Page::Chart, boat_at(Does::Chart), -FRAC_PI_2, boat::DECK),
-        (deck, home, Page::Refit, boat_at(Does::Refit), FRAC_PI_2, boat::DECK),
+        (deck, home, Page::Chart, boat_at(Does::Chart), -FRAC_PI_2, boat::DECK),
+        (docked, rig, Page::Refit, console, 0.0, rig::DECK),
         (sub, hull, Page::Chart, post.feet, post.facing, grampus::UPPER),
     ] {
         stand(&mut world, on, feet, faces);
         step(&mut world, Input::NONE);
-        world.crew.get_mut(1).panel = Some(Open { page, at: on, on, panel: Default::default() });
+        let works_on = if page == Page::Refit { home } else { on };
+        world.crew.get_mut(1).panel = Some(Open { page, at: on, on: works_on, panel: Default::default() });
         for part in 0..120 {
             step(&mut world, Input::NONE);
             if part < 40 {
                 continue;
             }
             for hand in hands(&world, on) {
-                let (over, ahead) = (hand.z - floor, (hand.y - feet.y) * faces.signum());
+                let (way, off) = (Vec2::from_angle(faces), (hand - feet).ground());
+                let (over, ahead) = (hand.z - floor, off.dot(way));
                 assert!((6.6..10.0).contains(&over), "{page:?} at {feet:?}: {over} over the floor");
                 assert!((3.6..8.0).contains(&ahead), "{page:?} at {feet:?}: {ahead} ahead");
-                assert!((hand.x - feet.x).abs() < 4.5, "{page:?} at {feet:?}: off it, {hand:?}");
+                assert!((off - way * ahead).length() < 4.5, "{page:?} at {feet:?}: off it, {hand:?}");
             }
         }
     }
@@ -690,7 +696,7 @@ fn a_door_does_not_change_the_light() {
     let assets = Assets::load(World::ASSETS).unwrap_or_else(|errors| panic!("{errors}"));
     let (mut world, hull) = started("base");
     let base = world.crafts.bases[0].clone();
-    let ghost = build::Ghost { base: Some(base.id), part: Part::Room, cell: [0, -1, 1], side: 0, frame: base.frame, ok: Ok(()) };
+    let ghost = build::Ghost { base: Some(base.id), part: Part::Room, cell: [0, -1, 1], side: 0, frame: base.frame, alone: None, ok: Ok(()) };
     let (mut ids, mut bases) = (world.ids.clone(), world.crafts.bases.clone());
     build::place(&mut bases, &ghost, &mut ids, &world.tuning.base);
     (world.crafts.bases, world.ids) = (bases, ids);

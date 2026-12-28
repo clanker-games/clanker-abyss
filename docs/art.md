@@ -49,6 +49,8 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `pod_open` | 27 x 27 x 18 | -8 | The pod with its four doors down. |
 | `chute` | 24 x 23 x 24 | -0 | A pod's canopy, 24 wide, its lines meeting at its origin, under it. |
 | `beacon` | 6 x 6 x 17 | -4 | A buoy with a lamp mast that calls a drop down, floating with its origin at the waterline. |
+| `uplink_float` | 22 x 22 x 29 | -4 | The float of a base's uplink, 22 wide: a ring on the water and a dish that looks up, its cable from its middle down. Its origin is at the waterline. |
+| `trade_float` | 10 x 18 x 28 | -12 | The large sub's float, which takes goods up: two bags of air over a net of crates, 26 tall, its origin in its middle. |
 | `cradle` | 61 x 31 x 35 | -13 | The frame that carries a vessel down from orbit: 60 long, open below, four rockets at its corners. |
 | `lifter` | 9 x 9 x 14 | 0 | A small rocket that takes goods up to orbit, 14 tall, standing on its fins with its origin at its foot. |
 | `terminal` | 6 x 7 x 18 | 0 | The order terminal: a stand with a sloped screen and a dish, its front to +x. |
@@ -96,7 +98,7 @@ Abyss Miner's boat, the TENDER.
 | `boat_paint_6` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In green. |
 | `boat_paint_7` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
 | `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, and the roof. |
-| `boat_desks` | 36 x 29 x 11 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, a seat, and the refit console under the starboard window. |
+| `boat_desks` | 36 x 29 x 11 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, and a seat. |
 | `boat_glass` | 31 x 31 x 9 | 18 | The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass. |
 | `boat_rails` | 171 x 47 x 28 | 9 | The TENDER's rails: round the bow, along the stern, and the ladder to the roof. |
 | `boat_ladder` | 1 x 8 x 19 | -20 | The ladder at the TENDER's stern, what of it is in the water. It is a solid of its own so that a swimmer under the water sees it. |
@@ -112,6 +114,47 @@ Abyss Miner's boat, the TENDER.
 | `boat_crane` | 38 x 6 x 27 | 0 | The aft deck's crane, its foot on the deck, its arm along +x: the game turns it about z. |
 | `boat_davit` | 33 x 6 x 37 | 0 | The davit that a PIKE hangs from, its foot on the aft deck, its arm along +x to a sheave 28 out and 33 up, with a lamp on its head: the game turns it over the starboard side. |
 | `boat_hook` | 4 x 2 x 6 | -6 | A crane's hook, its origin where the line holds it. |
+
+## rig.mesh
+
+The rig of Abyss Miner, where a crew begins.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `rig_legs_wet` | 140 x 241 x 164 | -163 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_legs_wet_2` | 152 x 301 x 182 | -182 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_bars_wet` | 253 x 296 x 68 | -80 | The bars between the rig's legs under the water. |
+| `rig_bars_wet_2` | 134 x 270 x 20 | -32 | The bars between the rig's legs under the water. |
+| `rig_ladders_wet` | 142 x 210 x 19 | -20 | What of the rig's ladders is in the water, so that a swimmer sees where to climb. |
+| `rig_ladders_wet_2` | 174 x 232 x 19 | -20 | What of the rig's ladders is in the water, so that a swimmer sees where to climb. |
+| `rig_legs` | 260 x 292 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_legs_2` | 29 x 176 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_ladders` | 142 x 232 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_ladders_2` | 174 x 211 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_deck` | 264 x 300 x 6 | 4 | The rig's work deck, the quay along the drydock and the pier across from it. |
+| `rig_deck_2` | 2 x 180 x 1 | 9 | The rig's work deck, the quay along the drydock and the pier across from it. |
+| `rig_fenders` | 117 x 272 x 13 | -0 | What keeps a hull off the drydock's sides: tires, bollards and the lamps of its mouth. |
+| `rig_fenders_2` | 129 x 284 x 24 | -0 | What keeps a hull off the drydock's sides: tires, bollards and the lamps of its mouth. |
+| `rig_rails` | 122 x 183 x 6 | 9 | The rails of the rig's work deck, with a gate over the reef and one in the south. |
+| `rig_rails_top` | 95 x 184 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
+| `rig_rails_top_2` | 13 x 14 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
+| `rig_stairs` | 15 x 86 x 63 | 8 | The stairs from the rig's work deck to its top deck. |
+| `rig_top` | 96 x 184 x 8 | 57 | The rig's top deck, with its beams under it, the landing of the stairs, and a ring painted for what lands. |
+| `rig_cabins` | 31 x 89 x 43 | 64 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_cabins_2` | 15 x 32 x 22 | 100 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_mast` | 31 x 31 x 101 | 63 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
+| `rig_mast_2` | 18 x 18 x 73 | 142 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
+| `rig_mast_3` | 34 x 34 x 151 | 64 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
+| `rig_dish` | 22 x 30 x 24 | 0 | The dish on the rig's mast, which looks for orbit. It turns about its foot. |
+| `rig_crane` | 101 x 51 x 82 | 58 | The rig's crane, on its pedestal at the south end of the top deck, with its boom out over the quay. |
+| `rig_gantry` | 136 x 93 x 92 | 9 | The gantry over the south end of the drydock: four feet and the two rails its bridge goes to and fro on. |
+| `rig_bridge` | 138 x 29 x 12 | 96 | The bridge of the gantry, which rolls along its rails: two girders, a cab and lamps. Its origin is under its middle, on the water, x from the rig's. |
+| `rig_hook` | 10 x 15 x 52 | -32 | The trolley of the gantry's bridge, with its hook on two ropes. Its origin is its block. |
+| `rig_post` | 8 x 13 x 90 | 64 | The tower of the rig's windmill. |
+| `rig_mill` | 81 x 7 x 70 | -24 | The three blades of the rig's windmill, which turn about y. |
+| `rig_gear` | 56 x 66 x 18 | 8 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_gear_2` | 78 x 170 x 48 | 9 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_desks` | 96 x 32 x 20 | 9 | Where one works on the rig: the chart table with its lamp, and the console of the drydock, which looks out over it. |
 
 ## jetski.mesh
 
@@ -149,13 +192,18 @@ Abyss Miner's fishing boat, the MARLIN.
 | `marlin_top` | 32 x 17 x 40 | 7 | The MARLIN's helm under its roof: the console, the seat with the pump in its back, the roof's posts, and the frame over her stern. |
 | `marlin_frame` | 25 x 30 x 30 | 7 | The frame over the MARLIN's stern that the call's line runs over, to a sheave at (-64, 0, 31), and the winch's cheeks. |
 | `marlin_rails` | 75 x 42 x 20 | 11 | The MARLIN's rails round the bow, and the rods in their holders along her sides. |
-| `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the guns' stands. |
+| `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the harpoon's stand. |
 | `marlin_glass` | 6 x 12 x 5 | 16 | The screen before the MARLIN's helm. |
 | `marlin_ladder` | 7 x 1 x 14 | -15 | The ladder over the MARLIN's side at +y: what of it is in the water. |
 | `marlin_ladder_top` | 7 x 4 x 14 | -1 | What of the MARLIN's ladder is out of the water, over her side at +y. The other side's is this one turned half round. |
 | `marlin_harpoon` | 20 x 11 x 10 | -4 | The harpoon gun but its stand, its origin where it turns, at (44, 0, 20.4), its muzzle 13 ahead. A hand holds a grip at (-7.4, 2.2, -0.4) and at (-7.4, -2.2, -0.4). |
 | `marlin_spear` | 22 x 3 x 3 | -2 | A harpoon, loaded in the gun or on its way: its origin at its tail, its head 21 ahead. |
-| `marlin_repeater` | 19 x 9 x 6 | -2 | A repeating gun but its stand, its origin where it turns, at (-24, 13.4, 16) and the same to port, its muzzles 12 ahead. A hand holds a grip at (-5.8, 1.9, -0.2) and at (-5.8, -1.9, -0.2). |
+| `marlin_ball` | 9 x 18 x 18 | -9 | The ball turret under the MARLIN but its glass: the frame round its panes, its origin in its middle, where the gunner's eye is. |
+| `marlin_shell` | 8 x 17 x 17 | -9 | The ball turret's plates, behind its gunner: its origin in the ball's middle. |
+| `marlin_barrels` | 16 x 19 x 10 | -8 | What turns with the ball turret: its two barrels, whose muzzles are 13.4 ahead of the ball's middle, 5.4 to a side and 4.2 down, its trunnions and its lamp. A hand holds a grip at (4.2, 2.6, -2.2) and at (4.2, -2.6, -2.2). |
+| `marlin_pane` | 17 x 17 x 17 | -8 | The glass of the ball turret, which the game draws see-through for whoever is outside it: its origin in its middle. |
+| `marlin_yoke` | 18 x 20 x 10 | -2 | What the ball turret hangs from: a ring in the collar and an arm down each side, its origin in the ball's middle. It turns with the ball and does not tilt. |
+| `marlin_tubes` | 16 x 28 x 4 | -3 | The two torpedo tubes on the ball turret, one to each side of it, which tilt with it: their mouths are 9 ahead, 10.6 to a side and 1 down. |
 | `marlin_drum` | 5 x 7 x 5 | -3 | The winch's drum with its line, which the game turns about y, at (-47.4, 0, 11). |
 | `marlin_screw` | 3 x 8 x 7 | -3 | One of the MARLIN's two screws, which the game spins about x, at (-55.6, 7, -9.7) and the same to port. |
 | `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
@@ -195,6 +243,7 @@ Abyss Miner's GURNARD, the walking suit.
 | `walker_drill` | 6 x 4 x 8 | -6 | The GURNARD's left forearm, which holds its drill: the bit goes on at (0, 0, -6.2). |
 | `walker_bit` | 3 x 3 x 5 | -5 | The GURNARD's drill bit, 5 long from its collar to its point along -z, which the game spins. |
 | `walker_plate` | 13 x 18 x 10 | 1 | What the GURNARD's plating adds on its hull: ribs over its back and a grille before its glass. |
+| `walker_launcher` | 13 x 5 x 5 | -3 | The GURNARD's launcher, which stands on its left shoulder and looks where its driver does: two tubes in a box, their mouths 6.8 ahead of its origin. |
 
 ## diver.mesh
 
@@ -434,6 +483,8 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
 | `in_rig` | 18 x 13 x 19 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game. |
 | `in_rig_ring` | 16 x 11 x 2 | 18 | The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's. |
+| `in_uplink` | 7 x 13 x 22 | 0 | A base's uplink, 13 long and 6 deep: a desk with a screen, and beside it the drum of the cable, which goes up through the roof. |
+| `in_hatch` | 15 x 14 x 22 | -0 | The large sub's top hatch from inside: a ladder 22 high, its rungs at x 0, y 0.35 from the floor's 2.2 up, 3 apart, and over who climbs it, at y 3.65, a round lid with its wheel in a collar. |
 
 ## dress.mesh
 

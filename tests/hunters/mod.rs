@@ -8,7 +8,7 @@ use abyss::craft::{Craft, CraftKind, Does};
 use abyss::crew::At;
 use abyss::hunt::Load;
 use abyss::life::Quarry;
-use abyss::marlin::{self, HARPOON, MOUNTS, PORT_GUN, STARBOARD_GUN, WINCH};
+use abyss::marlin::{self, HARPOON, MOUNTS, BALL, WINCH};
 use abyss::ways::{heading_tilt, wrapped};
 use abyss::{FIRE, MINE, USE, World};
 use engine::prelude::*;
@@ -38,6 +38,8 @@ pub enum Role {
     Gun(u8),
     /// The pump, once she is hurt, else a gun.
     Mender(u8),
+    /// The pump, once she is hurt, else the helm, or the deck where a mate steers.
+    Hand,
     Helm,
     /// No post at all: they wind, and look on.
     Watch,
@@ -74,6 +76,13 @@ fn blocked(from: Vec3, to: Vec3) -> bool {
     })
 }
 
+/// Where one at a gun sees from: over the harpoon, or in the middle of the ball as it is
+/// when it is down.
+fn eye_at(world: &World, boat: &Craft, gun: u8) -> Vec3 {
+    let at = if gun == BALL { marlin::ball_eye(marlin::BALL_DOWN) } else { MOUNTS[usize::from(gun)].pivot + vec3(0.0, 0.0, 9.0) };
+    boat.pose(world.tick).to_world(at)
+}
+
 impl Hunter {
     /// What they do in a step.
     pub fn hand(&self, world: &World) -> Input {
@@ -91,6 +100,17 @@ impl Hunter {
                 Role::Watch if matches!(diver.at, At::Deck { .. }) => return Input::NONE,
                 Role::Watch => Does::Mend,
                 Role::Gun(gun) => Does::Mount(self.side_of(world, boat, gun)),
+                Role::Hand => {
+                    let mending = matches!(diver.at, At::Deck { .. }) && boat.hull.points < whole;
+                    let steered = world.crew.pilot(boat.id).is_some_and(|mate| mate.member != self.member);
+                    if boat.hull.points * 10 < whole * 7 || mending {
+                        Does::Mend
+                    } else if steered {
+                        return Input::NONE;
+                    } else {
+                        Does::Helm
+                    }
+                }
                 Role::Mender(gun) => {
                     let mending = matches!(diver.at, At::Deck { .. }) && boat.hull.points < whole;
                     if boat.hull.points * 10 < whole * 7 || mending { Does::Mend } else { Does::Mount(self.side_of(world, boat, gun)) }
@@ -124,7 +144,7 @@ impl Hunter {
         if wants == Does::Helm && !abreast && (diver.pos.x > -11.5 && diver.pos.x < 21.5) {
             next = vec3(to.x, diver.pos.y, diver.pos.z);
         } else if !(wants == Does::Helm && abreast) && blocked(diver.pos, to) {
-            // In between the guns and the seat to a lane by the bulwark, and along it.
+            // In between the hatch and the seat to a lane by the bulwark, and along it.
             let side = if diver.pos.y < 0.0 { -9.8 } else { 9.8 };
             let (from, end) = if to.x > diver.pos.x { (-15.0, 25.0) } else { (25.0, -15.0) };
             let in_lane = (diver.pos.y - side).abs() < 1.2;
@@ -143,16 +163,17 @@ impl Hunter {
         input
     }
 
-    /// Their own gun, or a side's while something holds her there and nobody else is at
-    /// it.
+    /// Their own gun, or the ball while something holds her where theirs does not bear
+    /// and nobody else is in it.
     fn side_of(&self, world: &World, boat: &Craft, gun: u8) -> u8 {
         let holds = world.life.creatures.iter().find(|creature| creature.grips() == Some(Quarry::Craft(boat.id)));
-        let bears = |gun: u8| {
+        let mates = world.crew.divers.iter().any(|mate| mate.here() && mate.member != self.member && mate.at == At::Mount { craft: boat.id, mount: BALL });
+        let off = holds.is_some_and(|holds| {
             let mount = &MOUNTS[usize::from(gun)];
-            holds.is_some_and(|holds| wrapped(heading_tilt(holds.pos - boat.pos).0 - boat.heading - mount.faces).abs() < 1.2)
-        };
-        let mates = |gun: u8| world.crew.divers.iter().any(|mate| mate.here() && mate.member != self.member && mate.at == At::Mount { craft: boat.id, mount: gun });
-        [PORT_GUN, STARBOARD_GUN].into_iter().find(|side| bears(*side) && !mates(*side)).unwrap_or(gun)
+            let pivot = boat.pose(world.tick).to_world(mount.pivot);
+            wrapped(heading_tilt(holds.pos - pivot).0 - boat.heading - mount.faces).abs() > mount.arc
+        });
+        if off && !mates { BALL } else { gun }
     }
 
     /// The gun that bears on what is nearest, and the one they are at if none does.
@@ -162,12 +183,12 @@ impl Hunter {
             // On the way to one they stay on it.
             _ => {
                 let far = |gun: &u8| (marlin::STATIONS[usize::from(*gun) + 2].to - feet).length();
-                [HARPOON, PORT_GUN, STARBOARD_GUN].into_iter().min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(HARPOON)
+                [HARPOON, BALL].into_iter().min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(HARPOON)
             }
         };
         let near = |gun: u8| self.target(world, boat, gun).map(|at| (at - boat.pos).length());
         let kept = near(own).map(|far| far - 60.0);
-        let guns = [HARPOON, PORT_GUN, STARBOARD_GUN].into_iter().filter(|gun| *gun != own);
+        let guns = [HARPOON, BALL].into_iter().filter(|gun| *gun != own);
         let best = guns.filter_map(|gun| Some((near(gun)?, gun))).min_by(|a, b| a.0.total_cmp(&b.0));
         Does::Mount(match (kept, best) {
             (None, Some((_, gun))) => gun,
@@ -179,13 +200,15 @@ impl Hunter {
     /// The nearest of those that hunt that a gun turns to.
     fn target(&self, world: &World, boat: &Craft, gun: u8) -> Option<Vec3> {
         let mount = &MOUNTS[usize::from(gun)];
-        let pivot = boat.pose(world.tick).to_world(mount.pivot);
+        let pivot = eye_at(world, boat, gun);
         let held = boat.rig.as_ref().and_then(|rig| rig.line).map(|line| line.creature);
         let foes = world.life.creatures.iter().filter(|creature| creature.hunting() && !creature.kind.calm());
         let foes = foes.filter(|creature| gun != HARPOON || Some(creature.id) != held);
         let bears = foes.filter(|creature| {
             let (heading, tilt) = heading_tilt(creature.pos - pivot);
-            wrapped(heading - boat.heading - mount.faces).abs() < mount.arc && tilt < marlin::TILTS.1
+            let heading = wrapped(heading - boat.heading);
+            let (up, down) = marlin::tilts(gun, heading);
+            wrapped(heading - mount.faces).abs() < mount.arc && tilt < down && (gun == HARPOON || tilt > up - 0.04)
         });
         let far = |at: Vec3| (at - pivot).length();
         bears.map(|creature| creature.pos).filter(|at| far(*at) < 330.0).min_by(|a, b| far(*a).total_cmp(&far(*b)))
@@ -197,8 +220,7 @@ impl Hunter {
         let Some(at) = self.target(world, boat, gun) else {
             return turned(world, self.member, mount.faces, 0.2);
         };
-        // They see from over the gun.
-        let eye = boat.pose(world.tick).to_world(mount.pivot + vec3(0.0, 0.0, 9.0));
+        let eye = eye_at(world, boat, gun);
         let (heading, tilt) = heading_tilt(at - eye);
         let heading = wrapped(heading - boat.heading);
         let input = turned(world, self.member, heading, tilt);

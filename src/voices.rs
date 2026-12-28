@@ -49,7 +49,7 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
     voices.play("trench").level(dark.sqrt());
 
     // The water on the boat's side, which her own wash covers as she goes.
-    let boat = world.crafts.home();
+    let boat = world.crafts.home_by(ears);
     let share = (boat.vel.length() / boat.stats(&world.tuning).speed.max(1.0)).clamp(0.0, 1.0);
     let near = (1.0 - (boat.pos - ears).length() / LAPS).clamp(0.0, 1.0);
     voices
@@ -90,6 +90,7 @@ pub(crate) fn name(world: &World, seat: u32, voices: &mut Voices) {
             CraftKind::Pike => "sub_motor",
             CraftKind::Grampus => "great_motor",
             CraftKind::Walker => "walker_motor",
+            CraftKind::Rig => continue,
         };
         let top = craft.stats(tuning).speed;
         let share = (craft.vel.length() / top.max(1.0)).clamp(0.0, 1.0);

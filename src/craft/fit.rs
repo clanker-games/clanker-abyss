@@ -25,6 +25,8 @@ pub enum Class {
     Marlin,
     /// The walking suit, for one on the sea floor.
     Walker,
+    /// The rig, which takes none.
+    Rig,
 }
 
 /// What a slot takes.
@@ -70,7 +72,8 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Room,
         ],
         Class::Jetski => &[Sort::Lights],
-        Class::Marlin => &[Sort::Hull, Sort::Engine, Sort::Lights],
+        // The two weapons came after v0.9, at the end.
+        Class::Marlin => &[Sort::Hull, Sort::Engine, Sort::Lights, Sort::Weapon, Sort::Weapon],
         Class::Pike => &[
             Sort::Hull,
             Sort::Engine,
@@ -97,6 +100,7 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Room,
             Sort::Bay,
         ],
+        Class::Rig => &[],
         Class::Walker => &[Sort::Hull, Sort::Core, Sort::Lights, Sort::Sonar, Sort::Weapon],
     }
 }
@@ -130,10 +134,13 @@ pub enum Fitting {
     RivetGun,
     Warheads,
     WalkerPlating,
+    Launcher,
+    /// The large sub mends herself, `craft/mender.rs`.
+    SelfRepair,
 }
 
 impl Fitting {
-    pub const ALL: [Fitting; 22] = [
+    pub const ALL: [Fitting; 24] = [
         Fitting::PlatingI,
         Fitting::PlatingII,
         Fitting::PlatingIII,
@@ -156,6 +163,8 @@ impl Fitting {
         Fitting::RivetGun,
         Fitting::Warheads,
         Fitting::WalkerPlating,
+        Fitting::Launcher,
+        Fitting::SelfRepair,
     ];
 
     /// The sort of slot it goes in.
@@ -171,9 +180,9 @@ impl Fitting {
             Fitting::CellBank | Fitting::Reactor => Sort::Core,
             Fitting::Floodlights => Sort::Lights,
             Fitting::Sonar => Sort::Sonar,
-            Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads => Sort::Weapon,
+            Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads | Fitting::Launcher => Sort::Weapon,
             Fitting::Hold | Fitting::PikeHold => Sort::Store,
-            Fitting::Workshop | Fitting::Medbay => Sort::Room,
+            Fitting::Workshop | Fitting::Medbay | Fitting::SelfRepair => Sort::Room,
             Fitting::DockingBay => Sort::Bay,
         }
     }
@@ -184,12 +193,13 @@ impl Fitting {
             Fitting::PikePlating | Fitting::PikeRibs | Fitting::PikeHold | Fitting::RivetGun => {
                 matches!(class, Class::Pike)
             }
-            Fitting::WalkerPlating => matches!(class, Class::Walker),
+            Fitting::WalkerPlating | Fitting::Launcher => matches!(class, Class::Walker),
             Fitting::PlatingII
             | Fitting::PlatingIII
             | Fitting::ArcRing
             | Fitting::Medbay
-            | Fitting::DockingBay => matches!(class, Class::Grampus),
+            | Fitting::DockingBay
+            | Fitting::SelfRepair => matches!(class, Class::Grampus),
             Fitting::PlatingI => matches!(class, Class::Tender | Class::Grampus | Class::Marlin),
             Fitting::Hold | Fitting::Workshop => {
                 matches!(class, Class::Tender | Class::Grampus)
@@ -197,12 +207,29 @@ impl Fitting {
             Fitting::Reactor | Fitting::CellBank | Fitting::Decoys => {
                 matches!(class, Class::Pike | Class::Grampus | Class::Walker)
             }
-            Fitting::Tubes | Fitting::Warheads => matches!(class, Class::Pike | Class::Grampus),
-            Fitting::TwinScrews => !matches!(class, Class::Jetski | Class::Walker),
-            Fitting::SilentDrive => !matches!(class, Class::Jetski | Class::Marlin | Class::Walker),
-            Fitting::Sonar => !matches!(class, Class::Jetski | Class::Marlin),
-            Fitting::Floodlights => true,
+            Fitting::Tubes | Fitting::Warheads => matches!(class, Class::Pike | Class::Grampus | Class::Marlin),
+            Fitting::TwinScrews => !matches!(class, Class::Jetski | Class::Walker | Class::Rig),
+            Fitting::SilentDrive => !matches!(class, Class::Jetski | Class::Marlin | Class::Walker | Class::Rig),
+            Fitting::Sonar => !matches!(class, Class::Jetski | Class::Marlin | Class::Rig),
+            Fitting::Floodlights => !matches!(class, Class::Rig),
         }
+    }
+
+    /// The fitting it is laid over: a plating goes on the one before it and costs only
+    /// what it adds, so one bought early is never wasted. What is fitted is the
+    /// outermost, whose effect is that of all of them.
+    pub const fn over(self) -> Option<Fitting> {
+        match self {
+            Fitting::PlatingII => Some(Fitting::PlatingI),
+            Fitting::PlatingIII => Some(Fitting::PlatingII),
+            Fitting::PikeRibs => Some(Fitting::PikePlating),
+            _ => None,
+        }
+    }
+
+    /// It, and all that lies under it.
+    pub fn layers(self) -> impl Iterator<Item = Fitting> {
+        std::iter::successors(Some(self), |layer| layer.over())
     }
 
     /// Its name, the same as the good Supply sells.
@@ -230,6 +257,8 @@ impl Fitting {
             Fitting::RivetGun => "RIVET GUN",
             Fitting::Warheads => "WARHEADS",
             Fitting::WalkerPlating => crate::walker::PLATING,
+            Fitting::Launcher => "LAUNCHER",
+            Fitting::SelfRepair => "SELF-REPAIR",
         }
     }
 
@@ -237,10 +266,10 @@ impl Fitting {
     pub const fn note(self) -> &'static str {
         match self {
             Fitting::PlatingI => "rated deeper, takes more hits",
-            Fitting::PlatingII => "rated for the vents",
-            Fitting::PlatingIII => "rated for the trench floor",
+            Fitting::PlatingII => "over Plating I: to the vents",
+            Fitting::PlatingIII => "over Plating II: to the trench floor",
             Fitting::PikePlating => "rated for the slope",
-            Fitting::PikeRibs => "rated for the trench floor",
+            Fitting::PikeRibs => "over Pike plating: to the trench floor",
             Fitting::TwinScrews => "faster, louder, drinks power",
             Fitting::SilentDrive => "far quieter, a touch slower",
             Fitting::CellBank => "twice the power kept",
@@ -252,12 +281,14 @@ impl Fitting {
             Fitting::Decoys => "a noise to chase, not you",
             Fitting::Hold => "room for more cargo",
             Fitting::PikeHold => "a second ore basket",
-            Fitting::Workshop => "craft and refit at sea",
+            Fitting::Workshop => "a bench to craft at sea",
             Fitting::Medbay => "mends divers aboard",
             Fitting::DockingBay => "carries a Pike in the belly",
             Fitting::RivetGun => "a fast gun, runs on power",
             Fitting::Warheads => "torpedoes burst wider and harder",
             Fitting::WalkerPlating => "rated for the trench floor",
+            Fitting::Launcher => "small torpedoes, off its shoulder",
+            Fitting::SelfRepair => "welds and mends slowly, on power",
         }
     }
 }
@@ -286,6 +317,9 @@ pub struct Stats {
     /// The pieces of cargo its hold takes, and the torpedoes its racks do.
     pub hold: u32,
     pub torpedoes: u32,
+    /// The torpedoes on the ball of a MARLIN, whose racks hold depth charges.
+    #[serde(default)]
+    pub tubes: u32,
 }
 
 /// What a fitting changes: a share of a number, or so much more of it.
@@ -393,6 +427,15 @@ impl Fits {
         Ok(())
     }
 
+    /// The parts that go in to have `fitting` in a slot, those that lie under it with
+    /// it, and the parts that come out. What stays where it is is in neither.
+    pub fn change(&self, slot: usize, fitting: Fitting) -> (Vec<Fitting>, Vec<Fitting>) {
+        let held: Vec<Fitting> = self.slots.get(slot).copied().flatten().into_iter().flat_map(Fitting::layers).collect();
+        let takes = fitting.layers().filter(|layer| !held.contains(layer)).collect();
+        let gives = held.iter().copied().filter(|layer| !fitting.layers().any(|own| own == *layer)).collect();
+        (takes, gives)
+    }
+
     /// Fit it, and give back what was in the slot.
     pub fn put(&mut self, slot: usize, fitting: Fitting) -> Result<Option<Fitting>, NoFit> {
         self.may(slot, fitting)?;
@@ -419,7 +462,12 @@ impl Fits {
             stats.makes += effect.makes;
             stats.sonar += effect.sonar;
             stats.hold += effect.hold;
-            stats.torpedoes += effect.torpedoes;
+            // On a fishing boat they go on the ball, half as many as in a sub.
+            if self.class == Class::Marlin {
+                stats.tubes += effect.torpedoes / 2;
+            } else {
+                stats.torpedoes += effect.torpedoes;
+            }
         }
         stats
     }

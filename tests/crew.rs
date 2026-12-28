@@ -357,7 +357,7 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
             goods: Stock::of(&[(Good::Plate, 3)]),
             vessel: None,
             hauled: 0,
-            line: false,
+            line: false, cable: None
         });
     }
     let node = cut_first(&world);
@@ -371,7 +371,8 @@ fn a_save_brings_back_the_store_the_packs_the_craft_and_the_cut_ore() {
     let drops: Vec<_> = back.supply.drops.iter().map(|drop| (drop.seen, drop.lands)).collect();
     assert_eq!(drops, [(0, 0), (100, 600)]);
     assert_eq!(back.mining.at(node.spot).left, 1);
-    assert_eq!(back.crafts.list.len(), 2);
+    // The boat, the sub and the rig.
+    assert_eq!(back.crafts.list.len(), 3);
     assert_eq!(back.crafts.home().pos, world.crafts.home().pos);
     assert_eq!(back.check_invariants(), Ok(()));
 }
@@ -713,7 +714,7 @@ fn no_shore_holds_the_boat_for_good() {
     let mut rng = Rng::new(5);
     let (mut held, mut tried) = (0, 0);
     while tried < 80 {
-        let mut world = World::new(1, Tuning::default());
+        let mut world = World::new(1, Tuning { start: "boat".into(), ..Tuning::default() });
         let edge = abyss::seabed::MARGIN + 60.0;
         let at = vec2(rng.range_f32(edge, abyss::seabed::EAST - edge), rng.range_f32(edge, abyss::seabed::SOUTH - edge));
         // Near land or thin water, and with room to float.
@@ -810,16 +811,14 @@ fn nobody_stands_in_their_own_way_in_the_wheelhouse() {
         }
     }
     assert!(seen > 8);
-    // Before the chart and the console, the way in and the hint are told as ever.
-    for (does, prompt) in [(Does::Chart, "read the chart"), (Does::Refit, "refit")] {
-        let to = boat::STATIONS.iter().find(|station| station.does == does).expect("a station").to;
-        let mut world = two_aboard(to, if does == Does::Chart { -1.5 } else { 1.5 });
-        both(&mut world, Input::NONE);
-        let mut list = DrawList::new();
-        world.draw_seat(0, &mut list);
-        let told = list.commands().iter().any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains(prompt)));
-        assert!(told, "nothing says {prompt}");
-    }
+    // Before the chart the way in and the hint are told as ever.
+    let to = boat::STATIONS.iter().find(|station| station.does == Does::Chart).expect("a station").to;
+    let mut world = two_aboard(to, -1.5);
+    both(&mut world, Input::NONE);
+    let mut list = DrawList::new();
+    world.draw_seat(0, &mut list);
+    let told = list.commands().iter().any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains("read the chart")));
+    assert!(told, "nothing says how to read it");
 }
 
 /// A walk by its name: from where on her deck, looking which way, and what is held for

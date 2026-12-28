@@ -18,6 +18,7 @@
 //! - [`screens`]: the pages for all of it, and [`pages`] their drawing.
 //! - [`turn`]: one diver's turn at all of it in a step. `world` is where the
 //!   game's `World` calls it.
+//! - [`uplink`]: trade from under the water: a base's cable, the large sub's float.
 //! - [`show`]: the drops in the scene. [`gauges`]: a diver's own numbers.
 
 pub mod contracts;
@@ -35,6 +36,7 @@ pub mod screens;
 pub mod show;
 pub mod stock;
 pub mod turn;
+pub mod uplink;
 mod world;
 
 use std::collections::BTreeSet;
@@ -52,8 +54,12 @@ use requests::{RequestId, RequestTuning, Requests};
 use rig::{Rig, RigTuning};
 use screens::Screen;
 use stock::Stock;
+use uplink::{Cable, Float, FloatTuning, Riser, Sends};
 
+use crate::craft::fit::Fitting;
+use crate::Place3;
 use crate::thrown::Throw;
+
 /// What part of its price a piece of gear costs that orbit has sold the crew before:
 /// one in so many. No less than orbit pays for any, or a crew could trade in it.
 pub const COPIES: u32 = 4;
@@ -72,6 +78,9 @@ pub struct SupplyTuning {
     /// From v0.5 on.
     #[serde(default = "requests::since_v0_5")]
     pub request: RequestTuning,
+    /// From v0.10 on.
+    #[serde(default = "uplink::since_v0_10")]
+    pub float: FloatTuning,
     pub gear: GearTuning,
     pub hands: HandsTuning,
     /// From v0.9 on.
@@ -92,6 +101,8 @@ pub enum SupplyEvent {
     /// empty.
     PodOpened { drop: u32, by: u32, pieces: u32 },
     PodHauled { drop: u32, pieces: u32 },
+    /// A pod came down a base's cable, and what was in it is in the stores.
+    PodCabled { drop: u32, pieces: u32, at: Place3 },
     /// A vessel came down here, facing this way, and floats free.
     Arrived { good: Good, x: f32, y: f32, heading: f32 },
     /// A diver took up goods that floated loose.
@@ -101,7 +112,10 @@ pub enum SupplyEvent {
     Sent { by: u32, contract: ContractId, pieces: u32 },
     /// A lifter leaves the deck with all that a diver sold and sent up while
     /// their page was open.
-    LiftedOff,
+    LiftedOff { x: f32, y: f32 },
+    /// The large sub let a float go with the goods, and how many hunters its hum
+    /// calls.
+    FloatAway { hull: u32, came: u32, at: Place3 },
     ContractMet { contract: ContractId, credits: u32 },
     TierOpened { tier: u32 },
     /// Orbit asks for something; it was met, and the crew's new rank if it
@@ -156,7 +170,7 @@ impl SupplyEvent {
 
     /// Whether it is heard from a place, and not by the whole crew.
     pub fn placed(&self) -> bool {
-        let dropped = matches!(self, SupplyEvent::DropLanded { .. } | SupplyEvent::PodHauled { .. } | SupplyEvent::LiftedOff);
+        let dropped = matches!(self, SupplyEvent::DropLanded { .. } | SupplyEvent::PodHauled { .. } | SupplyEvent::PodCabled { .. } | SupplyEvent::LiftedOff { .. } | SupplyEvent::FloatAway { .. });
         dropped || self.by().is_some() || self.from().is_some()
     }
 
@@ -180,10 +194,11 @@ impl SupplyEvent {
             SupplyEvent::Ordered { .. } => "order",
             SupplyEvent::DropSeen { .. } => "drop_seen",
             SupplyEvent::DropLanded { .. } => "splash",
-            SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } => "pod_open",
+            SupplyEvent::PodOpened { .. } | SupplyEvent::PodHauled { .. } | SupplyEvent::PodCabled { .. } => "pod_open",
             SupplyEvent::Took { .. } | SupplyEvent::Sold { .. } | SupplyEvent::Sent { .. } => "gather",
             SupplyEvent::Arrived { .. } | SupplyEvent::RequestCame { .. } | SupplyEvent::LetGo { .. } => return None,
-            SupplyEvent::LiftedOff => "send_up",
+            SupplyEvent::LiftedOff { .. } => "send_up",
+            SupplyEvent::FloatAway { .. } => "float",
             SupplyEvent::ContractMet { .. } | SupplyEvent::RequestMet { .. } => "contract",
             SupplyEvent::TierOpened { .. } => "tier",
             SupplyEvent::Made { .. } => "made",
@@ -256,12 +271,21 @@ pub enum Refusal {
     TooBig,
     DropsFull,
     NoRoom,
+    /// The same by a base.
+    NoRoomHere,
     QueueFull,
     Gone,
     Nothing,
     SuitFull,
     /// It is made nowhere but at a base's fabricator.
     NeedsBase,
+    OneBoat,
+    /// The large sub's float sends goods up, and calls nothing down.
+    NoOrders,
+    /// Her float is out.
+    FloatOut,
+    /// A plating with none for it to go over.
+    NothingUnder,
 }
 
 impl Refusal {
@@ -273,20 +297,25 @@ impl Refusal {
             Refusal::Credits => "Not enough credits",
             Refusal::Goods => "Not enough goods",
             Refusal::PackFull => "Your pack is full",
-            Refusal::TooBig => "It is on a line: bring the boat nearer",
+            Refusal::TooBig => "It is on a line: it hangs too far off",
             Refusal::DropsFull => "Fetch the drops on the water first",
-            Refusal::NoRoom => "Move the boat to deeper, clearer water",
+            Refusal::NoRoom => "No room by you: find deeper, clearer water",
+            Refusal::NoRoomHere => "No clear water here: order at the rig",
             Refusal::QueueFull => "The workshop is busy",
             Refusal::Gone => "Orbit no longer asks for that",
             Refusal::Nothing => "Nothing to do",
             Refusal::SuitFull => "Take something off first",
             Refusal::NeedsBase => "Only at a base's fabricator",
+            Refusal::OneBoat => "One boat a crew, and it is yours",
+            Refusal::NoOrders => "Order at the boat, the rig or a base's uplink",
+            Refusal::FloatOut => "The float is not back yet",
+            Refusal::NothingUnder => "Order the plating it goes over too",
         }
     }
 }
 
 /// Where a player is, for what they may do there.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
     /// At the crew's stores, and at the uplink to orbit, and at a workshop.
     pub stores: bool,
@@ -296,8 +325,49 @@ pub struct Place {
     pub suits: bool,
     /// In a base, whose fabricator makes what no other workshop does.
     pub base: bool,
-    /// Where the boat is, which drops land round.
+    /// Where the boat or the rig is, which drops land round.
     pub boat: Vec2,
+    /// Where in the rig's drydock a boat may come down, for one who orders there.
+    pub dock: Option<Vec2>,
+    /// The cable of the base's uplink, which its pods come down instead.
+    pub cable: Option<Cable>,
+    /// The float of the large sub they are in.
+    pub float: Float,
+    /// How many of each fitting the crew's craft have on them, what lies under a
+    /// plating with it, in the order of [`Fitting::ALL`].
+    pub fitted: [u8; Fitting::ALL.len()],
+}
+
+impl Place {
+    /// Out in the water, where nothing of it is.
+    pub const NOWHERE: Place = Place {
+        stores: false,
+        uplink: false,
+        workshop: false,
+        suits: false,
+        base: false,
+        boat: Vec2::ZERO,
+        dock: None,
+        cable: None,
+        float: Float::None,
+        fitted: [0; Fitting::ALL.len()],
+    };
+
+    /// Whether goods go up to orbit from here.
+    pub const fn sends(&self) -> Sends {
+        match self.float {
+            _ if self.uplink => Sends::Now,
+            Float::Ready => Sends::Now,
+            Float::Out => Sends::Later,
+            Float::None => Sends::Never,
+        }
+    }
+}
+
+impl Default for Place {
+    fn default() -> Place {
+        Place::NOWHERE
+    }
 }
 
 /// A making at a workshop.
@@ -340,6 +410,16 @@ pub struct Supply {
     /// it costs less ([`Supply::price`]). None in a save from before there was any.
     #[serde(default)]
     pub patterns: Option<BTreeSet<Good>>,
+    /// Whether the crew has its boat, or she is on her way: orbit sends one, and no more.
+    #[serde(default)]
+    pub has_boat: bool,
+    /// What goes up through the water with goods for orbit.
+    #[serde(default)]
+    pub risers: Vec<Riser>,
+    /// Whether a plating is one of the layers of a hull. In a save from before, each
+    /// was a whole hull by itself.
+    #[serde(default)]
+    pub layered: bool,
 }
 
 /// One diver's part.
@@ -359,6 +439,9 @@ pub struct Kit {
     /// they close their page.
     #[serde(default)]
     pub loaded: bool,
+    /// The craft or the base they sent them up from.
+    #[serde(default)]
+    pub loaded_in: Option<u32>,
     /// What a suit bay has fitted to their suit.
     #[serde(default)]
     pub rig: Rig,
@@ -440,6 +523,9 @@ impl Supply {
             lost_walkers: 0,
             requests: Requests::default(),
             patterns: Some(BTreeSet::new()),
+            has_boat: false,
+            risers: Vec::new(),
+            layered: true,
         }
     }
 
@@ -448,6 +534,7 @@ impl Supply {
     pub fn kept(&self, tick: u32) -> Supply {
         let mut kept = self.clone();
         kept.lifts.clear();
+        kept.risers.clear();
         kept.hands = Hands {
             loot: std::mem::take(&mut kept.hands.loot),
             ..Hands::default()
@@ -476,6 +563,7 @@ impl Supply {
         for (good, count) in back.lines() {
             self.stores.add(good, count);
         }
+        self.lay_platings();
         self
     }
 
@@ -493,7 +581,7 @@ impl Supply {
 
     /// Whether orbit sells a good to the crew now.
     pub fn sells(&self, good: Good) -> bool {
-        good.about().price > 0 && self.contracts.opened(good)
+        good.about().price > 0 && self.contracts.opened(good) && !(good == Good::Tender && self.has_boat)
     }
 
     /// How many of a vessel were lost that orbit has not replaced yet.
@@ -544,18 +632,24 @@ impl Supply {
         self.earned = self.earned.saturating_add(credits);
     }
 
-    /// Send off what a diver has sold and sent up, all in one lifter, once
-    /// their page is closed, however it was closed. Two leave a second apart.
-    pub fn send_off(&mut self, kit: &mut Kit, boat: Vec2, tick: u32, events: &mut Vec<SupplyEvent>) {
+    /// Whether what a diver has sold and sent up leaves now: once their page is closed,
+    /// however it was closed. Two leave a second apart.
+    pub fn leaves(&self, kit: &Kit, tick: u32) -> bool {
         let clear = self.lifts.last().is_none_or(|lift| tick.wrapping_sub(lift.born) >= 60);
-        if kit.loaded && !kit.screen.is_open() && clear {
+        kit.loaded && !kit.screen.is_open() && clear
+    }
+
+    /// Send it off from the deck of the boat, all in one lifter.
+    pub fn send_off(&mut self, kit: &mut Kit, boat: Vec2, tick: u32, events: &mut Vec<SupplyEvent>) {
+        if self.leaves(kit, tick) {
             kit.loaded = false;
-            self.lifts.push(Lift {
-                at: boat.at_height(12.0),
-                born: tick,
-            });
-            events.push(SupplyEvent::LiftedOff);
+            self.lift_off(boat.at_height(12.0), tick, events);
         }
+    }
+
+    fn lift_off(&mut self, at: Vec3, tick: u32, events: &mut Vec<SupplyEvent>) {
+        self.lifts.push(Lift { at, born: tick });
+        events.push(SupplyEvent::LiftedOff { x: at.x, y: at.y });
     }
 
     /// Do what member `by` asks, or say why not. `open` says whether the
@@ -570,19 +664,27 @@ impl Supply {
         open: &impl Fn(Vec2, f32) -> bool,
     ) -> Result<(), Refusal> {
         let need = |there: bool| if there { Ok(()) } else { Err(Refusal::NotHere) };
+        let sends = || match place.sends() {
+            Sends::Now => Ok(()),
+            Sends::Later => Err(Refusal::FloatOut),
+            Sends::Never => Err(Refusal::NotHere),
+        };
         match command {
             Command::Order(order) => {
+                if !place.uplink && place.float != Float::None {
+                    return Err(Refusal::NoOrders);
+                }
                 need(place.uplink)?;
-                self.order(by, order, place.boat, asked, open)
+                self.order(by, order, place, asked, open)
             }
             Command::Send(id) => {
-                need(place.uplink)?;
+                sends()?;
                 self.send(by, *id, asked)?;
                 kit.loaded = true;
                 Ok(())
             }
             Command::Sell(good, count) => {
-                need(place.uplink)?;
+                sends()?;
                 let count = (*count).min(self.stores.count(*good));
                 let credits = good.about().worth * count;
                 if good.about().worth == 0 {
@@ -605,7 +707,7 @@ impl Supply {
                 self.make_all(by, id.request().goods(), kit, place, asked)
             }
             Command::Meet(id) => {
-                need(place.uplink)?;
+                sends()?;
                 if !self.requests.is_open(*id) {
                     return Err(Refusal::Gone);
                 }
@@ -622,7 +724,7 @@ impl Supply {
                 Ok(())
             }
             Command::LetGo(id) => {
-                need(place.uplink)?;
+                sends()?;
                 if !self.requests.is_open(*id) {
                     return Err(Refusal::Gone);
                 }
@@ -732,7 +834,7 @@ impl Supply {
         &mut self,
         by: u32,
         order: &Stock,
-        boat: Vec2,
+        place: &Place,
         asked: &mut Asked,
         open: &impl Fn(Vec2, f32) -> bool,
     ) -> Result<(), Refusal> {
@@ -741,7 +843,16 @@ impl Supply {
         }
         if let Some((good, _)) = order.lines().find(|(good, _)| !self.sells(*good)) {
             let sold = good.about().price > 0;
+            if good == Good::Tender && self.has_boat {
+                return Err(Refusal::OneBoat);
+            }
             return Err(if sold { Refusal::NotOpen } else { Refusal::NotSold });
+        }
+        if order.count(Good::Tender) > 1 {
+            return Err(Refusal::OneBoat);
+        }
+        if order.lines().any(|(good, _)| self.lies_bare(good, order, place)) {
+            return Err(Refusal::NothingUnder);
         }
         let (cost, count) = self.cost(order, asked.tuning);
         if self.credits < cost {
@@ -757,8 +868,17 @@ impl Supply {
         let mut taken: Vec<Vec2> = self.drops.iter().map(|drop| drop.at).collect();
         let mut coming = Vec::new();
         for (index, (goods, vessel)) in loads.enumerate() {
-            let at = drops::landing(asked.rng, boat, vessel, &taken, tuning, open)
-                .ok_or(Refusal::NoRoom)?;
+            let far = |at: &Vec2| taken.iter().all(|other| (*other - *at).length() > 120.0);
+            let (at, cable) = match (place.lands(&goods, vessel), place.dock.filter(far)) {
+                ((at, Some(foot)), _) => (at, Some(foot)),
+                // A boat comes down in the drydock, where it is reached with dry feet.
+                (_, Some(dock)) if vessel == Some(Good::Tender) => (dock, None),
+                ((round, None), _) => {
+                    let found = drops::landing(asked.rng, round, vessel, &taken, tuning, open);
+                    let none = if round == place.boat { Refusal::NoRoom } else { Refusal::NoRoomHere };
+                    (found.ok_or(none)?, None)
+                }
+            };
             taken.push(at);
             let wait = if vessel.is_some() { tuning.wait_vessel } else { tuning.wait };
             let seen = asked.tick + wait + index as u32 * tuning.apart;
@@ -772,12 +892,14 @@ impl Supply {
                 vessel,
                 hauled: 0,
                 line: false,
+                cable,
             });
         }
         self.credits -= cost;
         for (good, _) in order.lines().filter(|(good, _)| good.class() == Class::Gear) {
             self.patterns.get_or_insert_default().insert(good);
         }
+        self.has_boat |= order.count(Good::Tender) > 0;
         self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
         self.lost_jetskis -= self.lost_jetskis.min(order.count(Good::Jetski));
         self.lost_marlins -= self.lost_marlins.min(order.count(Good::Marlin));
@@ -931,7 +1053,7 @@ impl Supply {
                 .map_or(f32::MAX, |at| (at - pos).length())
         };
         (self.drops.iter())
-            .filter(|drop| drop.vessel.is_none())
+            .filter(|drop| drop.vessel.is_none() && drop.cable.is_none())
             .filter(|drop| drop.phase(tick, &tuning.drop) == Phase::Down)
             .filter(|drop| far(drop) <= tuning.drop.reach)
             .min_by(|a, b| far(a).total_cmp(&far(b)).then(a.id.cmp(&b.id)))
@@ -957,7 +1079,7 @@ impl Supply {
         let lined = pod.heavy() && !pod.line;
         if lined {
             pod.line = true;
-            kit.note("A line is on it: the boat hauls it in");
+            kit.note("A line is on it: it is hauled in now");
         }
         if pieces == 0 && !lined {
             let carried = pod.goods.lines().any(|(good, _)| good.carried());
@@ -1012,19 +1134,27 @@ impl Supply {
             let down = drop.phase(tick, &tuning.drop) == Phase::Down && drop.vessel.is_none();
             let reach = if drop.line { tuning.drop.line_reach } else { tuning.drop.haul_reach };
             let beside = |boat: &Vec2| (*boat - drop.at).length() <= reach;
-            if down && boats.iter().any(beside) {
+            if down && (drop.cable.is_some() || boats.iter().any(beside)) {
                 drop.hauled += 1;
             } else {
                 drop.hauled = 0;
             }
-            if drop.hauled >= tuning.drop.haul.max(1) {
+            // Down the cable to its foot, or in to the boat.
+            let there = match drop.cable {
+                Some(foot) => drop.hauled > 0 && uplink::lowered(drop.hauled) <= foot,
+                None => drop.hauled >= tuning.drop.haul.max(1),
+            };
+            if there {
                 let goods = std::mem::take(&mut drop.goods);
                 let mut pieces = 0;
                 for (good, count) in goods.lines() {
                     self.stores.add(good, count);
                     pieces += count;
                 }
-                events.push(SupplyEvent::PodHauled { drop: drop.id, pieces });
+                events.push(match drop.cable {
+                    Some(foot) => SupplyEvent::PodCabled { drop: drop.id, pieces, at: drop.at.at_height(foot).into() },
+                    None => SupplyEvent::PodHauled { drop: drop.id, pieces },
+                });
             }
         }
         self.drops.retain(|drop| match drop.vessel {
@@ -1032,6 +1162,7 @@ impl Supply {
             None => !drop.goods.is_empty(),
         });
         self.lifts.retain(|lift| tick.wrapping_sub(lift.born) < drops::LIFT_STEPS);
+        self.step_risers(tick, &tuning.float, events);
     }
 
     /// What must never be true of the crew's part, or of a diver's kit.

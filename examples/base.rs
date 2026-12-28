@@ -25,6 +25,7 @@ fn main() {
             cell,
             side,
             ok: Ok(()),
+            alone: None,
         };
         let may = may_place(bases.first(), &ghost, &tuning, &|_, _| false, &|_| false);
         if let Err(why) = may {
@@ -76,9 +77,9 @@ fn main() {
         seabed::draw(&mut d, eye, 520.0, 60, abyss::water::Hidden::NOTHING);
         draw(&mut d, &bases, eye, 520.0, inside.then_some(base.id), 60, &[]);
         if inside {
-            draw_inside(&mut d, base, eye, 60, &[], &[]);
+            draw_inside(&mut d, base, eye, 60, &[], (&[], &[]));
         } else {
-            let mut ghost = Ghost { base: Some(base.id), frame, part: Part::Room, cell: [2, -1, 0], side: 0, ok: Ok(()) };
+            let mut ghost = Ghost { base: Some(base.id), frame, part: Part::Room, cell: [2, -1, 0], side: 0, alone: None, ok: Ok(()) };
             draw_ghost(&mut d, &ghost, 0);
             ghost = Ghost { part: Part::DockPool, cell: [0, 3, 0], ok: Err(build::Why::Ground), ..ghost };
             draw_ghost(&mut d, &ghost, 0);

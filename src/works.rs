@@ -27,7 +27,6 @@ use serde::{Deserialize, Serialize};
 use crate::base::Base;
 use crate::base::build::{Ghost, Sight, Why, off_sight};
 use crate::base::parts::Part;
-use crate::base::plan;
 use crate::base::sentry::{self, SentryTuning};
 use crate::craft::deck::Frame;
 use crate::craft::{CraftKind, grampus};
@@ -202,10 +201,10 @@ impl Work {
 }
 
 /// How high and how wide an extractor and a turret stand, as what stops a diver.
-const TALL: f32 = 34.0;
-const WIDE: f32 = 8.0;
-const TURRET_TALL: f32 = 18.0;
-const TURRET_WIDE: f32 = 4.0;
+pub(crate) const TALL: f32 = 34.0;
+pub(crate) const WIDE: f32 = 8.0;
+pub(crate) const TURRET_TALL: f32 = 18.0;
+pub(crate) const TURRET_WIDE: f32 = 4.0;
 /// How high its gun turns, and how high the middle of an extractor is.
 const GUN: f32 = 15.0;
 const MIDDLE: f32 = 17.0;
@@ -342,7 +341,7 @@ impl Works {
                 if self.drills.iter().any(|drill| drill.rig == Some(piece.id)) {
                     continue;
                 }
-                let at = base.frame.to_world(plan::middle(piece.part, piece.cell));
+                let at = base.frame.to_world(piece.foot());
                 let spots = self.rig_spots(at, tuning);
                 self.drills.push(Drill { rig: Some(piece.id), ..drill(ids.next_id(), at, base.frame.heading, spots, tuning.rig_hp) });
             }
@@ -418,7 +417,7 @@ fn drill(id: u32, at: Vec3, heading: f32, spots: Vec<u32>, hp: i32) -> Drill {
 }
 
 /// Where a wind comes from, in a word, by the way there: north is up on the chart.
-fn wind(way: Vec2) -> &'static str {
+pub(crate) fn wind(way: Vec2) -> &'static str {
     const WINDS: [&str; 8] = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
     let eighth = (trig::atan2(way.y, way.x) / TAU * 8.0).round() as i32;
     WINDS[eighth.rem_euclid(8) as usize]
@@ -567,7 +566,7 @@ impl World {
                 let far = match craft.kind {
                     CraftKind::Pike | CraftKind::Walker => (craft.pos - top).length() - craft.kind.bound(),
                     CraftKind::Grampus => grampus::out_of(craft.frame().to_local(top)),
-                    CraftKind::Tender | CraftKind::Jetski | CraftKind::Marlin => return None,
+                    CraftKind::Tender | CraftKind::Jetski | CraftKind::Marlin | CraftKind::Rig => return None,
                 };
                 (far <= tuning.hose).then_some((far, craft.id))
             })
@@ -588,12 +587,15 @@ impl World {
         self.fell(before, events);
     }
 
-    /// What falls to a gun leaves as much as what falls to a blade, and is counted
-    /// for a hunt: the kills among the events from `before` on.
+    /// What falls to a turret is counted, for a hunt too, but leaves no biogel: the kills
+    /// among the events from `before` on.
     fn fell(&mut self, before: usize, events: &[Event]) {
         for event in &events[before..] {
             if let Event::Killed { kind, at, .. } = event {
-                self.slain(*kind, vec3(at[0], at[1], at[2]));
+                self.kills += 1;
+                self.supply.requests.slain(*kind);
+                let left = self.tuning.life.leaves_alone(*kind);
+                self.supply.hands.leave(&mut self.ids, vec3(at[0], at[1], at[2]), left, self.tick, false);
             }
         }
     }
@@ -742,7 +744,7 @@ impl World {
             return None;
         }
         let heading = wrapped(trig::atan2(sight.way.y, sight.way.x));
-        let ghost = |at: Vec3, ok: Result<(), Why>| Some(Ghost { base: None, frame: Frame::new(at, heading), part, cell: [0; 3], side: 0, ok });
+        let ghost = |at: Vec3, ok: Result<(), Why>| Some(Ghost { base: None, frame: Frame::new(at, heading), part, cell: [0; 3], side: 0, alone: None, ok });
         if part == Part::Extractor {
             let node = (self.mining.near(sight.eye.ground(), reach))
                 .filter(|node| node.left > 0 && ore_of(node.spot).is_some())

@@ -74,6 +74,10 @@ pub struct Drop {
     /// from as far as its line goes.
     #[serde(default)]
     pub line: bool,
+    /// How high the foot of the cable is that a base's uplink takes it down by, into
+    /// the stores.
+    #[serde(default)]
+    pub cable: Option<f32>,
 }
 
 impl Drop {
@@ -141,6 +145,12 @@ impl Drop {
                 let plunge = (1.0 - age as f32 / 60.0).max(0.0);
                 let (dive, _) = trig::sin_cos(age as f32 / 60.0 * PI);
                 let wave = crate::surface::swell(self.at, tick);
+                if self.cable.is_some() && self.hauled > 0 {
+                    let low = super::uplink::lowered(self.hauled);
+                    // The waves let go of it on its way under.
+                    let left = (1.0 + low / 20.0).max(0.0);
+                    return Some(self.at.at_height((wave + bob - dive * plunge.min(1.0) * 14.0) * left + low));
+                }
                 Some(self.at.at_height(wave + bob - dive * plunge.min(1.0) * 14.0))
             }
         }
@@ -214,7 +224,7 @@ fn berth(vessel: Option<Good>) -> (f32, f32) {
         None => (14.0, 0.0),
         Some(Good::Grampus) => (200.0, 260.0),
         Some(Good::Jetski) => (20.0, 45.0),
-        Some(Good::Marlin) => (68.0, 90.0),
+        Some(Good::Marlin | Good::Tender) => (68.0, 90.0),
         Some(Good::Walker) => (24.0, 60.0),
         Some(_) => (40.0, 90.0),
     }

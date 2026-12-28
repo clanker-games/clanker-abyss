@@ -6,20 +6,23 @@ use engine::prelude::*;
 
 use super::hands::Page;
 use crate::base;
+use crate::base::build::Why;
 use crate::base::parts::{Goes, Part};
 use crate::craft::deck::Frame;
 use crate::craft::drive::ORDERS;
 use crate::craft::fit::{Fitting, Stats};
 use crate::craft::gear::{self, Found, in_shock};
 use crate::craft::interior::{self, Inside};
+use crate::craft::mender::{self, Mends};
 use crate::craft::sight::Sight;
 use crate::craft::{Aboard, Craft, CraftKind, grampus};
-use crate::crew::{At, Diver, Prompt};
+use crate::crew::{At, Diver};
 use crate::mining::Node;
 use crate::supply::craft::recipe_of;
+use crate::supply::gauges::FITTED_Y;
 use crate::supply::goods::Good;
-use crate::work::draw_breaches;
-use crate::{CANVAS_SIZE, World, hud, seabed, water};
+use crate::work::{draw_breaches, draw_mender};
+use crate::{CANVAS_SIZE, World, hud, keys, seabed, water};
 
 /// How far off a way in is marked.
 const MARKED: f32 = 420.0;
@@ -46,6 +49,7 @@ fn rooms_of<T>(craft: &Craft, tick: u32, doors: &[f32], wheel: Vec2, work: impl 
         water: &craft.hull.water,
         shut: craft.hull.shut,
         doors,
+        lids: &[],
         wheel,
         lit,
         skin: base::draw::skin(craft.look.trim.color(), lit),
@@ -107,6 +111,23 @@ impl World {
         }
     }
 
+    /// How far open the grating over the well of each ladder in some rooms is, in the
+    /// order of their deck's: by where who climbs there is seen to be.
+    fn lids(&self, id: u32) -> Vec<f32> {
+        let climbers = self.crew.divers.iter().filter(|diver| diver.here() && self.figure_aboard(diver.member) == Some(id));
+        let feet: Vec<Vec3> = climbers.map(|diver| self.figure_feet(diver.member)).collect();
+        let lids = self.crafts.aboard(id).and_then(|aboard| {
+            aboard.rooms(|deck, _, _| {
+                let open = |ladder| {
+                    let climbs = feet.iter().filter(|feet| deck.on_ladder(**feet) == Some(ladder));
+                    climbs.filter_map(|feet| deck.climbed(*feet)).map(|(up, high)| interior::lid_for(up, high)).fold(0.0, f32::max)
+                };
+                deck.ladders.iter().map(open).collect()
+            })
+        });
+        lids.unwrap_or_default()
+    }
+
     /// The bases, the decoys, the rooms the eye is in, and a builder's ghost:
     /// their part of a scene under the water.
     pub(crate) fn draw_vessels(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
@@ -121,94 +142,60 @@ impl World {
             gear::draw_arc(d, &craft.frame(), &grampus::BALLS, &craft.gear, self.tick, shine);
         }
         if let Some((id, aboard)) = within.and_then(|id| Some((id, self.crafts.aboard(id)?))) {
-            let between = self.room_doors(id);
+            let (between, lids) = (self.room_doors(id), self.lids(id));
             match aboard {
                 Aboard::Craft(craft) => {
                     let local = craft.frame().to_local(eye);
-                    let _ = rooms_of(craft, self.tick, &between, self.wheel_of(id), |inside| inside.draw(d, local));
+                    let _ = rooms_of(craft, self.tick, &between, self.wheel_of(id), |inside| Inside { lids: &lids, ..*inside }.draw(d, local));
                 }
-                Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick, &doors, &between),
+                Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick, &doors, (&between, &lids)),
             }
             draw_breaches(d, &aboard, self.tick, self.tuning.vessels.hull.weld);
+            if let Aboard::Craft(craft) = aboard
+                && let Some(Mends::Welds(breach)) = self.mends(craft)
+            {
+                draw_mender(d, &aboard, breach, self.tick, self.tuning.vessels.hull.weld);
+            }
             self.draw_rigs(d, id, &aboard, eye);
         }
         for diver in self.crew.divers.iter().filter(|diver| diver.here() && diver.build.is_some()) {
             if let Some(ghost) = self.ghost(diver.member) {
                 base::draw::draw_ghost(d, &ghost, self.tick);
+                // With the cable it would have.
+                if let Some(base) = ghost.base.filter(|_| ghost.alone.is_some() && ghost.ok.is_ok()).and_then(|id| self.crafts.base(id)) {
+                    let line = base::draw::cable(base, ghost.piece(0).foot());
+                    base::draw::draw_cable(d, &line, (eye, reach), GOOD, ("ghost", 1));
+                }
             }
         }
     }
 
-    /// What the buttons do for a diver in rooms, at a console, at the large
-    /// sub's posts or building. None for one who does none of that.
+    /// What the buttons do for a diver at a console, at a post of a MARLIN or building:
+    /// there they have other work than elsewhere. None for one who does none of that.
     pub(crate) fn vessel_hints(&self, member: u8) -> Option<Vec<Hint>> {
         let diver = self.crew.get(member);
-        let mut hints = Vec::new();
-        if diver.panel.is_some_and(|open| open.page == Page::Chart) {
-            return Some(vec![
-                Hint::note("mouse or arrows point"),
-                Hint::key("{fire}", "pin on or off"),
-                Hint::key("{mine}", "next sign"),
-                Hint::key("{use}", "leave"),
-            ]);
-        }
         if let Some(open) = diver.panel {
-            hints.push(Hint::note("arrows choose"));
-            hints.push(Hint::key(buttons::A, "do it"));
-            if open.page == Page::Refit && self.yard(open.at).len() > 1 {
-                hints.push(Hint::key("{build}", "next craft"));
-            }
-            hints.push(Hint::key("{use}", "leave"));
-            return Some(hints);
+            return Some(match open.page {
+                Page::Chart => vec![
+                    Hint::note("mouse or arrows point"),
+                    Hint::key("{fire}", "pin on or off"),
+                    Hint::key("{mine}", "next sign"),
+                    Hint::key("{use}", "leave"),
+                ],
+                _ => vec![Hint::note("arrows choose"), Hint::key(buttons::A, "do it"), Hint::key("{use}", "leave")],
+            });
         }
         if diver.build.is_some() {
-            hints.push(Hint::key("{fire}", "set it"));
-            hints.push(Hint::key("{use}", "next part"));
-            if self.ghost(member).is_some_and(|ghost| ghost.starts()) {
-                hints.push(Hint::key("{ping}", "higher"));
-                hints.push(Hint::key("{decoy}", "lower"));
-            }
-            hints.push(Hint::key("{mine}", "take away"));
-            hints.push(Hint::key("{build}", "stop building"));
-            return Some(hints);
+            // Setting it down and lifting it are in the lines on the part.
+            return Some(vec![Hint::key("{use}", "all parts"), Hint::key("{mine}", "take away"), Hint::key("{build}", "stop building")]);
         }
-        if let Some(lines) = self.deck_lines(member) {
-            return Some(lines.hints);
-        }
-        let aboard = diver.aboard().and_then(|id| self.crafts.aboard(id)).filter(Aboard::roomy)?;
-        let prompt = self.prompt(member);
-        if let (Aboard::Craft(_), At::Helm { .. } | At::Guns { .. }) = (aboard, diver.at) {
-            let helm = matches!(diver.at, At::Helm { .. });
-            // At the helm the bar is full, and the lines beside it have what she
-            // fights with.
-            if let Some(craft) = diver.guns().and_then(|id| self.crafts.get(id)) {
-                if craft.torpedoes > 0 {
-                    hints.push(Hint::key("{fire}", "torpedo"));
-                }
-                if craft.fits.has(Fitting::ArcRing) {
-                    hints.push(Hint::key("{mine}", "arc ring"));
-                }
-            }
-            if helm {
-                hints.push(Hint::note("up, down: speed"));
-                hints.push(Hint::note("left, right: rudder"));
-                hints.push(Hint::key(buttons::A, "rise"));
-                hints.push(Hint::key(buttons::B, "dive"));
-            }
-            if helm {
-                hints.push(Hint::key("{view}", if diver.outside { "inside" } else { "outside" }));
-            }
-        } else if let Some(Prompt::Ladder { up, .. }) = prompt {
-            if aboard.both_ways(diver.pos) {
-                hints.push(Hint::note(if up { "look down to go down" } else { "look up to go up" }));
-            }
-        } else if matches!(aboard, Aboard::Base(_)) {
-            hints.push(Hint::key("{build}", "build"));
-        }
-        if let Some(prompt) = prompt {
-            hints.push(Hint::key("{use}", prompt.words()));
-        }
-        Some(hints)
+        self.deck_lines(member).filter(|_| matches!(diver.at, At::Mount { .. })).map(|lines| lines.hints)
+    }
+
+    /// What a craft's self-repair does now, if it is fitted with one.
+    pub fn mends<'a>(&self, craft: &'a Craft) -> Option<Mends<'a>> {
+        let has = craft.fits.has(Fitting::SelfRepair) && craft.whole();
+        has.then(|| mender::now(&craft.hull, -craft.pos.z, &craft.stats(&self.tuning), &self.tuning.vessels.mender))
     }
 
     /// Whether somebody is at a large sub's guns.
@@ -250,14 +237,21 @@ impl World {
             gear::draw_ping(d, &ping, (camera, CANVAS_SIZE), &found, self.tick, tuning);
         }
         self.draw_ways_in(member, camera, eye, d);
+        // Over the gauges, and over what a suit bay has fitted to one in the water.
+        let fitted = matches!(diver.at, At::Water | At::Ashore) && !diver.kit.working(&self.tuning.supply).is_empty();
+        let foot = if fitted { FITTED_Y - 4.0 } else { 282.0 };
         if diver.build.is_some() {
-            self.draw_builder(member, d);
+            if diver.kit.screen.is_open() {
+                // The page of parts tells what each is.
+                return;
+            }
+            self.draw_builder(member, d, foot);
             return;
         }
         let works = self.works_lines(member);
         let Some(aboard) = diver.aboard().and_then(|id| self.crafts.aboard(id)) else {
             if !works.is_empty() {
-                strip(d, &works);
+                strip(d, &works, foot);
             }
             return;
         };
@@ -273,7 +267,7 @@ impl World {
         }
         if !aboard.roomy() {
             if let Some(lines) = self.deck_lines(member) {
-                strip(d, &lines.strip);
+                strip(d, &lines.strip, foot);
                 return;
             }
             let mut lines = works;
@@ -285,7 +279,7 @@ impl World {
                 lines.extend(self.gear_lines(diver, craft, &stats));
             }
             if !lines.is_empty() && diver.panel.is_none() {
-                strip(d, &lines);
+                strip(d, &lines, foot);
             }
             return;
         }
@@ -328,12 +322,16 @@ impl World {
                     let said = format!("WATER {:.0}%  BREACHES {}", wet * 100.0, craft.hull.breaches.len());
                     lines.push((said, WARN));
                 }
+                if let Some(mends) = self.mends(craft).filter(|mends| *mends != Mends::Rests) {
+                    let (said, worry) = mends.said();
+                    lines.push((said.into(), if worry { WARN } else { GOOD }));
+                }
                 lines.extend(self.gear_lines(diver, craft, &stats));
                 if craft.dead {
                     lines = vec![(craft.look.name(), INK), ("DEAD: PATCH HER FROM OUTSIDE".into(), WARN)];
                 }
                 lines.splice(0..0, works);
-                strip(d, &lines);
+                strip(d, &lines, foot);
                 if matches!(diver.at, At::Helm { .. } | At::Guns { .. }) {
                     cross(d);
                 }
@@ -356,7 +354,7 @@ impl World {
                     lines.push((format!("BREACHES {}", base.hull.breaches.len()), WARN));
                 }
                 lines.splice(0..0, works);
-                strip(d, &lines);
+                strip(d, &lines, foot);
             }
         }
     }
@@ -370,10 +368,12 @@ impl World {
             return lines;
         }
         let ready = |wait: u32| if wait == 0 { INK } else { DIM };
+        if let Some((said, may)) = self.eye_line_of_guns(diver.member) {
+            lines.push((said, if may { INK } else { DIM }));
+        }
         if craft.fits.has(Fitting::RivetGun) {
             let dry = craft.hull.power <= stats.power * self.tuning.arms.rivet_low;
             lines.push(if dry { ("RIVET GUN: NO POWER".into(), WARN) } else { ("{fire} RIVET GUN".into(), INK) });
-            lines.push((format!("{{build}} TORPEDOES {}", craft.torpedoes), if craft.torpedoes == 0 { WARN } else { ready(craft.fire_wait) }));
         }
         if large && stats.torpedoes > 0 {
             let color = if craft.torpedoes == 0 { WARN } else { ready(craft.fire_wait) };
@@ -390,6 +390,10 @@ impl World {
                 (_, _, 0) => (format!("{{mine}} ARC RING: NONE IN {:.0}M", numbers.arc_reach / 8.0), DIM),
                 (_, _, near) => (format!("{{mine}} ARC RING: {near} IN REACH"), if self.tick % 30 < 20 { AMBER } else { INK }),
             });
+        }
+        if craft.fits.has(Fitting::Launcher) {
+            let color = if craft.torpedoes == 0 { WARN } else { ready(craft.fire_wait) };
+            lines.push((format!("{{build}} LAUNCHER {}", craft.torpedoes), color));
         }
         if stats.sonar > 0.0 {
             lines.push(("{ping} SONAR".into(), ready(craft.gear.ping_wait)));
@@ -447,7 +451,7 @@ impl World {
         }
     }
 
-    fn draw_builder(&self, member: u8, d: &mut DrawList) {
+    fn draw_builder(&self, member: u8, d: &mut DrawList, foot: f32) {
         let Some(part) = self.crew.get(member).build else {
             return;
         };
@@ -471,6 +475,10 @@ impl World {
         match ghost.as_ref().map(|ghost| ghost.ok) {
             Some(Ok(())) if !has => lines.push(("THE STORES ARE SHORT FOR ONE".into(), WARN)),
             Some(Ok(())) => lines.push(("{fire} SET IT HERE".into(), GOOD)),
+            Some(Err(Why::TooFar)) => {
+                let near = self.tuning.base.near / 8.0;
+                lines.push((format!("TOO FAR: WITHIN {near:.0}M OF THE BASE"), WARN));
+            }
             Some(Err(why)) => lines.push((why.title().to_uppercase(), WARN)),
             None if part.goes() == Goes::Ground => lines.push(("LOOK AT THE GROUND NEAR YOU".into(), AMBER)),
             None if self.crafts.bases.is_empty() => lines.push(("LOOK AT THE GROUND: NEARLY ANY WILL DO".into(), AMBER)),
@@ -478,9 +486,17 @@ impl World {
         }
         if ghost.as_ref().is_some_and(|ghost| ghost.starts()) {
             let lift = self.crew.get(member).lift;
-            lines.push((format!("{{ping}} {{decoy}} {lift}M OVER THE GROUND"), if lift > 0 { INK } else { DIM }));
+            lines.push((format!("{{ping}} HIGHER {{decoy}} LOWER: {lift}M UP"), if lift > 0 { INK } else { DIM }));
         }
         if let Some(ghost) = &ghost
+            && ghost.alone.is_some()
+        {
+            // It bears nothing of the base's depth: how far its cable goes.
+            let base = ghost.base.and_then(|id| self.crafts.base(id));
+            if let Some((_, far)) = base.and_then(|base| base.nearest(ghost.piece(0).foot())) {
+                lines.push((format!("BY ITSELF, {:.0}M FROM THE BASE", far / 8.0), DIM));
+            }
+        } else if let Some(ghost) = &ghost
             && part != Part::Foundation
             && part.goes() != Goes::Ground
         {
@@ -489,12 +505,12 @@ impl World {
                 Some(base) => base.clone(),
                 None => base::build::found(0, ghost.frame, &self.tuning.base),
             };
-            after.pieces.push(base::Piece { id: 0, part, cell: ghost.cell, side: ghost.side });
+            after.pieces.push(ghost.piece(0));
             let (deep, rated) = (after.depth(), after.stats(&self.tuning.base).rated);
             let said = format!("BEARS {:.0}M, LIES AT {:.0}M", rated / 8.0, deep / 8.0);
             lines.push((said, if deep > rated { WARN } else { DIM }));
         }
-        strip(d, &lines);
+        strip(d, &lines, foot);
     }
 
     /// The console a diver has open, over everything.
@@ -512,10 +528,13 @@ impl World {
                 let now = craft.stats(&self.tuning);
                 let then = self.tuning.vessels.stats(&open.panel.would_be(&craft.fits, &have));
                 open.panel.draw_refit(d, &craft.fits, &craft.look, (&now, &then), &have);
+                if !self.may_refit(craft) {
+                    d.text(vec2(60.0, 296.0), super::hands::NOT_HERE, AMBER).tag("hud", 0);
+                }
                 let yard = self.yard(open.at);
                 if yard.len() > 1 {
                     let said = format!("{{build}} NEXT CRAFT ({})", yard.len());
-                    d.text(vec2(380.0, 312.0), said, AMBER).tag("hud", 0);
+                    keys::line(d, vec2(380.0, 312.0), &said, AMBER, ("hud", 0));
                 }
             }
             Page::Damage => {
@@ -533,11 +552,15 @@ impl World {
                         } else {
                             ("HULL SOUND".to_string(), false)
                         };
-                        let lines = vec![
+                        let mut lines = vec![
                             (format!("HULL {} OF {}", craft.hull.points, stats.hull), craft.hull.points * 3 < stats.hull),
                             say,
                             (format!("POWER {:.0} OF {:.0}", craft.hull.power, stats.power), craft.hull.power < stats.power * 0.2),
                         ];
+                        if let Some(mends) = self.mends(craft) {
+                            let (said, worry) = mends.said();
+                            lines.push((said.into(), worry));
+                        }
                         (craft.look.name(), lines)
                     }
                     Aboard::Base(base) => {
@@ -585,13 +608,22 @@ fn power_and_depth(craft: &Craft, stats: &Stats) -> Vec<(String, Color)> {
 }
 
 /// Lines in the lower left corner, over the bar of what the buttons do.
-fn strip(d: &mut DrawList, lines: &[(String, Color)]) {
+fn strip(d: &mut DrawList, lines: &[(String, Color)], foot: f32) {
     let wide = lines.iter().map(|(line, _)| crate::hud::shown_len(line)).max().unwrap_or(0) as f32;
     let high = lines.len() as f32 * 12.0 + 6.0;
-    let top = 282.0 - high;
+    let top = foot - high;
     d.rect(Rect::new(6.0, top, wide * 8.0 + 12.0, high), BACK).tag("hud", 0);
     for (at, (line, color)) in lines.iter().enumerate() {
-        d.text(vec2(12.0, top + 5.0 + at as f32 * 12.0), line, *color).tag("hud", 0);
+        let at = vec2(12.0, top + 5.0 + at as f32 * 12.0);
+        // Those with one button to begin with have what it does in line.
+        match line.split_once("} ").filter(|(mark, rest)| mark.starts_with('{') && !rest.contains('{')) {
+            Some((mark, does)) => {
+                let names = at + vec2(keys::room("{fire}") + 4.0, 0.0);
+                keys::before(d, names - vec2(4.0, 0.0), &format!("{mark}}}"), *color != DIM, ("hud", 0));
+                d.text(names, does, *color).tag("hud", 0);
+            }
+            None => keys::line(d, at, line, *color, ("hud", 0)),
+        }
     }
 }
 

@@ -19,7 +19,8 @@ use crate::crew::COLORS;
 use crate::hud::{AMBER, BACK, GOOD, INK, WARN};
 use crate::marks::WORDS_ON;
 use crate::pins::{self, PLATE};
-use crate::{CANVAS_SIZE, World};
+use crate::craft::CraftKind;
+use crate::{CANVAS_SIZE, World, rig};
 
 /// The pixels of a whole turn: a quarter is 120, and 15 degrees are 20.
 pub const ROUND: i32 = 480;
@@ -59,6 +60,7 @@ const WORDS_HIGH: f32 = 12.0;
 pub const TAG: &str = "compass";
 pub const AHEAD: u32 = 5;
 pub const BOAT: u32 = 10;
+pub const RIG: u32 = 11;
 pub const CREW: u32 = 20;
 pub const BASES: u32 = 40;
 pub const PINS: u32 = 100;
@@ -121,9 +123,11 @@ pub fn draw(world: &World, member: u8, d: &mut DrawList) {
     let off = |at: Vec3| Some(at - body).filter(|to| to.length() >= BY_IT);
 
     let home = world.crafts.home();
+    // A crew with no boat goes by the rig as another does by its boat.
+    let (at_sea, name) = if home.kind == CraftKind::Rig { (false, rig::NAME) } else { (true, "BOAT") };
     let boat = off(home.pos).filter(|_| diver.aboard() != Some(home.id)).map(|to| Thing {
         place: place(to),
-        name: "BOAT".into(),
+        name: name.into(),
         color: GOOD,
         far: to.length(),
     });
@@ -151,6 +155,10 @@ pub fn draw(world: &World, member: u8, d: &mut DrawList) {
             let name = if bases.len() > 1 { format!("BASE {}", index + 1) } else { "BASE".into() };
             found.push((index, Sign::Base(index), Thing { place: place(to), name, color: INK, far: to.length() }));
         }
+    }
+    let rig = world.crafts.rig();
+    if let Some(to) = off(rig.pos).filter(|_| at_sea && diver.aboard() != Some(rig.id)) {
+        found.push((0, Sign::Rig, Thing { place: place(to), name: rig::NAME.into(), color: GOOD, far: to.length() }));
     }
     let nearest = |a: &(u32, Sign, Thing), b: &(u32, Sign, Thing)| a.2.far.total_cmp(&b.2.far).then(a.0.cmp(&b.0));
     found.sort_by(nearest);
@@ -185,7 +193,7 @@ pub fn draw(world: &World, member: u8, d: &mut DrawList) {
     draw_points(d, &seen);
     draw_crew(d, &crew, &seen);
     if let Some(x) = boat_sign.map(seen) {
-        draw_boat(d, center(x.clamp(-HELD, HELD), 25.5), if x.abs() > HELD { x.signum() } else { 0 });
+        draw_boat(d, center(x.clamp(-HELD, HELD), 25.5), if x.abs() > HELD { x.signum() } else { 0 }, at_sea);
     }
     for (sign, thing) in &signs {
         let x = seen(thing.place);
@@ -195,6 +203,10 @@ pub fn draw(world: &World, member: u8, d: &mut DrawList) {
         let at = center(x, 25.5);
         match *sign {
             Sign::Base(index) => draw_base(d, at, BASES + index),
+            Sign::Rig => {
+                d.round_rect(Rect::centered(at, PLATE * 2.0, PLATE * 2.0), 2.0, WORDS_ON).tag(TAG, RIG);
+                draw_platform(d, at, RIG);
+            }
             Sign::Pin(id, kind) => pins::icon(d, at, kind, thing.color, TAG, PINS + id),
         }
     }
@@ -241,6 +253,7 @@ fn beside(at: i32, signs: &[(Sign, Thing)]) -> i32 {
 
 /// What a sign on the strip is of.
 enum Sign {
+    Rig,
     Base(u32),
     Pin(u32, pins::PinKind),
 }
@@ -312,13 +325,24 @@ fn draw_crew(d: &mut DrawList, crew: &[(u8, Thing)], seen: &impl Fn(i32) -> i32)
     }
 }
 
-/// The boat's sign, a hull with its wheelhouse, and outside it a chevron for the
+/// The rig's sign: its deck on its legs, and the mast over it.
+fn draw_platform(d: &mut DrawList, at: Vec2, id: u32) {
+    for (x, y, wide, high) in [(-4.5, -0.5, 9.0, 2.0), (-3.5, 1.5, 1.5, 3.0), (2.0, 1.5, 1.5, 3.0), (-1.0, -4.5, 1.5, 4.0)] {
+        d.rect(Rect::new(at.x + x, at.y + y, wide, high), GOOD).tag(TAG, id);
+    }
+}
+
+/// The boat's sign, a hull with its wheelhouse, or the rig's where a crew has no boat, and outside it a chevron for the
 /// end she is past: -1, 1, or 0 for one on the strip.
-fn draw_boat(d: &mut DrawList, at: Vec2, past: i32) {
+fn draw_boat(d: &mut DrawList, at: Vec2, past: i32, at_sea: bool) {
     d.round_rect(Rect::centered(at, PLATE * 2.0, PLATE * 2.0), 2.0, WORDS_ON).tag(TAG, BOAT);
-    let hull = [(-4.5, 0.5), (4.5, 0.5), (3.0, 4.0), (-3.0, 4.0)].map(|(x, y)| at + vec2(x, y));
-    d.polygon(&hull, GOOD).tag(TAG, BOAT);
-    d.rect(Rect::new(at.x - 2.5, at.y - 3.5, 4.0, 3.0), GOOD).tag(TAG, BOAT);
+    if at_sea {
+        let hull = [(-4.5, 0.5), (4.5, 0.5), (3.0, 4.0), (-3.0, 4.0)].map(|(x, y)| at + vec2(x, y));
+        d.polygon(&hull, GOOD).tag(TAG, BOAT);
+        d.rect(Rect::new(at.x - 2.5, at.y - 3.5, 4.0, 3.0), GOOD).tag(TAG, BOAT);
+    } else {
+        draw_platform(d, at, BOAT);
+    }
     if past != 0 {
         let out = past as f32;
         let tip = |x: f32, y: f32| at + vec2(x * out, y);

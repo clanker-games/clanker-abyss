@@ -70,6 +70,7 @@ impl Diver {
             suits: false,
             base: false,
             boat: self.at.ground(),
+            ..Place::NOWHERE
         }
     }
 

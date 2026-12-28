@@ -63,7 +63,7 @@ fn when(events: &[(u64, Event)], is: fn(&SupplyEvent) -> bool) -> Vec<u64> {
 }
 
 const SALE: fn(&SupplyEvent) -> bool = |what| matches!(what, SupplyEvent::Sold { .. });
-const ROCKET: fn(&SupplyEvent) -> bool = |what| matches!(what, SupplyEvent::LiftedOff);
+const ROCKET: fn(&SupplyEvent) -> bool = |what| matches!(what, SupplyEvent::LiftedOff { .. });
 
 #[test]
 fn thirty_sales_are_paid_at_once_and_go_up_in_one_lifter_as_the_page_closes() {
@@ -118,6 +118,6 @@ fn what_is_sold_goes_up_when_its_seller_leaves() {
         world.step_players(&[Input::NONE, Input::AWAY, Input::NONE, Input::NONE], &mut events);
     }
     assert!(world.crew.get(2).seat.is_none());
-    let rockets = events.iter().filter(|event| matches!(event, Event::Supply { what: SupplyEvent::LiftedOff, .. }));
+    let rockets = events.iter().filter(|event| matches!(event, Event::Supply { what: SupplyEvent::LiftedOff { .. }, .. }));
     assert_eq!(rockets.count(), 1);
 }

@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use crate::craft::fit::Stats;
 use crate::craft::{Block, Craft, CraftKind, Crafts, Part, Pose, block};
 use crate::pieces;
+use crate::rig;
 use crate::seabed;
 use crate::surface::{riding, swell};
 use crate::ways::{aside, facing, wrapped};
@@ -139,7 +140,7 @@ pub fn pose(craft: &Craft, tick: u32) -> Pose {
 /// Whether she would be on the ground or in a rock.
 pub fn aground(pos: Vec3, heading: f32) -> bool {
     let turn = Turn3::about_z(heading);
-    KEEL.iter().any(|at| seabed::solid(pos.ground().at_height(0.0) + turn.apply(*at), KEEL_ROUND))
+    rig::meets(pos, heading, (-18.0, 18.0), 7.0) || KEEL.iter().any(|at| seabed::solid(pos.ground().at_height(0.0) + turn.apply(*at), KEEL_ROUND))
 }
 
 /// Whether she may not be at a place: on the ground, or in another craft or a

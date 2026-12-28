@@ -36,12 +36,12 @@ use abyss::supply::screens::{Page, Press, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::ways::{heading_tilt, wrapped};
 use abyss::works::{Work, WorksEvent, deep_enough};
-use abyss::{BUILD, Event, FIRE, MINE, TABLET, Tuning, USE, World};
+use abyss::{BUILD, Event, FIRE, MINE, TABLET, Tuning, USE, World, rig};
 use engine::assets::Assets;
 use engine::buttons::Names;
 use engine::prelude::*;
 use engine::{Device, Overlay, rasterize_at};
-use pilot::{ALL, boat_sea, course, middle};
+use pilot::{ALL, boat_sea, course_out, middle};
 
 /// How near a place of ore the boat is brought.
 const NEAR_ENOUGH: f32 = 110.0;
@@ -124,7 +124,7 @@ impl Now {
     fn told(&mut self) {
         for member in self.world.crew.here() {
             let diver = self.world.crew.get(member);
-            let boat = diver.aboard() == Some(self.world.crafts.home().id) && diver.helm().is_none();
+            let boat = diver.aboard().is_some_and(|id| self.world.crafts.is_home(id)) && diver.helm().is_none();
             if !diver.free() || diver.build.is_some() || !(boat || matches!(diver.at, At::Water | At::Ashore)) {
                 continue;
             }
@@ -300,7 +300,7 @@ fn has_piece(world: &World, part: Part) -> bool {
 /// The next main part of the large sub that the stores have enough for, in a base.
 fn next_main_part(world: &World) -> Option<Good> {
     let supply = &world.supply;
-    let place = Place { stores: true, uplink: false, workshop: true, suits: false, base: true, boat: Vec2::ZERO };
+    let place = Place { stores: true, uplink: false, workshop: true, suits: false, base: true, ..Place::NOWHERE };
     (supply.contracts.is_open(ContractId::HeavyKeel).then(|| supply.contracts.owed(ContractId::HeavyKeel)).into_iter().flatten())
         .filter(|(good, count)| supply.stores.count(*good) < *count)
         .map(|(good, _)| good)
@@ -312,6 +312,10 @@ fn wish(now: &Now) -> Option<Vec<Good>> {
     let world = &now.world;
     let supply = &world.supply;
     let crew = world.crew.here().len();
+    // The boat before all else: without her there is no kelp.
+    if supply.sells(Good::Tender) {
+        return Some(vec![Good::Tender]);
+    }
     for (good, most) in GEAR {
         if supply.sells(good) && recipe_of(good).is_none_or(|_| good == Good::SteelTank || good == Good::Satchel) {
             let wants = crew.min(most);
@@ -622,15 +626,19 @@ impl Hand<'_> {
     /// Walk a deck to a place in its own frame. Whether they came there.
     fn walk(&mut self, to: Vec2) -> Go<bool> {
         for _ in 0..1200 {
-            let (go, turn, count, dry) = {
+            let (near, turn, count, dry) = {
                 let now = self.now();
                 let diver = now.world.crew.get(self.member);
-                let go = to - diver.pos.ground();
+                let feet = diver.pos.ground();
+                let rig = diver.aboard() == Some(now.world.crafts.rig().id);
+                let near = (to - feet).length() < 3.0;
+                let next = if rig && !near { pilot::on_foot(feet, to) } else { to };
+                let go = next - feet;
                 let turn = wrapped(trig::atan2(go.y, go.x) - diver.heading);
                 let count = (turn * 0.4 / now.world.tuning.diver.sensitivity).clamp(-60.0, 60.0) as i16;
-                (go, turn, count, matches!(diver.at, At::Deck { .. }))
+                (near, turn, count, matches!(diver.at, At::Deck { .. }))
             };
-            if go.length() < 3.0 || !dry {
+            if near || !dry {
                 return Ok(dry);
             }
             self.step(Input { up: turn.abs() < 0.3, look: (count, 0), ..Input::NONE })?;
@@ -638,8 +646,51 @@ impl Hand<'_> {
         panic!("{} is stopped at {:?}, on the way to {to:?}", self.member, self.now().world.crew.get(self.member).pos);
     }
 
-    /// Off the stern and into the water, by the steps.
+    fn on_the_rig(&self) -> bool {
+        let now = self.now();
+        now.world.crew.get(self.member).aboard() == Some(now.world.crafts.rig().id)
+    }
+
+    /// From the rig's quay to the boat that lies in its drydock, by her ladder.
+    fn cross(&mut self) -> Go {
+        let (id, by) = {
+            let now = self.now();
+            let boat = now.world.crafts.tender().expect("the boat");
+            let ladder = boat.pose(now.world.tick).to_world(vec3(-20.0, -29.0, 0.0));
+            (boat.id, (ladder - rig::AT).ground())
+        };
+        if !rig::in_dock(self.now().world.crafts.tender().expect("the boat").pos) {
+            return self.dive();
+        }
+        // Clear of the drydock's console.
+        self.walk(vec2(4.0, if by.y > -48.0 && by.y < -18.0 { -48.0 } else { by.y }))?;
+        for _ in 0..240 {
+            // Who has gone over the edge has the rig's ladder by them, or the boat's.
+            if self.wet() && matches!(self.prompt(), Some(Prompt::Climb { .. })) {
+                self.tap(USE)?;
+                self.rest(60)?;
+                if self.on_the_rig() {
+                    self.walk(vec2(4.0, -48.0))?;
+                    continue;
+                }
+                return Ok(());
+            }
+            if self.prompt() == Some(Prompt::Climb { craft: id }) {
+                return self.tap(USE);
+            }
+            let (look, _) = self.look_at(rig::AT + by.at_height(16.0));
+            self.step(Input { look, ..Input::NONE })?;
+        }
+        panic!("{} finds no way onto the boat from {:?}", self.member, self.now().world.crew.get(self.member).pos);
+    }
+
+    /// Off the stern and into the water, by the steps, or off the rig on the reef's side.
     fn dive(&mut self) -> Go {
+        if self.on_the_rig() {
+            self.walk(vec2(-122.0, -7.0))?;
+            self.walk(vec2(-160.0, -7.0))?;
+            return Ok(());
+        }
         self.aisle()?;
         self.walk(vec2(-66.0, 0.0))?;
         self.walk(vec2(-130.0, 0.0))?;
@@ -648,6 +699,9 @@ impl Hand<'_> {
 
     /// To the middle of the aft deck, out of the wheelhouse and the gear.
     fn aisle(&mut self) -> Go {
+        if self.on_the_rig() {
+            return Ok(());
+        }
         let x = self.now().world.crew.get(self.member).pos.x;
         if x > -2.0 {
             self.walk(vec2(10.0, 0.0))?;
@@ -658,15 +712,17 @@ impl Hand<'_> {
         Ok(())
     }
 
-    /// Walk to a station of the boat and use it. Whether its page opened, or
+    /// Walk to a station of the boat or the rig and use it. Whether its page opened, or
     /// its wheel is in hand.
     fn station(&mut self, does: Does) -> Go<bool> {
         let to = {
             let now = self.now();
-            now.world.crafts.home().kind.stations().iter().find(|station| station.does == does).expect("it").to
+            now.world.home_of(self.member).kind.stations().iter().find(|station| station.does == does).expect("it").to
         };
         self.aisle()?;
-        if to.x > 0.0 {
+        if self.on_the_rig() {
+            // By no way but the one round what stands there.
+        } else if to.x > 0.0 {
             self.walk(vec2(-10.0, 0.0))?;
         } else {
             self.walk(vec2(to.x, 0.0))?;
@@ -839,14 +895,16 @@ impl Hand<'_> {
     /// One step of the way home and up the nearest ladder.
     fn homeward(&mut self) -> Go {
         if let Some(Prompt::Climb { craft }) = self.prompt()
-            && craft == self.now().world.crafts.home().id
+            && self.now().world.crafts.is_home(craft)
         {
             return self.tap(USE);
         }
         let (stern, body) = {
             let now = self.now();
-            let pose = now.world.crafts.home().pose(now.world.tick);
-            (pose.to_world(vec3(-119.0, 0.0, -5.0)), now.world.body(self.member))
+            // By her stern, or by the rig's ladder over the reef while she lies there.
+            let boat = now.world.crafts.tender().filter(|boat| !rig::in_dock(boat.pos));
+            let ladder = boat.map(|boat| boat.pose(now.world.tick).to_world(vec3(-119.0, 0.0, -5.0)));
+            (ladder.unwrap_or(rig::AT + vec3(-138.0, -24.0, -5.0)), now.world.body(self.member))
         };
         // Up first from the deep, then along under the surface.
         let far = (stern - body).ground().length();
@@ -872,7 +930,7 @@ impl Hand<'_> {
             self.note.call = false;
             return Ok(());
         }
-        let way = course(self.now().world.crafts.home().pos.ground(), to);
+        let way = course_out(self.now().world.crafts.home().pos.ground(), to);
         let (mut place, mut held) = (0, 0);
         let mut back = 0;
         let end = *way.last().expect("a way");
@@ -1130,8 +1188,10 @@ impl Hand<'_> {
             .collect();
         drop(now);
         let boat = self.now().world.crafts.home().pos;
+        // With no boat they swim as far as it takes.
+        let far = if self.now().world.crafts.tender().is_some() { 480.0 } else { 900.0 };
         let reach = |good: Good| -> Option<Vec3> {
-            if good == Good::Biogel { self.prey_from(boat, 700.0) } else { self.node_of(good, boat, 480.0).map(|node| node.heart()) }
+            if good == Good::Biogel { self.prey_from(boat, 700.0) } else { self.node_of(good, boat, far).map(|node| node.heart()) }
         };
         let near: Vec<(Good, Vec3)> = lacks.iter().filter_map(|&good| reach(good).map(|at| (good, at))).collect();
         near.iter().find(|(good, _)| !others.contains(good)).or(near.get(usize::from(self.member) % near.len().max(1))).copied()
@@ -1253,18 +1313,20 @@ impl Hand<'_> {
         self.tap(USE)
     }
 
-    /// Cycle the parts in hand to one. Whether it is there to take.
+    /// Take a part in hand, by the menu of them. Whether it is there to take.
     fn take_in_hand(&mut self, part: Part) -> Go<bool> {
         if self.now().world.crew.get(self.member).build.is_none() {
             self.tap(BUILD)?;
         }
-        for _ in 0..24 {
-            if self.now().world.crew.get(self.member).build == Some(part) {
-                return Ok(true);
-            }
-            self.tap(USE)?;
+        if self.now().world.crew.get(self.member).build.is_none_or(|own| own == part) {
+            return Ok(self.now().world.crew.get(self.member).build.is_some());
         }
-        Ok(false)
+        self.tap(USE)?;
+        let good = Good::of_part(part).expect("a part is a good");
+        let picked = self.press(Press::Part(good))?;
+        self.shut()?;
+        self.step(Input::NONE)?;
+        Ok(picked && self.now().world.crew.get(self.member).build == Some(part))
     }
 
     /// Look at a place, till the view is there.
@@ -1558,10 +1620,15 @@ impl Hand<'_> {
                 self.shut()?;
                 continue;
             }
-            let home = self.now().world.crafts.home().id;
+            let (home, boat) = {
+                let now = self.now();
+                (now.world.crew.get(self.member).aboard().filter(|id| now.world.crafts.is_home(*id)), now.world.crafts.tender().map(|boat| boat.id))
+            };
             match self.at() {
                 At::Helm { .. } | At::Guns { .. } | At::Mount { .. } => self.tap(USE)?,
-                At::Deck { craft } if craft == home => self.on_deck()?,
+                // The rig is left for the boat once there is one.
+                At::Deck { craft } if home == Some(craft) && boat.is_some_and(|boat| boat != craft) => self.cross()?,
+                At::Deck { craft } if home == Some(craft) => self.on_deck()?,
                 At::Deck { .. } => self.leave_rooms()?,
                 At::Water | At::Ashore => self.in_water()?,
             }
@@ -1662,6 +1729,9 @@ impl Hand<'_> {
             return self.rest(30);
         }
         // Nothing they need lies near: the boat goes to where it does.
+        if self.on_the_rig() {
+            return self.rest(60);
+        }
         let lacks: Vec<Good> = lacking(&self.now()).into_keys().collect();
         let boat = self.now().world.crafts.home().pos.ground();
         let to = (lacks.iter())

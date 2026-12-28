@@ -163,7 +163,7 @@ impl World {
         let diver = self.crew.get(member);
         let open = match diver.at {
             At::Water | At::Ashore => true,
-            At::Deck { craft } => self.crafts.get(craft).is_some_and(|craft| matches!(craft.kind, CraftKind::Tender | CraftKind::Marlin)),
+            At::Deck { craft } => self.crafts.get(craft).is_some_and(|craft| matches!(craft.kind, CraftKind::Tender | CraftKind::Marlin | CraftKind::Rig)),
             At::Helm { .. } | At::Guns { .. } | At::Mount { .. } => false,
         };
         let head = if diver.at == At::Water { self.body(member) } else { self.head(member) };

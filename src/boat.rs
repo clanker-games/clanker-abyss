@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::craft::fit::Stats;
 use crate::craft::{Block, Craft, Does, Part, Pose, Sight, Station, block};
 use crate::pieces;
+use crate::rig;
 use crate::seabed;
 use crate::surface::riding;
 use crate::ways::{aside, facing, wrapped};
@@ -85,12 +86,10 @@ pub const BLOCKS: &[Block] = &[
     block((4.0, 5.2), (-16.0, -5.0), (DECK, 31.0)),
     block((4.0, 5.2), (5.0, 16.0), (DECK, 31.0)),
     block((0.5, 45.5), (-19.0, 19.0), (31.0, 33.0)),
-    // In it: the helm's desk, the chart table, a seat, and the refit console
-    // under the starboard window.
+    // In it: the helm's desk, the chart table and a seat.
     block((36.0, 41.0), (-11.0, 11.0), (DECK, 19.0)),
     block((5.5, 13.5), (-14.8, -9.5), (DECK, 16.0)),
     block((5.0, 14.0), (10.6, 14.8), (DECK, 13.0)),
-    block((18.0, 26.0), (11.2, 14.8), (DECK, 17.0)),
     // On the aft deck: the order terminal, the bench, the locker, the crane,
     // the air bottles, the crates and the PIKE's davit, which nobody gets behind.
     block((-6.0, 2.0), (-24.2, -16.5), (DECK, 24.0)),
@@ -103,8 +102,8 @@ pub const BLOCKS: &[Block] = &[
 ];
 
 /// Her chart table, which is read from anywhere in the wheelhouse that is near it by
-/// one who looks at it. One who looks to the bow, on their way in or at the wheel, or at
-/// the refit console, does not.
+/// one who looks at it. One who looks to the bow, on their way in or at the wheel, does
+/// not.
 const CHART: Sight = Sight {
     x: (5.5, 13.5),
     y: (-14.8, -9.5),
@@ -120,14 +119,6 @@ pub const STATIONS: &[Station] = &[
         reach: 7.0,
         to: vec3(9.5, -5.5, DECK),
         sight: Some(CHART),
-    },
-    // Out of the reach of one who walks down the middle to the helm.
-    Station {
-        does: Does::Refit,
-        at: vec3(22.0, 7.2, DECK),
-        reach: 6.5,
-        to: vec3(22.0, 7.2, DECK),
-        sight: None,
     },
     Station {
         does: Does::Helm,
@@ -271,8 +262,17 @@ pub fn pose(craft: &Craft, tick: u32) -> Pose {
     }
 }
 
+/// Whether she would be in one of the rig's decks.
+fn decked(pos: Vec3, heading: f32) -> bool {
+    rig::meets(pos, heading, (-108.0, 78.0), 26.5)
+}
+
 pub fn aground(pos: Vec3, heading: f32) -> bool {
     let turn = Turn3::about_z(heading);
+    // The rig's decks are wider than what is between two places of her keel.
+    if decked(pos, heading) {
+        return true;
+    }
     KEEL.iter().any(|at| seabed::solid(pos + turn.apply(*at), 1.0))
 }
 
@@ -295,19 +295,29 @@ fn strikes(pos: Vec3, heading: f32, hung: &[(Vec3, f32)]) -> bool {
     hung.iter().any(|(at, round)| seabed::solid(pos + turn.apply(*at), *round))
 }
 
+/// Whether a boat may not be at a place with a heading.
+type Held<'a> = &'a dyn Fn(Vec3, f32) -> bool;
+
 /// The way off the ground for her at a heading, and with a `step` she would
 /// make one that does not take her back: at once where it is a hand's breadth,
 /// and a scrape of a step toward it where it is farther. None when it is
-/// farther than she can be dragged.
-fn slide(pos: Vec3, heading: f32, step: Vec3, held: &dyn Fn(Vec3, f32) -> bool) -> Option<Vec3> {
+/// farther than she can be dragged, or is into the rig, by `decked`.
+fn slide(pos: Vec3, heading: f32, step: Vec3, held: Held, decked: Held) -> Option<Vec3> {
     if step == Vec3::ZERO && !held(pos, heading) {
         return Some(Vec3::ZERO);
     }
     [0.15, 0.4, 0.8, 2.0, 4.0, 8.0, 14.0, 20.0, 28.0].into_iter().find_map(|far| {
         (0..16)
             .map(|way| Vec2::from_angle(way as f32 * TAU / 16.0).at_height(0.0))
-            .find(|way| way.dot(step) >= 0.0 && !held(pos + *way * far, heading))
-            .map(|way| way * if far > 1.0 { SCRAPE } else { far })
+            .filter(|way| way.dot(step) >= 0.0 && !held(pos + *way * far, heading))
+            .find_map(|way| {
+                let off = way * if far > 1.0 { SCRAPE } else { far };
+                // The ground gives a little under her, and the rig's decks never do.
+                if !decked(pos + off, heading) || decked(pos, heading) && step != Vec3::ZERO {
+                    return Some(off);
+                }
+                (step == Vec3::ZERO && far < 5.0).then_some(way * far)
+            })
     })
 }
 
@@ -317,14 +327,14 @@ fn slide(pos: Vec3, heading: f32, step: Vec3, held: &dyn Fn(Vec3, f32) -> bool) 
 pub fn steer(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &BoatTuning, hung: &[(Vec3, f32)]) {
     let hung = if strikes(craft.pos, craft.heading, hung) { &[] } else { hung };
     let held = |pos: Vec3, heading: f32| aground(pos, heading) || strikes(pos, heading, hung);
-    go(craft, input, stats.speed, (tuning.response, tuning.turn, tuning.turn_still), &held);
+    go(craft, input, stats.speed, (tuning.response, tuning.turn, tuning.turn_still), &held, &decked);
 }
 
 /// One step of a boat under a hand, whichever she is: at `top` speed at the most, with
 /// how she answers, the share of the speed asked for that she gains a step and the
 /// radians a second she turns at full speed and at a stand. `held` says where she may
 /// not be.
-pub(crate) fn go(craft: &mut Craft, input: &Input, top: f32, (response, turns, turns_still): (f32, f32, f32), held: &dyn Fn(Vec3, f32) -> bool) {
+pub(crate) fn go(craft: &mut Craft, input: &Input, top: f32, (response, turns, turns_still): (f32, f32, f32), held: Held, decked: Held) {
     let ahead = facing(craft.heading, 0.0);
     let way = craft.vel.dot(ahead);
     let throttle = -input.axis_y();
@@ -342,7 +352,7 @@ pub(crate) fn go(craft: &mut Craft, input: &Input, top: f32, (response, turns, t
     if turn != 0.0 {
         // Where the ground is in the way of her bow or her stern, she slides
         // off it as she comes round, so no shore holds her for good.
-        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO, held) {
+        if let Some(off) = slide(craft.pos, heading, Vec3::ZERO, held, decked) {
             craft.heading = heading;
             craft.pos = craft.pos + off;
         }
@@ -358,7 +368,7 @@ pub(crate) fn go(craft: &mut Craft, input: &Input, top: f32, (response, turns, t
     let step = craft.vel * DT;
     if step == Vec3::ZERO || !held(craft.pos + step, craft.heading) {
         craft.pos = craft.pos + step;
-    } else if let Some(along) = slide(craft.pos, craft.heading, step, held) {
+    } else if let Some(along) = slide(craft.pos, craft.heading, step, held, decked) {
         // Along the shore, scraping.
         craft.pos = craft.pos + along;
         craft.vel = craft.vel * 0.97;

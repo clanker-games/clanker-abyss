@@ -2,15 +2,16 @@
 //! windows cut out, floors and ceilings, worked from its [`Deck`], and what
 //! stands in the rooms.
 //!
-//! Only the rooms that can be seen are drawn: the one the eye is in and those
-//! up to two open doors away. The hull's outside is not drawn from inside, so
+//! Only the rooms that can be seen are drawn: the one the eye is in, those up to
+//! two open doors away, and those over and under it through the wells its ladders
+//! go by. The hull's outside is not drawn from inside, so
 //! the sea shows through the windows, which are holes in the walls.
 
 use std::f32::consts::FRAC_PI_2;
 
 use engine::prelude::*;
 
-use super::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Shut, Through, is_shut};
+use super::deck::{DIVER_EYE, DIVER_TALL, DOOR_HIGH, DOOR_WIDE, Deck, Door, Frame, Ladder, Shut, Through, is_shut};
 use super::dress::{self, Nook, Theme};
 use crate::base::plan::RIG_FEET;
 use super::sight::{Cone, Sight, Through as Ways};
@@ -42,6 +43,10 @@ pub enum What {
     Pool,
     /// Where the walking suit stands, over its own hatch.
     Cradle,
+    /// A base's uplink: a desk, and the drum of its cable.
+    Uplink,
+    /// The ladder to the hatch in her back, and the hatch over it.
+    TopHatch,
     /// What fills an empty corner of a base's room.
     Nook(Nook),
 }
@@ -109,6 +114,9 @@ pub struct Inside<'a> {
     /// How far open each of the deck's doors is seen to be, 0 to 1; one not
     /// told of is open unless it is shut.
     pub doors: &'a [f32],
+    /// How far open the grating over the well of each of the deck's ladders is, 0 to
+    /// 1; one not told of is shut. One sees through it either way.
+    pub lids: &'a [f32],
     /// How the wheel of a helm is held, to the right and up.
     pub wheel: Vec2,
     /// Whether there is power for the lamps.
@@ -121,8 +129,73 @@ pub struct Inside<'a> {
     pub ways: &'a [Ways],
 }
 
+/// A way on from a room.
+enum Opening<'a> {
+    Door(&'a Door),
+    /// The well of a ladder, and 1 where it goes up or -1 where it goes down.
+    Well(&'a Ladder, i32),
+}
+
+impl Opening<'_> {
+    /// How many doors and floors a look has gone by past this one, or None for one that
+    /// goes no further: past two doors, or down again after it went up.
+    fn after(&self, doors: u32, floors: i32) -> Option<(u32, i32)> {
+        match *self {
+            Opening::Door(_) => (doors < 2).then_some((doors + 1, floors)),
+            Opening::Well(_, up) => (floors * up >= 0 && floors.abs() < FLOORS).then_some((doors, floors + up)),
+        }
+    }
+}
+
 /// The way to what is in the eye's own room.
 pub const HERE: &[Ways] = &[Vec::new()];
+
+/// The well a ladder goes by from one floor to the next, from its place: from where
+/// to where along x and along y. The ladder hangs in the back of it.
+pub const WELL: ((f32, f32), (f32, f32)) = ((-5.0, 5.0), (-4.2, 5.0));
+
+/// Where the grating over a well begins: before the ladder.
+const LID: f32 = -2.6;
+
+/// The most floors an eye sees into, up or down one shaft.
+const FLOORS: i32 = 8;
+
+/// The well of a ladder as a place on the floors' plan, from corner to corner.
+fn well(ladder: &Ladder) -> (Vec2, Vec2) {
+    let ((x0, x1), (y0, y1)) = WELL;
+    (ladder.at + vec2(x0, y0), ladder.at + vec2(x1, y1))
+}
+
+/// How far open the grating of a well is for one who has climbed `up` from the lower
+/// floor, `high` under the other: open before their head comes to it, and shut again
+/// as they stand on it.
+pub fn lid_for(up: f32, high: f32) -> f32 {
+    let (over, under) = (up - (high - DIVER_TALL - 9.0), high - up);
+    (over / 5.0).min(under / 2.0).clamp(0.0, 1.0)
+}
+
+/// What is left of a floor or a ceiling, from corner to corner, round the holes in it.
+fn round_holes(whole: (Vec2, Vec2), holes: &[(Vec2, Vec2)]) -> Vec<(Vec2, Vec2)> {
+    let mut parts = vec![whole];
+    for &(a, b) in holes {
+        parts = (parts.into_iter())
+            .flat_map(|(low, high)| {
+                let (a, b) = (vec2(a.x.max(low.x), a.y.max(low.y)), vec2(b.x.min(high.x), b.y.min(high.y)));
+                if a.x >= b.x || a.y >= b.y {
+                    return vec![(low, high)];
+                }
+                vec![
+                    (low, vec2(a.x, high.y)),
+                    (vec2(b.x, low.y), high),
+                    (vec2(a.x, low.y), vec2(b.x, a.y)),
+                    (vec2(a.x, b.y), vec2(b.x, high.y)),
+                ]
+            })
+            .filter(|(low, high)| high.x - low.x > 0.01 && high.y - low.y > 0.01)
+            .collect();
+    }
+    parts
+}
 
 /// How far a thing in a room reaches from its place on the floor.
 const STANDS: f32 = 34.0;
@@ -199,64 +272,98 @@ impl Inside<'_> {
             .tag("inside", self.tag);
     }
 
+    /// The openings on from a room: the room behind each, the door it is or None for a
+    /// ladder's well, and the way it goes up.
+    fn openings(&self, room: usize) -> impl Iterator<Item = (usize, Opening<'_>)> {
+        let beyond = move |(a, b): (usize, usize)| if a == room { Some(b) } else { (b == room).then_some(a) };
+        let doors = (self.deck.doors.iter().enumerate())
+            .filter(|(index, _)| self.ajar(*index) > 0.0)
+            .filter_map(move |(_, door)| Some((beyond(door.rooms)?, Opening::Door(door))));
+        let wells = (self.deck.ladders.iter()).filter_map(move |ladder| {
+            let other = beyond(ladder.rooms)?;
+            Some((other, Opening::Well(ladder, if other == ladder.rooms.1 { 1 } else { -1 })))
+        });
+        doors.chain(wells)
+    }
+
     /// The rooms to draw from an eye in `room`.
     fn seen(&self, room: usize) -> Vec<usize> {
-        let mut rooms = vec![room];
-        let mut from = 0;
-        for _ in 0..2 {
-            let to = rooms.len();
-            for at in from..to {
-                for (index, door) in self.deck.doors.iter().enumerate() {
-                    let (a, b) = door.rooms;
-                    let other = if a == rooms[at] {
-                        b
-                    } else if b == rooms[at] {
-                        a
-                    } else {
-                        continue;
-                    };
-                    if self.ajar(index) > 0.0 && !rooms.contains(&other) {
-                        rooms.push(other);
-                    }
-                }
+        let mut ways = vec![(room, 0, 0)];
+        let mut at = 0;
+        while at < ways.len() {
+            let (here, doors, floors) = ways[at];
+            at += 1;
+            for (other, opening) in self.openings(here) {
+                let next = opening.after(doors, floors).map(|(doors, floors)| (other, doors, floors));
+                ways.extend(next.filter(|next| !ways.contains(next)));
             }
-            from = to;
         }
+        let mut rooms: Vec<usize> = ways.into_iter().map(|(room, ..)| room).collect();
+        rooms.sort_unstable();
+        rooms.dedup();
         rooms
     }
 
-    /// The rooms an eye in `room` sees into, each with a way it does: through
-    /// no door, through one, or through two.
+    /// The rooms an eye in `room` sees into, each with a way it does: through no
+    /// opening, or through up to two doors and the wells of a shaft.
     fn looks(&self, eye: Vec3, room: usize) -> Vec<(usize, Ways)> {
-        let mut looks = vec![(room, Ways::new())];
-        let mut from = 0;
-        for _ in 0..2 {
-            let to = looks.len();
-            for at in from..to {
-                for (index, door) in self.deck.doors.iter().enumerate() {
-                    let (a, b) = door.rooms;
-                    let other = match looks[at].0 {
-                        here if here == a => b,
-                        here if here == b => a,
-                        _ => continue,
-                    };
-                    if self.ajar(index) <= 0.0 || other == room {
-                        continue;
-                    }
-                    let (across, up) = (DOOR_WIDE / 2.0, DOOR_HIGH / 2.0);
-                    let middle = door.at.at_height(self.deck.rooms[a].floor + up);
-                    let half = match door.through {
-                        Through::X => vec3(0.0, across, 0.0),
-                        Through::Y => vec3(across, 0.0, 0.0),
-                    };
-                    if let Some(way) = on(&looks[at].1, eye, middle, (half, vec3(0.0, 0.0, up))) {
-                        looks.push((other, way));
-                    }
+        // How many doors a way has gone by, how many wells, and whether up or down.
+        let mut looks = vec![(room, Ways::new(), 0, 0)];
+        let mut at = 0;
+        while at < looks.len() {
+            let (here, _, doors, floors) = looks[at];
+            for (other, opening) in self.openings(here).filter(|(other, _)| *other != room) {
+                let Some((doors, floors)) = opening.after(doors, floors) else {
+                    continue;
+                };
+                let (middle, half) = self.hole(&opening, here);
+                if let Some(way) = on(&looks[at].1, eye, middle, half) {
+                    looks.push((other, way, doors, floors));
                 }
             }
-            from = to;
+            at += 1;
         }
-        looks
+        looks.into_iter().map(|(room, way, ..)| (room, way)).collect()
+    }
+
+    /// The middle of an opening in a room, and half of it along two ways.
+    fn hole(&self, opening: &Opening, room: usize) -> (Vec3, (Vec3, Vec3)) {
+        match opening {
+            Opening::Door(door) => {
+                let (across, up) = (DOOR_WIDE / 2.0, DOOR_HIGH / 2.0);
+                let half = match door.through {
+                    Through::X => vec3(0.0, across, 0.0),
+                    Through::Y => vec3(across, 0.0, 0.0),
+                };
+                (door.at.at_height(self.deck.rooms[room].floor + up), (half, vec3(0.0, 0.0, up)))
+            }
+            Opening::Well(ladder, _) => {
+                let ((low, high), (under, over)) = (well(ladder), self.slab(ladder));
+                let half = (high - low) * 0.5;
+                ((low + half).at_height((under + over) / 2.0), (vec3(half.x, 0.0, 0.0), vec3(0.0, half.y, 0.0)))
+            }
+        }
+    }
+
+    /// From where to where the well of a ladder goes: the ceiling of the room at its
+    /// foot, and the floor of the one at its head.
+    fn slab(&self, ladder: &Ladder) -> (f32, f32) {
+        (self.deck.rooms[ladder.rooms.0].ceiling, self.deck.rooms[ladder.rooms.1].floor)
+    }
+
+    /// The wells in the floor of a room, or in its ceiling.
+    fn wells(&self, room: usize, floor: bool) -> Vec<(Vec2, Vec2)> {
+        (self.deck.ladders.iter())
+            .filter(|ladder| room == if floor { ladder.rooms.1 } else { ladder.rooms.0 })
+            .map(well)
+            .collect()
+    }
+
+    /// A box that lies flat, with holes through it.
+    fn laid(&self, d: &mut DrawList, (low, high): (Vec3, Vec3), holes: &[(Vec2, Vec2)], color: Color, shine: f32) {
+        for (from, to) in round_holes((low.ground(), high.ground()), holes) {
+            self.lit_box(d, from.at_height(low.z), to.at_height(high.z), color, shine);
+        }
     }
 
     /// What an eye in the rooms, in their own frame, sees of the sea: what
@@ -361,11 +468,15 @@ impl Inside<'_> {
                 Inside { ways: &ways, ..*self }.draw_door(d, door, self.ajar(index), is_shut(self.shut, index));
             }
         }
-        for ladder in self.deck.ladders {
+        for (index, ladder) in self.deck.ladders.iter().enumerate() {
             for (room, up) in [(ladder.rooms.0, true), (ladder.rooms.1, false)] {
                 if rooms.contains(&room) {
-                    Inside { ways: &ways(&|at| at == room), ..*self }.draw_ladder(d, ladder.at, room, up);
+                    Inside { ways: &ways(&|at| at == room), ..*self }.draw_ladder(d, ladder, room, up);
                 }
+            }
+            let (foot, head) = ladder.rooms;
+            if rooms.contains(&foot) || rooms.contains(&head) {
+                Inside { ways: &ways(&|at| at == foot || at == head), ..*self }.draw_well(d, ladder, self.lids.get(index).copied().unwrap_or(0.0));
             }
         }
         for (index, stand) in self.deck.stands.iter().enumerate() {
@@ -427,29 +538,13 @@ impl Inside<'_> {
             vec3(room.x.1, room.y.1, room.ceiling),
         );
         let skin = &self.room_skin(index);
-        // The floor in strips round a pool, or whole.
+        // The floor and the ceiling, round a pool and the wells of ladders.
         let pool = (self.deck.stands.iter().enumerate())
             .find(|(at, stand)| stand.room == index && self.whats.get(*at) == Some(&What::Pool))
-            .map(|(_, stand)| (stand.x, stand.y));
-        let under = low.z - THICK;
-        match pool {
-            Some((x, y)) => {
-                for (from, to) in [
-                    (vec2(low.x, low.y), vec2(x.0, high.y)),
-                    (vec2(x.1, low.y), vec2(high.x, high.y)),
-                    (vec2(x.0, low.y), vec2(x.1, y.0)),
-                    (vec2(x.0, y.1), vec2(x.1, high.y)),
-                ] {
-                    self.cuboid(d, from.at_height(under), to.at_height(low.z), skin.floor);
-                }
-            }
-            None => self.cuboid(
-                d,
-                vec3(low.x, low.y, under),
-                vec3(high.x, high.y, low.z),
-                skin.floor,
-            ),
-        }
+            .map(|(_, stand)| (vec2(stand.x.0, stand.y.0), vec2(stand.x.1, stand.y.1)));
+        let (mut under, over) = (self.wells(index, true), self.wells(index, false));
+        under.extend(pool);
+        self.laid(d, (low.ground().at_height(low.z - THICK), high.ground().at_height(low.z)), &under, skin.floor, 0.0);
         // Plates' seams across the floor, which give a walk its speed, or the
         // joints of its boards.
         let theme = Theme::of(room, &self.whats_in(index));
@@ -457,20 +552,11 @@ impl Inside<'_> {
         let (apart, seam) = if homely { (5.0, mix(skin.floor, skin.dark, 0.35)) } else { (16.0, skin.dark) };
         let mut x = (low.x / apart).ceil() * apart;
         while x < high.x - 1.0 && pool.is_none() {
-            self.cuboid(
-                d,
-                vec3(x - if homely { 0.12 } else { 0.3 }, low.y, low.z),
-                vec3(x + if homely { 0.12 } else { 0.3 }, high.y, low.z + 0.08),
-                seam,
-            );
+            let wide = if homely { 0.12 } else { 0.3 };
+            self.laid(d, (vec3(x - wide, low.y, low.z), vec3(x + wide, high.y, low.z + 0.08)), &under, seam, 0.0);
             x += apart;
         }
-        self.cuboid(
-            d,
-            vec3(low.x, low.y, high.z),
-            vec3(high.x, high.y, high.z + THICK),
-            skin.steel,
-        );
+        self.laid(d, (vec3(low.x, low.y, high.z), high + vec3(0.0, 0.0, THICK)), &over, skin.steel, 0.0);
         // Lamps along the ceiling: two long ones, red with no power.
         let mid = (low.y + high.y) / 2.0;
         let (long, wide) = (high.x - low.x, high.y - low.y);
@@ -479,30 +565,26 @@ impl Inside<'_> {
             let middle = room.middle();
             for (share, high, color) in [(0.27, 0.1, skin.trim), (0.24, 0.14, mix(skin.wall, skin.trim, 0.2)), (0.17, 0.18, mix(skin.trim, skin.dark, 0.25))] {
                 let half = vec3(long * share, wide * share * 0.8, 0.0);
-                self.cuboid(d, middle - half, middle + half + vec3(0.0, 0.0, high), color);
+                self.laid(d, (middle - half, middle + half + vec3(0.0, 0.0, high)), &under, color, 0.0);
             }
         } else if theme != Theme::Way {
             // Beams across the ceiling, and pipes along two of its edges.
             let mut x = (low.x / 16.0).ceil() * 16.0 + 8.0;
             while x < high.x - 2.0 {
-                self.cuboid(d, vec3(x - 0.8, low.y, high.z - 0.9), vec3(x + 0.8, high.y, high.z), mix(skin.steel, skin.dark, 0.3));
+                self.laid(d, (vec3(x - 0.8, low.y, high.z - 0.9), vec3(x + 0.8, high.y, high.z)), &over, mix(skin.steel, skin.dark, 0.3), 0.0);
                 x += 16.0;
             }
             if theme != Theme::Command {
                 for (y, thick, color) in [(low.y + 3.0, 0.6, skin.trim), (low.y + 4.8, 0.45, skin.wall), (high.y - 3.0, 0.7, skin.steel)] {
                     let z = high.z - 1.7;
-                    self.cuboid(d, vec3(low.x, y - thick, z - thick), vec3(high.x, y + thick, z + thick), color);
+                    self.laid(d, (vec3(low.x, y - thick, z - thick), vec3(high.x, y + thick, z + thick)), &over, color, 0.0);
                 }
             }
         }
         for side in [-0.27, 0.27] {
             let y = mid + wide * side;
-            self.lamp(
-                d,
-                vec3(low.x + long * 0.15, y - 1.2, high.z - 1.0),
-                vec3(high.x - long * 0.15, y + 1.2, high.z),
-                skin.lamp,
-            );
+            let lamp = (vec3(low.x + long * 0.15, y - 1.2, high.z - 1.0), vec3(high.x - long * 0.15, y + 1.2, high.z));
+            self.laid(d, lamp, &over, skin.lamp, 1.0);
         }
         for side in [Side::Fore, Side::Aft, Side::Left, Side::Right] {
             self.draw_wall(d, index, side);
@@ -707,24 +789,12 @@ impl Inside<'_> {
         }
     }
 
-    fn draw_ladder(&self, d: &mut DrawList, at: Vec2, room: usize, up: bool) {
-        let room = &self.deck.rooms[room];
-        let (floor, steel) = (room.floor, self.skin.steel);
-        // A plate on the floor or the ceiling where the way goes on.
-        let plate = if up { room.ceiling - 0.4 } else { floor };
-        self.cuboid(
-            d,
-            vec3(at.x - 4.5, at.y - 4.5, plate),
-            vec3(at.x + 4.5, at.y + 4.5, plate + 0.4),
-            self.skin.trim,
-        );
-        self.cuboid(
-            d,
-            vec3(at.x - 3.6, at.y - 3.6, plate - 0.05),
-            vec3(at.x + 3.6, at.y + 3.6, plate + 0.45),
-            self.skin.dark,
-        );
-        let top = if up { room.ceiling } else { floor + 9.0 };
+    /// What of a ladder is in the room at its foot, with the well over it, or in the one
+    /// at its head.
+    fn draw_ladder(&self, d: &mut DrawList, ladder: &Ladder, room: usize, up: bool) {
+        let (at, steel) = (ladder.at, self.skin.steel);
+        let floor = self.deck.rooms[room].floor;
+        let top = if up { self.slab(ladder).1 } else { floor + 9.0 };
         for side in [-2.2, 2.2] {
             self.cuboid(
                 d,
@@ -745,6 +815,36 @@ impl Inside<'_> {
             );
             z += gait::RUNG;
         }
+    }
+
+    /// The well a ladder goes by: its lining, and the grating over it in two leaves,
+    /// `open` so far, through which the other floor shows.
+    fn draw_well(&self, d: &mut DrawList, ladder: &Ladder, open: f32) {
+        const RIM: f32 = 0.5;
+        let ((low, high), (under, over)) = (well(ladder), self.slab(ladder));
+        let (skin, z) = (&self.skin, (under - 0.35, over + 0.12));
+        // Round the hole, a hair into it, so no two cut edges are in one plane.
+        let lap = vec2(RIM, RIM);
+        for (from, to) in round_holes((low - lap, high + lap), &[(low + lap * 0.2, high - lap * 0.2)]) {
+            self.cuboid(d, from.at_height(z.0 + 0.8), to.at_height(z.1 - 0.8), mix(skin.steel, skin.dark, 0.25));
+            for low in [z.0, z.1 - 0.8] {
+                self.cuboid(d, from.at_height(low), to.at_height(low + 0.8), skin.trim);
+            }
+        }
+        let (half, middle) = ((high.x - low.x) / 2.0, (low.x + high.x) / 2.0);
+        let bar = |aside: (f32, f32)| Leaf { aside, z: (over - 0.55, over - 0.05), deep: (ladder.at.y + LID, high.y), color: skin.steel, lit: false };
+        let cross = |y: f32| Leaf { aside: (0.1, half), z: (over - 0.7, over - 0.2), deep: (y, y + 0.35), color: skin.dark, lit: false };
+        let parts = [
+            bar((0.1, 0.4)),
+            bar((1.7, 2.0)),
+            bar((3.3, 3.6)),
+            cross(ladder.at.y + LID),
+            cross((ladder.at.y + LID + high.y) / 2.0),
+            cross(high.y - 0.4),
+        ];
+        slid(half, open, &parts, |(from, to), leaf| {
+            self.cuboid(d, vec3(middle + from, leaf.deep.0, leaf.z.0), vec3(middle + to, leaf.deep.1, leaf.z.1), leaf.color);
+        });
     }
 
     /// A solid of `rooms.mesh` on a floor, turned by quarters from its front
@@ -796,6 +896,7 @@ impl Inside<'_> {
             What::Console => {
                 self.solid(d, ("in_console", "in_console_dark"), place(6.0, 0.0), quarter, 1.0);
             }
+            What::Uplink => self.solid(d, ("in_uplink", "in_uplink_dark"), place(6.0, 0.0), quarter, 1.0),
             What::Chart => {
                 self.solid(d, ("in_chart", "in_chart_dark"), own.at_height(low.z), 0.0, 1.0);
                 if self.lit {
@@ -916,6 +1017,8 @@ impl Inside<'_> {
                 let (low, high) = (vec3(a.x.min(b.x), a.y.min(b.y), 0.0), vec3(a.x.max(b.x), a.y.max(b.y), 0.0));
                 self.cuboid(d, vec3(low.x - 0.6, low.y - 0.6, at.z + 19.0), vec3(high.x + 0.6, high.y + 0.6, at.z + 20.6), skin.steel);
             }
+            // Its ladder is what stands there, and one climbs it from the room's middle.
+            What::TopHatch => self.solid(d, ("in_hatch", "in_hatch_dark"), own.at_height(low.z), 0.0, 1.0),
             What::Pool => {
                 // A lip round the water, and the water a little under it.
                 let lip = 1.2;

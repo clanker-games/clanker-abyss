@@ -8,7 +8,7 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 
 | Zone | Depth in units | What it looks like | What it gives | What lives there | The tier it feeds |
 | --- | --- | --- | --- | --- | --- |
-| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies, turtles, crabs on the sand; a few snappers at its edge | The first contracts, by hand from the boat |
+| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies, turtles, crabs on the sand; a few snappers at its edge | The first contracts, by hand from the rig |
 | Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica, garnet | Snapper packs, skates, a clamper, a few turtles | The first base and suit |
 | Kelp forest | 105 to 180 | Groves of giant kelp nearly to the surface, green water | Kelp, copper, garnet | Snappers in packs, a coiler, sharks | Weave |
 | Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes; torn nets, beds of sea pens | Scrap in heaps, cobalt, jade | Clampers, lancers, sharks, a great one | Hulls and the first sub |
@@ -20,7 +20,7 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 
 ## The east
 
-What a crew needs first and in the middle of the game lies here a second time, so that not all of it is round the boat; the vents' sulfur, the trench's lumen and the warden are only in the west. Its zones look and give as those of the west do and have names of their own, `Zone::title_at`.
+What a crew needs first and in the middle of the game lies here a second time, so that not all of it is round the rig; the vents' sulfur, the trench's lumen and the warden are only in the west. Its zones look and give as those of the west do and have names of their own, `Zone::title_at`.
 
 | Part | Where, in units | Depth | What is there |
 | --- | --- | --- | --- |
@@ -43,6 +43,7 @@ A save names a spot and a den by its place in its list. So the lists are laid in
 
 - The large sub's lane, `heights::LANE`, runs from the base's ground to the trench, 300 wide and free of anything that stands.
 - The cay is the one place above the water to walk on, `src/shore.rs`: tanks fill there, one on the sand mends, by the camp as fast as aboard, and nothing hunts who has stood up in the shallows. The land round the crater is a wall.
+- The rig, `rig::AT`, (3780, 4330), stands where the first reef ends: 36 deep off its west side and 125 to 140 under its drydock. What the seed grew where its legs stand is cleared and keeps its number, `rig::takes`, and a den of hunters within 480 of it holds jellies.
 - Nothing that hunts lives within 480 units of where the boat starts, or 340 of the base's ground.
 
 ## The edge

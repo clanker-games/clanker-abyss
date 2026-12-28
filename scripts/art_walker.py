@@ -254,6 +254,21 @@ def walker_plate():
     return s
 
 
+def walker_launcher():
+    s = Solid("walker_launcher", "The GURNARD's launcher, which stands on its left shoulder and looks where its driver does: two tubes in a box, their mouths 6.8 ahead of its origin.")
+    s.soft_box((0.4, 0, 0.2), (9.6, 5.0, 3.0), CREAM, cut=0.7, ends=(STEEL_DARK, STEEL_DARK))
+    s.box((-1.0, 0, 1.85), (4.6, 3.2, 0.5), HAZARD, top=("s", (0, 6)))
+    for side in (-1, 1):
+        with s.at(0, side * 1.2, 0.2):
+            s.lathe([(4.6, 1.15, 1.15), (6.8, 1.15, 1.15), (6.8, 0.8, 0.8), (5.4, 0.8, 0.8)], 8, lambda span, _side: STEEL if span == 0 else BLACK, ends=(False, BLACK), phase=EIGHTH)
+            s.lathe([(-6.2, 0.7, 0.7), (-4.4, 1.0, 1.0)], 8, IRON, ends=(BLACK, False), phase=EIGHTH)
+    # Its foot on the shoulder.
+    s.box((-0.6, 0, -1.9), (2.6, 2.0, 1.6), IRON, taper=(0.7, 0.8))
+    with s.at(-0.6, 0, -1.2, rz=90):
+        s.lathe([(-1.6, 1.0, 1.0), (1.6, 1.0, 1.0)], 8, STEEL_DARK, ends=(HAZARD, HAZARD), phase=EIGHTH)
+    return s
+
+
 SOLIDS = [
     walker(),
     walker_pack(),
@@ -268,4 +283,5 @@ SOLIDS = [
     walker_drill(),
     walker_bit(),
     walker_plate(),
+    walker_launcher(),
 ]

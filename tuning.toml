@@ -1,5 +1,5 @@
-start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, afloat; "dive night" is that one at night
-edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
+start = "platform"        # where the game starts: platform, a new crew on the rig, boat, one on a TENDER, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, fishing, ball, walker, launcher; "dive night" is that one at night
+edition = 8               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -78,6 +78,11 @@ bait_over = 320.0         # how deep the water is at the least for a maw's heart
 bait_line = 160.0         # units of line it wants
 bait_waits = 900          # steps it hangs before it is found
 
+[marlin.ball]             # the glass ball under her keel, which one of the crew climbs down into
+winds = 24.0              # units a second it is let down, and half as fast as it is drawn up
+creeps = 0.5              # share of her speed whoever is in it drives her at, with nobody at the helm
+opens = 0.6               # how far down it must be to shoot, of the whole way
+
 [marlin.hunt.harpoon]
 speed = 540.0             # units a second
 reach = 640.0             # units it flies
@@ -118,6 +123,11 @@ drill_every = 11          # steps of drilling a creature that take a hit from it
 stomp = 3                 # hits a hard landing takes from all it lands by
 stomp_reach = 34.0        # units round its feet
 heard = 150.0             # how far a blow and a landing are heard
+
+[walker.small]            # its launcher's torpedoes: they fly and turn as [torpedo]'s do
+life = 95                 # steps one runs: 50 m
+wait = 40                 # steps between two
+burst = { reach = 44.0, damage = 4, edge = 1, thrown = 80.0, heard = 200.0 }
 
 [camera]
 back = 66.0               # units the camera stands behind the sub
@@ -516,6 +526,13 @@ first = 1200              # from a tier that brings a sort of them to the first 
 wait = 7200               # from one met to the next of its sort
 wait_let_go = 18000       # and from one let go
 
+[supply.float]            # what the GRAMPUS sends goods up to sell on, src/supply/uplink.rs
+every = 3600              # steps from one float to the next
+strength = 5.0            # the hits what its hum calls can take, at the surface
+deep = 330.0              # the depth that brings as much again
+crowd = 0.5               # and each aboard but the first, of what one does
+heard = 520.0             # how far what is about already hears it
+
 [supply.gear]             # a list a slot, from nothing worn to the best
 air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
 depth = [120.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
@@ -664,6 +681,13 @@ mend_every = 6            # steps a point of hull takes to mend at a dock
 patch_every = 12          # steps a point takes from the damage panel
 patch_uses = 0.5          # power each of those takes
 
+[vessels.mender]          # the large sub's self-repair, src/craft/mender.rs
+weld_every = 7            # steps for each step of a weld by hand: 90 of those close a breach, so 10.5 s
+weld_uses = 1.5           # power a second that takes
+point_every = 30          # steps a point of hull takes with no breach open: 2 a second
+point_uses = 0.5          # power each takes
+keeps = 0.25              # share of her power under which it waits
+
 [vessels.drive]           # how the large sub handles
 response = 0.012          # share of the speed asked for she gains a step
 lift_response = 0.02      # the same up and down
@@ -798,10 +822,13 @@ docking_bay = {}
 rivet_gun = {}
 warheads = {}
 walker_plating = { hull = 80, rated = 520.0 }
+launcher = { torpedoes = 8 }
+self_repair = {}          # [vessels.mender]
 
 [base]
 reach = 170.0             # how far a builder reaches
 apart = 420.0             # how near another base no new one starts
+near = 240.0              # how near a piece of a base a turbine, a rig, a sentry, a tap or a lamp may stand by itself: 30 m
 most = 4                  # bases
 pieces = 60               # pieces of one base
 wide = 6                  # cells from the first a base goes, on the ground
@@ -841,6 +868,7 @@ lamp = { takes = 0.05 }
 sentry = { takes = 0.05 }
 suit_bay = { load = 1.0, bears = 0.4, takes = 0.15 }
 rig = { load = 0.2 }
+uplink = { takes = 0.15 }
 
 [works]                   # what works by itself on the seabed, src/works.rs
 most = 8                  # extractors out at once, the rigs of bases left out

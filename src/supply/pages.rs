@@ -4,7 +4,7 @@
 use engine::prelude::*;
 
 use super::contracts::{ContractId, TIERS, opened_by};
-use super::craft::recipe_of;
+use super::craft::{self, recipe_of};
 use super::drops;
 use super::gauges::{METRE, draw_prey};
 use super::gear::Slot;
@@ -13,11 +13,13 @@ use super::requests::{RequestId, Sort, haunt, prey_title};
 use super::rig::Mount;
 use super::Refusal;
 use super::stock::Stock;
+use super::uplink::{self, Float};
 use super::screens::{
     BODY, CELLS_ACROSS, FITS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RANK, RIGHT, STORE_CELLS,
     STORES_AT, SUIT, Screen, Shelf, View, Widget, asks, contract_card, contracts_of, mount_row, on_the_way, request_buttons,
-    request_card, bench_title, under, widgets,
+    request_card, bench_title, under, widgets, Comes, PARTS, comes, part_card, part_columns,
 };
+use crate::keys;
 
 const INK: Color = Color::hex(0xe6_f4_f1);
 const DIM: Color = Color::hex(0x86_a9_b5);
@@ -125,7 +127,13 @@ pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
     let all = widgets(screen, view);
     let hovered = under(&all, screen.cursor).copied();
     let mut p = Pencil { d };
-    if page == Page::Rig {
+    if page == Page::Parts {
+        // Over the sea, which goes on behind it.
+        let most = part_columns().iter().map(|(_, goods)| goods.len()).max().unwrap_or(0);
+        let low = part_card(0, most.saturating_sub(1)).bottom() + 6.0;
+        p.panel(Rect::new(PARTS.x, PARTS.y - 20.0, PARTS.w, low - PARTS.y + 20.0), 5.0, SHEET);
+        p.text(PARTS.x + 8.0, PARTS.y - 13.0, "PICK A PART TO BUILD", INK);
+    } else if page == Page::Rig {
         // Between its panels one sees oneself on the rig.
         p.panel(HEAD, 4.0, PANEL);
         p.panel(SUIT, 5.0, PANEL);
@@ -136,15 +144,22 @@ pub fn draw(view: &View, tick: u32, d: &mut DrawList) {
         p.panel(BODY, 4.0, PANEL);
     }
     p.panel(FOOT, 4.0, PANEL);
-    p.icon(HEAD.right() - 20.0, HEAD.y + 4.0, COIN);
-    let credits = view.supply.credits.to_string();
-    p.ends(HEAD.right() - 24.0, HEAD.y + 8.0, &credits, GOLD);
+    if page != Page::Parts {
+        p.icon(HEAD.right() - 20.0, HEAD.y + 4.0, COIN);
+        let credits = view.supply.credits.to_string();
+        p.ends(HEAD.right() - 24.0, HEAD.y + 8.0, &credits, GOLD);
+    }
 
     match page {
         Page::Contracts if screen.requests => requests(&mut p, view),
         Page::Contracts => contracts(&mut p, view, screen),
         Page::Orders => orders(&mut p, view, screen, tick),
         Page::Workshop => workshop(&mut p, view),
+        Page::Parts => {
+            for (column, (title, _)) in part_columns().into_iter().enumerate() {
+                p.text(part_card(column, 0).x + 4.0, PARTS.y + 7.0, title, DIM);
+            }
+        }
         Page::Pack => pack(&mut p, view),
         Page::Rig => suit(&mut p, view),
     }
@@ -255,7 +270,9 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
         }
         Press::Launch => {
             let (cost, _) = supply.cost(&screen.basket, view.tuning);
-            let text = if screen.basket.is_empty() {
+            let text = if !view.place.uplink {
+                "NO ORDERS HERE".to_string()
+            } else if screen.basket.is_empty() {
                 "ORDER".to_string()
             } else {
                 format!("ORDER {cost}")
@@ -306,6 +323,21 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
                 }
             } else {
                 p.icon(rect.right() - 20.0, line - 4.0, LOCK);
+            }
+        }
+        Press::Part(good) => {
+            p.panel(rect, 4.0, back);
+            p.good(rect.x + 4.0, line - 4.0, good);
+            let comes = comes(good, supply);
+            let ink = if comes == Comes::Short { DIM } else if comes.in_hand() { INK } else { FAINT };
+            p.text(rect.x + 24.0, line, good.title(), ink);
+            let right = rect.right() - 5.0;
+            match comes {
+                Comes::Kits(count) => p.ends(right, line, &format!("x{}", count.min(99)), GOLD),
+                Comes::Makes => p.icon(right - 15.0, line - 4.0, TICK),
+                Comes::Short => {}
+                Comes::Orders => p.icon(right - 15.0, line - 4.0, COIN),
+                Comes::Locked => p.icon(right - 15.0, line - 4.0, LOCK),
             }
         }
         Press::TakeOff(slot) => {
@@ -561,14 +593,28 @@ fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
         p.text(112.0, 45.0, "The stores are empty.", DIM);
         p.text(112.0, 57.0, "Bring ore aboard to sell it.", DIM);
     }
-    p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
-    if screen.basket.is_empty() {
+    // Where nothing is ordered from, the panel says how selling goes there instead.
+    if !view.place.uplink && view.place.float != Float::None {
+        p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "THE FLOAT", DIM);
+        let text = match view.place.float {
+            Float::Out => "It is out. The next goes in a minute.",
+            _ => "All you sell goes up on one float, once you close this. It hums, and hunters come.",
+        };
+        p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, text, INK);
+    } else {
+        p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
+    }
+    if !view.place.uplink && screen.basket.is_empty() {
+    } else if screen.basket.is_empty() {
         p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, "Pick goods to add them here.", FAINT);
     } else {
         let fee = drops::packed(&screen.basket, view.tuning.drop.load).0.len() as u32 * view.tuning.drop.fee;
         let y = RIGHT.bottom() - 38.0;
         p.text(RIGHT.x + 5.0, y, "Pod fee", DIM);
         p.ends(RIGHT.right() - 5.0, y, &fee.to_string(), DIM);
+        if view.place.cable.is_some() {
+            p.text(RIGHT.x + 5.0, y - 11.0, uplink::goes_to(&screen.basket, view.place, view.tuning), GOLD);
+        }
     }
     // What is on its way, under the shelves.
     let y = LEFT.y + 190.0;
@@ -588,6 +634,10 @@ fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
 }
 
 fn workshop(p: &mut Pencil, view: &View) {
+    if view.kit.screen.bench == Some(Class::Base) {
+        let said = "{build} builds these, out of the stores.";
+        keys::line(p.d, vec2(110.0, 60.0), said, INK, ("page", 0));
+    }
     // The stores' raw goods and beside them the parts, down the left.
     let stock = if view.place.workshop { &view.supply.stores } else { &view.kit.pack };
     p.panel(LEFT, 4.0, CARD_OFF);
@@ -701,19 +751,32 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
         p.text(x + 38.0, y + 11.0, good.about().note, DIM);
         third_line(p, view, over.map(|widget| widget.press), good, x + 38.0, y + 22.0);
     } else {
+        let aboard = view.place.float != Float::None;
         let text = match screen.page {
             Some(Page::Contracts) => {
                 match over.map(|widget| widget.press) {
                     Some(Press::LetGo(_)) => "Let it go: orbit asks for something else in some minutes. Press twice.",
                     Some(Press::Meet(_)) => "Send up all it wants at once, out of the crew's stores.",
                     Some(Press::Parts(_) | Press::PartsFor(_)) => "Make every part it wants that you have the goods for.",
+                    _ if aboard => "The float takes up what you send from here. Its hum calls hunters.",
                     _ if screen.requests => "Small jobs that never end. They pay well, and no contract waits on them.",
                     _ => "Send up what a contract wants. Meet every contract of a tier to open the next.",
                 }
             }
-            Some(Page::Orders) => {
-                "Order goods and they drop by the boat. A pod costs the same full or not."
+            Some(Page::Orders) if aboard => "Sell here: a float takes it up, and hums. Order at the boat, the rig or an uplink.",
+            Some(Page::Orders) if view.place.cable.is_some_and(|cable| cable.pool) => {
+                "Pods come down the cable, into the stores. A vessel floats over the base."
             }
+            Some(Page::Orders) if view.place.cable.is_some() => {
+                "Pods come down the cable. With no dock pool here fittings go to the rig."
+            }
+            Some(Page::Orders) => {
+                "Order goods and they drop close by. A pod costs the same full or not."
+            }
+            Some(Page::Workshop) if screen.bench == Some(Class::Base) => {
+                "A tick: the stores can make it as you set it. A coin: orbit sells it."
+            }
+            Some(Page::Parts) => "A tick: the stores can make it now. A coin: orbit sells it. Point at one to see what it takes.",
             Some(Page::Workshop) => "Parts that are short are made on the way, if you have the ore.",
             Some(Page::Rig) => "A better suit holds more. Each place takes one of the two made for it.",
             _ => "Pick gear to wear it, and goods to move them.",
@@ -739,23 +802,29 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
         p.text(x, y, "On your suit: press to take it off, into the stores", DIM);
         return;
     }
-    // An attachment is made as it is fitted, unless one lies in the stores.
-    let making = matches!(press, Some(Press::Make(_))) || (fits && supply.stores.count(good) == 0);
+    let part = matches!(press, Some(Press::Part(_)));
+    // An attachment is made as it is fitted, and a part of a base as it is set, unless one
+    // lies in the stores.
+    let making = matches!(press, Some(Press::Make(_))) || ((fits || part) && supply.stores.count(good) == 0);
     // What is gathered is had without a contract: one opens its orders alone.
     let ordered = good.class() != Class::Raw || matches!(press, Some(Press::Buy(_)));
-    if let Some(id) = opened_by(good).filter(|_| ordered && !supply.contracts.opened(good)) {
+    // Nor does what is there to set wait for one.
+    let there = part && supply.stores.count(good) > 0;
+    if let Some(id) = opened_by(good).filter(|_| ordered && !there && !supply.contracts.opened(good)) {
         let contract = id.contract();
         let tier = TIERS[contract.tier as usize - 1];
         p.text(x, y, &format!("Opened by {} ({tier})", contract.title), GOLD);
         return;
     }
     if let Some(recipe) = recipe_of(good).filter(|_| making) {
-        let stock = if view.place.workshop || fits { &supply.stores } else { &view.kit.pack };
+        let stock = if view.place.workshop || fits || part { &supply.stores } else { &view.kit.pack };
+        // What is short can be made on the way, if there is the ore.
+        let all = craft::plan(good, stock, &|good| supply.contracts.opened(good)).is_some();
         let mut x = x;
         for &(part, count) in recipe.from {
             let have = stock.count(part);
             let text = format!("{} {have}/{count}", part.title());
-            p.text(x, y, &text, if have >= count { GOOD } else { BAD });
+            p.text(x, y, &text, if have >= count { GOOD } else if all { GOLD } else { BAD });
             x += (text.len() + 2) as f32 * 8.0;
         }
         if recipe.count > 1 {
@@ -764,6 +833,12 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
         return;
     }
     let mut parts = Vec::new();
+    if let Some(under) = good.over().filter(|_| matches!(press, Some(Press::Buy(_)))) {
+        let mut order = view.kit.screen.basket.clone();
+        order.add(good, 1);
+        let bare = supply.lies_bare(good, &order, view.place);
+        parts.push(if bare { format!("{} comes with it", under.title()) } else { format!("over the {} you have", under.title()) });
+    }
     let stored = supply.stores.count(good);
     if stored > 0 {
         parts.push(format!("{stored} in the stores"));
@@ -775,6 +850,9 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
             parts.push(format!("in place of: {worn}"));
         }
         None => {}
+    }
+    if part && stored == 0 {
+        parts.push(format!("order it from orbit for {}", supply.price(good)));
     }
     if parts.is_empty() && recipe_of(good).is_some() && matches!(press, Some(Press::Buy(_))) {
         parts.push("you can make this at the workshop too".to_string());

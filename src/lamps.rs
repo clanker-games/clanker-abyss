@@ -25,8 +25,8 @@ use crate::supply::drops::Phase;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::water::{self, Cone, Side};
-use crate::ways::{aside, facing, pointing, smooth};
-use crate::{World, arms, mining, supply};
+use crate::ways::{aside, facing, heading_tilt, pointing, smooth};
+use crate::{World, arms, marlin, mining, rig, supply};
 
 /// How far a light reaches, in units, and how strong it is, of 1.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -523,6 +523,23 @@ impl World {
                     if side != Some(Side::Under) {
                         lamps.glow(pose.to_world(vec3(-30.0, 0.0, 38.0)), PALE, tuning.deck, 1.0, ("marlin", craft.id));
                     }
+                    // The one on the ball under her looks where its gunner does.
+                    if let Some(rig) = craft.rig.as_ref().filter(|rig| rig.drop > 0.0) {
+                        let (heading, tilt) = rig.guns[usize::from(marlin::BALL)].aim;
+                        let ahead = pose.turn.apply(facing(heading, tilt));
+                        let at = pose.to_world(marlin::ball_at(rig.drop)) + ahead * 9.0;
+                        lamps.beam(at, heading_tilt(ahead), &tuning.pike, reach, rig.drop / marlin::BALL_DOWN, ("ball", craft.id));
+                    }
+                }
+                // Over its decks and its drydock, and under it one for who swims there.
+                CraftKind::Rig => {
+                    let lit = if side == Some(Side::Under) { &[][..] } else { &rig::LAMPS[..] };
+                    for at in lit {
+                        lamps.glow(rig::AT + *at, PALE, tuning.deck, 1.0, ("rig", craft.id));
+                    }
+                    if side != Some(Side::Over) {
+                        lamps.glow(rig::AT + rig::DOCK + vec3(0.0, 0.0, -14.0), PALE, tuning.deck, 1.0, ("dock", craft.id));
+                    }
                 }
                 _ if side == Some(Side::Over) => {}
                 CraftKind::Pike => {
@@ -613,7 +630,7 @@ impl World {
         let tuning = &self.tuning.lamps;
         for base in self.crafts.bases.iter().filter(|base| !base.hull.dark()) {
             for piece in &base.pieces {
-                let at = crate::base::plan::middle(piece.part, piece.cell);
+                let at = piece.foot();
                 let (sin, cos) = trig::sin_cos(f32::from(piece.side % 4) * TAU / 4.0);
                 let out = crate::base::plan::ROOM_HALF + 6.0;
                 let (off, color, glow) = match piece.part {
@@ -655,6 +672,11 @@ impl World {
             let timing = &self.tuning.supply.drop;
             match (drop.phase(tick, timing), drop.vessel) {
                 (Phase::Waiting, _) => {}
+                // One on a cable keeps its own lamp, till it is at the foot.
+                (Phase::Down, None) if drop.cable.is_some() => {
+                    let left = (at.z - drop.cable.unwrap_or(0.0)) / 40.0;
+                    lamps.glow(at + vec3(0.0, 0.0, 9.0), BUOY, tuning.beacon, beat * left.clamp(0.0, 1.0), ("pod", drop.id));
+                }
                 (Phase::Down, None) => {
                     let buoy = (at.ground() + vec2(14.0, 5.0)).at_height(at.z + 14.0);
                     lamps.glow(buoy, BUOY, tuning.beacon, beat, ("drop", drop.id));
@@ -677,6 +699,11 @@ impl World {
                 (Phase::Falling | Phase::Gliding, _) => {
                     lamps.glow(at, FIRE, tuning.rocket, 1.0, ("drop", drop.id));
                 }
+            }
+        }
+        for riser in &self.supply.risers {
+            if let Some((at, share)) = riser.pos(tick).zip(riser.lit(tick)) {
+                lamps.glow(at + vec3(0.0, 0.0, 12.0), BUOY, tuning.beacon, beat * share, ("riser", riser.hull * 2 + u32::from(riser.hums)));
             }
         }
     }

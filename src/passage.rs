@@ -1,6 +1,6 @@
 //! How one is seen to go through a hatch, which the game does in a step: a
-//! base's door in a wall, or the pool in the GRAMPUS's dive room, under her
-//! hull. It is only drawn, as `motion.rs` is, and told from the state alone.
+//! base's door in a wall, the pool in the GRAMPUS's dive room, under her hull, or
+//! the ladder in her command room to the hatch in her back. It is only drawn, as `motion.rs` is, and told from the state alone.
 //!
 //! A way through has two parts with the wall between them: the way in the
 //! water, to or from the hatch's mouth, and the way in the rooms. An eye is
@@ -12,7 +12,6 @@ use engine::prelude::*;
 use crate::World;
 use crate::base::parts::Part;
 use crate::base::plan::{self, ROOM_HALF};
-use crate::craft::station::Post;
 use crate::craft::{Aboard, Craft, CraftKind, Pose, grampus};
 use crate::haul::Way;
 use crate::crew::{At, MEMBERS};
@@ -22,13 +21,18 @@ use crate::ways::{between, mix, smooth, unit};
 
 /// How far one swims in a step to a hatch's mouth, and the fewest and the most
 /// steps it takes; the steps from where one stood in the rooms to a door, and
-/// to the pool and down into it; those from the mouth out to where the diver
-/// is; and those after which the doors are shut again.
+/// to the pool and down into it, and to a ladder and up it into the hatch; how far one
+/// swims in a step from the mouth out to where the diver is, and the fewest and the
+/// most steps it takes; and those after which the doors are shut again.
 const SWIMS: f32 = 1.5;
 const SWIMS_IN: (u32, u32) = (14, 26);
 const WALKS_OUT: u32 = 12;
 const DROPS_OUT: u32 = 18;
-const SWIMS_OUT: u32 = 16;
+const CLIMBS_OUT: u32 = 24;
+const COMES_OUT: f32 = 1.15;
+const SWIMS_OUT: (u32, u32) = (16, 46);
+/// The fewest from the hatch in her back, where their eye comes out from under it.
+const RISES_OUT: u32 = 52;
 const SHUTS: u32 = 20;
 /// The steps a door takes to open, and before and after the wall that it is
 /// dark.
@@ -38,6 +42,13 @@ const DARK: f32 = 5.0;
 const NEAR: f32 = 48.0;
 /// How far before the mouth one comes straight at it.
 const STRAIGHT: f32 = 12.0;
+/// How high the feet are over the floor of one who is in the hatch over the ladder, and
+/// the share of the steps out by it that they take to the ladder.
+const IN_THE_LID: f32 = 15.0;
+const TO_THE_LADDER: f32 = 0.3;
+/// How high over the straight way one goes who jumps off her back, for all of her
+/// half breadth.
+const HOPS: f32 = 11.0;
 /// The most of its way a door goes in a step.
 const DOOR: f32 = 0.24;
 /// How many hatches near one are kept.
@@ -47,7 +58,7 @@ pub(crate) const GATES: usize = 3;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Gate {
     /// The craft or the base it is a hatch of, where that is, and the number of
-    /// the hatch's piece: 0 for the GRAMPUS, whose pool has no door.
+    /// the hatch's piece: 0 for the GRAMPUS, whose hatches have no doors that slide.
     pub hull: u32,
     pub pose: Pose,
     pub piece: u32,
@@ -55,6 +66,17 @@ pub(crate) struct Gate {
     /// way out from there, in the hull's frame.
     mouth: Vec3,
     out: Vec3,
+}
+
+impl Gate {
+    /// The hatch in the GRAMPUS's back, for one who came out by it to a place in the
+    /// world: itself, unless that is right by another.
+    pub fn over_her(self, at: Vec3) -> Gate {
+        if self.pose.to_local(at).z < 8.0 {
+            return self;
+        }
+        Gate { mouth: grampus::TOP_MOUTH, out: vec3(0.0, 0.0, 1.0), ..self }
+    }
 }
 
 /// A way through a hatch: into the rooms or out of them.
@@ -66,8 +88,10 @@ pub(crate) struct Pass {
     /// middle in the water, their feet in the rooms.
     pub step: u32,
     pub from: Vec3,
-    /// The step at which they are in the wall.
+    /// The step at which they are in the wall, and the steps from there out to where the
+    /// diver is.
     pub wall: u32,
+    comes: u32,
     /// The way in the rooms from where one comes to stand to the hatch.
     pub side: Side,
     /// How far the way they look was turned as they came in, which the game
@@ -81,10 +105,28 @@ impl Pass {
     pub fn new(gate: Gate, leaves: bool, from: Vec3, side: Side, turned: (f32, f32)) -> Pass {
         let wall = match (leaves, side.way) {
             (true, Way::Rail { .. }) => DROPS_OUT,
+            (true, Way::Shaft { .. }) => CLIMBS_OUT,
             (true, _) => WALKS_OUT,
             (false, _) => (((from - gate.mouth).length() / SWIMS) as u32).clamp(SWIMS_IN.0, SWIMS_IN.1),
         };
-        Pass { gate, leaves, step: 0, from, wall, side, turned, off: false }
+        Pass { gate, leaves, step: 0, from, wall, comes: SWIMS_OUT.0, side, turned, off: false }
+    }
+
+    /// It with as many steps from the mouth out as the way to a place in the world asks.
+    pub fn out_to(mut self, at: Vec3) -> Pass {
+        let far = (self.gate.pose.to_local(at) - self.gate.mouth).length();
+        // Their eye comes out after them and draws back: slower from under it.
+        let least = if self.gate.out.z > 0.0 { RISES_OUT } else { SWIMS_OUT.0 };
+        self.comes = ((far / COMES_OUT) as u32).clamp(least, SWIMS_OUT.1.max(least));
+        self
+    }
+
+    /// How far one who comes out is from a place in the world they come to, with that
+    /// share of the way left: straight from the mouth, but over the edge of her back.
+    pub fn behind(&self, at: Vec3, left: f32) -> Vec3 {
+        let way = self.mouth() - at;
+        let aside = if self.gate.out.z > 0.0 { ((way.ground().length() - 10.0) / grampus::HALF).clamp(0.0, 1.0) } else { 0.0 };
+        way * left + vec3(0.0, 0.0, HOPS * aside * 4.0 * left * (1.0 - left))
     }
 
     /// How far the eye of one who swims in has turned to look after them, 0 to 1.
@@ -98,7 +140,7 @@ impl Pass {
     }
 
     pub fn over(&self) -> bool {
-        self.step > self.wall + SHUTS
+        self.step > self.wall + SHUTS.max(self.comes)
     }
 
     /// Let go of the figure; the doors shut by themselves.
@@ -119,7 +161,7 @@ impl Pass {
     /// The share of the way from the mouth to the diver that is left for one
     /// who has come out of it, or None when they are there.
     pub fn swims_out(&self) -> Option<f32> {
-        let part = (self.step - self.wall) as f32 / SWIMS_OUT as f32;
+        let part = (self.step - self.wall) as f32 / self.comes as f32;
         (!self.off && part < 1.0).then(|| 1.0 - smooth(part))
     }
 
@@ -138,14 +180,32 @@ impl Pass {
                 let hop = 7.0 * part * (1.0 - part);
                 edge + self.side.out * (6.0 * smooth(part * 1.4)) + vec3(0.0, 0.0, hop - 15.0 * part * part)
             }
+            // To the ladder's foot, and up it.
+            Way::Shaft { high } => match self.climbs() {
+                Some(up) => self.side.to + vec3(0.0, 0.0, up.min(high)),
+                None => between(self.from, self.side.to, part / TO_THE_LADDER),
+            },
             _ => between(self.from, self.side.place(0.0), part),
         }
+    }
+
+    /// How high on the ladder to a hatch over it one is who goes out by it.
+    pub fn climbs(&self) -> Option<f32> {
+        let Way::Shaft { high } = self.side.way else { return None };
+        let up = (self.step as f32 / self.wall as f32 - TO_THE_LADDER) / (1.0 - TO_THE_LADDER);
+        (self.leaves && up > 0.0).then(|| high * up.min(1.0))
     }
 
     /// How far a place in the world is out from the mouth, and the way out.
     pub fn out_of(&self, at: Vec3) -> (f32, Vec3) {
         let pose = self.gate.pose;
         ((pose.to_local(at) - self.gate.mouth).dot(self.gate.out), pose.turn.apply(self.gate.out))
+    }
+
+    /// How far one who comes out, with that share of the way left, is still kept from being
+    /// seen from in the hatch. Beside her their eye is let down little by little.
+    pub fn kept_out(&self, left: f32) -> f32 {
+        if self.gate.out.z > 0.0 { smooth(left * 1.15) } else { (left * 4.0).min(1.0) }
     }
 
     /// Where the mouth is in the world.
@@ -290,13 +350,19 @@ impl Side {
     /// The way in the rooms by the GRAMPUS's pool: over its lip, as over a
     /// rail.
     fn by_pool() -> Option<Side> {
-        let hatch = grampus::STATIONS.iter().find(|station| station.post == Post::Hatch)?;
+        let hatch = grampus::hatch_of(grampus::HATCH_OUT)?;
         let pool = grampus::STANDS.iter().zip(grampus::WHATS);
         let (pool, _) = pool.into_iter().find(|(stand, what)| {
             *what == crate::craft::interior::What::Pool && (stand.x.0..stand.x.1).contains(&hatch.feet.x) && stand.y.0 > hatch.feet.y
         })?;
         let way = Way::Rail { out: pool.y.0 - hatch.feet.y, high: 1.2 };
         Some(Side { to: hatch.feet, out: vec3(0.0, 1.0, 0.0), way })
+    }
+
+    /// The way in the rooms by the ladder under the hatch in her back: out is to its rungs.
+    fn by_ladder() -> Option<Side> {
+        let hatch = grampus::hatch_of(grampus::TOP_MOUTH)?;
+        Some(Side { to: hatch.feet, out: vec3(0.0, -1.0, 0.0), way: Way::Shaft { high: IN_THE_LID } })
     }
 }
 
@@ -313,7 +379,7 @@ impl World {
             let (hard, soft) = self.free_sub(craft, self.sub_line(craft, lift));
             return Some(soft.clamp(was - SUB_NEARS, was + SUB_DRAWS).min(hard));
         }
-        if matches!(diver.at, At::Deck { .. }) && self.figure_aboard(member) == Some(self.crafts.home().id) {
+        if matches!(diver.at, At::Deck { .. }) && self.figure_aboard(member).is_some_and(|id| self.crafts.is_home(id)) {
             let free = self.free_on_deck(member);
             // One who is still on their way aboard is seen all of it: no crate that goes
             // by behind them holds the eye near them after it.
@@ -322,6 +388,8 @@ impl World {
         if let Some(id) = self.figure_aboard(member) {
             return self.crafts.aboard(id).is_some_and(|aboard| aboard.roomy()).then_some(0.0);
         }
+        // It draws back slower behind one who comes out over her back: they go the way it does.
+        let draws = if self.by_hatch(member).is_some_and(|(pass, _)| pass.leaves && pass.gate.out.z > 0.0) { DRAWS * 0.3 } else { DRAWS };
         if matches!(diver.at, At::Water | At::Ashore) {
             // A trunk is thin and gone by at once, so the eye goes to the near
             // side of one little by little, as it draws back.
@@ -329,15 +397,15 @@ impl World {
             let clear = shore::clear(head, wanted).min(self.clear_of_the_giant(head, wanted));
             // The land behind one who begins to swim is in its way at once, too.
             if diver.at == At::Water && self.stands_ashore(member) > 0.0 {
-                return Some(self.free_by_hatch(member).min(clear).clamp(was - NEARS, was + DRAWS));
+                return Some(self.free_by_hatch(member).min(clear).clamp(was - NEARS, was + draws));
             }
             // Off the beach it is kept for when they stand up, and it can go back.
             if was < 1.0 || clear < 1.0 || shore::by_the_cay(head) {
-                return Some(self.free_by_hatch(member).min(clear.max(was - NEARS)).min(was + DRAWS));
+                return Some(self.free_by_hatch(member).min(clear.max(was - NEARS)).min(was + draws));
             }
         }
         let kept = was < 1.0 || self.passing(member).is_some() || self.gates_near(diver.pos)[0].is_some();
-        kept.then(|| self.free_by_hatch(member).min(was + DRAWS))
+        kept.then(|| self.free_by_hatch(member).min(was + draws))
     }
 
     /// The sub a member is shut up in.
@@ -378,16 +446,17 @@ impl World {
         let pose = aboard.pose(self.tick);
         match aboard {
             Aboard::Craft(craft) if craft.kind == CraftKind::Grampus => {
-                let side = Side::by_pool()?;
-                let far = |way: &&Vec3| (**way - at).length();
-                let way = grampus::WAYS_OUT.iter().min_by(|a, b| far(a).total_cmp(&far(b)))?;
-                if wet && far(&way) > NEAR {
+                let way = grampus::way_by(at);
+                if wet && (way - at).length() > NEAR {
                     return None;
                 }
+                // In the rooms each deck has its own.
+                let top = if wet { grampus::is_top(way) } else { at.z > grampus::LOWER + 1.0 };
+                let side = if top { Side::by_ladder()? } else { Side::by_pool()? };
                 // The ring in the keel, and the hatches in her flanks and back.
-                let (mouth, out) = match (way.z < -30.0, way.z > 30.0) {
+                let (mouth, out) = match (way.z < -30.0, grampus::is_top(way)) {
                     (true, _) => (vec3(way.x, 0.0, -36.0), vec3(0.0, 0.0, -1.0)),
-                    (_, true) => (vec3(96.0, 0.0, 36.0), vec3(0.0, 0.0, 1.0)),
+                    (_, true) => (grampus::TOP_MOUTH, vec3(0.0, 0.0, 1.0)),
                     _ => (vec3(way.x, 33.0 * way.y.signum(), way.z), vec3(0.0, way.y.signum(), 0.0)),
                 };
                 Some((Gate { hull: craft.id, pose, piece: 0, mouth, out }, side))

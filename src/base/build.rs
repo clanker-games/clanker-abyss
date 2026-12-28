@@ -3,7 +3,9 @@
 //!
 //! The builder looks and a [`Ghost`] stands at the place nearest their line
 //! of sight, already lined up: no turning, no nudging. When it may not go
-//! there, [`Why`] is a line that says so.
+//! there, [`Why`] is a line that says so. What stands outside and holds nothing up, a
+//! turbine, a sentry, a rig, may stand by itself on the ground near a base, [`alone`],
+//! or on the base's own cells for who looks right at one.
 
 use engine::prelude::*;
 
@@ -17,6 +19,7 @@ use crate::crew::FIGURE;
 use crate::giants;
 use crate::seabed;
 use crate::sub::wrapped;
+use crate::supply::uplink;
 
 /// Why a part may not go where the ghost stands, or a piece not come away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +57,15 @@ pub enum Why {
     HasOne,
     /// As many as the crew may have out.
     Enough,
+    /// Rock over it, where its cable would go up.
+    Roofed,
+    HasUplink,
+    /// It belongs to a base, and there is none.
+    NeedsBase,
+    /// The nearest base is farther than it may stand from one.
+    TooFar,
+    /// The ground is steep there, or a rock stands on it.
+    Rough,
 }
 
 impl Why {
@@ -70,12 +82,17 @@ impl Why {
             Why::NoWayBelow => "a sub must fit in from below",
             Why::WallTaken => "a hatch or window is in that wall",
             Why::HatchShut => "a hatch wants open water before it",
-            Why::Occupied => "someone is in the way",
+            Why::Occupied => "something is in the way",
             Why::Holds => "the base hangs on it",
             Why::NotEmpty => "take out what is in it first",
             Why::NeedsOre => "it needs ore that stands: a crystal",
             Why::HasOne => "that ore has one on it",
             Why::Enough => "you have as many out as you may",
+            Why::Roofed => "its cable wants open water over it",
+            Why::HasUplink => "this base has an uplink",
+            Why::NeedsBase => "it needs a base: set a foundation first",
+            Why::TooFar => "too far from a base: come nearer to one",
+            Why::Rough => "it wants level ground with no rock on it",
         }
     }
 }
@@ -90,18 +107,51 @@ pub struct Ghost {
     pub part: Part,
     pub cell: [i8; 3],
     pub side: u8,
+    /// Where it would stand by itself, as [`Piece::alone`] has it.
+    pub alone: Option<[i16; 3]>,
     pub ok: Result<(), Why>,
 }
 
 impl Ghost {
     /// Whether it would start a base, and so may be lifted over the ground.
     pub fn starts(&self) -> bool {
-        self.base.is_none() && self.part.goes() != Goes::Ground
+        self.base.is_none() && self.alone.is_none() && self.part.goes() != Goes::Ground
+    }
+
+    /// The piece it would be, by an id.
+    pub fn piece(&self, id: u32) -> Piece {
+        Piece { id, part: self.part, cell: self.cell, side: self.side, alone: self.alone }
+    }
+
+    /// Its middle, in the frame it stands in.
+    pub fn place(&self) -> Vec3 {
+        match self.alone {
+            Some(_) => self.piece(0).place(),
+            None => place_of(self.part, self.cell, self.side),
+        }
     }
 
     /// Its middle, in the sea.
     pub fn middle(&self) -> Vec3 {
-        self.frame.to_world(place_of(self.part, self.cell, self.side))
+        self.frame.to_world(self.place())
+    }
+}
+
+impl Piece {
+    /// The middle of what it is, in the base's own frame.
+    pub fn place(&self) -> Vec3 {
+        match self.alone {
+            Some(_) => self.foot() + vec3(0.0, 0.0, plan::HIGH / 2.0),
+            None => place_of(self.part, self.cell, self.side),
+        }
+    }
+
+    /// Whether it, standing outside, and a box on a base's frame, by its middle, its
+    /// half and its foot and top, are in one place. `at` is its foot in that frame.
+    fn meets(&self, at: Vec3, middle: Vec2, half: f32, (foot, top): (f32, f32)) -> bool {
+        let (wide, tall) = self.part.stands();
+        let off = at.ground() - middle;
+        off.x.abs() < half + wide && off.y.abs() < half + wide && at.z < top && at.z + tall > foot
     }
 }
 
@@ -198,7 +248,7 @@ pub fn aim(
                                 && (held.cell, held.side) == (piece.cell, side)
                         });
                         let open = part.goes() == Goes::Corner || !base.joined(piece, side as usize);
-                        let hatch = Piece { id: 0, part, cell: piece.cell, side };
+                        let hatch = Piece { id: 0, part, cell: piece.cell, side, alone: None };
                         // A hatch goes to a wall one can swim to.
                         if free && open && !(part == Part::Hatch && shut(base, &hatch)) {
                             offer(base, piece.cell, side);
@@ -210,7 +260,7 @@ pub fn aim(
             Goes::Ground => {}
         }
     }
-    if let Some((_, id, cell, side)) = best {
+    let joined = best.and_then(|(off, id, cell, side)| {
         let base = bases.iter().find(|base| base.id == id)?;
         let mut ghost = Ghost {
             base: Some(id),
@@ -218,12 +268,160 @@ pub fn aim(
             part,
             cell,
             side,
+            alone: None,
             ok: Ok(()),
         };
-        ghost.ok = may_place(Some(base), &ghost, tuning, busy, hot);
-        return Some(ghost);
+        ghost.ok = may_place(Some(base), &ghost, tuning, busy, hot).and_then(|()| clear_of_those_alone(bases, &ghost));
+        Some((off, ghost))
+    });
+    if part.stands_alone() && sight.room.is_none() {
+        // On the base for who looks right at a place of it, else where they look.
+        let on_it = |least: f32| joined.as_ref().filter(|(off, ghost)| *off < least && ghost.ok.is_ok()).map(|(_, ghost)| ghost.clone());
+        let by_itself = || alone(bases, part, sight, tuning, busy, hot);
+        return on_it(RIGHT_AT).or_else(|| match by_itself() {
+            Some(ghost) if ghost.ok.is_err() => on_it(BY_IT).or(Some(ghost)),
+            ghost => ghost,
+        }).or(joined.map(|(_, ghost)| ghost));
     }
-    begin(bases, part, sight, tuning, busy, hot)
+    joined.map(|(_, ghost)| ghost).or_else(|| begin(bases, part, sight, tuning, busy, hot))
+}
+
+/// How far off the line of sight, as [`off_sight`] has it, a place on a base is that is
+/// looked right at, and one that is meant where the ground there will not do.
+const RIGHT_AT: f32 = 0.14;
+const BY_IT: f32 = 0.22;
+
+/// How far the ground under what stands alone rises or falls at the most.
+const LEVEL_BY: f32 = 14.0;
+
+/// How far before a hatch, and how far down under a pool, nothing is set.
+const BEFORE_A_HATCH: f32 = 18.0;
+const UNDER_A_POOL: f32 = 80.0;
+
+/// A part that stands by itself on the ground the builder looks at, on the frame of the
+/// nearest base. None where they look at no ground in reach.
+fn alone(
+    bases: &[Base],
+    part: Part,
+    sight: &Sight,
+    tuning: &BaseTuning,
+    busy: &dyn Fn(Vec3, Vec3) -> bool,
+    hot: &dyn Fn(Vec2) -> bool,
+) -> Option<Ghost> {
+    let steps = (tuning.reach / 4.0) as i32;
+    let ground = (1..=steps).map(|step| sight.eye + sight.way * (step as f32 * 4.0)).find(|at| {
+        at.z <= seabed::floor_height(at.x, at.y)
+    })?;
+    let far = |base: &Base| base.nearest(base.frame.to_local(ground)).map_or(f32::MAX, |(_, far)| far);
+    let base = bases.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+    let frame = base.map_or(Frame::new(ground, trig::atan2(sight.way.y, sight.way.x)), |base| base.frame);
+    // On the highest ground under it: its legs go down to the rest.
+    let wide = part.stands().0 * 0.8;
+    let under = [(0.0, 0.0), (wide, wide), (wide, -wide), (-wide, wide), (-wide, -wide)].map(|(x, y)| {
+        let at = frame.to_world(frame.to_local(ground) + vec3(x, y, 0.0));
+        seabed::floor_height(at.x, at.y)
+    });
+    let (low, high) = under.iter().fold((f32::MAX, f32::MIN), |(low, high), z| (low.min(*z), high.max(*z)));
+    let foot = frame.to_local(ground.ground().at_height(high));
+    let whole = |v: f32| v.round().clamp(-30000.0, 30000.0) as i16;
+    let mut ghost = Ghost {
+        base: base.map(|base| base.id),
+        frame,
+        part,
+        cell: [0; 3],
+        side: 0,
+        alone: Some([whole(foot.x), whole(foot.y), foot.z.ceil() as i16]),
+        ok: Ok(()),
+    };
+    ghost.ok = match base {
+        None => Err(Why::NeedsBase),
+        Some(base) if far(base) > tuning.near => Err(Why::TooFar),
+        Some(_) if high - low > LEVEL_BY => Err(Why::Rough),
+        Some(base) => may_stand(bases, base, &ghost, tuning, busy, hot),
+    };
+    Some(ghost)
+}
+
+/// Whether a part may stand by itself where its ghost does, on ground that is level.
+fn may_stand(
+    bases: &[Base],
+    base: &Base,
+    ghost: &Ghost,
+    tuning: &BaseTuning,
+    busy: &dyn Fn(Vec3, Vec3) -> bool,
+    hot: &dyn Fn(Vec2) -> bool,
+) -> Result<(), Why> {
+    let piece = ghost.piece(0);
+    let (wide, tall) = piece.part.stands();
+    let foot = base.frame.to_world(piece.foot());
+    let heart = foot + vec3(0.0, 0.0, tall / 2.0);
+    if base.pieces.len() >= tuning.pieces {
+        return Err(Why::Full);
+    }
+    if foot.z + tall.max(LEVEL) > -24.0 {
+        return Err(Why::Surface);
+    }
+    if giants::in_giant(heart, wide.max(10.0)) || seabed::blocked(foot + vec3(0.0, 0.0, wide.min(9.0) + 4.0), wide.min(9.0)) {
+        return Err(Why::Rough);
+    }
+    if busy(heart, vec3(wide, wide, tall / 2.0)) {
+        return Err(Why::Occupied);
+    }
+    for base in bases {
+        for held in &base.pieces {
+            clear_of(held, &piece, base.frame.to_local(foot))?;
+        }
+    }
+    if piece.part == Part::HeatTap && !hot(foot.ground()) {
+        return Err(Why::NeedsHotGround);
+    }
+    let was = base.stats(tuning).rated;
+    let mut after = base.clone();
+    after.pieces.push(piece);
+    let rated = after.stats(tuning).rated;
+    if after.depth() > rated && rated < was {
+        return Err(Why::TooDeep);
+    }
+    Ok(())
+}
+
+/// Whether what stands alone, its foot at `at` in a base's frame, is clear of a piece of
+/// that base: not in it, nor before its hatch or in the way in to its pool.
+fn clear_of(held: &Piece, piece: &Piece, at: Vec3) -> Result<(), Why> {
+    if held.alone.is_some() {
+        let foot = held.foot();
+        let (wide, tall) = held.part.stands();
+        return if piece.meets(at, foot.ground(), wide, (foot.z, foot.z + tall)) { Err(Why::Occupied) } else { Ok(()) };
+    }
+    for cell in held.cells() {
+        let middle = cell_at(cell);
+        if piece.meets(at, middle.ground(), CELL / 2.0, (middle.z - 4.0, middle.z + LEVEL)) {
+            return Err(Why::Occupied);
+        }
+        let under = held.part == Part::DockPool && piece.meets(at, middle.ground(), CELL / 2.0, (middle.z - UNDER_A_POOL, middle.z));
+        if under {
+            return Err(Why::NoWayBelow);
+        }
+    }
+    if held.part == Part::Hatch {
+        let out = plan::hatch_out(held);
+        if piece.meets(at, out.ground(), BEFORE_A_HATCH, (out.z - 12.0, out.z + LEVEL)) {
+            return Err(Why::HatchShut);
+        }
+    }
+    Ok(())
+}
+
+/// Whether a piece for a base's lattice is clear of all that stands alone.
+fn clear_of_those_alone(bases: &[Base], ghost: &Ghost) -> Result<(), Why> {
+    let set = ghost.piece(0);
+    for base in bases {
+        for piece in base.pieces.iter().filter(|piece| piece.alone.is_some()) {
+            let at = ghost.frame.to_local(base.frame.to_world(piece.foot()));
+            clear_of(&set, piece, at)?;
+        }
+    }
+    Ok(())
 }
 
 /// The cells a part could fill beside a piece: to its sides, and for a shaft
@@ -315,6 +513,7 @@ fn begin(
         part,
         cell: [0, 0, 0],
         side: 0,
+        alone: None,
         ok: Ok(()),
     };
     ghost.ok = if bases.len() >= tuning.most {
@@ -322,7 +521,7 @@ fn begin(
     } else if (bases.iter()).any(|base| (base.frame.pos - frame.pos).length() < tuning.apart) {
         Err(Why::TooNear)
     } else {
-        may_place(None, &ghost, tuning, busy, hot)
+        may_place(None, &ghost, tuning, busy, hot).and_then(|()| clear_of_those_alone(bases, &ghost))
     };
     Some(ghost)
 }
@@ -335,12 +534,7 @@ pub fn may_place(
     busy: &dyn Fn(Vec3, Vec3) -> bool,
     hot: &dyn Fn(Vec2) -> bool,
 ) -> Result<(), Why> {
-    let piece = Piece {
-        id: 0,
-        part: ghost.part,
-        cell: ghost.cell,
-        side: ghost.side,
-    };
+    let piece = ghost.piece(0);
     if let Some(base) = base {
         if base.pieces.len() >= tuning.pieces {
             return Err(Why::Full);
@@ -402,6 +596,9 @@ pub fn may_place(
         if piece.cells().any(below) {
             return Err(Why::NoWayBelow);
         }
+    }
+    if ghost.part == Part::Uplink {
+        uplink::may_stand(base, &ghost.frame, ghost.cell, ghost.side)?;
     }
     if ghost.part == Part::HeatTap && !hot(ghost.middle().ground()) {
         return Err(Why::NeedsHotGround);
@@ -521,12 +718,7 @@ pub fn place(bases: &mut Vec<Base>, ghost: &Ghost, ids: &mut Ids, tuning: &BaseT
         }
     };
     let id = ids.next_id();
-    let piece = Piece {
-        id,
-        part: ghost.part,
-        cell: ghost.cell,
-        side: ghost.side,
-    };
+    let piece = ghost.piece(id);
     let doors = shut_joins(base);
     base.pieces.push(piece);
     if piece.airy() {
@@ -549,7 +741,7 @@ pub fn pointed(bases: &[Base], sight: &Sight, tuning: &BaseTuning) -> Option<(us
                 }
                 None => piece.part.goes() != Goes::Corner,
             };
-            let at = base.frame.to_world(place_of(piece.part, piece.cell, piece.side));
+            let at = base.frame.to_world(piece.place());
             if here
                 && let Some(off) = off_sight(sight, at, tuning.reach)
                 && off < 0.45
@@ -562,8 +754,9 @@ pub fn pointed(bases: &[Base], sight: &Sight, tuning: &BaseTuning) -> Option<(us
     best.map(|(_, index, id)| (index, id))
 }
 
-/// Whether a piece may be taken away. `busy` is as in [`aim`].
-pub fn may_take(base: &Base, id: u32, busy: &dyn Fn(Vec3, Vec3) -> bool) -> Result<(), Why> {
+/// Whether a piece may be taken away. `near` is how far from the rest what stands alone
+/// may be, and `busy` is as in [`aim`].
+pub fn may_take(base: &Base, id: u32, near: f32, busy: &dyn Fn(Vec3, Vec3) -> bool) -> Result<(), Why> {
     let Some(piece) = base.pieces.iter().find(|piece| piece.id == id) else {
         return Err(Why::Nowhere);
     };
@@ -582,7 +775,13 @@ pub fn may_take(base: &Base, id: u32, busy: &dyn Fn(Vec3, Vec3) -> bool) -> Resu
             return Err(Why::Occupied);
         }
     }
-    if !holds_without(base, id) {
+    // What stands alone stands by some other piece, too.
+    let by_another = |held: &Piece| {
+        let rest = base.pieces.iter().filter(|own| own.id != id && own.cells().next().is_some());
+        rest.into_iter().any(|own| (own.foot() - held.foot()).length() <= near)
+    };
+    let left_alone = piece.alone.is_none() && base.pieces.iter().filter(|held| held.alone.is_some()).any(|held| !by_another(held));
+    if left_alone || !holds_without(base, id) {
         return Err(Why::Holds);
     }
     Ok(())

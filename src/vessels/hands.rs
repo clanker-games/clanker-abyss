@@ -22,7 +22,7 @@ use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Prompt};
 use crate::supply::gauges::METRE;
 use crate::supply::goods::Good;
-use crate::ways::{facing, wrapped};
+use crate::ways::wrapped;
 use crate::{BUILD, DECOY, Event, FIRE, LAMP, MINE, PING, USE, VIEW, World, seabed};
 
 /// Which page of a console is open.
@@ -50,6 +50,8 @@ pub struct Open {
 
 /// How near a breach a diver welds it, and how near a hatch or a wreck's hull
 /// a swimmer takes hold of it.
+/// Why nothing is fitted to a craft that lies elsewhere.
+pub(super) const NOT_HERE: &str = "Fit it out in the rig's drydock, or by a dock pool";
 const WELD_REACH: f32 = 22.0;
 const HATCH_REACH: f32 = 26.0;
 const PATCH_REACH: f32 = 26.0;
@@ -67,8 +69,9 @@ const LOOKS_DOWN: f32 = 0.35;
 const BEFORE: f32 = 1.2;
 /// How near what is held in a bay is boarded by one who looks at it.
 const BOARDS_FROM: f32 = 30.0;
-/// Units a second a diver climbs.
-const CLIMB: f32 = 26.0;
+/// Units a second a diver climbs: a floor of a base or of the GRAMPUS in two thirds of
+/// a second.
+const CLIMB: f32 = 40.0;
 
 impl Aboard<'_> {
     /// One step of a diver in its rooms: `go` along the floor, `climb` up a
@@ -220,6 +223,7 @@ impl World {
             Post::Chart => Some(Prompt::Chart { hull: id }),
             Post::Stores => Some(Prompt::Store),
             Post::Bench => Some(Prompt::Bench),
+            Post::Uplink => Some(Prompt::Orders),
             // The page of the stores is where gear is put on.
             Post::Suits => Some(Prompt::Store),
             Post::Rig => {
@@ -255,7 +259,7 @@ impl World {
             if craft.dead && grampus::out_of(local) < PATCH_REACH {
                 return Some(Prompt::Patch { craft: craft.id });
             }
-            if grampus::WAYS_OUT.iter().any(|way| (*way - local).length() < HATCH_REACH) {
+            if (grampus::way_by(local) - local).length() < HATCH_REACH {
                 return Some(Prompt::Climb { craft: craft.id });
             }
         }
@@ -267,8 +271,8 @@ impl World {
     /// `at` in the sea.
     pub(crate) fn hatch_in(&self, id: u32, at: Vec3) -> Option<(Vec3, f32)> {
         match self.crafts.aboard(id)? {
-            Aboard::Craft(_) => {
-                let hatch = grampus::STATIONS.iter().find(|s| s.post == Post::Hatch)?;
+            Aboard::Craft(craft) => {
+                let hatch = grampus::hatch_of(grampus::way_by(craft.frame().to_local(at)))?;
                 Some((hatch.feet, hatch.facing + std::f32::consts::PI))
             }
             Aboard::Base(base) => {
@@ -291,7 +295,8 @@ impl World {
         match self.crafts.aboard(id)? {
             Aboard::Craft(craft) => {
                 let frame = craft.frame();
-                grampus::WAYS_OUT.iter().map(|way| frame.to_world(*way)).find(open)
+                let ways = grampus::ways_from(feet, crate::crew::SWIM_TOP - frame.pos.z);
+                ways.into_iter().map(|way| frame.to_world(way)).find(open)
             }
             Aboard::Base(base) => {
                 let far = |piece: &&crate::base::Piece| (plan::hatch_out(piece) - feet).length();
@@ -357,6 +362,10 @@ impl World {
             }
             Prompt::Refit { hull } | Prompt::Damage { hull } => {
                 let page = if matches!(prompt, Prompt::Refit { .. }) { Page::Refit } else { Page::Damage };
+                if page == Page::Refit && self.yard(hull).is_empty() {
+                    self.crew.get_mut(member).kit.note("The drydock is empty: bring a craft in, and let it lie still");
+                    return true;
+                }
                 let on = match page {
                     Page::Refit => self.yard(hull).first().copied().unwrap_or(hull),
                     Page::Damage | Page::Chart => hull,
@@ -560,7 +569,6 @@ impl World {
     fn work_gear(&mut self, member: u8, id: u32, helm: bool, events: &mut Vec<Event>) {
         let diver = self.crew.get(member).clone();
         let gunner = self.gunned(id);
-        let (heading, tilt) = self.view_of(member);
         let World { tuning, crafts, life, ids, tick, .. } = self;
         let tick = *tick;
         let Some(at) = crafts.list.iter().position(|craft| craft.id == id && craft.whole()) else {
@@ -582,6 +590,7 @@ impl World {
         if diver.presses(VIEW) && large && helm {
             self.crew.get_mut(member).outside = !diver.outside;
         }
+        let swaps = large && !helm;
         if diver.presses(PING) {
             // From the boat it goes down from the keel.
             let from = (craft.pos + vec3(0.0, 0.0, -4.0), stats.sonar);
@@ -610,20 +619,23 @@ impl World {
                 tell(VesselEvent::Refused { member, at: place }, events);
             }
         }
+        if swaps {
+            self.swap_eye(member, diver.presses(VIEW), events);
+        }
         if !large || (helm && gunner) {
             return;
         }
         if diver.presses(MINE) {
             self.shock(member, id, events);
         }
+        let line = self.torpedo_line(member);
         let World { tuning, crafts, ids, arms, .. } = self;
         let craft = &mut crafts.list[at];
-        if diver.holds(FIRE) && craft.fire_wait == 0 {
+        if diver.holds(FIRE)
+            && craft.fire_wait == 0
+            && let Some((from, way)) = line
+        {
             craft.fire_wait = tuning.torpedo.wait;
-            let way = facing(heading, tilt);
-            // Out of the hull the way it is aimed, from the bow or the stern.
-            let along = if craft.frame().way_in(way).x < 0.0 { -150.0 } else { 152.0 };
-            let from = craft.frame().to_world(vec3(along, 0.0, 0.0)) + way * 40.0;
             if craft.torpedoes == 0 {
                 events.push(Event::Dry { member, at: from.into() });
                 return;
@@ -652,7 +664,7 @@ impl World {
         let numbers = &tuning.vessels.gear;
         let metres = numbers.arc_reach / METRE;
         if !craft.fits.has(Fitting::ArcRing) {
-            self.crew.get_mut(member).kit.note("No arc ring: fit one at the refit console");
+            self.crew.get_mut(member).kit.note("No arc ring: fit one in a drydock or by a dock pool");
             events.push(Event::Vessel(VesselEvent::Refused { member, at }));
             return;
         }
@@ -771,25 +783,27 @@ impl World {
                     craft.look.change(part, by);
                 }
             }
+            Order::Fit { .. } | Order::Unfit { .. } if !self.crafts.get(open.on).is_some_and(|craft| self.may_refit(craft)) => {
+                self.crew.get_mut(member).kit.note(NOT_HERE);
+                events.push(refused);
+            }
             Order::Fit { slot, fitting } => {
-                let Some(good) = Good::of_fitting(fitting) else {
+                let Some(craft) = self.crafts.get(open.on) else {
                     return;
                 };
-                let was = self.crafts.get(open.on).and_then(|craft| craft.fits.slots.get(slot).copied().flatten());
-                if was == Some(Fitting::DockingBay) || !self.unstore(good) {
+                let (takes, gives) = craft.fits.change(slot, fitting);
+                let was = craft.fits.slots.get(slot).copied().flatten();
+                let there = craft.fits.may(slot, fitting).is_ok() && takes.iter().all(|part| self.spare(*part) > 0);
+                if was == Some(Fitting::DockingBay) || !there {
                     events.push(refused);
                     return;
                 }
-                let done = self.refit(open.on, |fits| fits.put(slot, fitting).ok()).flatten();
-                match done {
-                    Some(back) => {
-                        if let Some(good) = back.and_then(Good::of_fitting) {
-                            self.store_good(good);
-                        }
-                        let fitted = VesselEvent::Fitted { member, craft: open.on, fitting, at };
-                        events.push(Event::Vessel(fitted));
+                if self.refit(open.on, |fits| fits.put(slot, fitting)).is_some_and(|done| done.is_ok()) {
+                    for good in takes.into_iter().filter_map(Good::of_fitting) {
+                        self.unstore(good);
                     }
-                    None => self.store_good(good),
+                    gives.into_iter().filter_map(Good::of_fitting).for_each(|good| self.store_good(good));
+                    events.push(Event::Vessel(VesselEvent::Fitted { member, craft: open.on, fitting, at }));
                 }
             }
             Order::Unfit { slot } => {
@@ -799,9 +813,8 @@ impl World {
                     events.push(refused);
                     return;
                 }
-                let out = self.refit(open.on, |fits| fits.take(slot)).flatten();
-                if let Some(good) = out.and_then(Good::of_fitting) {
-                    self.store_good(good);
+                if let Some(out) = self.refit(open.on, |fits| fits.take(slot)).flatten() {
+                    out.layers().filter_map(Good::of_fitting).for_each(|good| self.store_good(good));
                     events.push(Event::Vessel(VesselEvent::Unfitted { member, craft: open.on, at }));
                 }
             }
@@ -827,6 +840,9 @@ impl World {
         craft.hull.points = (craft.hull.points + (now.hull - was.hull).max(0)).min(now.hull);
         craft.hull.power = craft.hull.power.min(now.power);
         craft.torpedoes = craft.torpedoes.min(now.torpedoes);
+        if let Some(rig) = &mut craft.rig {
+            rig.tubes = rig.tubes.min(now.tubes);
+        }
         Some(done)
     }
 

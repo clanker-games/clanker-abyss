@@ -1,7 +1,8 @@
 //! What is drawn over the scene, all of it from the state: the ore's glints
 //! through the water, the node the laser would cut, the hunters round the
 //! sub, the cross in the middle, the sub's gauges and what the buttons do. A
-//! diver's own gauges, their pack and the contract are `supply::gauges`.
+//! diver's own gauges, their pack and the contract are `supply::gauges`, and
+//! how a button stands beside what it works is `keys.rs`.
 
 use engine::prelude::*;
 
@@ -9,13 +10,13 @@ use crate::craft::CraftKind;
 use crate::life::Kind;
 use crate::seabed::{ATOLL, Ore, Zone, floor_between};
 use crate::crew::{At, COLORS, Prompt};
-use crate::supply::gauges::{self, Vitals};
+use crate::supply::gauges::{self, PackKeys, Vitals};
 use crate::supply::goods::Good;
 use crate::supply::turn::HEAL_HOLD;
 use crate::ways::{facing, wrapped};
 use crate::water;
 use crate::craft::fit::Fitting;
-use crate::{CANVAS_SIZE, World, compass, shore, sub as pike, thrown};
+use crate::{CANVAS_SIZE, World, compass, keys, shore, thrown};
 
 pub(crate) const INK: Color = Color::hex(0xcf_f6_ee);
 pub(crate) const DIM: Color = Color::hex(0x7f_b8_c0);
@@ -52,90 +53,85 @@ pub fn name_buttons(d: &mut DrawList, device: Device) {
     d.name_marks(&buttons::Names::begin(World::ACTIONS, device));
 }
 
-/// What the buttons do now for a diver.
+/// The line along the bottom for a diver: what the buttons do where no picture of it
+/// stands to say so. Whatever has its button beside it, a weapon, the pack, what is
+/// thrown, or has it in the line under the middle, is not here again.
 pub fn hints(world: &World, member: u8) -> Vec<Hint> {
     let diver = world.crew.get(member);
-    let mut hints = Vec::new();
     if diver.out > 0 {
-        hints.push(Hint::note("out cold: a friend can revive you, or you wake aboard"));
-        return BAR.fit(hints);
+        return BAR.fit(vec![Hint::note("out cold: a friend can revive you, or you wake aboard")]);
     }
     if diver.kit.screen.is_open() {
-        hints.push(Hint::note("the mouse or the arrows point"));
-        hints.push(Hint::key("{fire}", "press"));
-        hints.push(Hint::key("{use}", "close"));
-        return BAR.fit(hints);
+        return BAR.fit(vec![Hint::note("the mouse or the arrows point"), Hint::key("{fire}", "press"), Hint::key("{use}", "close")]);
     }
     if let Some(hints) = world.vessel_hints(member) {
         return BAR.fit(hints);
     }
-    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|c| c.kind.closed());
-    if let Some(craft) = sub.filter(|craft| craft.docked.is_some()) {
-        hints.push(Hint::note(if world.lets_down(craft) { "the crane lets her down" } else { "no water under her: the crane holds her" }));
-        hints.push(Hint::key("{use}", Prompt::LeaveHelm { craft: craft.id }.words()));
-        return BAR.fit(hints);
+    let mut hints = Vec::new();
+    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|craft| craft.kind.closed());
+    if sub.is_some_and(|craft| craft.docked.is_some() && world.lets_down(craft)) {
+        hints.push(Hint::note("the crane lets her down"));
     }
-    match diver.at {
-        At::Helm { .. } if sub.is_none() => {
-            let rides = world.rides(member).is_some();
-            hints.push(Hint::note(if rides { "up and down: go, left and right: steer" } else { "up and down: throttle, left and right: rudder" }));
-        }
-        At::Deck { .. } | At::Ashore => hints.push(Hint::key(buttons::A, "jump")),
-        _ => {
-            let walks = sub.is_some_and(|craft| craft.kind == CraftKind::Walker);
-            let gun = sub.is_some_and(|craft| craft.fits.has(Fitting::RivetGun));
-            hints.push(Hint::key("{fire}", if walks { "punch" } else if gun { "rivet gun" } else if sub.is_some() { "torpedo" } else { "strike" }));
-            if gun {
-                hints.push(Hint::key("{build}", "torpedo"));
-            }
-            let cutter = world.cutter(member);
-            if cutter.is_some_and(|cutter| world.mining.target(&cutter, &world.tuning.laser).is_some()) {
-                if world.room(member) > 0 {
-                    hints.push(Hint::key("hold {mine}", if walks { "drill" } else { "cut ore" }));
-                } else {
-                    hints.push(Hint::note("full: stow it aboard"));
-                }
-            }
-            // A sub on the water is as high as it goes.
-            if let Some(craft) = sub.filter(|_| walks) {
-                hints.push(Hint::key("hold {a}", "jets"));
-                hints.push(Hint::key("hold {b}", if craft.legs.stands { "brace" } else { "drop hard" }));
-            } else if sub.is_some_and(pike::up) {
-                hints.push(Hint::key(buttons::B, "dive"));
-            } else {
-                hints.push(Hint::key(buttons::A, "rise"));
-                hints.push(Hint::key(buttons::B, "sink"));
-            }
-        }
+    let forgot = diver.idle >= keys::IDLE;
+    let habits = world.habits(member).into_iter();
+    hints.extend(habits.filter(|(habit, _)| forgot || !diver.learned.knows(*habit)).map(|(_, hint)| hint));
+    let prompt = world.prompt(member);
+    if let Some(Prompt::Ladder { up, .. }) = prompt
+        && diver.aboard().and_then(|id| world.crafts.aboard(id)).is_some_and(|aboard| aboard.both_ways(diver.pos))
+    {
+        hints.push(Hint::note(if up { "look down to go down" } else { "look up to go up" }));
     }
-    if let Some((what, _)) = world.in_throwing_hand(member) {
-        hints.push(Hint::key("{decoy}", what.words()));
-        if thrown::may_pick(diver) && !world.listens(member) {
-            hints.push(Hint::key("{ping}", "next to throw"));
-        }
-    }
-    if let Some(prompt) = world.prompt(member) {
+    // The line under the middle has it, unless it says something that must not be missed.
+    if let Some(prompt) = prompt.filter(|_| !matches!(under_the_middle(world, member), Some(Under::Prompt(_)))) {
         hints.push(Hint::key("{use}", prompt.words()));
-    } else if hurt(world, member) && diver.kit.pack.count(Good::Medgel) > 0 {
-        hints.push(Hint::key("hold {use}", "medgel"));
-    }
-    if diver.at == At::Water {
-        for (good, key, words) in [(Good::Booster, "{boost}", "boost"), (Good::EchoMask, "{ping}", "listen")] {
-            if diver.kit.works(good, &world.tuning.supply) && (good != Good::EchoMask || world.listens(member)) {
-                hints.push(Hint::key(key, words));
-            }
-        }
-    }
-    if diver.at == At::Water && !world.kits().is_empty() {
-        hints.push(Hint::key("{build}", "build"));
-    }
-    if sub.is_none() {
-        hints.push(Hint::key("{tablet}", "your pack"));
-        if matches!(diver.at, At::Water | At::Ashore) && diver.kit.lit(&world.tuning.supply) > 0.0 {
-            hints.push(Hint::key("{lamp}", "lamp"));
-        }
     }
     BAR.fit(hints)
+}
+
+/// What the line under the middle of the picture says.
+enum Under {
+    Prompt(Prompt),
+    Word(String, Color),
+}
+
+/// The line under the middle, for what must not be missed, or else for what `use` does.
+fn under_the_middle(world: &World, member: u8) -> Option<Under> {
+    let diver = world.crew.get(member);
+    let sub = diver.helm().and_then(|id| world.crafts.get(id)).filter(|craft| craft.kind.closed());
+    let stats = diver.kit.stats(&world.tuning.supply);
+    let depth = (-world.body(member).z).max(0.0);
+    let air = diver.air as f32 / stats.air.max(1) as f32;
+    let (swims, wades) = (diver.at == At::Water, matches!(diver.at, At::Water | At::Ashore));
+    let (said, color) = if diver.out > 0 {
+        (format!("OUT COLD  {}", diver.out / 60 + 1), WARN)
+    } else if swims && diver.air == 0 {
+        ("NO AIR: GET TO THE SURFACE".into(), WARN)
+    } else if swims && stats.depth < depth {
+        ("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN)
+    } else if swims && air <= 0.25 {
+        ("AIR LOW".into(), AMBER)
+    } else if sub.is_some_and(|craft| craft.docked.is_some() && !world.lets_down(craft)) || world.kept_up_for(member) {
+        ("NO WATER UNDER HER TO GO DOWN ON".into(), AMBER)
+    } else if sub.is_some_and(|craft| world.serviced(craft)) {
+        (format!("BY THE {}: MENDING AND LOADING", if world.home_of(member).kind == CraftKind::Rig { "RIG" } else { "BOAT" }), GOOD)
+    } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {
+        ("USING A MEDGEL".into(), GOOD)
+    } else if diver.full || (wades && no_room_for(world, member)) {
+        ("NO ROOM: STOW IT ABOARD".into(), AMBER)
+    } else {
+        // Who rides past sees where they go, and it is in the way of who aims a gun: the
+        // bar says how to get off.
+        let quick = world.rides(member).is_some_and(|craft| craft.vel.length() > 16.0);
+        let aims = world.aims_from_deck(member);
+        let shows = |prompt: &Prompt| match prompt {
+            Prompt::Slip { .. } => !quick,
+            Prompt::LeaveMount { .. } => false,
+            Prompt::LeaveHelm { .. } => !aims,
+            _ => true,
+        };
+        return world.prompt(member).filter(shows).map(Under::Prompt);
+    };
+    Some(Under::Word(said, color))
 }
 
 /// Whether a diver's hand is by something loose that their pack has no room
@@ -152,18 +148,39 @@ fn hurt(world: &World, member: u8) -> bool {
     diver.health * 10 < diver.gear(&world.tuning).health * 7
 }
 
-/// What a diver would throw now, beside their pack.
+/// What a diver would throw now, beside their pack, and the button that goes on to the
+/// next they have.
 fn draw_throw(world: &World, member: u8, d: &mut DrawList) {
     let Some((what, count)) = world.in_throwing_hand(member) else {
         return;
     };
     let said = format!("{{decoy}} {} x{count}", what.title());
-    let wide = shown_len(&said) as f32 * 8.0 + 34.0;
+    let long = shown_len(&said) as f32 * 8.0;
+    // An echo mask that is ready has the button first.
+    let picks = thrown::may_pick(world.crew.get(member)) && !world.listens(member);
+    let next = if picks { keys::room("{ping}") + 17.0 } else { 0.0 };
+    let wide = long + 34.0 + next;
     let (x, y) = (478.0 - wide, 320.0);
     d.round_rect(Rect::new(x, y, wide, 22.0), 5.0, BACK).tag("throw", 0);
     d.sprite("icon", vec2(x + 5.0, y + 3.0)).frame(what.good() as u32).tag("throw", 0);
     let waits = world.crew.get(member).kit.throw_wait > 0;
-    d.text(vec2(x + 26.0, y + 8.0), said, if waits { DIM } else { INK }).tag("throw", 0);
+    keys::line(d, vec2(x + 26.0, y + 8.0), &said, if waits { DIM } else { INK }, ("throw", 0));
+    if picks {
+        let right = x + wide - 8.0;
+        keys::before(d, vec2(right - 8.0, y + 8.0), "{ping}", true, ("throw", 1));
+        d.triangle(vec2(right - 4.0, y + 8.0), vec2(right, y + 11.5), vec2(right - 4.0, y + 15.0), INK).tag("throw", 1);
+    }
+}
+
+/// Over a wound worth a medgel, the button that uses one.
+fn draw_heal(world: &World, member: u8, d: &mut DrawList) {
+    let diver = world.crew.get(member);
+    if !diver.free() || diver.build.is_some() || !hurt(world, member) || diver.kit.pack.count(Good::Medgel) == 0 || world.prompt(member).is_some() {
+        return;
+    }
+    let said = "hold {use} medgel";
+    d.round_rect(Rect::new(189.0, 306.0, shown_len(said) as f32 * 8.0 + 10.0, 15.0), 4.0, BACK).tag("heal", 0);
+    keys::line(d, vec2(194.0, 310.0), said, GOOD, ("heal", 0));
 }
 
 /// The corners round the hunter that a torpedo fired now would turn after.
@@ -260,6 +277,10 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             .tag("target", node.spot);
         d.text(vec2(at.x - 14.0, at.y - 25.0), &label, color)
             .tag("target", node.spot);
+        // A craft's laser or drill has no other place for its button.
+        if sub.is_some() && world.room(member) > 0 {
+            keys::before(d, vec2(at.x - 21.0, at.y - 25.0), "{mine}", true, ("target", node.spot));
+        }
         if cutting {
             let share = node.cut as f32 / (tuning.laser.shard_steps.max(1) * 10) as f32;
             gauge(d, vec2(at.x - 14.0, at.y + 17.0), 28.0, share, AMBER);
@@ -342,7 +363,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         let wide = shown_len(words) as f32 * 8.0 + 14.0;
         let plate = Rect::new(middle.x - wide * 0.5, 64.0, wide, 15.0);
         d.round_rect(plate, 4.0, BACK).tag("held", holder.id);
-        d.text(vec2(plate.x + 7.0, plate.y + 4.0), words, WARN).tag("held", holder.id);
+        keys::line(d, vec2(plate.x + 7.0, plate.y + 4.0), words, WARN, ("held", holder.id));
         if diver.at == At::Water {
             let frees = if holder.kind == Kind::Coiler { tuning.life.grip.coil_frees } else { tuning.life.grip.frees };
             let share = holder.grip.as_ref().map_or(0.0, |grip| grip.hurt as f32 / frees.max(1) as f32);
@@ -393,12 +414,21 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     gauges::draw_notes(d, &diver.kit);
     gauges::draw_vitals(d, &vitals, &stats, world.tick);
     if matches!(diver.at, At::Water | At::Ashore) {
-        gauges::draw_fitted(d, &diver.kit.ready(supply, world.tick));
+        // Neither works out of the water.
+        let swims = diver.at == At::Water && diver.free();
+        let key = |good: Good| match good {
+            Good::Booster if swims => Some("{boost}"),
+            Good::EchoMask if swims && world.listens(member) => Some("{ping}"),
+            _ => None,
+        };
+        gauges::draw_fitted(d, &diver.kit.ready(supply, world.tick), key);
     }
     match sub.or(rides) {
         None => {
-            gauges::draw_pack(d, &diver.kit, &stats);
+            let free = diver.free() && diver.build.is_none();
+            gauges::draw_pack(d, &diver.kit, &stats, PackKeys { pack: free, hands: free && diver.at == At::Water });
             draw_throw(world, member, d);
+            draw_heal(world, member, d);
         }
         Some(craft) => {
             let (x, y) = (489.0, 288.0);
@@ -409,23 +439,25 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             let color = if hull > 0.5 { GOOD } else if hull > 0.25 { AMBER } else { WARN };
             gauge(d, vec2(x + 54.0, y + 7.0), 82.0, hull, color);
             let mut row = |y: f32, name: &str, count: String, color: Color| {
-                d.text(vec2(x, y), name, DIM).tag("hud", 0);
+                keys::row(d, vec2(x, y), name, DIM, true, ("hud", 0));
                 d.text(vec2(x + 136.0 - count.len() as f32 * 8.0, y), count, color).tag("hud", 0);
             };
             if rides.is_some() {
                 let speed = format!("{:.0} M/S", craft.vel.length() / 8.0);
                 row(y + 22.0, "SPEED", speed, INK);
                 let (held, room) = (diver.kit.pack.bulk(), stats.pack);
-                row(y + 38.0, "PACK", format!("{held}/{room}"), if held >= room { AMBER } else { INK });
+                row(y + 38.0, "{tablet} PACK", format!("{held}/{room}"), if held >= room { AMBER } else { INK });
             } else if craft.kind == CraftKind::Walker {
                 // The pressure in its jets, in place of torpedoes it has none of.
                 let (held, room) = (craft.held(), has.hold);
                 row(y + 38.0, "HOLD", format!("{held}/{room}"), if held >= room { AMBER } else { INK });
-                row(y + 22.0, "JETS", String::new(), INK);
+                row(y + 22.0, "{a} JETS", String::new(), INK);
                 gauge(d, vec2(x + 54.0, y + 22.0), 82.0, craft.legs.fuel, if craft.legs.fuel > 0.25 { GOOD } else { AMBER });
             } else {
                 let low = if craft.torpedoes == 0 { WARN } else { INK };
-                row(y + 22.0, "TORPEDOES", craft.torpedoes.to_string(), low);
+                // Her rivet gun, where she has one, is on the button they have else.
+                let gun = craft.fits.has(Fitting::RivetGun);
+                row(y + 22.0, if gun { "{build} TORPEDOES" } else { "{fire} TORPEDOES" }, craft.torpedoes.to_string(), low);
                 let (held, room) = (craft.held(), has.hold);
                 let full = if held >= room { AMBER } else { INK };
                 row(y + 38.0, "HOLD", format!("{held}/{room}"), full);
@@ -434,39 +466,16 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
     }
     let seen = (camera, eye, facing(heading, tilt));
     gauges::draw_drop_marks(d, &world.supply, seen, CANVAS_SIZE, world.tick, &supply.drop);
-    let air = diver.air as f32 / stats.air.max(1) as f32;
 
-    // A line under the middle for what must not be missed.
-    let said = if diver.out > 0 {
-        Some((format!("OUT COLD  {}", diver.out / 60 + 1), WARN))
-    } else if diver.at == At::Water && diver.air == 0 {
-        Some(("NO AIR: GET TO THE SURFACE".into(), WARN))
-    } else if diver.at == At::Water && stats.depth < depth {
-        Some(("TOO DEEP FOR THIS SUIT: GO UP".into(), WARN))
-    } else if diver.at == At::Water && air <= 0.25 {
-        Some(("AIR LOW".into(), AMBER))
-    } else if sub.is_some_and(|craft| craft.docked.is_some() && !world.lets_down(craft)) || world.kept_up_for(member) {
-        Some(("NO WATER UNDER HER TO GO DOWN ON".into(), AMBER))
-    } else if sub.is_some_and(|craft| world.serviced(craft)) {
-        Some(("BY THE BOAT: MENDING AND LOADING".into(), GOOD))
-    } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {
-        Some(("USING A MEDGEL".into(), GOOD))
-    } else if diver.full || (matches!(diver.at, At::Water | At::Ashore) && no_room_for(world, member)) {
-        Some(("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER))
-    } else {
-        // Who rides past sees where they go: the bar says how to get off.
-        let quick = world.rides(member).is_some_and(|craft| craft.vel.length() > 16.0);
-        // Nor is it in the way of who aims a gun.
-        let prompt = world.prompt(member).filter(|prompt| !quick || !matches!(prompt, Prompt::Slip { .. }));
-        let prompt = prompt.filter(|prompt| !matches!(prompt, Prompt::LeaveMount { .. }) && !(aims && matches!(prompt, Prompt::LeaveHelm { .. })));
-        prompt.map(|prompt| (format!("{{use}} {}", prompt.words()), INK))
-    };
-    if let Some((text, color)) = said.filter(|_| !diver.kit.screen.is_open()) {
+    let said = under_the_middle(world, member).map(|under| match under {
+        Under::Prompt(prompt) => (format!("{{use}} {}", prompt.words()), INK),
+        Under::Word(said, color) => (said, color),
+    });
+    if let Some((text, color)) = said {
         let wide = shown_len(&text) as f32 * 8.0;
         d.rect(Rect::new(middle.x - wide / 2.0 - 4.0, 300.0, wide + 8.0, 12.0), BACK)
             .tag("hud", 0);
-        d.text(vec2(middle.x - wide / 2.0, 302.0), text, color)
-            .tag("hud", 0);
+        keys::line(d, vec2(middle.x - wide / 2.0, 302.0), &text, color, ("hud", 0));
     }
 
     BAR.draw(&hints(world, member), d);

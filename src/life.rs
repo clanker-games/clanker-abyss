@@ -456,8 +456,15 @@ fn dazed() -> u32 {
 impl LifeTuning {
     /// What floats where one of a kind died.
     pub fn leaves(&self, kind: Kind) -> Stock {
-        let heart = u32::from(kind == Kind::Maw);
-        Stock::of(&[(Good::Biogel, self.breed(kind).biogel), (Good::Bait, heart)])
+        let mut left = self.leaves_alone(kind);
+        left.add(Good::Biogel, self.breed(kind).biogel);
+        left
+    }
+
+    /// What floats where a gun that works by itself, a sentry or a turret, killed it: no
+    /// biogel, or a base left to itself would earn without end. A maw's heart is there.
+    pub fn leaves_alone(&self, kind: Kind) -> Stock {
+        Stock::of(&[(Good::Bait, u32::from(kind == Kind::Maw))])
     }
 
     pub fn breed(&self, kind: Kind) -> &Breed {

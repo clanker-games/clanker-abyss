@@ -5,6 +5,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
+use abyss::arms::Shot;
 use abyss::craft::fit::{Class, Fitting};
 use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::crew::{At, Prompt};
@@ -525,4 +526,51 @@ fn it_is_boarded_from_anywhere_before_its_cradle() {
     assert_eq!(stand(vec3(47.0, -3.0, grampus::LOWER), -FRAC_PI_2), None);
     let at_ladder = stand(vec3(40.0, -17.0, grampus::LOWER), 1.1);
     assert!(matches!(at_ladder, Some(Prompt::Ladder { up: true, .. })), "{at_ladder:?}");
+}
+
+/// A launcher goes in its weapon slot, and each press sends a small torpedo after what
+/// hunts before it, for as many as it has; the TENDER makes two of each torpedo in the
+/// stores. With none on its shoulder there is nothing to fire.
+#[test]
+fn a_launcher_fires_small_torpedoes() {
+    let mut world = World::new(1, Tuning { start: "launcher".into(), ..Tuning::default() });
+    world.tuning.life.upkeep_every = u32::MAX;
+    let racks = suit(&world).torpedoes;
+    assert_eq!(racks, world.tuning.vessels.fitting[&Fitting::Launcher].torpedoes);
+    let before = world.life.creatures.len();
+    let mut events = Vec::new();
+    // Turned to the nearest of them, as its driver would.
+    for step in 0..60 * 8 {
+        let near = world.torpedo_would_track(1).map(|creature| creature.pos);
+        let nearest = || world.life.creatures.iter().filter(|c| c.hunting()).map(|c| c.pos).min_by(|a, b| (*a - suit(&world).pos).length().total_cmp(&(*b - suit(&world).pos).length()));
+        let mut input = Input::NONE;
+        if let Some(at) = near.or_else(nearest) {
+            let (heading, tilt) = abyss::ways::heading_tilt(at - suit(&world).pos);
+            let counts = |by: f32| (by * 0.3 / world.tuning.sub.sensitivity).clamp(-60.0, 60.0) as i16;
+            input.look = (counts(abyss::ways::wrapped(heading - suit(&world).heading)), counts(tilt - suit(&world).tilt));
+        }
+        if step % 12 < 2 {
+            input = input.holding(abyss::BUILD);
+        }
+        world.step(&input, &mut events);
+        world.check_invariants().unwrap_or_else(|problem| panic!("step {step}: {problem}"));
+    }
+    let fired = events.iter().filter(|event| matches!(event, Event::Fired { shot: Shot::Small, member: 1, .. })).count() as u32;
+    let killed = events.iter().filter(|event| matches!(event, Event::Killed { .. })).count();
+    println!("{fired} fired, {killed} of {before} killed");
+    assert_eq!((fired, suit(&world).torpedoes), (racks, 0));
+    assert!(killed >= 2, "{killed} killed by {fired}");
+    assert!(events.iter().any(|event| matches!(event, Event::Dry { member: 1, .. })));
+    // By the boat it is loaded again.
+    world.life.creatures.clear();
+    world.supply.stores = abyss::supply::stock::Stock::of(&[(Good::Torpedo, 10)]);
+    let beside = world.crafts.home().pos + vec3(0.0, 60.0, 0.0);
+    suit_mut(&mut world).pos = beside.ground().at_height(floor_height(beside.x, beside.y) + 13.0);
+    steps(&mut world, 600);
+    assert_eq!((suit(&world).torpedoes, world.supply.stores.count(Good::Torpedo)), (racks, 10 - racks / 2));
+    assert_eq!(suit(&saved(&world)).torpedoes, racks);
+    // Without one the button does nothing.
+    let mut bare = started("walker");
+    let events: Vec<Event> = (0..30).flat_map(|_| { let mut events = Vec::new(); bare.step(&Input::NONE.holding(abyss::BUILD), &mut events); events }).collect();
+    assert!(!events.iter().any(|event| matches!(event, Event::Fired { .. } | Event::Dry { .. })));
 }

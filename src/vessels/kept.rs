@@ -46,6 +46,9 @@ pub struct KeptVessel {
     /// What is on the line of a MARLIN's winch.
     #[serde(default)]
     pub load: Load,
+    /// And in the tubes on her ball.
+    #[serde(default)]
+    pub tubes: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,6 +93,9 @@ pub struct KeptBase {
     pub frame: Frame,
     /// Each piece: what it is, its cell and its side.
     pub pieces: Vec<(Part, [i8; 3], u8)>,
+    /// Those that stand alone: each one's place in that list, and its foot.
+    #[serde(default)]
+    pub alone: Vec<(usize, [i16; 3])>,
     pub hull: KeptHull,
     pub air: f32,
     pub trim: Paint,
@@ -141,6 +147,7 @@ impl KeptVessel {
             dead: craft.dead,
             docked,
             load: craft.rig.as_ref().map_or(Load::Nothing, |rig| rig.load),
+            tubes: craft.rig.as_ref().map_or(0, |rig| rig.tubes),
         }
     }
 
@@ -158,6 +165,7 @@ impl KeptVessel {
         craft.dead = self.dead;
         if let Some(rig) = &mut craft.rig {
             rig.put_on(self.load, &tuning.marlin.hunt);
+            rig.tubes = self.tubes.min(tuning.vessels.stats(&craft.fits).tubes);
         }
         // A tuning that has changed since does not make an old save wrong.
         let stats = craft.stats(tuning);
@@ -197,6 +205,7 @@ impl KeptBase {
         KeptBase {
             frame: base.frame,
             pieces: base.pieces.iter().map(|p| (p.part, p.cell, p.side)).collect(),
+            alone: base.pieces.iter().enumerate().filter_map(|(at, p)| Some((at, p.alone?))).collect(),
             hull: KeptHull::of(&base.hull),
             air: base.air,
             trim: base.trim,
@@ -205,11 +214,12 @@ impl KeptBase {
 
     pub fn base(self, ids: &mut Ids) -> Base {
         let id = ids.next_id();
+        let foot = |at: usize| self.alone.iter().find(|(own, _)| *own == at).map(|(_, foot)| *foot);
         Base {
             id,
             frame: self.frame,
-            pieces: (self.pieces.into_iter())
-                .map(|(part, cell, side)| Piece { id: ids.next_id(), part, cell, side })
+            pieces: (self.pieces.into_iter().enumerate())
+                .map(|(at, (part, cell, side))| Piece { id: ids.next_id(), part, cell, side, alone: foot(at) })
                 .collect(),
             hull: self.hull.hull(ids),
             air: self.air,

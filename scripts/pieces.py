@@ -19,6 +19,7 @@ MOST = 32
 # What is cut: the solids of these files whose names start so.
 CUT = [
     ("boat.mesh", ("boat_",)),
+    ("rig.mesh", ("rig_",)),
     ("jetski.mesh", ("jetski",)),
     ("marlin.mesh", ("marlin",)),
     ("walker.mesh", ("walker", "walker_pack")),
@@ -30,6 +31,9 @@ CUT = [
     ("atoll.mesh", ("rose", "candle", "elk", "moon", "lighthouse", "keeper_hut")),
     ("giants.mesh", ("fan_giant", "shelf")),
 ]
+
+# What casts no shadow and is drawn whole.
+NOT_CUT = ("rig_mast", "rig_rails_top")
 
 # The heights a small sub's solids are cut at, in its own frame, and which they are:
 # afloat it is drawn whole under the water and only its slabs over these out of it.
@@ -218,7 +222,7 @@ def main():
     out, table = [], []
     for file, starts in CUT:
         for name, places, faces in solids(file):
-            if len(faces) <= MOST or not name.startswith(starts):
+            if len(faces) <= MOST or not name.startswith(starts) or name.startswith(NOT_CUT):
                 continue
             names = []
             for number, piece in enumerate(cut(places, faces), 1):

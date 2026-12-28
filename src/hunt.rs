@@ -8,22 +8,26 @@
 //! one thing only.
 //!
 //! The crew stands to her [`crate::marlin::MOUNTS`]: a harpoon at the bow, whose line
-//! holds what it strikes, a repeater to each side, and the winch. Whoever steers has
-//! the harpoon while nobody stands to it, and rolls depth charges off the stern, so one
-//! alone can fight her too. What dies near her is gaffed aboard, straight into the
+//! holds what it strikes, a ball of glass under her keel with two barrels, which turns
+//! all round, and the winch. Whoever steers has the harpoon while nobody stands to it,
+//! and rolls depth charges off the stern; and whoever is in the ball creeps her along
+//! while nobody steers. So one alone can fight her from either. Fitted with tubes, the
+//! ball fires torpedoes too. What dies near her is gaffed aboard, straight into the
 //! crew's stores.
 //!
 //! Shots are straight lines from the muzzle to what lies under the cross, a little
-//! ahead of what swims: the eye is over the gun, and water and waves do not bend it.
+//! ahead of what swims: the eye is over the harpoon, or in the middle of the ball, and
+//! water and waves do not bend them.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::arms;
+use crate::craft::fit::Fitting;
 use crate::craft::{Craft, CraftKind, Part};
 use crate::crew::{At, Prompt};
 use crate::life::{Kind, Mood, Prey, Quarry};
-use crate::marlin::{self, HARPOON, MOUNTS, TILTS, WINCH};
+use crate::marlin::{self, BALL, BALL_DOWN, BARRELS, GUNS, HARPOON, MOUNTS, TUBES, WINCH};
 use crate::pieces;
 use crate::seabed::{self, CEILING, Zone};
 use crate::squid::{EYE_WIDE, EYE_WORTH};
@@ -142,7 +146,11 @@ pub struct Line {
 /// All that is worked from the deck of a MARLIN.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Rig {
-    pub guns: [Gun; 3],
+    pub guns: [Gun; GUNS],
+    /// How far the ball is let down, from 0 to [`BALL_DOWN`], and the torpedoes in the
+    /// tubes on it.
+    pub drop: f32,
+    pub tubes: u32,
     pub line: Option<Line>,
     /// How much of the winch's line is out, in units, and what is on it.
     pub out: f32,
@@ -176,7 +184,9 @@ impl Default for Rig {
     fn default() -> Rig {
         let gun = |n: usize| Gun { aim: (MOUNTS[n].faces, 0.0), wait: 0, heat: 0, shut: false };
         Rig {
-            guns: [gun(0), gun(1), gun(2)],
+            guns: std::array::from_fn(gun),
+            drop: 0.0,
+            tubes: 0,
             line: None,
             out: 0.0,
             load: Load::Nothing,
@@ -392,8 +402,6 @@ const COOLED: u32 = 380;
 /// How far behind a gun, and over it, the eye of who stands to it is.
 const EYE_BACK: f32 = 23.0;
 const EYE_UP: f32 = 9.0;
-/// How far along her the roof of the helm begins, less a little.
-const ROOF_ENDS: f32 = -12.5;
 /// The same behind the boat for who steers her.
 const HELM_BACK: f32 = 165.0;
 const HELM_OVER: f32 = 34.0;
@@ -418,12 +426,13 @@ impl World {
         match diver.at {
             At::Mount { mount, .. } => {
                 let pivot = MOUNTS.get(usize::from(mount))?.pivot;
+                if mount == BALL {
+                    // By their own eyes, in the middle of it.
+                    let eye = craft.pose(self.tick).to_world(marlin::ball_eye(craft.rig.as_ref()?.drop));
+                    return Some((eye, ahead));
+                }
                 let from = craft.pose(self.tick).to_world(pivot + vec3(0.0, 0.0, EYE_UP));
-                // Nearer where a side gun points aft, or the eye would be in the roof.
-                let astern = -facing(diver.heading, diver.tilt).x;
-                let room = ROOF_ENDS - pivot.x;
-                let back = if room > 0.0 && astern * EYE_BACK > room && mount != WINCH { room / astern } else { EYE_BACK };
-                let mut eye = from - ahead * back;
+                let mut eye = from - ahead * EYE_BACK;
                 eye.z = eye.z.max(swell(eye.ground(), self.tick) + 7.0);
                 Some((eye, ahead))
             }
@@ -454,7 +463,8 @@ impl World {
         if let Some((_, at)) = best {
             return at;
         }
-        let far = if way.z < -0.02 { ((eye.z - CEILING) / -way.z).min(460.0) } else { 460.0 };
+        // From the deck, where the line goes into the water.
+        let far = if eye.z > CEILING && way.z < -0.02 { ((eye.z - CEILING) / -way.z).min(460.0) } else { 460.0 };
         eye + way * far
     }
 
@@ -477,9 +487,13 @@ impl World {
     pub(crate) fn take_mount(&mut self, member: u8, craft: u32, mount: u8) {
         let diver = self.crew.get_mut(member);
         diver.at = At::Mount { craft, mount };
-        diver.heading = MOUNTS[usize::from(mount)].faces;
+        // The ball turns to wherever one looks, and the rest have a front.
+        if mount != BALL {
+            diver.heading = MOUNTS[usize::from(mount)].faces;
+        }
         diver.tilt = 0.3;
-        marlin::stand_to(diver, mount);
+        let drop = self.crafts.get(craft).and_then(|craft| craft.rig.as_ref()).map_or(0.0, |rig| rig.drop);
+        marlin::stand_to(diver, mount, drop);
     }
 
     /// Take a member off it, and put them on the deck beside it.
@@ -526,9 +540,60 @@ impl World {
                 }
             }
         }
-        if let At::Helm { craft } = at {
-            self.roll_charge(member, craft, events);
+        match at {
+            At::Helm { craft } => self.roll_charge(member, craft, events),
+            At::Mount { craft, mount: BALL } => self.fire_tube(member, craft, events),
+            _ => {}
         }
+    }
+
+    /// Whether the ball of a boat is down far enough to see and to shoot.
+    pub(crate) fn ball_open(&self, craft: &Craft) -> bool {
+        craft.whole() && craft.rig.as_ref().is_some_and(|rig| rig.drop >= BALL_DOWN * self.tuning.marlin.ball.opens)
+    }
+
+    /// Fire a torpedo from the tubes on the ball, where she has them.
+    fn fire_tube(&mut self, member: u8, id: u32, events: &mut Vec<Event>) {
+        if !self.crew.get(member).holds(MINE) {
+            return;
+        }
+        let pressed = self.crew.get(member).presses(MINE);
+        let Some(sight) = self.deck_sight(member) else { return };
+        let Some(craft) = self.crafts.get(id).filter(|craft| craft.whole()) else { return };
+        let (pose, open, armed) = (craft.pose(self.tick), self.ball_open(craft), craft.fits.has(Fitting::Tubes));
+        let shot = if craft.fits.has(Fitting::Warheads) { arms::Shot::Sulfur } else { arms::Shot::Torpedo };
+        let Some(rig) = &craft.rig else { return };
+        // From one tube and the other by turns.
+        let side = if rig.tubes.is_multiple_of(2) { 1.0 } else { -1.0 };
+        let (aim, left) = (rig.guns[usize::from(BALL)].aim, rig.tubes);
+        let nose = marlin::ball_at(rig.drop) + pointing(aim.0, aim.1).apply(vec3(9.0, TUBES.0 * side, -TUBES.1));
+        let from = pose.to_world(nose);
+        if !armed || !open {
+            if pressed {
+                events.push(Event::Vessel(VesselEvent::Refused { member, at: from.into() }));
+                if !armed {
+                    self.crew.get_mut(member).kit.note("She has no torpedo tubes fitted");
+                }
+            }
+            return;
+        }
+        if craft.fire_wait > 0 {
+            return;
+        }
+        let (wait, life) = (self.tuning.torpedo.wait, self.tuning.torpedo.life);
+        let craft = self.crafts.get_mut(id).expect("it was there");
+        craft.fire_wait = wait;
+        if left == 0 {
+            events.push(Event::Dry { member, at: from.into() });
+            return;
+        }
+        if let Some(rig) = &mut craft.rig {
+            rig.tubes -= 1;
+        }
+        // To where the cross is, some way off.
+        let way = unit(sight.0 + sight.1 * 240.0 - from);
+        let from = from.ground().at_height(from.z.min(arms::RUNS));
+        self.arms.fire(&mut self.ids, arms::Torpedo { id: 0, shot, by: member, pos: from, way, left: life }, events);
     }
 
     fn work_gun(&mut self, member: u8, id: u32, gun: u8, events: &mut Vec<Event>) {
@@ -538,12 +603,15 @@ impl World {
         let mount = &MOUNTS[usize::from(gun)];
         let Some(craft) = self.crafts.get(id).filter(|craft| craft.whole()) else { return };
         let pose = craft.pose(self.tick);
-        let pivot = pose.to_world(mount.pivot);
+        let own_pivot = if gun == BALL { marlin::ball_at(craft.rig.as_ref().map_or(0.0, |rig| rig.drop)) } else { mount.pivot };
+        let open = gun != BALL || self.ball_open(craft);
+        let pivot = pose.to_world(own_pivot);
         let target = self.under_the_cross(sight, pivot, numbers.speed);
         // The way it points to there, in the boat's own frame.
         let (heading, tilt) = heading_tilt(pose.turn.inverse().apply(unit(target - pivot)));
-        let bears = wrapped(heading - mount.faces).abs() <= mount.arc + 0.12;
-        let aim = (mount.held(heading), tilt.clamp(TILTS.0 - 0.1, TILTS.1 + 0.25));
+        let bears = open && wrapped(heading - mount.faces).abs() <= mount.arc + 0.12;
+        let (up, down) = marlin::tilts(gun, heading);
+        let aim = (mount.held(heading), tilt.clamp(up - 0.1, down + 0.25));
         let (holds, presses, reels) = {
             let diver = self.crew.get(member);
             (diver.holds(FIRE), diver.presses(FIRE), diver.holds(MINE) && gun == HARPOON && matches!(diver.at, At::Mount { .. }))
@@ -575,7 +643,7 @@ impl World {
             return;
         }
         own.wait = numbers.wait;
-        let mut muzzle = pose.to_world(mount.pivot + pointing(aim.0, aim.1).apply(vec3(mount.muzzle, 0.0, 0.0)));
+        let mut muzzle = pose.to_world(own_pivot + pointing(aim.0, aim.1).apply(vec3(mount.muzzle, 0.0, 0.0)));
         let sort = if gun == HARPOON {
             // The old line is cut for the new one.
             rig.line = None;
@@ -587,11 +655,12 @@ impl World {
                 events.push(Event::Hunt(HuntEvent::Hot { craft: id, at: place }));
             }
             // From one barrel and the other by turns.
-            let side = if (tick / numbers.wait.max(1)).is_multiple_of(2) { 1.05 } else { -1.05 };
-            muzzle = muzzle + pose.turn.apply(pointing(aim.0, aim.1).apply(vec3(0.0, side, 0.5)));
+            let side = if (tick / numbers.wait.max(1)).is_multiple_of(2) { BARRELS.0 } else { -BARRELS.0 };
+            muzzle = muzzle + pose.turn.apply(pointing(aim.0, aim.1).apply(vec3(0.0, side, -BARRELS.1)));
             Sort::Round
         };
-        let way = unit(target - muzzle);
+        // What is all but at the glass is shot at past the barrels' ends, not backward.
+        let way = if (target - pivot).length() > mount.muzzle * 1.6 { unit(target - muzzle) } else { unit(target - pivot) };
         let shot = Shot { id: self.ids.next_id(), sort, by: member, craft: id, pos: muzzle + inherits * DT, way, left: numbers.reach };
         self.hunt.shots.push(shot);
         events.push(Event::Hunt(HuntEvent::Shot { member, sort, at: muzzle.into() }));
@@ -705,8 +774,14 @@ impl World {
 
     fn step_guns(&mut self, id: u32) {
         let cools = self.tuning.marlin.hunt.cools;
-        let manned: [bool; 3] = [0, 1, 2].map(|gun| self.crew.here().iter().any(|&member| self.gun_of(member) == Some((id, gun))));
+        let manned: [bool; GUNS] = std::array::from_fn(|gun| self.crew.here().iter().any(|&member| self.gun_of(member) == Some((id, gun as u8))));
+        // The ball is down while somebody is in it, as far as the water lets it.
+        let ball = self.tuning.marlin.ball;
+        let Some(craft) = self.crafts.get(id) else { return };
+        let to = if manned[usize::from(BALL)] && craft.whole() { marlin::ball_room(craft) } else { 0.0 };
         let Some(rig) = self.crafts.get_mut(id).and_then(|craft| craft.rig.as_mut()) else { return };
+        // Up it goes twice as fast, for that is out of the way of a rock.
+        rig.drop = if to > rig.drop { (rig.drop + ball.winds * DT).min(to) } else { (rig.drop - 2.0 * ball.winds * DT).max(to) };
         rig.charge_wait = rig.charge_wait.saturating_sub(1);
         for ((gun, manned), mount) in rig.guns.iter_mut().zip(manned).zip(&MOUNTS) {
             gun.wait = gun.wait.saturating_sub(1);
@@ -726,11 +801,10 @@ impl World {
     pub fn call_heard(&self, craft: &Craft) -> Result<(), &'static str> {
         let Some(rig) = &craft.rig else { return Err("") };
         let numbers = &self.tuning.marlin.hunt;
-        let home = self.crafts.home().pos;
         let wants = if rig.load == Load::Bait { numbers.bait_line } else { numbers.calls_from };
         match rig.load {
             Load::Nothing => Err("NOTHING ON THE LINE"),
-            _ if (craft.pos - home).length() <= self.tuning.boat.safe + 60.0 => Err("TOO NEAR THE TENDER"),
+            _ if self.by_home(craft.pos, 60.0) => Err(if self.crafts.home_by(craft.pos).kind == CraftKind::Rig { "TOO NEAR THE RIG" } else { "TOO NEAR THE TENDER" }),
             Load::Bait if -seabed::floor_height(craft.pos.x, craft.pos.y) < numbers.bait_over => Err("THE WATER IS TOO SHALLOW"),
             Load::Chum if rig.waves == 0 && self.fished_out(craft.pos.ground()) => Err("FISHED OUT HERE: SAIL ON"),
             Load::Bait if rig.waves == 0 && self.life.gone(GIANT) => Err("NOTHING ANSWERS: THE GIANT IS DEAD"),
@@ -753,7 +827,7 @@ impl World {
         let heard = self.call_heard(craft).is_ok();
         let (boat, at) = (craft.pos, marlin::call_at(craft, self.tick).1);
         let numbers = self.tuning.marlin.hunt.clone();
-        let (place, home, safe) = (craft.pos.into(), self.crafts.home().pos, self.tuning.boat.safe);
+        let (place, safe) = (craft.pos.into(), self.by_home(craft.pos, 0.0));
         // Who of those that came are still about.
         let mut rig = craft.rig.clone().expect("only those with one are asked");
         let was = rig.called.len();
@@ -813,7 +887,7 @@ impl World {
             rig.prey = rig.prey.saturating_sub(1);
         }
         // By the TENDER the hunt is over.
-        if (boat - home).length() <= safe && rig.called.is_empty() {
+        if safe && rig.called.is_empty() {
             rig.prey = 0;
         }
         let _: Place3 = place;
@@ -1081,6 +1155,9 @@ impl World {
                 return Err(format!("craft {} has a deck's rig and is none, or the other way round", craft.id));
             }
             let Some(rig) = &craft.rig else { continue };
+            if !(0.0..=BALL_DOWN).contains(&rig.drop) {
+                return Err(format!("craft {} has its ball {} units down", craft.id, rig.drop));
+            }
             if !(0.0..=LINE_MOST).contains(&rig.out) || rig.guns.iter().any(|gun| !gun.aim.0.is_finite() || !gun.aim.1.is_finite()) {
                 return Err(format!("craft {} has {} of line out, or a gun that points nowhere", craft.id, rig.out));
             }
@@ -1235,7 +1312,8 @@ fn draw_rope(d: &mut DrawList, from: Vec3, to: Vec3, side: &dyn Fn(Vec3) -> bool
     }
 }
 
-/// What one at a post of a MARLIN reads beside the scene, and what the buttons do there.
+/// What one at a post of a MARLIN reads beside the scene, and what the buttons do at a
+/// gun or the winch.
 pub(crate) struct Lines {
     pub strip: Vec<(String, Color)>,
     pub hints: Vec<Hint>,
@@ -1269,13 +1347,9 @@ impl World {
         match diver.at {
             At::Helm { .. } => {
                 strip.push((format!("{{mine}} CHARGES {}", craft.torpedoes), if craft.torpedoes == 0 { WARN } else if rig.charge_wait > 0 { DIM } else { INK }));
-                hints.push(Hint::note("up, down: throttle"));
-                hints.push(Hint::note("left, right: rudder"));
                 if self.gun_of(member).is_some() {
                     strip.push(("{fire} HARPOON".into(), if rig.guns[0].wait == 0 { INK } else { DIM }));
-                    hints.push(Hint::key("{fire}", "harpoon"));
                 }
-                hints.push(Hint::key("{mine}", "depth charge"));
             }
             At::Mount { mount: HARPOON, .. } => {
                 hints.push(Hint::key("{fire}", "harpoon"));
@@ -1313,6 +1387,17 @@ impl World {
             At::Mount { mount, .. } => {
                 let gun = rig.guns[usize::from(mount)];
                 hints.push(Hint::key("hold {fire}", "shoot"));
+                if !self.ball_open(craft) {
+                    let shoal = marlin::ball_room(craft) < BALL_DOWN * self.tuning.marlin.ball.opens;
+                    strip.push(if shoal { ("TOO SHALLOW FOR THE BALL".into(), AMBER) } else { ("GOING DOWN".into(), DIM) });
+                }
+                if craft.fits.has(Fitting::Tubes) {
+                    let color = if rig.tubes == 0 { WARN } else if craft.fire_wait > 0 { DIM } else { INK };
+                    strip.push((format!("{{mine}} TORPEDOES {}", rig.tubes), color));
+                }
+                if self.crew.pilot(craft.id).is_none() {
+                    hints.push(Hint::note("move: steer her"));
+                }
                 let color = if gun.shut { WARN } else if gun.heat > 650 { AMBER } else { INK };
                 strip.push((if gun.shut { "TOO HOT".to_string() } else { format!("HEAT {}%", gun.heat / 10) }, color));
             }
@@ -1324,8 +1409,6 @@ impl World {
         }
         if let Some(prompt) = self.prompt(member) {
             hints.push(Hint::key("{use}", prompt.words()));
-        } else if matches!(diver.at, At::Deck { .. }) {
-            hints.push(Hint::key(buttons::A, "jump"));
         }
         Some(Lines { strip, hints })
     }

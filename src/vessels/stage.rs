@@ -8,6 +8,8 @@ use crate::base::parts::Part;
 use crate::craft::deck::Frame;
 use crate::craft::dock::{self, Host};
 use crate::craft::fit::Fitting;
+use crate::craft::hull::Of;
+use crate::craft::station::Post;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::mining::Node;
 use crate::seabed::Ore;
@@ -17,12 +19,17 @@ use crate::life::Kind;
 use crate::supply::contracts::CONTRACTS;
 use crate::{boat, seabed, sub, walker};
 use crate::supply::goods::Good;
-use crate::ways::wrapped;
+use crate::ways::{facing, wrapped};
 
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
 /// thousand and more.
 fn rings(from: Vec2) -> impl Iterator<Item = Vec2> {
-    (2..16).flat_map(move |ring| {
+    rings_to(from, 16)
+}
+
+/// The same as far out as that many rings.
+fn rings_to(from: Vec2, last: u32) -> impl Iterator<Item = Vec2> {
+    (2..last).flat_map(move |ring| {
         (0..16).map(move |way| {
             from + Vec2::from_angle(way as f32 * std::f32::consts::TAU / 16.0) * (ring as f32 * 90.0)
         })
@@ -38,9 +45,14 @@ impl World {
 
     /// The same no nearer the boat than this.
     fn open_water_past(&self, least: f32) -> Option<Vec3> {
+        self.open_water_at(least, 16, self.tuning.vessels.drive.draught + 50.0)
+    }
+
+    /// And within so many rings, with her middle so deep.
+    fn open_water_at(&self, least: f32, rings: u32, deep: f32) -> Option<Vec3> {
         let boat = self.crafts.home().pos.ground();
-        rings(boat).filter(|at| (*at - boat).length() >= least).find_map(|at| {
-            let pos = at.at_height(-(self.tuning.vessels.drive.draught + 50.0));
+        rings_to(boat, rings).filter(|at| (*at - boat).length() >= least).find_map(|at| {
+            let pos = at.at_height(-deep);
             let clear = [0.0, 1.0, 2.0, 3.0].into_iter().all(|heading| {
                 [0.0, -60.0].into_iter().all(|down| {
                     let frame = Frame::new(pos + vec3(0.0, 0.0, down), heading);
@@ -153,6 +165,40 @@ impl World {
         }
     }
 
+    /// Member 1 in the ball under a MARLIN, torpedo tubes on it, the call out and
+    /// the first wave of a hunt about to come.
+    pub(crate) fn stage_ball(&mut self) {
+        self.stage_marlin("fishing");
+        let Some(id) = self.crew.get(1).aboard() else { return };
+        self.refit(id, |fits| fits.put(3, Fitting::Tubes).expect("they go in her first weapon slot"));
+        let numbers = self.tuning.marlin.hunt.clone();
+        let racks = self.crafts.get(id).map_or(0, |craft| craft.stats(&self.tuning).tubes);
+        if let Some(rig) = self.crafts.get_mut(id).and_then(|craft| craft.rig.as_mut()) {
+            rig.put_on(crate::hunt::Load::Chum, &numbers);
+            (rig.out, rig.tubes, rig.drop) = (60.0, racks, crate::marlin::BALL_DOWN);
+        }
+        self.take_mount(1, id, crate::marlin::BALL);
+    }
+
+    /// Member 1 in a walking suit with a launcher on its shoulder, and what hunts there
+    /// on its way.
+    pub(crate) fn stage_launcher(&mut self) {
+        self.stage_walker();
+        let Some(id) = self.crew.get(1).helm() else { return };
+        self.refit(id, |fits| fits.put(4, Fitting::Launcher).expect("it goes in its weapon slot"));
+        let Some(craft) = self.crafts.get_mut(id) else { return };
+        craft.torpedoes = self.tuning.vessels.stats(&craft.fits).torpedoes;
+        // From the way that is open, which it looks at.
+        craft.heading = crate::ways::wrapped(craft.heading + std::f32::consts::PI);
+        craft.tilt = -0.1;
+        let (at, heading) = (craft.pos, craft.heading);
+        let way = facing(heading, 0.0);
+        for (kind, along, side, up) in [(Kind::Lancer, 230.0, 40.0, 40.0), (Kind::Lancer, 260.0, -50.0, 60.0), (Kind::Shark, 290.0, 0.0, 50.0)] {
+            self.loose_near(kind, at + way * along + crate::ways::aside(heading) * side + vec3(0.0, 0.0, up));
+        }
+        self.life.alert(at, 400.0);
+    }
+
     /// Member 1 at the helm of a large sub fitted for work, a small sub in her
     /// bay.
     pub(crate) fn stage_grampus(&mut self) {
@@ -172,6 +218,57 @@ impl World {
             self.loose_near(Kind::Lancer, at + vec3(along, side, -20.0));
         }
         self.life.alert(at, 500.0);
+    }
+
+    /// Member 1 at the guns of a large sub with water over her and under her, and hunters
+    /// in both: what the gunner's two views are for.
+    pub(crate) fn stage_gunner(&mut self) {
+        let at = self.stage_deep_grampus();
+        self.tend(true);
+        self.life.creatures.retain(|creature| (creature.pos - at).length() > 700.0);
+        for (along, side, up) in [(150.0, 170.0, 120.0), (60.0, -210.0, 100.0), (180.0, 60.0, -130.0), (110.0, -140.0, -150.0), (20.0, 190.0, -120.0)] {
+            self.loose_near(Kind::Lancer, at + vec3(along, side, up));
+        }
+        self.life.alert(at, 500.0);
+        let diver = self.crew.get_mut(1);
+        if let At::Helm { craft } = diver.at {
+            (diver.at, diver.heading, diver.tilt) = (At::Guns { craft }, 0.0, 0.05);
+        }
+        let guns = grampus::STATIONS.iter().find(|station| station.post == Post::Guns);
+        diver.pos = guns.map_or(diver.pos, |station| station.feet);
+    }
+
+    /// Member 1 in the command room by the ladder to her top hatch, two holes in her and
+    /// her hull at a third, with the self-repair fitted where the medbay was.
+    pub(crate) fn stage_mender(&mut self) {
+        self.stage_deep_grampus();
+        let Some(id) = self.crew.get(1).aboard() else { return };
+        self.refit(id, |fits| fits.put(10, Fitting::SelfRepair).expect("it goes in its slot"));
+        let World { tuning, crafts, ids, .. } = self;
+        let Some(craft) = crafts.get_mut(id) else { return };
+        let stats = craft.stats(tuning);
+        let deck = grampus::deck(true);
+        let of = Of { deck: &deck, stats: &stats, tuning: &tuning.vessels.hull };
+        for at in [vec3(70.0, 40.0, 8.0), vec3(-60.0, -40.0, -10.0)] {
+            craft.hull.hit(tuning.vessels.hull.breach_every, at, of, ids, &mut Vec::new());
+        }
+        craft.hull.points = stats.hull / 3;
+        // The one in this room where its wall is bare, to be seen.
+        if let Some(breach) = craft.hull.breaches.first_mut() {
+            breach.at = vec3(76.0, 26.0, grampus::UPPER + 9.0);
+        }
+        let diver = self.crew.get_mut(1);
+        (diver.at, diver.pos) = (At::Deck { craft: id }, vec3(109.0, -4.0, grampus::UPPER));
+        (diver.heading, diver.tilt) = (2.65, 0.0);
+    }
+
+    /// Member 1 at the helm of a large sub half way down in deep water, away from the
+    /// boat. Where she is.
+    fn stage_deep_grampus(&mut self) -> Vec3 {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_at(least, 60, 190.0).expect("the sea has deep water off the boat");
+        self.stage_grampus_at(at);
+        at
     }
 
     /// Member 1 in a PIKE in open water off the boat, armed with all there is, a pack
@@ -274,6 +371,45 @@ impl World {
         diver.heading = std::f32::consts::FRAC_PI_4;
     }
 
+    /// Member 1 by the uplink of a base, with full stores and credits, and all open that
+    /// a crew has who has the GRAMPUS.
+    pub(crate) fn stage_uplink(&mut self) {
+        let room = [
+            (Part::Room, [2, 0, 0], 0),
+            (Part::Window, [2, 0, 0], 0),
+            (Part::Uplink, [2, 0, 0], 1),
+        ];
+        self.stage_rooms(&room);
+        self.rich();
+        let diver = self.crew.get_mut(1);
+        diver.pos = crate::base::cell_at([2, 0, 1]) + vec3(-14.0, 6.0, 0.0);
+        diver.heading = std::f32::consts::FRAC_PI_2;
+    }
+
+    /// Member 1 by the lockers of the GRAMPUS out where things hunt, with goods to
+    /// send up on her float.
+    pub(crate) fn stage_float(&mut self) {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_past(least).expect("the sea has open water off the boat");
+        self.stage_grampus_at(at);
+        self.rich();
+        let locker = grampus::STATIONS.iter().find(|station| station.post == crate::craft::station::Post::Stores);
+        let locker = locker.expect("she has lockers");
+        let craft = self.crew.get(1).aboard().expect("she is boarded");
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Deck { craft };
+        (diver.pos, diver.heading) = (locker.feet, locker.facing);
+    }
+
+    /// Full stores, credits for a hull, and the contracts of four tiers met.
+    fn rich(&mut self) {
+        self.stock_up();
+        self.supply.credits = 12_000;
+        for contract in CONTRACTS.iter().filter(|contract| contract.tier <= 4) {
+            self.supply.contracts.met.insert(contract.id);
+        }
+    }
+
     /// Member 1 in a walking suit on the sea floor, a few strides from a node of cobalt
     /// and well away from the boat.
     pub(crate) fn stage_walker(&mut self) {
@@ -342,6 +478,53 @@ impl World {
         let id = self.build_whole(rings(boat).filter(deep), 6, &TOWER);
         let at = self.crafts.bases.iter().find(|base| base.id == id).expect("it was built").frame.to_world(crate::base::cell_at([1, 0, 1]));
         self.member_by(at, 170.0);
+    }
+
+    /// Member 1 at the foot of the shaft of a base of three floors, with rooms beside it
+    /// on each.
+    pub(crate) fn stage_shaft(&mut self) {
+        let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-230.0..-150.0).contains(&seabed::floor_height(at.x, at.y));
+        let id = self.build_whole(rings(boat).filter(deep), 0, &SHAFTS);
+        self.stock_up();
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Deck { craft: id };
+        diver.pos = crate::base::cell_at([1, 0, 1]) + vec3(-5.0, 0.0, 0.0);
+        (diver.heading, diver.tilt) = (0.0, -0.5);
+    }
+
+    /// Member 1 in the water by a small base, with a turbine, a sentry and a drill rig
+    /// that stand by themselves some way from it, another turbine in hand.
+    pub(crate) fn stage_outpost(&mut self) {
+        let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-230.0..-120.0).contains(&seabed::floor_height(at.x, at.y));
+        let id = self.build_whole(rings(boat).filter(deep), 0, &SMALL_BASE);
+        self.stock_up();
+        let heart = self.crafts.base(id).expect("just built").frame.pos;
+        let look = |world: &mut World, to: Vec2, off: Vec3| {
+            let to = to.at_height(seabed::floor_height(to.x, to.y));
+            let (heading, tilt) = crate::ways::heading_tilt(off * -1.0);
+            let diver = world.crew.get_mut(1);
+            (diver.at, diver.pos, diver.heading, diver.tilt) = (At::Water, to + off, heading, tilt);
+        };
+        let mut middle = heart.ground();
+        for (part, far) in [(Part::Rig, 150.0), (Part::Turbine, 130.0), (Part::Sentry, 180.0)] {
+            self.crew.get_mut(1).build = Some(part);
+            for way in 0..64 {
+                // All on one side of it, so that they are seen together.
+                let round = 0.5 + (way / 2) as f32 * if way % 2 == 0 { 0.1 } else { -0.1 };
+                let to = heart.ground() + Vec2::from_angle(round) * far;
+                look(self, to, vec3(-40.0, 0.0, 50.0));
+                if let Some(ghost) = self.ghost(1).filter(|ghost| ghost.alone.is_some() && ghost.ok.is_ok()) {
+                    let World { crafts, ids, tuning, .. } = self;
+                    build::place(&mut crafts.bases, &ghost, ids, &tuning.base);
+                    middle = middle + (to - middle) * 0.3;
+                    break;
+                }
+            }
+        }
+        self.crew.get_mut(1).build = Some(Part::Turbine);
+        look(self, middle, vec3(130.0, -110.0, 80.0));
     }
 
     /// Member 1 in the water by the rig of a base on the copper field, which is at
@@ -535,4 +718,22 @@ const TOWER: [(Part, [i8; 3], u8); 12] = [
     (Part::Lamp, [1, 0, 1], 0),
     (Part::Turbine, [0, 1, 0], 0),
     (Part::Fabricator, [0, 0, 0], 3),
+];
+
+/// A base of three floors with a shaft up through them.
+const SHAFTS: [(Part, [i8; 3], u8); 14] = [
+    (Part::Foundation, [0, 0, -1], 0),
+    (Part::Foundation, [1, 0, -1], 0),
+    (Part::Room, [0, 0, 0], 0),
+    (Part::Hatch, [0, 0, 0], 2),
+    (Part::Shaft, [1, 0, 0], 0),
+    (Part::Shaft, [1, 0, 1], 0),
+    (Part::Shaft, [1, 0, 2], 0),
+    (Part::Room, [0, 0, 1], 0),
+    (Part::Window, [0, 0, 1], 2),
+    (Part::Dome, [0, 0, 2], 0),
+    (Part::Turbine, [0, 1, 0], 0),
+    (Part::Fabricator, [0, 0, 0], 3),
+    (Part::Locker, [0, 0, 1], 0),
+    (Part::Bunk, [0, 0, 1], 1),
 ];

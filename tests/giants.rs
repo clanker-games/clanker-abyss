@@ -262,7 +262,9 @@ fn the_dens_of_older_worlds_are_what_and_where_they_were() {
             sum = (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
         }
     }
-    assert_eq!(sum, 0xe42a_e2ce_e800_a2ff, "{sum:#x}");
+    // Since the rig came the four dens of snappers near it hold jellies: the
+    // places and the numbers are held by `tests/platform.rs` too.
+    assert_eq!(sum, 0x56c9_5518_384c_e187, "{sum:#x}");
     let stuck: Vec<_> = dens().iter().filter(|den| in_giant(den.home, 5.0)).map(|den| (den.kind, den.home)).collect();
     println!("{} homes by a giant: {stuck:?}", stuck.len());
     assert!(stuck.is_empty());

@@ -17,8 +17,8 @@ use abyss::ways::unit;
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::prelude::*;
 
-const STARTS: [&str; 30] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "extract", "rig", "siege", "squid", "sharks", "walker", "tower"];
+const STARTS: [&str; 39] =
+    ["platform", "boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "ball", "launcher", "extract", "rig", "siege", "squid", "sharks", "walker", "tower", "uplink", "float", "shaft", "outpost", "gunner", "mender"];
 
 fn started(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })
@@ -137,7 +137,8 @@ fn it_goes_by_the_sea_and_not_by_the_deck() {
 /// in the middle of the strip all the same.
 #[test]
 fn what_is_under_the_cross_is_in_the_middle() {
-    let mut world = swimming(-0.7, 0.0);
+    // The rig lies the other way, and has what is behind it under its sign.
+    let mut world = swimming(0.7, 0.0);
     let (eye, camera) = world.view(0);
     let ahead = unit(camera.at - eye);
     let id = pin(&mut world, (eye + ahead * 1600.0).ground(), PinKind::Ore);
@@ -191,7 +192,8 @@ fn the_boat_is_always_told_of_and_stays_at_one_end_dead_astern() {
     let mut world = swimming(0.0, 0.0);
     let to = world.crafts.home().pos - world.body(1);
     let (way, metres) = (trig::atan2(to.y, to.x), (to.length() / 8.0) as i32);
-    let words = |shown: &Shown| shown.words.clone().map(|said| said.unwrap_or_default());
+    // The rig is told of beside her.
+    let words = |shown: &Shown| shown.words.clone().map(|said| said.filter(|said| !said.starts_with("RIG ")).unwrap_or_default());
     let boat = format!("BOAT {metres}m");
     let ahead = { turned(&mut world, way, 0.0); shown(&world) };
     assert_eq!((ahead.at(BOAT), words(&ahead)), (Some(MIDDLE), ["".into(), boat.clone(), "".into()]));
@@ -389,7 +391,7 @@ fn check_clear(what: &str, world: &World) {
 
 #[test]
 fn no_panel_of_any_start_or_contract_meets_it() {
-    for start in STARTS.into_iter().filter(|start| *start != "boat") {
+    for start in STARTS.into_iter().filter(|start| !matches!(*start, "boat" | "platform")) {
         check_clear(start, &played(started(start), "wait:3"));
     }
     let contracts = ContractId::all().map(|id| (Some(id), None));
@@ -425,7 +427,7 @@ fn under_the_strip(camera: &Camera3, eye: Vec3, far: f32) -> Vec<Vec3> {
 fn what_is_marked_in_the_sea_keeps_its_words_off_it() {
     // Deep enough that all of it is water, and level.
     let mut world = played(started("trench"), "#1 wait:2 | #2 wait:2");
-    world.crafts.list.truncate(1);
+    world.crafts.list.retain(|craft| matches!(craft.kind, abyss::craft::CraftKind::Tender | abyss::craft::CraftKind::Rig));
     world.life.creatures.clear();
     let diver = world.crew.get_mut(1);
     (diver.at, diver.pos) = (At::Water, vec3(3072.0, 1000.0, -600.0));
@@ -473,7 +475,7 @@ fn the_marks_over_the_hud_stay_under_it() {
         goods: Stock::new(),
         vessel: None,
         hauled: 0,
-        line: false,
+        line: false, cable: None
     });
     let sub = world.crafts.list.iter().find(|craft| craft.kind == abyss::craft::CraftKind::Grampus).expect("her").clone();
     let mut ways = 0;

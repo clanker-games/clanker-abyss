@@ -1,9 +1,10 @@
 //! Building a base by hand.
 //!
-//! `build` takes the first part there is in hand, or puts it away; `use` goes to
-//! the next kind, `fire` sets it where its ghost stands, and `mine` takes the
-//! piece one looks at back to the stores. `ping` lifts a base's first piece over
-//! the ground and `decoy` lowers it. The kits stay in the stores till they are set:
+//! `build` takes the first part there is in hand, or puts it away; `use` opens the page
+//! of all of them to pick from, `Page::Parts` of the tablet's pages; `fire` sets it where
+//! its ghost stands, and `mine` takes the piece one looks at back to the stores. `ping`
+//! lifts a base's first piece over the ground and `decoy` lowers it. The kits stay in the
+//! stores till they are set:
 //! the drones that brought them bring them. A simple part needs no kit: it is made
 //! of what the stores have, there and then, [`World::makes_part`].
 
@@ -18,7 +19,8 @@ use crate::seabed;
 use crate::supply::craft::{self, Plan, recipe_of};
 use crate::supply::goods::Good;
 use crate::ways::facing;
-use crate::{BUILD, DECOY, Event, FIRE, MINE, PING, USE, World};
+use crate::works::{TALL, TURRET_TALL, TURRET_WIDE, WIDE};
+use crate::{BUILD, DECOY, Event, FIRE, MINE, PING, USE, World, rig};
 
 /// The most metres a base's first piece is lifted: what its legs span, less a slope.
 pub const LIFT_MOST: u8 = 14;
@@ -85,8 +87,8 @@ impl World {
         }
     }
 
-    /// Whether a box of the sea, its middle and half its sides, has anyone or
-    /// any craft in it.
+    /// Whether a box of the sea, its middle and half its sides, has anyone, any craft
+    /// or an extractor or a turret in it.
     fn busy(&self, middle: Vec3, half: Vec3) -> bool {
         let near = |at: Vec3, radius: f32| {
             let off = at - middle;
@@ -96,10 +98,17 @@ impl World {
         let diver = (self.crew.divers.iter())
             .filter(|diver| diver.here())
             .any(|diver| near(self.body(diver.member), FIGURE.radius));
+        let works = &self.crafts.works;
+        let stands = |at: Vec3, tall: f32, wide: f32| near(at.ground().at_height(middle.z.clamp(at.z, at.z + tall)), wide);
+        let by_itself = works.drills.iter().any(|drill| !drill.is_rig() && stands(drill.at, TALL, WIDE))
+            || works.turrets.iter().any(|turret| stands(turret.at, TURRET_TALL, TURRET_WIDE));
         diver
+            || by_itself
             || self.crafts.list.iter().any(|craft| match craft.kind {
                 CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => near(craft.pos, 10.0),
                 CraftKind::Tender | CraftKind::Marlin => near(craft.pos, 30.0),
+                // Its legs have the ground under it.
+                CraftKind::Rig => rig::off(middle.ground()) < half.x.max(half.y) + 6.0,
                 CraftKind::Grampus => {
                     grampus::out_of(craft.frame().to_local(middle)) < half.x.max(half.y)
                 }
@@ -123,7 +132,7 @@ impl World {
     /// The piece a builder would take away, and whether they may.
     pub fn pointed(&self, member: u8) -> Option<(usize, u32, Result<(), Why>)> {
         let (base, id) = build::pointed(&self.crafts.bases, &self.sight(member), &self.tuning.base)?;
-        let may = build::may_take(&self.crafts.bases[base], id, &|middle, half| self.busy(middle, half));
+        let may = build::may_take(&self.crafts.bases[base], id, self.tuning.base.near, &|middle, half| self.busy(middle, half));
         Some((base, id, may))
     }
 
@@ -162,9 +171,13 @@ impl World {
             self.crew.get_mut(member).build = None;
             return false;
         }
+        if diver.kit.screen.is_open() {
+            // They are at the page of parts, which has the input: `World::supply_turn`.
+            return false;
+        }
         if diver.presses(USE) {
-            let next = (kits.iter()).find(|kit| **kit > part).or(kits.first()).copied();
-            self.crew.get_mut(member).build = Some(next.unwrap_or(part));
+            let World { crew, supply, .. } = self;
+            crew.get_mut(member).kit.screen.open_parts(Good::of_part(part), supply);
         } else if diver.presses(PING) || diver.presses(DECOY) {
             let lift = if diver.presses(PING) { diver.lift.saturating_add(1) } else { diver.lift.saturating_sub(1) };
             self.crew.get_mut(member).lift = lift.min(LIFT_MOST);

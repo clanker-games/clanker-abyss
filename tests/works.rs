@@ -208,6 +208,29 @@ fn a_turret_shoots_till_it_is_empty_and_plate_loads_it() {
     assert_eq!(world.stored(Good::Plate), plate - 3);
 }
 
+/// What a gun that works by itself kills leaves no biogel, for a base left running earned
+/// without end; a maw's heart is there, and a hunt that orbit asks for counts it.
+#[test]
+fn what_a_turret_kills_leaves_no_biogel() {
+    let mut world = started("extract");
+    let gun = world.crafts.works.turrets[0].at;
+    let mut fell = |kind: Kind, hp: Option<i32>| {
+        world.life.creatures.clear();
+        world.supply.hands.loot.clear();
+        world.crafts.works.turrets[0].shots = 90;
+        let kills = world.kills;
+        let id = world.life.loose(&mut world.ids, &world.tuning.life, kind, gun + vec3(60.0, 0.0, 40.0));
+        let creature = world.life.creatures.iter_mut().find(|creature| creature.id == id).expect("it is there");
+        creature.hp = hp.unwrap_or(creature.hp);
+        waited(&mut world, 200);
+        assert_eq!(world.kills, kills + 1, "a {kind:?} falls");
+        let loot = &world.supply.hands.loot;
+        loot.iter().flat_map(|loot| loot.goods.lines().collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    assert_eq!(fell(Kind::Snapper, None), []);
+    assert_eq!(fell(Kind::Maw, Some(1)), [(Good::Bait, 1)]);
+}
+
 /// A PIKE that lies by one takes its load by itself.
 #[test]
 fn a_pike_beside_it_takes_the_load() {
@@ -396,11 +419,12 @@ fn a_rig_is_held_by_its_sentries() {
         world.crew.get_mut(1).health = 100;
         least = least.min(world.crafts.bases[0].hull.power);
         println!(
-            "minute {minute}: rig {} of 400, power {:.0}, waves {}, killed {}, {:?}",
+            "minute {minute}: rig {} of 400, power {:.0}, waves {}, killed {}, credits {}, {:?}",
             drill(&world).hp,
             world.crafts.bases[0].hull.power,
             drill(&world).waves,
             world.kills,
+            world.supply.credits,
             events.iter().filter(|event| matches!(event, Event::Works(WorksEvent::Broke { .. }))).count()
         );
     }

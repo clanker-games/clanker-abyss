@@ -254,7 +254,7 @@ impl World {
                     CraftKind::Tender => Some(Work::Wheel),
                     CraftKind::Grampus => Some(Work::Yoke),
                     CraftKind::Jetski => Some(Work::Bars),
-                    CraftKind::Pike | CraftKind::Walker => None,
+                    CraftKind::Pike | CraftKind::Walker | CraftKind::Rig => None,
                     // Her throttles, to both sides of her desk.
                     CraftKind::Marlin => Some(Work::Console { feet: diver.pos, faces: 0.0, taps: false }),
                 };
@@ -263,7 +263,8 @@ impl World {
                 let rig = self.crafts.get(craft)?.rig.as_ref()?;
                 let at = marlin::MOUNTS.get(usize::from(mount))?;
                 let aim = rig.guns.get(usize::from(mount)).map_or((at.faces, 0.0), |gun| gun.aim);
-                return Some(Work::Gun { pivot: at.pivot, aim, grips: at.grips });
+                let pivot = if mount == marlin::BALL { marlin::ball_at(rig.drop) } else { at.pivot };
+                return Some(Work::Gun { pivot, aim, grips: at.grips });
             }
             At::Guns { .. } => {
                 let station = post(Some(Post::Guns))?;
@@ -273,13 +274,13 @@ impl World {
         }
         if let Some(open) = diver.panel {
             // From further off than its keys can be reached, on a tablet.
-            // The boat has no rooms: her chart table is to port and her console to
-            // starboard of whoever stands at them.
+            // The boat and the rig have no rooms: a chart table is to the left of the way
+            // each lies, and the console of the drydock looks out over it.
             if let Some(Aboard::Craft(craft)) = &aboard
                 && let Some(station) = craft.station_near(diver.pos).filter(|station| (station.at - diver.pos).length() < 2.0)
                 && station.does == (if open.page == Page::Chart { Does::Chart } else { Does::Refit })
             {
-                let faces = if station.does == Does::Chart { -FRAC_PI_2 } else { FRAC_PI_2 };
+                let faces = if station.does == Does::Chart { -FRAC_PI_2 } else { 0.0 };
                 return Some(Work::Console { feet: diver.pos, faces, taps: true });
             }
             let by = post(None).filter(|station| (station.feet - diver.pos).length() < 2.0);
@@ -468,3 +469,42 @@ pub(crate) fn draw_breaches(d: &mut DrawList, aboard: &Aboard, tick: u32, weld: 
 
 /// The beads of a seam.
 const BEADS: u32 = 14;
+
+/// How far off the middle of a breach the self-repair's crawler goes round it.
+const ROUND: f32 = 4.6;
+
+/// The crawler of the large sub's self-repair on the wall by the breach it welds: it goes
+/// round it with its torch to the seam as the weld goes on.
+pub(crate) fn draw_mender(d: &mut DrawList, aboard: &Aboard, breach: &Breach, tick: u32, weld: u32) {
+    let pose = aboard.pose(0);
+    let _ = aboard.rooms(|deck, _, _| {
+        let room = &deck.rooms[usize::from(breach.room)];
+        let inward = inward(breach, room.y);
+        let (sin, cos) = trig::sin_cos(breach.welded as f32 / weld.max(1) as f32 * TAU);
+        // No lower than the floor, for a breach may be by it.
+        let up = (sin * ROUND).max(room.floor + 1.6 - breach.at.z);
+        let at = breach.at + vec3(cos * ROUND, 0.0, up);
+        let mut block = |off: Vec3, size: Vec3, color: Color, shine: f32| {
+            d.block(pose.to_world(at + vec3(off.x, off.y * inward, off.z)), size, color)
+                .turn(aboard.heading())
+                .shine(shine)
+                .no_shadow()
+                .tag("mender", breach.id);
+        };
+        for side in [-1.0, 1.0] {
+            block(vec3(side * 1.3, 0.6, 0.0), vec3(0.8, 1.1, 3.2), DARK, 0.0);
+        }
+        block(vec3(0.0, 1.1, 0.0), vec3(2.2, 1.4, 2.6), CRAWLER, 0.0);
+        let blinks = tick % 40 < 20;
+        block(vec3(0.0, 1.9, 0.7), vec3(0.7, 0.4, 0.7), if blinks { HOT } else { EMBER }, 1.0);
+        // From its nose to the seam.
+        let to = vec3(-cos * 2.1, 0.7 * inward, breach.at.z + sin * 1.6 - at.z);
+        let tip = vec3(-cos * 1.6, 1.2 * inward, (breach.at.z - at.z) * 0.35);
+        let floor = pose.to_world(vec3(at.x, at.y, room.floor)).z;
+        let to = vec3(to.x - cos * (ROUND - 4.2), to.y, to.z);
+        draw_arc(d, pose.to_world(at + tip), pose.to_world(at + to), floor, tick, 1.0, breach.id);
+    });
+}
+
+/// The crawler's paint.
+const CRAWLER: Color = Color::hex(0xf0_b0_38);

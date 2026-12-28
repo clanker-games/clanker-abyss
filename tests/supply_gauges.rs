@@ -80,18 +80,19 @@ fn every_word_of_the_gauges_is_on_the_canvas_whatever_the_crew_has() {
         assert_eq!((current(&supply), supply.request_in_hand()), (contract, request));
         let mut list = DrawList::new();
         gauges::draw(&mut list, &supply, &kit, &vitals, &tuning, 3);
-        let mut lines: Vec<Rect> = Vec::new();
+        abyss::hud::name_buttons(&mut list, Device::Keyboard);
+        let mut lines: Vec<(Rect, String)> = Vec::new();
         for command in list.commands() {
             if let Op::Text { pos, text, .. } = &command.op {
                 let rect = Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0);
                 let canvas = canvas_rect(CANVAS_SIZE);
                 assert!(canvas.contains_rect(rect), "\"{text}\" at {pos:?}");
-                // Each line's dark copy lies a pixel under it.
-                let over = lines.iter().any(|other| {
-                    other.overlaps(rect) && (other.x - rect.x).abs() + (other.y - rect.y).abs() > 2.0
+                // The dark copies of a line and of a button's name lie a pixel off.
+                let over = lines.iter().any(|(other, words)| {
+                    other.overlaps(rect) && (words != text || (other.x - rect.x).abs().max((other.y - rect.y).abs()) > 2.0)
                 });
                 assert!(!over, "{:?}: \"{text}\" lies on another line", (contract, request));
-                lines.push(rect);
+                lines.push((rect, text.clone()));
             }
         }
     }

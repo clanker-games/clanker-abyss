@@ -13,6 +13,7 @@ use super::gear::Slot;
 use super::goods::{Class, Good};
 use super::stock::Stock;
 use super::Supply;
+use super::uplink::Sends;
 use super::requests::{RequestId, Wants, haunt};
 use crate::base::Base;
 use crate::base::parts::Part;
@@ -167,8 +168,8 @@ impl World {
     }
 
     /// Water near the boat with room for the large sub to come down on.
-    fn deep_water(&self) -> Option<Vec3> {
-        let boat = self.crafts.home().pos.ground();
+    fn deep_water(&self, home: &Craft) -> Option<Vec3> {
+        let boat = home.pos.ground();
         (4..=22).flat_map(|ring| (0..16).map(move |way| (ring, way))).find_map(|(ring, way)| {
             let out = Vec2::from_angle(way as f32 * std::f32::consts::PI / 8.0) * (ring as f32 * 100.0);
             self.clear_water(boat + out, LARGE_ROOM).then(|| (boat + out).at_height(0.0))
@@ -194,13 +195,16 @@ impl World {
             _ => (None, 5),
         };
         let diver = self.crew.get(member);
-        let home = self.crafts.home();
+        let home = self.home_of(member);
         let boat = diver.aboard() == Some(home.id);
         // The pilot of a small sub gathers too, with its cutter and its hold.
         let flies = self.pike().is_some_and(|craft| diver.helm() == Some(craft.id));
         // One who rides a jetski dives as one who swims does, from farther off.
         let rides = self.rides(member).is_some();
         if !boat && !flies && !rides && !matches!(diver.at, At::Water | At::Ashore) {
+            if let Some(next) = self.next_to_send(member) {
+                return Some(next);
+            }
             // The pilot of the large sub gathers nothing, but she can hunt.
             if let Some(base) = diver.aboard().and_then(|id| self.crafts.base(id)) {
                 return self.next_in_base(base.id);
@@ -211,10 +215,16 @@ impl World {
         let say = |text: String, at: Option<Vec3>| Some(Next { text, at });
         let to = |does: Does| crate::lessons::station(home, does, self.tick);
         let deck = Some(home.pos + vec3(0.0, 0.0, 30.0));
-        let back = if flies { "Bring her in by the boat" } else { "Climb aboard" };
+        let named = if home.kind == CraftKind::Rig { "rig" } else { "boat" };
+        let back = match (flies, home.kind) {
+            (true, CraftKind::Rig) => "Bring her in by the rig",
+            (true, _) => "Bring her in by the boat",
+            (_, CraftKind::Rig) => "Climb up on the rig",
+            _ => "Climb aboard",
+        };
         // What they have paid for floats by the boat.
         let pod = (supply.drops.iter()).find(|drop| {
-            drop.vessel.is_none() && drop.lands <= self.tick && (drop.at - home.pos.ground()).length() < POD_NEAR
+            drop.vessel.is_none() && drop.cable.is_none() && drop.lands <= self.tick && (drop.at - home.pos.ground()).length() < POD_NEAR
         });
         if let Some(pod) = pod.filter(|pod| !flies && pod.hauled == 0) {
             let text = if pod.heavy() {
@@ -223,6 +233,15 @@ impl World {
                 "Fetch the pod: open it with {use}"
             };
             return say(text.into(), Some(pod.at.at_height(10.0)));
+        }
+        // Their first boat, which takes them where it is too far to swim.
+        if self.crafts.tender().is_none() {
+            if supply.drops.iter().any(|drop| drop.vessel == Some(Good::Tender)) {
+                return say("Your boat is on her way down from orbit".into(), supply.drops.iter().find(|drop| drop.vessel == Some(Good::Tender)).map(|drop| drop.at.at_height(20.0)));
+            }
+            if supply.sells(Good::Tender) {
+                return self.next_vessel(member, Good::Tender);
+            }
         }
         // With no contract left a request is what earns the sub.
         let done = supply.contracts.all_met();
@@ -270,8 +289,8 @@ impl World {
             return say(format!("{back}: you have all for {title}"), deck);
         }
         if !boat && self.room(member) == 0 {
-            let full = if flies { "The hold is full: bring her in by the boat" } else { "Your pack is full: take it aboard" };
-            return say(full.into(), deck);
+            let full = if flies { format!("The hold is full: bring her in by the {named}") } else { "Your pack is full: take it aboard".into() };
+            return say(full, deck);
         }
         let list = |goods: &[(Good, u32)]| {
             let each: Vec<String> = goods.iter().map(|(good, count)| format!("{count} {}", good.title().to_lowercase())).collect();
@@ -297,11 +316,39 @@ impl World {
         let far = ground.map_or(0.0, |at| (at - from).ground().length());
         if far > SWIM && !flies {
             let place = ground.map_or("", |at| Zone::title_at(at.ground())).to_lowercase();
-            let (go, by) = if boat { ("Sail", "") } else if rides { ("Ride", "") } else { ("Swim", " or sail") };
+            // From the rig they go by the boat, if it has come.
+            let tender = self.crafts.tender();
+            let moored = tender.filter(|craft| boat && craft.id != home.id && craft.off(self.body(member)) < SWIM);
+            if let Some(craft) = moored {
+                let the = if place.starts_with("the ") { "" } else { "the " };
+                return say(format!("Take the boat to {the}{place} for {listed}"), Some(craft.pos + vec3(0.0, 0.0, 30.0)));
+            }
+            let sails = boat && home.kind != CraftKind::Rig;
+            let (go, by) = if sails { ("Sail", "") } else if boat || tender.is_none() { ("Swim", "") } else if rides { ("Ride", "") } else { ("Swim", " or sail") };
             return say(format!("{go}{by} to {}{place} for {listed}", if place.starts_with("the ") { "" } else { "the " }), ground);
         }
         let verb = if flies { "Cut" } else if boat || rides { "Dive for" } else { "Gather" };
         say(format!("{verb} {listed}"), ground)
+    }
+
+    /// What one aboard the large sub, or in a base with an uplink, sends up from there:
+    /// a contract that has all it wants, or a request.
+    fn next_to_send(&self, member: u8) -> Option<Next> {
+        let place = self.supply_place(member);
+        if place.sends() != Sends::Now {
+            return None;
+        }
+        let supply = &self.supply;
+        let (title, owed) = match current(supply) {
+            Some(id) => (id.contract().title, supply.contracts.owed(id)),
+            None => {
+                let id = supply.request_in_hand().filter(|id| !id.request().goods().is_empty())?;
+                (id.request().title, id.request().goods().to_vec())
+            }
+        };
+        let ready = owed.iter().all(|(good, count)| supply.stores.count(*good) >= *count);
+        let way = if place.uplink { "send it up from the uplink" } else { "send it up on the float" };
+        ready.then(|| Next { text: format!("{title} is ready: {way}"), at: None })
     }
 
     /// The hunters a request wants yet, and the nearest place they live that
@@ -329,26 +376,28 @@ impl World {
         if supply.credits < price {
             return self.next_sale(member, &format!("a {name}"), price);
         }
-        let home = self.crafts.home();
+        let home = self.home_of(member);
         let deck = Some(home.pos + vec3(0.0, 0.0, 30.0));
         let say = |text: String, at: Option<Vec3>| Some(Next { text, at });
         if !boat {
-            return say(format!("Climb aboard: you can pay for a {name}"), deck);
+            let up = if home.kind == CraftKind::Rig { "Climb up on the rig" } else { "Climb aboard" };
+            return say(format!("{up}: you can pay for a {name}"), deck);
         }
         // Where the large one comes down is theirs to choose.
         if good == Good::Grampus {
-            let water = self.deep_water();
+            let water = self.deep_water(home);
             if !water.is_some_and(|at| (at - home.pos).ground().length() < LARGE_NEAR) {
                 return say("Sail to deep, open water to order a GRAMPUS".into(), water);
             }
         }
-        say(format!("Order the {name} from the console"), crate::lessons::station(home, Does::Orders, self.tick))
+        let what = if good == Good::Tender { "Order your first boat, a TENDER, from the console".into() } else { format!("Order the {name} from the console") };
+        say(what, crate::lessons::station(home, Does::Orders, self.tick))
     }
 
     /// What to sell for something that costs more than the crew has.
     fn next_sale(&self, member: u8, what: &str, price: u32) -> Option<Next> {
         let supply = &self.supply;
-        let home = self.crafts.home();
+        let home = self.home_of(member);
         let boat = self.crew.get(member).aboard() == Some(home.id);
         let purse = format!("{} of {price}", supply.credits);
         let spare = supply.stores.lines().any(|(good, _)| matches!(good.class(), Class::Raw | Class::Part));
@@ -387,7 +436,7 @@ impl World {
             return self.next_sale(member, &format!("a {name}"), price);
         }
         let ore = ore.first().map_or("ore", |(good, _)| good.title()).to_lowercase();
-        let at = crate::lessons::station(self.crafts.home(), Does::Orders, self.tick);
+        let at = crate::lessons::station(self.home_of(member), Does::Orders, self.tick);
         Some(Next { text: format!("Order a {name} to dive as deep as {ore} lies"), at })
     }
 

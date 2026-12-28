@@ -1,18 +1,49 @@
 # Try this first
 
-What was built since v0.8, in the night of 2026-12-26, has been played by code and never by a person. This is the order to look at it in, then the starts of older versions, and then what only a person can check.
+v0.9 has been played by the owner. What was built since, a rig to start on, easier building, a ball turret, trade under the water and more for the GRAMPUS, has been played by code and never by a person. This is the order to look at it in, then the starts of older versions, and then what only a person can check.
 
 `cargo play` opens the game. WASD swims and walks, the mouse looks, the left button strikes, the right one cuts, E uses, Tab opens your pack, B builds, G marks a thing for the crew, F3 shows the frame's time, Esc quits. Where the game starts is `start` in `tuning.toml`, read again with R.
 
 ## An hour, in this order
 
-1. `start = "boat"`: a new game. Follow the yellow line at the top. It leads from the first dive to a sub, a base, the GRAMPUS and the last contract.
+1. `start = "platform"`: a new game, on the rig. Follow the yellow line at the top. It leads from the first dive to a boat, a sub, a base, the GRAMPUS and the last contract.
 2. `start = "shop"`: on the boat with 6,000 credits, full stores and three tiers of contracts met. Order a PIKE or a GRAMPUS, watch it come down, board it. For a GRAMPUS sail to deep water first: the line says where.
 3. `start = "grampus"`: at the helm of the large sub, with a PIKE in her bay. Walk her rooms, refit and paint her, take the PIKE out.
-4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
+4. `start = "base"`: in a small base with kits of every part. B, then E for the menu of parts, the left button to set the one you picked.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
-Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
+Every other start: `boat`, a new game as it was, on a TENDER, `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
+
+## New since v0.9, never played by a person
+
+Set `start`, look, press R for the next. The five that show the most are 1, 5, 7, 9 and 12.
+
+The rig:
+
+1. `start = "platform"`: the rig. Walk it, dive off its west side to the reef, meet the first two contracts and buy the boat. Is the way to the desk plain, is it too long before you have a boat, and are 250 credits right? She comes down in the drydock: E at the quay takes you over to her, and the way out is north, by the two lamps.
+2. `start = "sub"`: drive a PIKE to the rig, in by the open end of the drydock or up from below, then climb the ladder and fit her out at the console on the quay. Is that a trip worth making, or a nuisance?
+3. `start = "platform night"`: do its lamps bring you home?
+
+Building:
+
+4. `start = "base"`: B, then E. Is every part easy to find in the menu, and does it say enough?
+5. `start = "outpost"`: a turbine, a sentry and a drill rig stand by themselves near a base, and you hold another turbine. Look at the ground and set it. Is 30 m far enough, `near` in `[base]`?
+6. `start = "shaft"`: at the foot of a shaft of three floors. E climbs. Is the hitch gone on your screen, and is the climb too fast? `start = "deck"` has the workshop with its BASE tab, and `start = "rig"` the drill rig whose sentries leave no biogel now: is it still worth it?
+
+Weapons:
+
+7. `start = "ball"`: in the MARLIN's ball turret, under her keel, with torpedo tubes fitted and hunters called. The left button shoots, the right fires a torpedo, the keys steer her while nobody is at the wheel. Look all round, down at the pot, and up. Is the frame in the way, is the swing of the mouse right, and does steering from there make sense? `"ball night"` is the same in the dark, with its searchlight.
+8. `start = "launcher"`: in a GURNARD with the shoulder launcher and things coming. The key that builds fires it. Is eight enough, and does one hit hard enough? The suit is fitted out standing on the floor of the drydock, or in the GRAMPUS's cradle while she lies there: is that plain?
+
+Trade from under the water:
+
+9. `start = "uplink"`: in a base by its uplink, with 12,000 credits. E, and order plating I to III and some plate: the page says that the fittings go to the rig, for this base has no dock pool, and the plate comes down the cable. Go out and watch it. Is 600 credits the right price, and is the way to it early enough?
+10. `start = "float"`: by the stores of the GRAMPUS, away from the boat. E, ORDERS, SELL: sell a few things and close the page. The float goes up with them and hunters come. Is the wave too much for what a load brings, or too little? Its numbers are `[supply.float]`.
+
+The GRAMPUS:
+
+11. `start = "gunner"`: at the GRAMPUS's guns with hunters over her and under her. V goes to the view from under her keel and back, and the panel says how many are on the side you do not see. The left button fires at what is under the cross. Is the belly view wide enough, and is V the key you would reach for?
+12. `start = "mender"`: on her upper deck by the ladder to the new hatch, with a breach open and her self-repair at work on it. Watch the little welder on the wall, then E at the ladder to go out by her back, and E at the round hatch there to come in again. Is 10 s a breach slow enough that you still weld in a fight, and fast enough to be worth 3,600 credits? Its numbers are `[vessels.mender]`.
 
 ## New since v0.8, never played by a person
 
@@ -25,8 +56,8 @@ The fighting:
 
 The boat and the walking suit:
 
-5. `start = "fishing"`: on the deck of the MARLIN, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough? Then the same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
-6. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side; the gun there is the one to be at. Hands of code win this alone about seven times in eight and always as two.
+5. `start = "fishing"`: on the deck of the MARLIN, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow, or down the hatch behind the wheelhouse into the ball turret. Three waves come. Are they too easy, and is the look over the gun near enough? Then the same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
+6. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side: climb down into the ball and shoot it in the eye. Hands of code win this alone about seven times in eight and always as two.
 7. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
 8. `start = "walker"`: in the GURNARD on the sea floor by cobalt. Walk, hold Z for the jets and X to brace, or in a leap to drop hard; the left button punches, the right drills. Does it feel heavy and not slow, and is the view over its shoulder right? In `"grampus"` leave the helm and board it in the corner of the bay: it drops out under her, and docks again from her hull with E.
 
@@ -67,7 +98,7 @@ The sea:
 - **A shared world.** Sign in, make one, leave, and come back the next day. The sign-in and the hub were never reached from here.
 - **The sounds.** All 54 were made without being heard. No creature has a call: those are recordings to pick with `sound_pick.py`.
 - **The browser.** GitHub builds the page on a push that changes the build, and it was never opened. `ship-ubuntu-latest-web` on the newest run of the Actions tab is that page, and the Windows and Mac zips are beside it. To build it here, install `wasm-bindgen-cli` and run `cargo ship web`, then `cargo ship serve`.
-- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in 34 to 40 minutes alone, 24 to 27 as two and 20 to 26 as four; the model says about two hours for people. They go out cold up to four times on the way, to sharks and lancers on the wall and the kelp's deep side. The numbers of the sharks are `[life.shark_ways]`.
+- **Whether it is fun, and fair.** Hands of code reach the GRAMPUS in 41 to 42 minutes alone, 27 to 31 as two and 20 to 25 as four, since they buy their first boat; the model says about two hours for people. They go out cold up to four times on the way, a crew of four up to seven, to sharks and lancers on the wall and the kelp's deep side. The numbers of the sharks are `[life.shark_ways]`.
 
 ## Numbers to turn
 

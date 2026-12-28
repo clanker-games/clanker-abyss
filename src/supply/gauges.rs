@@ -15,6 +15,7 @@ use super::goods::Good;
 use super::requests::prey_title;
 use super::rig::Ready;
 use super::{Kit, Supply, SupplyTuning};
+use crate::keys;
 
 /// The units of a metre: all that a player reads is in metres.
 pub const METRE: f32 = 8.0;
@@ -193,12 +194,21 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     p.ends(x + 172.0, y + 39.0, &format!("{:.0}m", vitals.depth.max(0.0) / METRE), color);
 }
 
+/// The top of what a suit bay has fitted, over the gauges.
+pub const FITTED_Y: f32 = 262.0;
+
 /// What a suit bay has fitted to them, over the gauges: a tile each, filled as far as
-/// it is ready and edged in light while it is at work.
-pub fn draw_fitted(d: &mut DrawList, ready: &[Ready]) {
+/// it is ready and edged in light while it is at work, and its button beside it while it
+/// has one that does something.
+pub fn draw_fitted(d: &mut DrawList, ready: &[Ready], key: impl Fn(Good) -> Option<&'static str>) {
     let mut p = Pencil(d);
-    for (place, fitted) in ready.iter().enumerate() {
-        let (x, y) = (8.0 + place as f32 * 25.0, 262.0);
+    let (mut x, y) = (8.0, FITTED_Y);
+    for fitted in ready {
+        if let Some(mark) = key(fitted.good) {
+            let wide = keys::room(mark) + 7.0;
+            p.panel(Rect::new(x + 18.0, y + 4.0, wide + 4.0, 15.0));
+            keys::before(p.0, vec2(x + 18.0 + wide, y + 8.0), mark, fitted.share >= 1.0, ("gauge", 0));
+        }
         if fitted.busy {
             p.0.round_rect(Rect::new(x - 1.0, y - 1.0, 24.0, 25.0), 5.0, GOLD).tag("gauge", 0);
         }
@@ -208,18 +218,37 @@ pub fn draw_fitted(d: &mut DrawList, ready: &[Ready]) {
         }
         p.good(x + 3.0, y + 2.0, fitted.good);
         p.bar(Rect::new(x + 2.0, y + 18.0, 18.0, 4.0), fitted.share, if fitted.share >= 1.0 { GOOD } else { AIR });
+        x += key(fitted.good).map_or(25.0, |mark| keys::room(mark) + 32.0);
     }
 }
 
-/// The pack and what is in hand, at the lower right.
-pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats) {
+/// Whose buttons do something now: the pack's, and those of the tool and the weapon.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PackKeys {
+    pub pack: bool,
+    pub hands: bool,
+}
+
+/// The pack and what is in hand, at the lower right, each with its button.
+pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats, shown: PackKeys) {
     let mut p = Pencil(d);
     let (right, y) = (632.0, 288.0);
     p.panel(Rect::new(right - 150.0, y, 150.0, 54.0));
     let x = right - 143.0;
     let (holds, room) = (kit.pack.bulk(), stats.pack);
     let color = if holds >= room { GOLD } else { INK };
-    p.text(x, y + 7.0, if holds >= room { "PACK FULL" } else { "PACK" }, DIM);
+    // One column of buttons, the names in line after it.
+    let names = x + keys::room("{fire}") + 4.0;
+    let mut key = |y: f32, mark: &str| keys::before(p.0, vec2(names - 4.0, y), mark, true, ("gauge", 0));
+    if shown.pack {
+        key(y + 7.0, "{tablet}");
+    }
+    if shown.hands {
+        key(y + 30.0, "{mine}");
+        key(y + 42.0, "{fire}");
+    }
+    let (title, color_of) = if holds >= room { ("FULL", GOLD) } else { ("PACK", DIM) };
+    p.text(if shown.pack { names } else { x }, y + 7.0, title, color_of);
     p.ends(right - 7.0, y + 7.0, &format!("{holds}/{room}"), color);
     let share = holds as f32 / room.max(1) as f32;
     p.bar(Rect::new(x, y + 18.0, 136.0, 7.0), share, if holds >= room { GOLD } else { AIR });
@@ -227,7 +256,7 @@ pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats) {
         let y = y + 28.0 + place as f32 * 12.0;
         let worn = kit.worn.at(slot);
         let name = worn.map_or(slot.bare(), Good::title);
-        p.text(x, y + 2.0, name, INK);
+        p.text(if shown.hands { names } else { x }, y + 2.0, name, INK);
     }
 }
 
@@ -368,7 +397,8 @@ pub fn draw_drop_marks(
         let (at, text, color) = match drop.phase(tick, tuning) {
             Phase::Waiting => continue,
             Phase::Down => {
-                let at = drop.at.at_height(16.0);
+                let over = |at: Vec3| at + vec3(0.0, 0.0, 16.0);
+                let at = drop.cable.and_then(|_| drop.pos(tick, tuning)).map_or(drop.at.at_height(16.0), over);
                 (at, format!("{:.0}m", (at - eye).length() / METRE), GOLD)
             }
             _ => {
@@ -403,6 +433,6 @@ pub fn draw(
     let stats = kit.stats(tuning);
     draw_contract(d, supply, kit);
     draw_notes(d, kit);
-    draw_pack(d, kit, &stats);
+    draw_pack(d, kit, &stats, PackKeys { pack: true, hands: true });
     draw_vitals(d, vitals, &stats, tick);
 }

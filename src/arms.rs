@@ -16,7 +16,9 @@ use std::f32::consts::TAU;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::craft::CraftKind;
 use crate::craft::fit::Fitting;
+use crate::marlin;
 use crate::crew::At;
 use crate::life::{Creature, Kind, Life, LifeTuning};
 use crate::seabed;
@@ -204,12 +206,14 @@ pub enum Shot {
     Rivet,
     /// A slug of the brimstone gun.
     Slug,
+    /// A small torpedo of the walking suit's launcher.
+    Small,
 }
 
 impl Shot {
     /// Whether it is a torpedo, plain or not.
     pub fn tracks(self) -> bool {
-        matches!(self, Shot::Torpedo | Shot::Sulfur)
+        matches!(self, Shot::Torpedo | Shot::Sulfur | Shot::Small)
     }
 }
 
@@ -341,7 +345,7 @@ impl Arms {
         let mut landed = Vec::new();
         self.torpedoes.retain_mut(|torpedo| {
             let speed = match torpedo.shot {
-                Shot::Torpedo | Shot::Sulfur => tuning.speed,
+                Shot::Torpedo | Shot::Sulfur | Shot::Small => tuning.speed,
                 Shot::Rivet => guns.rivet_speed,
                 Shot::Slug => guns.slug_speed,
             };
@@ -393,6 +397,11 @@ impl Arms {
                     let color = if torpedo.shot == Shot::Sulfur { BRIMSTONE } else { FLAME };
                     streak(5.0 * beat, 1.3, color, 8.0 + 2.0 * beat);
                     d.solid("torpedo", torpedo.pos).orient(turn).tag("torpedo", torpedo.id);
+                }
+                Shot::Small => {
+                    let beat = 1.0 + (tick % 3) as f32 * 0.3;
+                    streak(3.0 * beat, 0.8, FLAME, 4.6 + 1.2 * beat);
+                    d.solid("torpedo", torpedo.pos).scale(0.55).orient(turn).tag("torpedo", torpedo.id);
                 }
                 Shot::Rivet => streak(15.0, 1.3, RIVET, 6.0),
                 Shot::Slug => {
@@ -595,6 +604,7 @@ impl World {
             let burst = match landed.shot {
                 Shot::Torpedo => self.tuning.torpedo.burst(false),
                 Shot::Sulfur => self.tuning.torpedo.burst(true),
+                Shot::Small => self.tuning.walker.small.burst,
                 // The great ones feel little of what a hand does: a slug is a diver's.
                 Shot::Slug => {
                     let slug = self.tuning.arms.slug;
@@ -636,13 +646,22 @@ impl World {
     /// turn after: none while there is no torpedo to fire.
     pub fn torpedo_would_track(&self, member: u8) -> Option<&Creature> {
         let diver = self.crew.get(member);
+        if let At::Mount { craft, mount: marlin::BALL } = diver.at {
+            let craft = self.crafts.get(craft)?;
+            let (eye, ahead) = self.deck_sight(member)?;
+            let armed = self.ball_open(craft) && craft.rig.as_ref().is_some_and(|rig| rig.tubes > 0);
+            return if armed && diver.free() { tracked(eye, ahead, &self.life, &self.tuning.torpedo) } else { None };
+        }
         let craft = self.crafts.get(diver.helm().or(diver.guns())?)?;
-        let armed = craft.whole() && craft.docked.is_none() && craft.torpedoes > 0;
+        // A MARLIN's are depth charges.
+        let armed = craft.whole() && craft.docked.is_none() && craft.torpedoes > 0 && craft.kind != CraftKind::Marlin;
         if !armed || !diver.free() || (diver.guns().is_none() && self.gunned(craft.id)) {
             return None;
         }
         let (heading, tilt) = self.view_of(member);
-        tracked(craft.pos, facing(heading, tilt), &self.life, &self.tuning.torpedo)
+        // The large sub's gunner sees and shoots from elsewhere than her middle.
+        let (from, way) = self.torpedo_line(member).unwrap_or((craft.pos, facing(heading, tilt)));
+        tracked(from, way, &self.life, &self.tuning.torpedo)
     }
 
     /// Whether what a diver has in hand would strike a creature if they struck now:

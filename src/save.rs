@@ -24,7 +24,7 @@ use crate::supply::stock::Stock;
 use crate::supply::{Kit, Supply};
 use crate::vessels::kept::{self, KeptBase, KeptHome, KeptPlace, KeptVessel};
 use crate::works::KeptWorks;
-use crate::{Tuning, World, boat, giants, marlin};
+use crate::{Tuning, World, boat, giants, marlin, rig};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kept {
@@ -85,6 +85,9 @@ pub struct KeptDiver {
     /// Where their feet were on land, and the way they looked.
     #[serde(default)]
     pub ashore: Option<(Vec3, f32)>,
+    /// The buttons they know. A save from before has none, and they are told again.
+    #[serde(default)]
+    pub learned: crate::keys::Learned,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -127,6 +130,7 @@ impl World {
                         }),
                     quarters: diver.quarters.and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases)),
                     ashore: (diver.at == At::Ashore).then_some((diver.pos, diver.heading)),
+                    learned: diver.learned.clone(),
                 })
                 .collect(),
             crafts: (whole.iter())
@@ -185,17 +189,22 @@ impl World {
                 (mine.at, mine.pos, mine.heading) = (At::Ashore, feet, heading);
             }
             mine.kit = diver.kit;
+            mine.learned = diver.learned;
             mine.air = mine.gear(&world.tuning).air;
             mine.bunk = diver.bunk.and_then(|at| kept::piece_id(&world.crafts.bases, at));
         }
-        if !kept.crafts.iter().any(|craft| craft.kind == CraftKind::Tender) {
-            return Err("the save has no boat".into());
+        let has = |kind: CraftKind| kept.crafts.iter().any(|craft| craft.kind == kind);
+        // A world from before there was a rig began with a boat.
+        let rigged = has(CraftKind::Rig);
+        if !rigged && !has(CraftKind::Tender) {
+            return Err("the save has no boat and no rig".into());
         }
         world.crafts.list.clear();
         let mut docked = Vec::new();
         for craft in kept.crafts {
             let id = world.ids.next_id();
             let (pos, heading) = match craft.kind {
+                CraftKind::Rig => (rig::AT, 0.0),
                 CraftKind::Tender => boat::floats_by(craft.pos, craft.heading),
                 // What is giant in the deep came after the first releases.
                 CraftKind::Grampus => {
@@ -221,6 +230,16 @@ impl World {
             world.crafts.list.push(made);
         }
         kept::redock(&mut world.crafts, &docked);
+        world.supply.has_boat |= world.crafts.tender().is_some();
+        // It stands there from now on, last in the list, by which a save names a craft.
+        if !rigged {
+            let id = world.ids.next_id();
+            world.crafts.list.push(Craft::new(id, CraftKind::Rig, rig::AT, 0.0, &world.tuning));
+            world.explored.reveal(rig::AT.ground(), crate::chart::AT_FIRST);
+            for diver in &mut world.crew.divers {
+                diver.kit.note_for("A rig stands by the reef: fit out in its dock", 1200);
+            }
+        }
         let kits = world.crew.divers.iter().map(|diver| &diver.kit);
         let worn = kits.clone().flat_map(|kit| Slot::ALL.iter().filter_map(|slot| kit.worn.at(*slot)));
         let packs = kits.flat_map(|kit| kit.pack.lines().map(|(good, _)| good));

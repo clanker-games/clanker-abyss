@@ -715,7 +715,6 @@ fn she_starts_afloat_with_every_station_in_reach() {
     assert!(!world.boat_aground());
     for (does, wants) in [
         (Does::Chart, "chart"),
-        (Does::Refit, "refit"),
         (Does::Davit, "board"),
         (Does::Helm, "helm"),
     ] {

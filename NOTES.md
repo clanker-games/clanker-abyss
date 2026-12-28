@@ -11,13 +11,43 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A new game starts on a rig at the edge of the coral reef: a big platform on legs, with the reef a short dive down on one side and deep water on the other. Orders, workshop, stores and the chart are all on it.
+- You start with no boat. The first one, a TENDER, costs 250 credits once your second contract is met, and that contract pays 250.
+- She comes down in the rig's drydock. Step over to her from the quay with E and sail out by the open end.
+- Subs and boats are fitted out in the drydock now: drive one in and use the console beside it. A base's dock pool does it too. The boat's own console is gone, and the GRAMPUS's still paints and names her anywhere.
+- The rig mends, loads and empties what lies by it, hauls in pods, and nothing that hunts comes near it.
+- A game you saved keeps its boat and everything else, and the rig stands by the reef in it too.
+- Stand by the rail and E takes you over to a craft that lies alongside.
+- The MARLIN has a glass ball turret under her hull in place of her two side guns. Climb down the hatch behind the wheelhouse, look all round under the water and shoot. Alone you steer her from in there, slowly.
+- In shallow water the ball is drawn up into the hull and does not shoot. The harpoon stays on deck.
+- The MARLIN takes torpedo tubes: six torpedoes, fired from the ball, and sulfur warheads for them.
+- The GURNARD takes a suit launcher on its shoulder: eight small torpedoes. Your boat or the rig loads two of them from each torpedo in the stores.
+- Trade under water: the uplink, 600 credits for a base once Slope survey is met. It stands in a corner of a room with a cable up to a float. Order and sell at it with E, and pods come down the cable into the stores.
+- Sell from the GRAMPUS anywhere: sell what you like at her stores, and it goes up on a float as you close the page, once a minute. The float hums, and hunters come for it.
+- What you order for the GRAMPUS or your PIKE at an uplink comes to that base if it has a dock pool to fit it in, and to the rig if not. The page says which before you pay.
+- Platings go one over another, and each costs only the step: 900, 1,300 and 2,300 credits for the GRAMPUS, 700 and 2,900 for the PIKE. Buying the first is never money lost. Whoever has plating II or III already keeps it and pays nothing more.
+- Turbines, sentries, drill rigs, lamps and heat taps no longer have to touch the base: set one on the ground up to 30 m from it. A cable along the floor ties it to the base.
+- What a sentry or a turret kills leaves no biogel. What you, or a gun with one of you at it, kill still does.
+- Ladders are faster: a floor takes about 0.7 seconds, not 1.
+- The GRAMPUS's gunner has a second view, from under her keel: press V at the guns to go between the two. The panel says how many hunters are on the side you do not see. Torpedoes fly to what is under the cross, from her sail or her keel by the view you are in, and the amber corners go by it too.
+- The GRAMPUS has a hatch in her back. A ladder in the command room, on the upper deck, goes up to it: E lets you out over her, or into the water beside her when she lies afloat. From outside, the hatch on her back lets you in there.
+- New for the GRAMPUS: self-repair, 3,600 credits, on sale after the contract Lightfall. It takes a room slot, closes her breaches one after another and then mends her hull, on her power. It is seven times slower than a diver at a weld, and stops at a quarter of her power.
+
 ## Interface
 
+- The compass has a sign for the rig, and the chart shows it.
+- While you build, E opens a menu of every part, with how many you have, which ones the stores can make now, and what each takes. Point and press to pick one.
+- The workshop's BASE tab lists every part of a base and what it takes. You make them as you set them, with B.
+- Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.
+- The line at the bottom says how to move only until you have done it a few times: rise and sink, steer, jump, build, the lamp. Keep still for six seconds and it is back.
+- A wound you can treat says so beside your health.
+- What an extractor nearby is doing no longer covers what is fitted to your suit.
 - The panel of an extractor or a drill rig says HEALTH, not SOUND, for how whole it is.
 - The red mark over a hunter shows only where rock does not hide it. The marks round the cross still tell where it is.
 
 ## Fixes
 
+- Climbing through a floor showed a dark wall and then the open sea for a moment. Floors have real openings at their ladders now, with a grating that slides aside, so you see the next room before you are in it. In the GRAMPUS too.
 - Hunters of a wave no longer get stuck inside rock on their way to a drill rig, where they held up the next waves.
 
 # v0.9 · 2026-12-27

@@ -20,6 +20,7 @@ const ABOARD: Place = Place {
     suits: false,
     base: false,
     boat: vec2(500.0, 500.0),
+    ..Place::NOWHERE
 };
 
 /// Where a good is gathered: how deep, the seconds the boat takes there, and
@@ -309,6 +310,12 @@ fn evening(divers: usize) -> Evening {
 
 /// The same, which meets every request too as it goes, or none.
 fn evening_of(divers: usize, obliges: bool) -> Evening {
+    evening_with(divers, obliges, None)
+}
+
+/// The same, which may lay each plating on the large sub as it opens. `more` is what
+/// each costs over its price now.
+fn evening_with(divers: usize, obliges: bool, more: Option<[u32; 3]>) -> Evening {
     let mut crew = Evening::new(divers);
     use ContractId as Id;
     let plan: [(Id, &[Good]); 15] = [
@@ -348,6 +355,18 @@ fn evening_of(divers: usize, obliges: bool) -> Evening {
             }
             Id::HeavyKeel => crew.buy(Good::Grampus),
             _ => {}
+        }
+        let plating = match id {
+            Id::HeavyKeel => Some((Good::PlatingOne, 0)),
+            Id::VentWorks => Some((Good::PlatingTwo, 1)),
+            Id::Lightfall => Some((Good::PlatingThree, 2)),
+            _ => None,
+        };
+        if let (Some(more), Some((good, step))) = (more, plating) {
+            crew.earn(more[step]);
+            crew.supply.credits -= more[step];
+            crew.buy(good);
+            crew.mark(format!("lay {}", good.title()));
         }
         if obliges {
             crew.oblige();
@@ -397,6 +416,20 @@ fn requests_are_no_short_cut_to_the_subs() {
             assert!(with * 10 >= without * 9, "{sub}: {with} minutes with requests, {without} without");
         }
         assert!(with.supply.requests.met >= 20, "{} met", with.supply.requests.met);
+    }
+}
+
+/// A crew that lays each plating as it opens pays 4,500 for all three, and has the last
+/// one sooner than when each was paid for whole, 900, 2,200 and 4,500, as in v0.9.
+#[test]
+fn platings_laid_one_by_one_come_sooner_than_when_each_was_whole() {
+    for divers in [1, 4] {
+        let (whole, steps) = (evening_with(divers, false, Some([0, 900, 2200])), evening_with(divers, false, Some([0; 3])));
+        for name in ["lay Plating I", "lay Plating II", "lay Plating III", "met Abyss charter"] {
+            let at = |crew: &Evening| crew.log.iter().find(|(_, line)| line == name).map(|(minute, _)| *minute).expect("it is laid");
+            println!("{divers}: {name} after {} min, {} when each was whole", at(&steps), at(&whole));
+            assert!(at(&steps) <= at(&whole));
+        }
     }
 }
 

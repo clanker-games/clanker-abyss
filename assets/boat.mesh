@@ -2127,7 +2127,7 @@ triangle c155 c161 c163 N nudge -170 16
 triangle c155 c163 c165 N nudge -170 16
 triangle c155 c165 c167 N nudge -170 16
 
-# What stands in the wheelhouse: the helm's desk, the chart table with its chart, a seat, and the refit console under the starboard window.
+# What stands in the wheelhouse: the helm's desk, the chart table with its chart, and a seat.
 solid boat_desks
 corner c0 36 -11 9
 corner c1 40.8 -11 9
@@ -2207,36 +2207,6 @@ corner c74 14 14.75 12.6
 corner c75 14 14.75 16.6
 corner c76 5 14.75 12.6
 corner c77 5 14.75 16.6
-corner c78 18 11.9 9
-corner c79 18 14.8 9
-corner c80 26 14.8 9
-corner c81 26 11.9 9
-corner c82 18 14.8 17
-corner c83 26 14.8 17
-corner c84 18 11.2 15.4
-corner c85 26 11.2 15.4
-corner c86 18 11.2 14.2
-corner c87 26 11.2 14.2
-corner c88 23.4 11.8 15.85
-corner c89 18.8 11.8 15.85
-corner c90 18.8 14.4 17
-corner c91 23.4 14.4 17
-corner c92 24.2 11.85 15.74
-corner c93 25.2 11.85 15.74
-corner c94 25.2 11.85 16.24
-corner c95 24.2 11.85 16.24
-corner c96 25.2 12.75 15.74
-corner c97 25.2 12.75 16.24
-corner c98 24.2 12.75 15.74
-corner c99 24.2 12.75 16.24
-corner c100 24.2 13.45 16.45
-corner c101 25.2 13.45 16.45
-corner c102 25.2 13.45 16.95
-corner c103 24.2 13.45 16.95
-corner c104 25.2 14.35 16.45
-corner c105 25.2 14.35 16.95
-corner c106 24.2 14.35 16.45
-corner c107 24.2 14.35 16.95
 triangle c0 c1 c2 L
 triangle c0 c2 c3 L
 triangle c1 c4 c5 L
@@ -2345,48 +2315,6 @@ triangle c70 c71 c74 h nudge 40 -8
 triangle c70 c74 c76 h nudge 40 -8
 triangle c73 c72 c75 h nudge 40 -8
 triangle c73 c75 c77 h nudge 40 -8
-triangle c78 c79 c80 L
-triangle c78 c80 c81 L
-triangle c79 c82 c83 L
-triangle c79 c83 c80 L
-triangle c82 c84 c85 L
-triangle c82 c85 c83 L
-triangle c84 c86 c87 L
-triangle c84 c87 c85 L
-triangle c86 c78 c81 L
-triangle c86 c81 c87 L
-triangle c78 c79 c82 M
-triangle c78 c82 c84 M
-triangle c78 c84 c86 M
-triangle c81 c80 c83 M
-triangle c81 c83 c85 M
-triangle c81 c85 c87 M
-triangle c88 c89 c90 6 nudge 0 12 shine
-triangle c88 c90 c91 6 nudge 0 12 shine
-triangle c92 c93 c94 v nudge 12 0
-triangle c92 c94 c95 v nudge 12 0
-triangle c93 c96 c97 v nudge 12 0
-triangle c93 c97 c94 v nudge 12 0
-triangle c96 c98 c99 v nudge 12 0
-triangle c96 c99 c97 v nudge 12 0
-triangle c98 c92 c95 v nudge 12 0
-triangle c98 c95 c99 v nudge 12 0
-triangle c92 c93 c96 v nudge 12 0
-triangle c92 c96 c98 v nudge 12 0
-triangle c95 c94 c97 v nudge 12 0
-triangle c95 c97 c99 v nudge 12 0
-triangle c100 c101 c102 s
-triangle c100 c102 c103 s
-triangle c101 c104 c105 s
-triangle c101 c105 c102 s
-triangle c104 c106 c107 s
-triangle c104 c107 c105 s
-triangle c106 c100 c103 s
-triangle c106 c103 c107 s
-triangle c100 c101 c104 s
-triangle c100 c104 c106 s
-triangle c103 c102 c105 s
-triangle c103 c105 c107 s
 
 # The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass.
 solid boat_glass

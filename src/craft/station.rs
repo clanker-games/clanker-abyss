@@ -38,6 +38,8 @@ pub enum Post {
     Rig,
     /// Boards the walking suit in its cradle.
     Cradle,
+    /// A base's uplink to orbit.
+    Uplink,
 }
 
 impl Post {
@@ -58,6 +60,7 @@ impl Post {
             Post::Chart => "CHART",
             Post::Rig => "SUIT RIG",
             Post::Cradle => "SUIT CRADLE",
+            Post::Uplink => "UPLINK",
         }
     }
 

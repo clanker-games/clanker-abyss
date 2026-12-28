@@ -12,8 +12,8 @@ use crate::{jetski, marlin, pieces, walker};
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
-const GRAMPUS: [&str; 6] = [
-    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6",
+const GRAMPUS: [&str; 7] = [
+    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6", "grampus_7",
 ];
 
 /// The painted solids of a kind, by [`super::look::Paint::ALL`].
@@ -100,7 +100,8 @@ pub fn draw(
     };
     let middle = vec3(0.0, 0.0, 0.0);
     match fits.class {
-        Class::Tender | Class::Walker => {}
+        // The first boat, too, is drawn by its own module: `crate::boat`.
+        Class::Tender | Class::Walker | Class::Rig => {}
         // As a cradle holds her: on the water `src/jetski.rs` draws her.
         Class::Jetski => {
             for solid in ["jetski", jetski::PAINT[look.paint as usize]] {

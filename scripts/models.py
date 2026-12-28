@@ -2,7 +2,7 @@
 `scripts/vessels.py`. Run it from the game's folder: `python scripts/models.py`.
 
 The shapes are in `mesh.py`, the colors in `colors.py`, and the solids in a
-file for each kind of thing: `art_gear.py`, `art_boat.py`, `art_diver.py`,
+file for each kind of thing: `art_gear.py`, `art_boat.py`, `art_rig.py`, `art_diver.py`,
 `art_life.py`, `art_rooms.py`, `art_dress.py`,
 `art_reef.py`, `art_atoll.py` and `art_giants.py`. `docs/art.md` is written too: every solid's
 name, its size and what it is.
@@ -20,6 +20,7 @@ import art_jetski
 import art_life
 import art_marlin
 import art_reef
+import art_rig
 import art_rooms
 import art_walker
 from mesh import write
@@ -27,6 +28,7 @@ from mesh import write
 FILES = [
     ("models.mesh", "Abyss Miner's gear, pods, stations, items and the PIKE", art_gear),
     ("boat.mesh", "Abyss Miner's boat, the TENDER", art_boat),
+    ("rig.mesh", "The rig of Abyss Miner, where a crew begins", art_rig),
     ("jetski.mesh", "Abyss Miner's JETSKI", art_jetski),
     ("marlin.mesh", "Abyss Miner's fishing boat, the MARLIN", art_marlin),
     ("walker.mesh", "Abyss Miner's GURNARD, the walking suit", art_walker),

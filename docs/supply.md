@@ -1,18 +1,18 @@
 # Supply: goods, contracts, drops and dive gear
 
-How the crew goes from a small boat over a reef to a great sub in the trench. The code is `src/supply/`, the numbers a person tunes are `[supply]` in `tuning.toml`, and the rules are held by `tests/supply_*.rs`.
+How the crew goes from a rig over a reef to a great sub in the trench. The code is `src/supply/`, the numbers a person tunes are `[supply]` in `tuning.toml`, and the rules are held by `tests/supply_*.rs`.
 
 ## The loop
 
 1. Dive and gather: scrap, kelp, silica and copper on the reef, richer goods deeper. A pack holds little, and air is short, so a trip is a choice.
-2. Come aboard: ore and parts go into the crew's stores by themselves.
+2. Come up on the rig, or aboard the boat once there is one: ore and parts go into the crew's stores by themselves.
 3. At the terminal, send goods up for a contract, or sell what is spare.
 4. A contract pays, and opens goods. Order them, and they drop from orbit: a light high up, a chute, a splash and a beacon. Swim out and open the pod, or bring the boat beside it.
 5. Wear or fit what came, and dive deeper.
 
 ## Bought or made
 
-- **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Garnet, from the shallows, goes into a hatch, floodlights and an arc lamp, and jade, from the cobalt's depth, into a plated suit, a cargo harness and a shock lance: ways to what orbit sells, for a crew with more ore than credits. No contract wants either. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, and one press on a contract makes all the parts it wants, so nobody presses a button forty times.
+- **Made**, at a workshop: parts (plate, wire, glass, weave, cell, alloy, core), simple dive gear (fins, lamp, satchel, steel tank, ribbed suit, cutter, bolt gun), torpedoes, and the rail spear, which orbit does not sell. Garnet, from the shallows, goes into a hatch, floodlights and an arc lamp, and jade, from the cobalt's depth, into a plated suit, a cargo harness and a shock lance: ways to what orbit sells, for a crew with more ore than credits. No contract wants either. Medgel, flares and patch kits are made by hand, anywhere, from the pack. A making whose parts are short makes them first, and one press on a contract makes all the parts it wants, so nobody presses a button forty times. The parts of a base are not made here but as a builder sets them, `World::makes_part`; the workshop's BASE shelf lists them all with what each takes, and only tells.
 - **Bought and dropped**: whatever needs a yard. Better suits, tanks and tools, every vessel, every fitting, the parts of a base but the simple ones. Most simple gear can be bought too, for those with more credits than scrap. Scrap is sold on the shelf of parts once the fleet is refitted, at 5 apiece: a third cheaper than the plate it makes, and dear enough that nothing made of bought goods alone sells for more than it cost, which a test holds.
 - **Made at a base alone**, at its fabricator, `Recipe::at_base`: the GRAMPUS's keel section, hull rings and great drive. So a base comes before her. `World::next_at_base` leads there. A save that had sent goods up for the old contract gets them back, `Contracts::refund`.
 - Foundations, rooms, tubes, shafts, windows, lockers and lamps are made as they are set, from the stores.
@@ -26,29 +26,33 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | Tier | Contract | Wants | Opens |
 |---|---|---|---|
 | 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp; the noise maker is open from the start |
-| | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
+| | Working kit | plate, wire, glass | the TENDER, the crew's first boat, the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft, extractor |
 | 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry, turret |
 | | Deeper lungs | weave, biogel | the Marlin, twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet, drill rig |
-| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster, the GRAMPUS's main parts |
+| 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, uplink, shoulder gun, booster, the GRAMPUS's main parts |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
-| | Heavy keel | a keel section, two hull rings, a great drive | the Grampus, its first fittings, the Gurnard, the dome |
+| | Heavy keel | a keel section, two hull rings, a great drive | the Grampus, its first fittings, torpedo tubes for her and the Marlin, the Gurnard and its suit launcher, the dome |
 | 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler, brimstone gun, sulfur warheads |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather, Gurnard plating |
-| 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
+| 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III, the Grampus's self-repair |
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
 | | Abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
 
 A contract that wants parts says on its page what is still to be picked up for them, under TO FIND.
+
+## The first boat
+
+A new crew has none: it starts on the rig, and all that the first contracts want lies within a swim of it. `Good::Tender` opens with Working kit and costs the 250 that contract pays, so whatever the first contract's pay went on, she can be had at once. The two pay 370. There is one a crew, `Supply::has_boat`: ordered once, she is off the shelf, and a second is refused, `Refusal::OneBoat`. Ordered from the rig she comes down in its drydock, `Place::dock`, and nowhere else. `World::next_for` says to order her before anything of the third contract, Footing, whose 8 kelp grow 110 m off and farther: a long swim, and what the boat is for. She costs a lone crew some time: the hands of `tests/whole_game.rs` are through the whole game 5 minutes later alone, 3 as two and 1 as four than when she was given, after 42, 29 and 23 minutes. Nobody can be left with no boat and no way to one: ore by the rig grows back, sells from the rig, and `tests/platform.rs` counts it.
 
 ## Requests
 
 Beside the contracts orbit asks for small jobs that never end, `src/supply/requests.rs`: something to earn by all game long, and the main thing once the last contract is met. They begin with the second tier, on the REQUESTS tab of the contracts' page, which is where the page opens when no contract is left.
 
 - One of each sort stands open at a time: goods to send up, hunters to kill and, from the fifth tier on, a big one: the warden, six maws or a heavy order, with goods of its own beside the pay. The list is a table, `REQUESTS`: what is asked for is of the tier that is open or the one under it, and from the third up once all contracts are met. A part is asked for only when it can be made.
-- Goods go up all at once or not at all, so nothing is ever half given. A hunt counts every kill of the crew's from when it is asked for, by hand, torpedo, arc ring or sentry, `Requests::slain`, and is paid for by itself.
+- Goods go up all at once or not at all, so nothing is ever half given. A hunt counts every kill of the crew's from when it is asked for, by hand, torpedo, arc ring, sentry or turret, `Requests::slain`, and is paid for by itself.
 - They pay 1.5 to 2 times what their goods sell for. What orbit sells of them costs more than they pay, with what must be gathered counted at twice its worth, so no request is a way to print credits: `tests/supply_requests.rs` holds both. A cheap plate made of bought scrap is why none asks for plate.
 - After one is met the next of its sort comes in 2 minutes; one let go, by two presses of LET GO, in 5: `[supply.request]`. The same never comes twice in a row. Which comes is worked from a count and a number taken as the first one comes, and not from the world's `Rng`, so every machine has the same and nothing else changes by it.
 - No contract waits on them, and neither the panel over the scene nor the line of what is next tells of one while a contract is open. By the model of `tests/supply_balance.rs` a crew that meets every one on its way has the GRAMPUS no sooner. The hunters that come at a crew anyway count too, and that pays a little: the hands of `tests/whole_game.rs` have the GRAMPUS 2 minutes sooner than with no requests, after 31 minutes alone and 22 as four, and one alone the PIKE after 20 and not 28.
@@ -74,6 +78,29 @@ A PIKE, a jetski or a MARLIN that is lost is replaced for a quarter of her price
 - A vessel comes down alone in a cradle, which lets it go on the water and is gone. `SupplyEvent::Arrived` says where, and the vessel's own code puts it there.
 - Goods sold or sent up are paid for at once, and go in one lifter from the deck when the diver who sent them closes their page, `Supply::send_off`.
 
+## Platings go one over another
+
+Each plating is laid over the one before it and costs only the step: I, II and III for the GRAMPUS are 900, 1,300 and 2,300 credits, 4,500 for all three, and the PIKE's plating and ribs 700 and 2,900. So the first is worth buying on the way to the last. `Fitting::over` says what each is laid over, and the slot holds the outermost, whose effect is as it always was.
+
+- An order for II with no I anywhere, fitted, in the stores, falling or in the basket, puts I in the basket too: `Supply::lies_bare`.
+- Fitting II asks for I under it, "WANTS PLATING II" on the console, and lays on all that the stores hold. Taking the plating off gives back every layer, `Fits::change`.
+- A save from before had III for one price and pays nothing more: `Supply::lay_platings` gives it, once, the layers under what it has. `Supply::layered` says it was done.
+
+## Trade under the water
+
+`uplink.rs`. Four places call orbit, and `World::supply_place`'s `Place` says what each may do:
+
+| From | Orders | Sells and sends up | Where it lands |
+|---|---|---|---|
+| The boat, the rig | yes | yes | round the one of them its buyer is on; a first boat in the drydock |
+| A base's uplink, `Part::Uplink`, 600 credits from Slope survey on | yes, with power | yes, with power | down its cable, into the stores |
+| The GRAMPUS, at her stores | no | yes, on a float | |
+
+- `Place::lands` is the one place that decides where a pod or a vessel comes down, but for the first boat, which has `Place::dock`. A pod with a fitting in it goes down the cable only when the base has a dock pool, where it can be fitted, and else to the rig, which has the drydock; the page says which before it is paid for. A vessel comes down on the water round the cable's float.
+- An uplink stands in the corner of a room or a dome with nothing over it up to the surface, "blocked over it", and one to a base. A cable pod takes about as long as a pod by the boat and then goes down at 75 units a second: `Drop::cable` is the height of its foot. If the uplink is taken away meanwhile the pod floats, like any other.
+- Everything sold and sent from the GRAMPUS while one page is open goes on one float, which leaves as the page is closed; the next is ready a minute later, `[supply.float] every`. It goes up from any depth, and is paid for at once.
+- Its hum is heard by what is awake within `heard`, and calls a wave as an extractor does, of `strength`, twice that at `deep` and more for a larger crew aboard. By the boat and the rig nothing comes, as it never does there. So it is worth a full hold, and not a handful.
+
 ## Gear
 
 Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level of its slot, and each level is better in every way than the last. A diver's `Stats` are all another module reads. Below 240 units the water is cold and air goes faster without a warm suit; below what the suit is good for the deep wears the diver down, slowly at first.
@@ -98,7 +125,7 @@ Seven slots: suit, tank, fins, lamp, straps, tool, weapon. Each piece is a level
 
 `hands.rs`. The knife and the shock lance reach a little ahead; a bolt flies to the first thing it meets; the rail spear strikes everything on its line. None is loaded: the wait between strokes and the noise are what they cost. The lance stuns, which is how one diver gets away from a maw. The brimstone gun's slug is one of `src/arms.rs`'s shots: it flies, and bursts on what it meets. `World::would_strike` says whether what is in hand would hit now, for the cross.
 
-Three goods are thrown, `src/thrown.rs`, with `decoy`, and `ping` goes to the next: a noise maker, which is prey to all that hunts for 15 s and draws them off the crew; TNT, 3.5 s from the hand to the blast; and a flare. The last kind picked is `Kit::throws`. What each weapon is worth is measured by `cargo test --test combat better -- --nocapture`: four hunters at one diver take 12 s and nearly all their health with the knife, 5 s with the bolt gun, 8 with the lance, 4 with the brimstone gun and 6 with the rail spear.  A kill leaves biogel in the water, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
+Three goods are thrown, `src/thrown.rs`, with `decoy`, and `ping` goes to the next: a noise maker, which is prey to all that hunts for 15 s and draws them off the crew; TNT, 3.5 s from the hand to the blast; and a flare. The last kind picked is `Kit::throws`. What each weapon is worth is measured by `cargo test --test combat better -- --nocapture`: four hunters at one diver take 12 s and nearly all their health with the knife, 5 s with the bolt gun, 8 with the lance, 4 with the brimstone gun and 6 with the rail spear. A kill leaves biogel in the water, but not one by a sentry or a turret, and a diver takes it up by swimming to it. A lost diver's pack stays where they fell until someone fetches it.
 
 ## Several players
 
@@ -106,7 +133,7 @@ The purse, the stores, the contracts and the drops are the crew's. The pack and 
 
 ## In play
 
-`src/supply/world.rs` is where the game calls all of it: `World::supply_step` once a step, `World::supply_turn` for each diver, `World::supply_place` for what they may do where they stand. Orbit is called from the boat alone; the stores and the pack's page are at hand in the large sub and in a base too, and a workshop where there is a bench. An event of supply is `Event::Supply`, heard from the diver or the drop it is about, or by the whole crew.
+`src/supply/world.rs` is where the game calls all of it: `World::supply_step` once a step, `World::supply_turn` for each diver, `World::supply_place` for what they may do where they stand. Orbit is called from the boat, the rig, a base's uplink and, to sell, the large sub: "Trade under the water". The stores and the pack's page are at hand in the large sub and in a base too, and a workshop where there is a bench. An event of supply is `Event::Supply`, heard from the diver or the drop it is about, or by the whole crew.
 
 - Torpedoes and patch kits come out of the stores: the boat loads a sub beside it with what there is, and a patch kit used beside a craft mends 60 points of its hull.
 - A lamp lights the dark: with none, what is near grows dim below 170 units and at night. `World::lamp` is the reach of a diver's lamp, of a craft's, or of a flare that burns near, and it pushes the murk back; what a lamp lights is `docs/lights.md`.

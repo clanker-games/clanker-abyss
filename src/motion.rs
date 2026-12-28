@@ -18,7 +18,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use engine::prelude::*;
 
 use crate::{World, boat};
-use crate::craft::{Aboard, Craft, Does};
+use crate::craft::{Aboard, Craft, Does, grampus};
 use crate::crew::{At, Diver, HEAD, MEMBERS, MIDDLE};
 use crate::figure::{self, Grip, Knock, Pose, Shares, Stance, Tool, wholly};
 use crate::gait::{self, Climb, Going};
@@ -92,6 +92,8 @@ const KNEES_DAMP: f32 = 0.36;
 const GIVES: f32 = 0.027;
 /// The way a ladder in rooms faces a climber from, in the craft's own frame.
 const TO_LADDER: f32 = -FRAC_PI_2;
+/// How high the ladder to a hatch over it is: its rungs end under the lid.
+const LID: f32 = grampus::HIGH;
 /// The part of the way aboard that is seen in a step, and how much faster one
 /// goes who is needed further on; and how near where they come to stand one is
 /// who has just come aboard.
@@ -602,11 +604,17 @@ impl Motion {
 
     /// They come aboard by a ladder, a rail or a hatch.
     fn boards(&mut self, side: Side) {
-        // One who comes in by a door walks from there.
-        let door = matches!(side.way, Way::Door { .. });
+        // One who comes in by a door walks from there, and by a hatch over a ladder they
+        // climb down.
+        let door = matches!(side.way, Way::Door { .. } | Way::Shaft { .. });
         self.haul = (!door).then_some(side);
         self.going.haul = Haul { way: side.way, part: 0.0 };
         let (end, along) = (side.place(if door { 0.0 } else { 1.0 }), side.out * -OFF);
+        if let Way::Shaft { .. } = side.way {
+            self.sets_off(end, Vec3::ZERO);
+            self.goes_to(side.to, Vec3::ZERO, Some((0.0, LID)));
+            return;
+        }
         self.sets_off(end, along);
         self.goes_to(side.to, along, None);
     }
@@ -652,7 +660,8 @@ impl Motion {
                 self.boards(side);
             } else if cue.wet() {
                 let from = last.pos + self.behind;
-                let mut pass = Pass::new(gate, true, from, side, (0.0, 0.0));
+                let gate = if matches!(side.way, Way::Shaft { .. }) { gate.over_her(cue.pos) } else { gate };
+                let mut pass = Pass::new(gate, true, from, side, (0.0, 0.0)).out_to(cue.pos);
                 if round {
                     pass.step = pass.wall;
                 }
@@ -665,7 +674,10 @@ impl Motion {
         // They have gone back already, or are out cold, or it is there no more.
         let hull = pass.gate.hull;
         let on = if pass.leaves { cue.wet() } else { cue.rooms() == Some(hull) };
-        let Some((gate, _)) = cue.gate_of(hull).filter(|_| on && awake) else {
+        // One who is out and swims on may be past every hatch before their figure is with
+        // them.
+        let gate = cue.gate_of(hull).or((pass.leaves && !pass.before()).then_some((pass.gate, pass.side)));
+        let Some((gate, _)) = gate.filter(|_| on && awake) else {
             // The pool's hull may be left far behind by one who is out of it.
             if pass.before() {
                 self.behind = Vec3::ZERO;
@@ -704,9 +716,19 @@ impl Motion {
             if pass.step == pass.wall {
                 // In the dark they are on their feet, or their hands on the edge.
                 self.faces = trig::atan2(-pass.side.out.y, -pass.side.out.x);
-                self.shares = if self.haul.is_some() { wholly(Pose::Haul) } else { afoot(OFF) };
+                let climbs = matches!(pass.side.way, Way::Shaft { .. });
+                self.shares = match self.haul {
+                    Some(_) => wholly(Pose::Haul),
+                    None if climbs => wholly(Pose::Climb),
+                    None => afoot(OFF),
+                };
                 self.stills();
-                self.seen = Cue { pos: pass.side.place(0.0), vel: Vec3::ZERO, faces: self.faces, ..*cue };
+                let pos = pass.side.place(0.0);
+                let rungs = climbs.then_some((pos.z - pass.side.to.z, LID));
+                if climbs {
+                    self.faces = TO_LADDER;
+                }
+                self.seen = Cue { pos, vel: Vec3::ZERO, faces: self.faces, rungs, ..*cue };
             }
             return None;
         }
@@ -717,6 +739,7 @@ impl Motion {
             let way = pos - was;
             let to = trig::atan2(pass.side.out.y, pass.side.out.x);
             self.behind = pass.gate.pose.to_world(pos) - cue.pos;
+            let climbs = pass.climbs();
             return Some(Cue {
                 at: At::Deck { craft: gate.hull },
                 pos,
@@ -724,7 +747,8 @@ impl Motion {
                 heading: seen.heading,
                 faces: turn(seen.faces, to),
                 turn: pass.gate.pose.turn,
-                rungs: None,
+                shares: if climbs.is_some() { wholly(Pose::Climb) } else { cue.shares },
+                rungs: climbs.map(|up| (up, LID)),
                 side: None,
                 tool: None,
                 ..*cue
@@ -738,7 +762,7 @@ impl Motion {
             self.behind = Vec3::ZERO;
             return None;
         };
-        let behind = (pass.mouth() - cue.pos) * left;
+        let behind = pass.behind(cue.pos, left);
         let went = if pass.step == pass.wall { Vec3::ZERO } else { behind - self.behind };
         self.behind = behind;
         let shares = if door && left > 0.3 { wholly(Pose::Swim) } else { cue.shares };
@@ -1367,7 +1391,9 @@ impl World {
     /// The head of one in the boat's wheelhouse, under its roof: up on a desk there it
     /// is in it.
     fn under_the_roof(&self, member: u8, head: Vec3) -> Vec3 {
-        let home = self.crafts.home();
+        let Some(home) = self.crafts.tender() else {
+            return head;
+        };
         if self.figure_aboard(member) != Some(home.id) || boat::in_the_house(self.figure_feet(member)) == 0.0 {
             return head;
         }

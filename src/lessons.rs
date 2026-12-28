@@ -21,7 +21,7 @@ use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
 use crate::ways::wrapped;
-use crate::{CANVAS_SIZE, World};
+use crate::{CANVAS_SIZE, World, marlin, rig};
 
 type Step = LessonStep<World>;
 
@@ -119,6 +119,9 @@ const FIRST_EXTRACTOR: Lesson<World> = Lesson::new(
 
 pub const LESSONS: &[Lesson<World>] = &[FIRST_DAY, FIRST_SUB, FIRST_BASE, FIRST_LARGE, FIRST_EXTRACTOR];
 
+/// What one on the rig is told: the reef is to its west, and deep water to its east.
+const OFF_THE_RIG: &str = "Dive off the rig, on the reef's side";
+
 const FIRST: ContractId = ContractId::FirstClaim;
 
 /// Whether somebody of the crew wears a thing they did not begin with.
@@ -165,9 +168,9 @@ impl World {
     }
 }
 
-/// Where a step's mark points for a diver at `body`, if it points anywhere.
-fn place(world: &World, step: &str, body: Vec3) -> Option<Vec3> {
-    let home = world.crafts.home();
+/// Where a step's mark points for a diver, if it points anywhere.
+fn place(world: &World, member: u8, step: &str) -> Option<Vec3> {
+    let (home, body) = (world.home_of(member), world.body(member));
     match step {
         // One of what the first contract wants, so the first cut is a step to it.
         "first_cut" => world
@@ -248,7 +251,8 @@ fn said_to(world: &World, member: u8, step: &Step) -> Option<&'static str> {
         "first_wear" => Some(step.text),
         "large_helm" => large.then_some(step.text),
         _ if large || (base && !builds) => None,
-        "first_cut" | "first_fill" if !wet => Some("Dive off the side of the boat"),
+        "first_dive" | "first_cut" | "first_fill" if !wet => Some(if world.home_of(member).kind == CraftKind::Rig { OFF_THE_RIG } else { "Dive off the side of the boat" }),
+        "first_stow" if world.home_of(member).kind == CraftKind::Rig => Some("Climb up on the rig: your pack goes in the stores"),
         "first_cut" | "first_fill" if world.rides(member).is_some() => Some("Slip off with {use} and dive"),
         _ => Some(step.text),
     }
@@ -275,7 +279,7 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
     // A base is a matter for those by it: the others go on.
     let body = world.body(member);
     let away = |at: Vec3| (at - body).ground().length() > BY_IT;
-    let away = place(world, now.step.name, body).is_some_and(away);
+    let away = place(world, member, now.step.name).is_some_and(away);
     if (now.step.name.starts_with("works_") || (now.step.name.starts_with("base_") && now.step.name != "base_found")) && away {
         let next = world.next_for(member).filter(|_| diver.build.is_none())?;
         return Some((next.text, next.at, world.tick));
@@ -285,7 +289,11 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
         let next = world.next_for(member).filter(|_| diver.build.is_none())?;
         return Some((next.text, next.at, world.tick));
     };
-    let to = place(world, now.step.name, world.body(member)).filter(|_| text == now.step.text);
+    let to = if text == OFF_THE_RIG {
+        Some(rig::AT + rig::TO_THE_REEF)
+    } else {
+        place(world, member, now.step.name).filter(|_| text == now.step.text || now.step.name == "first_stow")
+    };
     Some((text.to_string(), to, now.age))
 }
 
@@ -293,6 +301,10 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
 pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
     // One who is held reads only how they get loose.
     if world.held_by(member).is_some() {
+        return;
+    }
+    // The ball turret is for looking out of: the line would lie across its glass.
+    if matches!(world.crew.get(member).at, At::Mount { mount: marlin::BALL, .. }) {
         return;
     }
     let Some((mut said, to, age)) = line(world, member) else {

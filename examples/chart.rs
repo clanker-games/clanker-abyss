@@ -124,15 +124,13 @@ fn view(name: &str) -> (World, u32) {
             }
             (points(reading(world), MAP.center()), 0)
         }
-        // Friends at the table and at the refit console, from by the wheel.
-        "table" | "console" => {
+        // A friend at the table, from by the wheel.
+        "table" => {
             let mut world = started("deck");
             four(&mut world);
-            let does = if name == "table" { Does::Chart } else { Does::Refit };
-            aboard(&mut world, 2, stand(does), if name == "table" { -1.5 } else { 1.5 });
+            aboard(&mut world, 2, stand(Does::Chart), -1.5);
             let uses = Input::NONE.holding(USE);
-            let from = if name == "table" { (vec3(21.0, 3.0, boat::DECK), -2.5) } else { (vec3(9.0, -3.0, boat::DECK), 0.7) };
-            aboard(&mut world, 1, from.0, from.1);
+            aboard(&mut world, 1, vec3(21.0, 3.0, boat::DECK), -2.5);
             all_with(&mut world, [Input::NONE, uses, Input::NONE, Input::NONE]);
             for _ in 0..40 {
                 four(&mut world);
@@ -166,13 +164,12 @@ fn view(name: &str) -> (World, u32) {
             }
             (world, 0)
         }
-        // What one sees who stands at the table, at the console, and by the wheel with
+        // What one sees who stands at the table and by the wheel with
         // the way out ahead.
-        "at_table" | "at_console" | "way_out" => {
+        "at_table" | "way_out" => {
             let mut world = started("deck");
             let (at, heading) = match name {
                 "at_table" => (stand(Does::Chart), -1.5),
-                "at_console" => (stand(Does::Refit), 1.5),
                 _ => (vec3(29.0, 0.0, boat::DECK), std::f32::consts::PI),
             };
             aboard(&mut world, 1, at, heading);
@@ -186,7 +183,7 @@ fn view(name: &str) -> (World, u32) {
     }
 }
 
-const ALL: [&str; 13] = ["new", "about", "pin", "whole", "full", "table", "console", "grampus", "aisle", "door", "at_table", "at_console", "way_out"];
+const ALL: [&str; 11] = ["new", "about", "pin", "whole", "full", "table", "grampus", "aisle", "door", "at_table", "way_out"];
 
 fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();

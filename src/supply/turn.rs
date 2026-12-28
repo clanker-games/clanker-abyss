@@ -216,6 +216,10 @@ impl Supply {
         }
         let page = match turn.station {
             Station::None => return false,
+            Station::Terminal if !turn.place.uplink => {
+                kit.note("The uplink has no power");
+                return true;
+            }
             Station::Terminal if self.contracts.met.is_empty() => Page::Contracts,
             Station::Terminal => kit.screen.last,
             Station::Bench => Page::Workshop,

@@ -3,7 +3,10 @@
 //! `tests/tunings/` has the `tuning.toml` of each release, and `tests/saves/`
 //! what the first and the last before v0.5 saved for a crew that had a PIKE, a
 //! base and a GRAMPUS, as [`Save`] writes it: `tests/whole_game.rs` played there.
-//! That of v0.8 is v0.4's, opened there, charted farther and saved again.
+//! That of v0.8 is v0.4's, opened there, charted farther and saved again. Those of
+//! v0.9 are two: `v0.9.json` has a MARLIN with a diver at each of the side guns she had
+//! then, and a GURNARD, both fitted, and `v0.9-base.json` is its start `rig`, a base with
+//! turbines, sentries and a drill rig on its cells.
 
 use abyss::crew::At;
 use abyss::supply::contracts::ContractId;
@@ -68,11 +71,12 @@ fn an_old_world_plays_by_todays_numbers() {
     assert_eq!(World::load(1, own.clone(), &save).expect("it opens").tuning, own);
 }
 
-/// Crews of v0.1, v0.4 and v0.8 come back to all they had, and play on.
+/// Crews of v0.1, v0.4, v0.8 and v0.9 come back to all they had, and play on.
 #[test]
 fn the_saves_of_old_releases_open_and_are_played_on() {
-    for tag in ["v0.1", "v0.4", "v0.8"] {
-        let text = std::fs::read_to_string(format!("tests/saves/{tag}.json")).expect("its save");
+    for name in ["v0.1", "v0.4", "v0.8", "v0.9", "v0.9-base"] {
+        let tag = name.split('-').next().expect("a tag");
+        let text = std::fs::read_to_string(format!("tests/saves/{name}.json")).expect("its save");
         let save: Save = serde_json::from_str(&text).expect("a save");
         let old = parse_tuning::<Tuning>(&of_release(tag)).expect("its tuning");
         let world = World::load(3, old, &save).unwrap_or_else(|why| panic!("{tag}: {why}"));
@@ -97,7 +101,7 @@ fn the_saves_of_old_releases_open_and_are_played_on() {
 fn a_boat_of_an_old_release_that_lies_in_a_rock_now_is_put_beside_it() {
     let lay = [((4512.2095, 4971.4834), -1.704_996_5), ((4512.913, 4967.6206), -1.958_290_5), ((1932.4365, 3737.2554), 0.019_984_96)];
     for ((x, y), heading) in lay {
-        let mut world = World::new(1, Tuning::default());
+        let mut world = World::new(1, Tuning { start: "boat".into(), ..Tuning::default() });
         let place = vec3(x, y, 0.0);
         let boat = &mut world.crafts.list[0];
         (boat.pos, boat.heading) = (place, heading);
@@ -131,6 +135,13 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
                 holds(&format!("{place}.{key}"), value, new.get(key).unwrap_or(&Value::Null));
             }
         }
+        // The rig stands in every world since v0.10, last in the list.
+        (Value::Array(old), Value::Array(new)) if place.ends_with(".crafts") && old.len() + 1 == new.len() => {
+            assert_eq!(new[old.len()].get("kind"), Some(&Value::from("rig")), "{place}");
+            for (n, (old, new)) in old.iter().zip(new).enumerate() {
+                holds(&format!("{place}.{n}"), old, new);
+            }
+        }
         // The chart grew with the sea, and a craft may have more slots than it had: they
         // come at the end, empty.
         (Value::Array(old), Value::Array(new)) if old.len() == new.len() || (place.ends_with(".explored") || place.ends_with(".slots")) && old.len() < new.len() => {
@@ -149,7 +160,7 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
 #[test]
 fn a_crew_of_v0_8_loses_nothing_by_the_way_to_the_grampus_having_changed() {
     let old = |met: usize, given: &[(Good, u32)]| {
-        let mut world = World::new(1, Tuning::default());
+        let mut world = World::new(1, Tuning { start: "boat".into(), ..Tuning::default() });
         world.supply.contracts.met.extend(ContractId::all().take(met));
         if !given.is_empty() {
             world.supply.contracts.given.insert(ContractId::HeavyKeel, Stock::of(given));

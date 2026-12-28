@@ -15,7 +15,7 @@ use engine::prelude::*;
 /// A crew of two on the boat over the flats where a base goes, with every
 /// contract met and the credits for anything.
 fn rich() -> World {
-    let mut world = World::new(4, Tuning::default());
+    let mut world = World::new(4, Tuning { start: "boat".into(), ..Tuning::default() });
     world.crafts.list[0].pos = BASE_SITE.ground().at_height(0.0);
     let mut world = played(world, "wait:2 | up:1 wait:1");
     world.supply.credits = 100_000;
@@ -46,7 +46,7 @@ fn played(world: World, script: &str) -> World {
 /// Member 1 at the boat's console.
 fn asks(world: &mut World, command: Command) -> Result<(), Refusal> {
     let boat = world.crafts.home().pos.ground();
-    let place = Place { stores: true, uplink: true, workshop: true, suits: false, base: false, boat };
+    let place = Place { stores: true, uplink: true, workshop: true, suits: false, base: false, boat, ..Place::NOWHERE };
     let mut asked = Asked {
         tick: world.tick,
         rng: &mut world.rng,

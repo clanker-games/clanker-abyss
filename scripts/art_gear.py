@@ -203,6 +203,43 @@ def beacon():
     return s
 
 
+def uplink_float():
+    s = Solid("uplink_float", "The float of a base's uplink, 22 wide: a ring on the water and a dish that looks up, its cable from its middle down. Its origin is at the waterline.")
+    s.lathe([(-3.6, 7.4, 7.4), (-2.6, 10.4, 10.4), (1.0, 11.0, 11.0), (2.6, 9.4, 9.4), (2.6, 6.4, 6.4), (-3.6, 6.4, 6.4)], 12, lambda span, side: STEEL_DARK if span > 2 or span == 0 else (ORANGE if (side // 2) % 2 else CREAM), axis="z", ends=(False, False))
+    for k in range(3):
+        with s.at(rz=120 * k + 30):
+            s.box((4.6, 0, 1.0), (6.4, 1.4, 1.2), IRON)
+            s.tube([(7.6, 0, 2.2), (1.4, 0, 11.6)], 0.5, 4, STEEL_LIGHT)
+    s.lathe([(-4.4, 1.0, 1.0), (-1.0, 2.2, 2.2), (2.4, 2.2, 2.2)], 6, IRON, axis="z", ends=(BLACK, STEEL))
+    # The dish, and the mast of its lamp.
+    with s.at(0, 0, 12.4, ry=-24):
+        s.lathe([(-1.6, 1.2, 1.2), (0, 2.0, 2.0), (2.6, 6.4, 6.4)], 10, CREAM_DARK, axis="z", ends=(IRON, False))
+        s.lathe([(2.7, 6.4, 6.4), (0.4, 1.6, 1.6)], 10, CREAM, axis="z", ends=(False, STEEL))
+        s.tube([(0, 0, 0.4), (0, 0, 5.6)], 0.35, 4, STEEL_LIGHT)
+        s.gem((0, 0, 6.0), (0.8, 0.8, 0.8), HAZARD)
+    s.tube([(-7.6, 0, 2.4), (-7.6, 0, 22.0)], 0.4, 4, STEEL_LIGHT)
+    s.gem((-7.6, 0, 23.0), (1.2, 1.2, 1.6), LAMP)
+    return s
+
+
+def trade_float():
+    s = Solid("trade_float", "The large sub's float, which takes goods up: two bags of air over a net of crates, 26 tall, its origin in its middle.")
+    for y in (-4.2, 4.2):
+        s.ball((0, y, 8.0), (4.6, 4.4, 5.4), ORANGE if y < 0 else HAZARD, sides=8, levels=4)
+        s.lathe([(6.6, 4.9, 4.7, 0, y), (8.0, 5.0, 4.8, 0, y)], 8, CREAM, axis="z")
+    s.box((0, 0, 1.4), (8.0, 10.0, 1.2), IRON)
+    for x, y in ((3.4, 4.4), (3.4, -4.4), (-3.4, 4.4), (-3.4, -4.4)):
+        s.tube([(x, y, 1.4), (x * 1.2, y * 1.1, -11.0)], 0.32, 4, STEEL_LIGHT)
+    s.box((0, 0, -11.4), (10.4, 12.0, 1.0), STEEL_DARK)
+    s.box((-0.8, -2.6, -8.0), (6.4, 5.0, 5.8), ("i", (40, -10)), top=("i", (40, 2)))
+    s.box((0.8, 3.0, -8.6), (6.0, 4.6, 4.6), RUST_LIGHT, top=ORANGE)
+    s.box((0.4, 0.4, -3.6), (4.6, 5.0, 3.0), CREAM_DARK, top=CREAM)
+    # What hums: the lamp and its horn under the bags.
+    s.gem((0, 0, 14.6), (1.2, 1.2, 1.8), LAMP)
+    s.lathe([(0, 1.2, 1.2), (3.2, 2.4, 2.4)], 6, STEEL_LIGHT, axis="z", ends=(None, BLACK))
+    return s
+
+
 def cradle():
     s = Solid("cradle", "The frame that carries a vessel down from orbit: 60 long, open below, four rockets at its corners.")
     for side in (-1, 1):
@@ -444,6 +481,8 @@ SOLIDS = [
     pod("pod_open", "The pod with its four doors down.", True),
     chute(),
     beacon(),
+    uplink_float(),
+    trade_float(),
     cradle(),
     lifter(),
     terminal(),

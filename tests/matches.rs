@@ -395,6 +395,34 @@ fn a_crew_in_the_large_sub_and_in_a_base_settles_on_one_world() {
     }
 }
 
+/// All that came with the rig: on it, in the ball under the MARLIN, at an uplink, by the
+/// float, building, at the gunner's two views, by self-repair and with the launcher. The
+/// first seat works what its start is for while friends come after it.
+fn settles_at(start: &str, first: &str) {
+    for members in [[1, 2, 0, 0], [1, 2, 3, 4]] {
+        let played = played_as(&at(start), members, 420, 5, &[], &[(0, first)]);
+        let world = played.clients[0].as_ref().unwrap().link.state();
+        assert_eq!(world.crew.here().len(), members.iter().filter(|member| **member != 0).count(), "{start}");
+        assert_eq!(world.crafts.rig().pos, abyss::rig::AT, "{start}");
+    }
+}
+
+#[test]
+fn crews_on_the_rig_and_at_the_new_weapons_settle_on_one_world() {
+    settles_at("platform", "up:50 use wait:3 down:2 a wait:3 use ~200,0 up:60");
+    settles_at("ball", "~40,30 fire:20 mine:2 up+right:30 ~-60,-20 fire:20 use:2 wait:10");
+    settles_at("launcher", "build:2 ~20,0 up:20 fire:2 build:2 a:20 wait:10");
+    settles_at("gunner", "fire:10 view:2 ~30,10 mine:2 fire:10 view:2 wait:10");
+}
+
+#[test]
+fn crews_who_trade_build_and_mend_settle_on_one_world() {
+    settles_at("uplink", "use:2 right:2 wait:2 a:2 wait:2 down:2 a:2 wait:2 use:2 wait:4");
+    settles_at("float", "use:2 wait:2 a:2 wait:3 down:2 a:2 wait:3 use:2 wait:20");
+    settles_at("outpost", "fire:2 ~40,10 fire:2 use:2 wait:2 right:2 a:2 wait:4 ~-60,0 fire:2");
+    settles_at("mender", "use:2 wait:80 up:20 ~60,0 use:2 wait:20");
+}
+
 /// One rides the jetski about, into the boat and up to her hook, while another
 /// has the boat's wheel and a friend comes in late.
 #[test]

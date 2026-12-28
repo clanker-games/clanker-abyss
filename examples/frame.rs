@@ -23,7 +23,10 @@ enum Place {
 }
 use Place::{After, Sea};
 
-const PLACES: [(&str, Place); 16] = [
+const PLACES: [(&str, Place); 19] = [
+    ("rig", After("platform", "up:1 wait:30")),
+    ("rig_top", After("platform", "up:1 ~-320,60:10 wait:30")),
+    ("rig_reef", Sea([3560.0, 4330.0, 20.0, 0.0, -6.0])),
     ("deck", After("boat", "wait:30")),
     ("stern", After("boat", "wait:20 down:160")),
     ("over", After("boat", "wait:20 ~105,0:10 up:100 up:200 a:100")),

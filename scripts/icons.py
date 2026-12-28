@@ -675,6 +675,19 @@ def marlin(p):
     p.line(STEEL[1], 1, (0.6, 7), (1.6, 1))
 
 
+def tender(p):
+    # Bow on from her side: a round red bottom, a yellow side and a white house with a mast.
+    p.poly(PANE[2], (0, 12.6), (14, 12.6), (12, 14), (2, 14))
+    p.poly(RED[0], (1, 9), (13, 9), (11, 13), (2, 13))
+    p.poly(GOLD[1], (0, 6), (10, 6), (14, 4), (12.6, 10), (1, 10))
+    p.poly(GOLD[2], (0, 6), (10, 6), (14, 4), (13.6, 5.4), (10, 7), (0, 7))
+    p.box(CREAM[1], 5, 1, 5, 5)
+    p.box(CREAM[2], 5, 1, 5, 1)
+    p.box(PANE[0], 6, 3, 4, 2)
+    p.box(STEEL[1], 2, 0, 1, 6)
+    p.box(RED[1], 3, 0, 2, 2)
+
+
 def prime_catch(p):
     # A fat silver fish in a crate of ice.
     p.poly(STEEL[1], (0, 1), (3, 4), (0, 7))
@@ -777,6 +790,16 @@ def bench(p):
     p.line(WHITE, 1.6, (2.7, 10.7), (7.7, 5.7))
     p.disc(WHITE, 9.4, 4.6, 3.4)
     p.poly(ROOM[1], (9, 5), (10.6, 0.6), (13, 0.6), (13, 3.4))
+
+
+def mender(p):
+    # A crack in a plate, half of it a seam still hot.
+    p.box(STEEL[1], 1, 2, 12, 10, 1)
+    p.box(STEEL[2], 1, 2, 12, 2, 1)
+    p.line(INK, 1.8, (7, 6.6), (9, 9), (11, 6.4), (13, 8.4))
+    p.line(GOLD[1], 2.2, (1, 7.4), (3, 5.6), (5, 9), (7, 6.8))
+    p.disc(GOLD[2], 7, 6.8, 2.6)
+    p.disc("#ffffff", 7, 6.8, 1.4)
 
 
 def cross(p):
@@ -1267,6 +1290,18 @@ def walker_plating(p):
     p.box(STEEL[0], 1, 6, 12, 2)
 
 
+def uplink(p):
+    # A dish on a float, and the cable under it.
+    p.line(SLATE[1], 1.6, (7, 10), (7, 14))
+    p.poly(CREAM[0], (1, 2), (12, 5), (7, 8.6))
+    p.pie(CREAM[1], 6.2, 3.4, 5.6, 15, 195)
+    p.line(STEEL[2], 1, (6.4, 4), (9, 0.8))
+    p.disc(RED[1], 9.2, 1, 1.1)
+    p.box(COPPER[1], 0, 9, 14, 3, 1.4)
+    p.box(CREAM[2], 4, 9, 2, 3)
+    p.box(CREAM[2], 9, 9, 2, 3)
+
+
 def tick(p):
     p.line(GREEN[2], 2.8, (1.8, 7.4), (5.4, 11), (12.2, 3))
 
@@ -1333,6 +1368,17 @@ def warhead(p):
         p.line(LEMON[2], 1.4, (6 + 5 * math.cos(a), 7 + 5 * math.sin(a)), (6 + 7.4 * math.cos(a), 7 + 7.4 * math.sin(a)))
 
 
+def launcher(p):
+    # A box with two mouths, and a small torpedo out of one.
+    p.box(CREAM[1], 0, 2, 7, 10, 1)
+    p.box(CREAM[2], 0, 2, 7, 4, 1)
+    p.box(GOLD[1], 1, 6, 5, 2)
+    for y in (3, 9):
+        p.box(INK, 6, y, 2, 3)
+    p.box(WHITE, 8, 9, 3, 3)
+    p.pie(RED[1], 11, 10.5, 1.8, 270, 450, 3)
+
+
 ICONS = [
     scrap, kelp, silica, copper, garnet, jade, cobalt, sulfur, lumen, biogel,
     plate, wire, glass, weave, cell, alloy, core,
@@ -1353,7 +1399,9 @@ ICONS = [
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
-    walker, fitting(HULL, walker_plating, True),
+    walker, fitting(HULL, walker_plating, True), uplink, fitting(WEAPON, launcher), fitting(ROOM, mender),
+    # The first boat.
+    tender,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]
