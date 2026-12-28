@@ -218,7 +218,7 @@ impl World {
         let back = if flies { "Bring her in by the boat" } else { "Climb aboard" };
         // What they have paid for floats by the boat.
         let pod = (supply.drops.iter()).find(|drop| {
-            drop.vessel.is_none() && drop.lands <= self.tick && (drop.at - home.pos.ground()).length() < POD_NEAR
+            drop.vessel.is_none() && drop.cable.is_none() && drop.lands <= self.tick && (drop.at - home.pos.ground()).length() < POD_NEAR
         });
         if let Some(pod) = pod.filter(|pod| !flies && pod.hauled == 0) {
             let text = if pod.heavy() {

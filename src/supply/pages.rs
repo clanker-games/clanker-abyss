@@ -257,7 +257,7 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
         Press::Launch => {
             let (cost, _) = supply.cost(&screen.basket, view.tuning);
             let text = if !view.place.uplink {
-                "NOT FROM HERE".to_string()
+                "NO ORDERS HERE".to_string()
             } else if screen.basket.is_empty() {
                 "ORDER".to_string()
             } else {
@@ -564,8 +564,19 @@ fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
         p.text(112.0, 45.0, "The stores are empty.", DIM);
         p.text(112.0, 57.0, "Bring ore aboard to sell it.", DIM);
     }
-    p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
-    if screen.basket.is_empty() {
+    // Where nothing is ordered from, the panel says how selling goes there instead.
+    if !view.place.uplink && view.place.float != Float::None {
+        p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "THE FLOAT", DIM);
+        let text = match view.place.float {
+            Float::Out => "It is out. The next goes in a minute.",
+            _ => "All you sell goes up on one float, once you close this. It hums, and hunters come.",
+        };
+        p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, text, INK);
+    } else {
+        p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
+    }
+    if !view.place.uplink && screen.basket.is_empty() {
+    } else if screen.basket.is_empty() {
         p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, "Pick goods to add them here.", FAINT);
     } else {
         let fee = drops::packed(&screen.basket, view.tuning.drop.load).0.len() as u32 * view.tuning.drop.fee;

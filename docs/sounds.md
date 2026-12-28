@@ -23,6 +23,7 @@ is on the owner's machine.
 | `clamp`, `unclamp`, `board` | a vessel goes into a berth or the cradle, leaves it; a hatch is climbed through |
 | `horn` | the boat's horn: a friend has come aboard |
 | `order`, `drop_seen`, `splash`, `pod_open`, `send_up` | supplies: ordered, seen in the sky, down, opened; the lifter leaves with what was sold and sent up |
+| `float` | the large sub's float leaves with what was sold from her, humming. Not yet heard by the owner |
 | `contract`, `tier`, `made`, `wear`, `use` | a contract or a request met, a tier opened, a thing made, put on, used up |
 | `page_open`, `page_tick`, `page_deny` | the terminal's pages: up or away, the mark moves, not now. The last is a pin the chart does not take, too |
 | `knife`, `bolt`, `lance`, `spear`, `struck` | a diver's weapons, and one of them going home |

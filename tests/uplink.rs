@@ -17,9 +17,7 @@ use abyss::{Event, Tuning, USE, World, seabed};
 use engine::prelude::*;
 
 fn started(start: &str) -> World {
-    let mut tuning = Tuning::default();
-    tuning.start = start.into();
-    World::new(1, tuning)
+    World::new(1, Tuning { start: start.into(), ..Tuning::default() })
 }
 
 fn act(world: &mut World, command: &Command) -> Result<(), Refusal> {

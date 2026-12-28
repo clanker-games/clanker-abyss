@@ -11,6 +11,11 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Trade under water: the uplink, 600 credits for a base once Slope survey is met. It stands in a corner of a room with a cable up to a float. Order and sell at it with E, and pods come down the cable into the stores.
+- Sell from the GRAMPUS anywhere: sell what you like at her stores, and it goes up on a float as you close the page, once a minute. The float hums, and hunters come for it.
+- What you order for the GRAMPUS or your PIKE at an uplink comes to that base if it has a dock pool to fit it in, and to the boat if not. The page says which before you pay.
+- Platings go one over another, and each costs only the step: 900, 1,300 and 2,300 credits for the GRAMPUS, 700 and 2,900 for the PIKE. Buying the first is never money lost. Whoever has plating II or III already keeps it and pays nothing more.
+
 ## Interface
 
 - Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.

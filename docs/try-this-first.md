@@ -14,6 +14,11 @@ What was built since v0.8, in the night of 2026-12-26, has been played by code a
 
 Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
 
+## New since v0.9, never played by a person
+
+1. `start = "uplink"`: in a base by its uplink, with 12,000 credits. E, and order plating I to III and some plate: the fittings go to the boat, for this base has no dock pool, and the plate comes down the cable. Go out and watch it. Is 600 credits the right price, and is the way to it early enough?
+2. `start = "float"`: by the stores of the GRAMPUS, away from the boat. E, ORDERS, SELL: sell a few things and close the page. The float goes up with them and hunters come. Is the wave too much for what a load brings, or too little? Its numbers are `[supply.float]`.
+
 ## New since v0.8, never played by a person
 
 The fighting:
