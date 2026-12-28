@@ -85,6 +85,9 @@ pub struct KeptDiver {
     /// Where their feet were on land, and the way they looked.
     #[serde(default)]
     pub ashore: Option<(Vec3, f32)>,
+    /// The buttons they know. A save from before has none, and they are told again.
+    #[serde(default)]
+    pub learned: crate::keys::Learned,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -127,6 +130,7 @@ impl World {
                         }),
                     quarters: diver.quarters.and_then(|id| KeptHome::of(id, &whole, &self.crafts.bases)),
                     ashore: (diver.at == At::Ashore).then_some((diver.pos, diver.heading)),
+                    learned: diver.learned.clone(),
                 })
                 .collect(),
             crafts: (whole.iter())
@@ -185,6 +189,7 @@ impl World {
                 (mine.at, mine.pos, mine.heading) = (At::Ashore, feet, heading);
             }
             mine.kit = diver.kit;
+            mine.learned = diver.learned;
             mine.air = mine.gear(&world.tuning).air;
             mine.bunk = diver.bunk.and_then(|at| kept::piece_id(&world.crafts.bases, at));
         }

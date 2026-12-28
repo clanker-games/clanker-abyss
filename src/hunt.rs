@@ -1235,7 +1235,8 @@ fn draw_rope(d: &mut DrawList, from: Vec3, to: Vec3, side: &dyn Fn(Vec3) -> bool
     }
 }
 
-/// What one at a post of a MARLIN reads beside the scene, and what the buttons do there.
+/// What one at a post of a MARLIN reads beside the scene, and what the buttons do at a
+/// gun or the winch.
 pub(crate) struct Lines {
     pub strip: Vec<(String, Color)>,
     pub hints: Vec<Hint>,
@@ -1269,13 +1270,9 @@ impl World {
         match diver.at {
             At::Helm { .. } => {
                 strip.push((format!("{{mine}} CHARGES {}", craft.torpedoes), if craft.torpedoes == 0 { WARN } else if rig.charge_wait > 0 { DIM } else { INK }));
-                hints.push(Hint::note("up, down: throttle"));
-                hints.push(Hint::note("left, right: rudder"));
                 if self.gun_of(member).is_some() {
                     strip.push(("{fire} HARPOON".into(), if rig.guns[0].wait == 0 { INK } else { DIM }));
-                    hints.push(Hint::key("{fire}", "harpoon"));
                 }
-                hints.push(Hint::key("{mine}", "depth charge"));
             }
             At::Mount { mount: HARPOON, .. } => {
                 hints.push(Hint::key("{fire}", "harpoon"));
@@ -1324,8 +1321,6 @@ impl World {
         }
         if let Some(prompt) = self.prompt(member) {
             hints.push(Hint::key("{use}", prompt.words()));
-        } else if matches!(diver.at, At::Deck { .. }) {
-            hints.push(Hint::key(buttons::A, "jump"));
         }
         Some(Lines { strip, hints })
     }

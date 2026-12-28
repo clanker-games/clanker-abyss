@@ -26,6 +26,7 @@ use crate::craft::{Aboard, Craft, CraftKind, Crafts, Does, Figure, deck, grampus
 use crate::seabed::{self, Ore, floor_height};
 use crate::surface::swell;
 use crate::figure;
+use crate::keys::Learned;
 use crate::supply::Kit;
 use crate::vessels::hands::Open;
 use crate::water::Hides;
@@ -206,6 +207,12 @@ pub struct Diver {
     /// under it, till they are off it. 0 while none does.
     #[serde(default)]
     pub climbs: i8,
+    /// What they have done often enough for the hint bar to leave it out, and the steps
+    /// they have done nothing for, after which it is back.
+    #[serde(default)]
+    pub learned: Learned,
+    #[serde(default)]
+    pub idle: u32,
     /// This step's input, and the last one's.
     pub input: Input,
     pub prev: Input,
@@ -365,6 +372,8 @@ impl Diver {
             bunk: None,
             quarters: None,
             climbs: 0,
+            learned: Learned::default(),
+            idle: 0,
             input: Input::NONE,
             prev: Input::NONE,
         }

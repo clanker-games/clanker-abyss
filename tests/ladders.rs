@@ -78,15 +78,24 @@ fn one_press_goes_all_the_way() {
     }
 }
 
-/// The hint has the one key, and what it does.
+/// The line under the middle has the one key, and what it does. The bar does not say it
+/// again.
 #[test]
-fn the_bar_says_up_or_down() {
+fn the_line_under_the_middle_says_up_or_down() {
     for up in [true, false] {
         let world = by_ladder(1, up, Vec2::ZERO);
-        let said: Vec<String> = hints(&world, 1).iter().map(|hint| format!("{hint:?}")).collect();
+        let mut list = DrawList::new();
+        world.draw_seat(0, &mut list);
+        let said: Vec<String> = (list.commands().iter())
+            .filter_map(|command| match &command.op {
+                engine::Op::Text { text, .. } | engine::Op::Button { text, .. } => Some(text.trim().to_string()),
+                _ => None,
+            })
+            .collect();
         let climbs: Vec<&String> = said.iter().filter(|line| line.contains("climb")).collect();
-        assert_eq!(climbs.len(), 1, "{said:?}");
-        assert!(climbs[0].contains("{use}") && climbs[0].contains(if up { "climb up" } else { "climb down" }), "{climbs:?}");
+        assert_eq!(climbs, [if up { "climb up" } else { "climb down" }], "{said:?}");
+        assert_eq!(said.iter().filter(|line| line.contains("{use}")).count(), 1, "{said:?}");
+        assert!(!hints(&world, 1).iter().any(|hint| hint.key.is_some()));
     }
 }
 

@@ -218,14 +218,30 @@ fn the_state_is_small_enough_to_roll_back() {
 }
 
 #[test]
-fn the_hint_bar_names_what_the_buttons_do_where_the_diver_is() {
+fn the_screen_names_what_the_buttons_do_where_the_diver_is() {
     let line = |start: &str| {
         let world = started(start);
         abyss::hud::BAR.line(&abyss::hud::hints(&world, 1), Device::Keyboard)
     };
     assert!(line("deck").contains("jump"), "on deck: {}", line("deck"));
-    assert!(line("dive").contains("cut ore"), "at a node: {}", line("dive"));
-    assert!(line("ore").contains("torpedo"), "in a sub: {}", line("ore"));
+    assert!(line("dive").contains("rise"), "in the water: {}", line("dive"));
+    // The words in the row of a button, right after it.
+    let beside = |start: &str, mark: &str| -> Option<String> {
+        let mut list = DrawList::new();
+        started(start).draw_seat(0, &mut list);
+        let mut commands = list.commands().iter();
+        let at = commands.find_map(|command| match &command.op {
+            Op::Button { pos, text, .. } if text == mark => Some(*pos),
+            _ => None,
+        })?;
+        (list.commands().iter()).find_map(|command| match &command.op {
+            Op::Text { pos, text, .. } if pos.y == at.y && (3.0..6.0).contains(&(pos.x - at.x)) => Some(text.clone()),
+            _ => None,
+        })
+    };
+    assert_eq!(beside("dive", "{mine}").as_deref(), Some("Hand pick"));
+    assert_eq!(beside("dive", "{fire}").as_deref(), Some("Dive knife"));
+    assert_eq!(beside("ore", "{fire}").as_deref(), Some("TORPEDOES"));
 }
 
 #[test]
