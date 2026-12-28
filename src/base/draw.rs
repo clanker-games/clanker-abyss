@@ -328,6 +328,7 @@ pub fn with_rooms<T>(base: &Base, tick: u32, doors: &[f32], work: impl FnOnce(&I
         water: &base.hull.water,
         shut: base.hull.shut,
         doors,
+        lids: &[],
         wheel: Vec2::ZERO,
         lit,
         skin: skin(base.trim.color(), lit),
@@ -338,11 +339,12 @@ pub fn with_rooms<T>(base: &Base, tick: u32, doors: &[f32], work: impl FnOnce(&I
 }
 
 /// A base's rooms as an eye inside sees them. `eye` is in the sea; `doors` are
-/// the hatches' as [`draw`] takes them, and `between` those between rooms.
-pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32, doors: &[Door], between: &[f32]) {
+/// the hatches' as [`draw`] takes them, `between` those between rooms and `lids` the
+/// gratings over the ladders' wells.
+pub fn draw_inside(d: &mut DrawList, base: &Base, eye: Vec3, tick: u32, doors: &[Door], (between, lids): (&[f32], &[f32])) {
     with_rooms(base, tick, between, |inside| {
         let eye = base.frame.to_local(eye);
-        inside.draw(d, eye);
+        Inside { lids, ..*inside }.draw(d, eye);
         for piece in base.pieces.iter().filter(|piece| piece.part == Part::Hatch) {
             let middle = plan::middle(Part::Room, piece.cell);
             let (_, way) = SIDES[piece.side as usize % 4];

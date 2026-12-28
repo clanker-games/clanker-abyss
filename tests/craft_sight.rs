@@ -127,6 +127,7 @@ fn all_that_the_large_subs_windows_show_is_drawn() {
             water: &water,
             shut,
             doors: &[],
+            lids: &[],
             wheel: Vec2::ZERO,
             lit: true,
             skin,

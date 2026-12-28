@@ -73,7 +73,7 @@ fn a_climber_holds_the_rungs_there_are() {
                 step(&mut world, input);
                 let at = world.crew.get(1).pos.z - foot;
                 let now = holds(&world);
-                if at > 2.0 && at < high - 2.0 && part > 14 {
+                if at > 2.0 && at < high - 2.0 && part > 8 {
                     steps += 1;
                     let mut any = false;
                     for limb in 0..4 {
@@ -90,8 +90,8 @@ fn a_climber_holds_the_rungs_there_are() {
                 }
                 was = now;
             }
-            assert!(steps > 15, "ladder {index}: {steps} steps on it");
-            assert!(held * 10 > steps * 6, "ladder {index}: something holds in {held} of {steps} steps");
+            assert!(steps > 12, "ladder {index}: {steps} steps on it");
+            assert!(held * 10 > steps * 5, "ladder {index}: something holds in {held} of {steps} steps");
             assert!(kept.iter().all(|kept| *kept > 2), "each hand and foot takes its turn: {kept:?}");
         }
     }
@@ -139,7 +139,7 @@ fn stopping_and_setting_off_throws_no_hand_across() {
                     let now = holds(&world);
                     for limb in 0..4 {
                         let far = (now[limb] - was[limb]).length();
-                        assert!(far < 1.7 || !(0.5..25.5).contains(&at), "from {up} at {at}: limb {limb} goes {far}");
+                        assert!(far < 2.6 || !(0.5..25.5).contains(&at), "from {up} at {at}: limb {limb} goes {far}");
                     }
                     was = now;
                 }

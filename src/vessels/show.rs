@@ -46,6 +46,7 @@ fn rooms_of<T>(craft: &Craft, tick: u32, doors: &[f32], wheel: Vec2, work: impl 
         water: &craft.hull.water,
         shut: craft.hull.shut,
         doors,
+        lids: &[],
         wheel,
         lit,
         skin: base::draw::skin(craft.look.trim.color(), lit),
@@ -107,6 +108,23 @@ impl World {
         }
     }
 
+    /// How far open the grating over the well of each ladder in some rooms is, in the
+    /// order of their deck's: by where who climbs there is seen to be.
+    fn lids(&self, id: u32) -> Vec<f32> {
+        let climbers = self.crew.divers.iter().filter(|diver| diver.here() && self.figure_aboard(diver.member) == Some(id));
+        let feet: Vec<Vec3> = climbers.map(|diver| self.figure_feet(diver.member)).collect();
+        let lids = self.crafts.aboard(id).and_then(|aboard| {
+            aboard.rooms(|deck, _, _| {
+                let open = |ladder| {
+                    let climbs = feet.iter().filter(|feet| deck.on_ladder(**feet) == Some(ladder));
+                    climbs.filter_map(|feet| deck.climbed(*feet)).map(|(up, high)| interior::lid_for(up, high)).fold(0.0, f32::max)
+                };
+                deck.ladders.iter().map(open).collect()
+            })
+        });
+        lids.unwrap_or_default()
+    }
+
     /// The bases, the decoys, the rooms the eye is in, and a builder's ghost:
     /// their part of a scene under the water.
     pub(crate) fn draw_vessels(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
@@ -121,13 +139,13 @@ impl World {
             gear::draw_arc(d, &craft.frame(), &grampus::BALLS, &craft.gear, self.tick, shine);
         }
         if let Some((id, aboard)) = within.and_then(|id| Some((id, self.crafts.aboard(id)?))) {
-            let between = self.room_doors(id);
+            let (between, lids) = (self.room_doors(id), self.lids(id));
             match aboard {
                 Aboard::Craft(craft) => {
                     let local = craft.frame().to_local(eye);
-                    let _ = rooms_of(craft, self.tick, &between, self.wheel_of(id), |inside| inside.draw(d, local));
+                    let _ = rooms_of(craft, self.tick, &between, self.wheel_of(id), |inside| Inside { lids: &lids, ..*inside }.draw(d, local));
                 }
-                Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick, &doors, &between),
+                Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick, &doors, (&between, &lids)),
             }
             draw_breaches(d, &aboard, self.tick, self.tuning.vessels.hull.weld);
             self.draw_rigs(d, id, &aboard, eye);

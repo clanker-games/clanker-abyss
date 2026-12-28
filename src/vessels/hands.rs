@@ -67,8 +67,9 @@ const LOOKS_DOWN: f32 = 0.35;
 const BEFORE: f32 = 1.2;
 /// How near what is held in a bay is boarded by one who looks at it.
 const BOARDS_FROM: f32 = 30.0;
-/// Units a second a diver climbs.
-const CLIMB: f32 = 26.0;
+/// Units a second a diver climbs: a floor of a base or of the GRAMPUS in two thirds of
+/// a second.
+const CLIMB: f32 = 40.0;
 
 impl Aboard<'_> {
     /// One step of a diver in its rooms: `go` along the floor, `climb` up a

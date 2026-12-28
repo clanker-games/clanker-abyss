@@ -40,6 +40,7 @@ fn main() {
         water: &water,
         shut: 1 << 3,
         doors: &[],
+        lids: &[],
         wheel: Vec2::ZERO,
         lit: true,
         skin,

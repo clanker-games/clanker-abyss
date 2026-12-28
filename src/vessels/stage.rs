@@ -344,6 +344,19 @@ impl World {
         self.member_by(at, 170.0);
     }
 
+    /// Member 1 at the foot of the shaft of a base of three floors, with rooms beside it
+    /// on each.
+    pub(crate) fn stage_shaft(&mut self) {
+        let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-230.0..-150.0).contains(&seabed::floor_height(at.x, at.y));
+        let id = self.build_whole(rings(boat).filter(deep), 0, &SHAFTS);
+        self.stock_up();
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Deck { craft: id };
+        diver.pos = crate::base::cell_at([1, 0, 1]) + vec3(-5.0, 0.0, 0.0);
+        (diver.heading, diver.tilt) = (0.0, -0.5);
+    }
+
     /// Member 1 in the water by the rig of a base on the copper field, which is at
     /// work, with sentries by it.
     pub(crate) fn stage_rig(&mut self) {
@@ -507,4 +520,22 @@ const TOWER: [(Part, [i8; 3], u8); 12] = [
     (Part::Lamp, [1, 0, 1], 0),
     (Part::Turbine, [0, 1, 0], 0),
     (Part::Fabricator, [0, 0, 0], 3),
+];
+
+/// A base of three floors with a shaft up through them.
+const SHAFTS: [(Part, [i8; 3], u8); 14] = [
+    (Part::Foundation, [0, 0, -1], 0),
+    (Part::Foundation, [1, 0, -1], 0),
+    (Part::Room, [0, 0, 0], 0),
+    (Part::Hatch, [0, 0, 0], 2),
+    (Part::Shaft, [1, 0, 0], 0),
+    (Part::Shaft, [1, 0, 1], 0),
+    (Part::Shaft, [1, 0, 2], 0),
+    (Part::Room, [0, 0, 1], 0),
+    (Part::Window, [0, 0, 1], 2),
+    (Part::Dome, [0, 0, 2], 0),
+    (Part::Turbine, [0, 1, 0], 0),
+    (Part::Fabricator, [0, 0, 0], 3),
+    (Part::Locker, [0, 0, 1], 0),
+    (Part::Bunk, [0, 0, 1], 1),
 ];

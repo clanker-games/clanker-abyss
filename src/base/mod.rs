@@ -155,7 +155,8 @@ impl Base {
             let middle = plan::middle(piece.part, piece.cell);
             let half = f32::from(piece.part.across()) * CELL / 2.0;
             let off = at - middle;
-            let level = off.z > -2.0 && off.z < plan::HIGH + 2.0;
+            // With what is over it there is no gap between them: one who climbs is never out.
+            let level = off.z >= -2.0 && off.z <= plan::HIGH + 2.0;
             let inner = plan::half(piece.part) + 1.0;
             let (x, y) = (off.x.abs(), off.y.abs());
             let across = plan::TUBE_HALF;
