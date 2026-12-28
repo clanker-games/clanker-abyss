@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.10 · 2026-12-28
+
+## Gameplay
+
 - A new game starts on a rig at the edge of the coral reef: a big platform on legs, with the reef a short dive down on one side and deep water on the other. Orders, workshop, stores and the chart are all on it.
 - You start with no boat. The first one, a TENDER, costs 250 credits once your second contract is met, and that contract pays 250.
 - She comes down in the rig's drydock. Step over to her from the quay with E and sail out by the open end.
