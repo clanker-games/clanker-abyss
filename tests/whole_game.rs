@@ -664,7 +664,17 @@ impl Hand<'_> {
         }
         // Clear of the drydock's console.
         self.walk(vec2(4.0, if by.y > -48.0 && by.y < -18.0 { -48.0 } else { by.y }))?;
-        for _ in 0..120 {
+        for _ in 0..240 {
+            // Who has gone over the edge has the rig's ladder by them, or the boat's.
+            if self.wet() && matches!(self.prompt(), Some(Prompt::Climb { .. })) {
+                self.tap(USE)?;
+                self.rest(60)?;
+                if self.on_the_rig() {
+                    self.walk(vec2(4.0, -48.0))?;
+                    continue;
+                }
+                return Ok(());
+            }
             if self.prompt() == Some(Prompt::Climb { craft: id }) {
                 return self.tap(USE);
             }
