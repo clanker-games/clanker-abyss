@@ -344,6 +344,10 @@ impl World {
                 (_, _, near) => (format!("{{mine}} ARC RING: {near} IN REACH"), if self.tick % 30 < 20 { AMBER } else { INK }),
             });
         }
+        if craft.fits.has(Fitting::Launcher) {
+            let color = if craft.torpedoes == 0 { WARN } else { ready(craft.fire_wait) };
+            lines.push((format!("{{build}} LAUNCHER {}", craft.torpedoes), color));
+        }
         if stats.sonar > 0.0 {
             lines.push(("{ping} SONAR".into(), ready(craft.gear.ping_wait)));
         }

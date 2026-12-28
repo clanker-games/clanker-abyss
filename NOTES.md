@@ -19,6 +19,11 @@ v0.3, dated today, and commits nothing. -->
 - A game you saved keeps its boat and everything else, and the rig stands by the reef in it too.
 - Stand by the rail and E takes you over to a craft that lies alongside.
 
+- The MARLIN has a glass ball turret under her hull in place of her two side guns. Climb down the hatch behind the wheelhouse, look all round under the water and shoot. Alone you steer her from in there, slowly.
+- In shallow water the ball is drawn up into the hull and does not shoot. The harpoon stays on deck.
+- The MARLIN takes torpedo tubes: six torpedoes, fired from the ball, and sulfur warheads for them.
+- The GURNARD takes a suit launcher on its shoulder: eight small torpedoes. Your boat loads two of them from each torpedo in the stores.
+
 ## Interface
 
 - The compass has a sign for the rig, and the chart shows it.

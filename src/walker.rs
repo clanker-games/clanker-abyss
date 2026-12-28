@@ -6,7 +6,8 @@
 //! long as they have pressure, which comes back while it stands; let go, it sinks.
 //! `b` braces it on the floor, where it turns most of a bite, and drops it like a
 //! stone in the water: what is under it as it lands is hurt. `fire` strikes with
-//! its fist and `mine` holds its drill to a node, or to whatever is before it.
+//! its fist and `mine` holds its drill to a node, or to whatever is before it. With a
+//! launcher on its shoulder `build` fires a small torpedo.
 //!
 //! It stands on what a ball as wide as its foot finds under it, floor, rocks and
 //! hulls alike, and its body is a ball over that. Its feet are in the state, each
@@ -25,7 +26,7 @@ use crate::craft::fit::{Fits, Fitting, Stats};
 use crate::craft::look::Look;
 use crate::craft::{Block, Craft, CraftKind, Crafts, block};
 use crate::sub::SubTuning;
-use crate::ways::{aside, between, facing, mix, smooth, unit, wrapped};
+use crate::ways::{aside, between, facing, mix, pointing, smooth, unit, wrapped};
 use crate::life::{Creature, Mood};
 use crate::{Event, MINE, World, pieces, seabed};
 
@@ -70,7 +71,27 @@ pub struct WalkerTuning {
     pub stomp_reach: f32,
     /// How far a blow and a landing are heard.
     pub heard: f32,
+    #[serde(default = "small_since")]
+    pub small: SmallTuning,
 }
+
+/// The small torpedoes of its launcher, which fly and turn as a sub's do.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmallTuning {
+    /// The steps one runs, and the steps between two.
+    pub life: u32,
+    pub wait: u32,
+    pub burst: arms::Burst,
+}
+
+/// Today's, for a shared world made before there was a launcher.
+fn small_since() -> SmallTuning {
+    crate::Tuning::default().walker.small
+}
+
+/// How many of them one torpedo from the stores makes.
+pub const SMALL_A_TORPEDO: u32 = 2;
 
 /// Today's numbers, for a shared world made before there was one.
 pub(crate) fn since_v0_9() -> WalkerTuning {
@@ -222,6 +243,16 @@ fn steep(at: Vec2, way: Vec2, feet: f32) -> bool {
 pub fn nose(craft: &Craft) -> Vec3 {
     let way = facing(craft.heading, craft.tilt);
     craft.pos + aside(craft.heading) * -5.0 + vec3(0.0, 0.0, 2.0) + way * 13.0
+}
+
+/// Where its launcher sits on it, over its left shoulder, and how far ahead of that
+/// its tubes' mouths are.
+const LAUNCHER: Vec3 = vec3(-1.6, -7.8, 12.4);
+const MOUTHS: Vec3 = vec3(6.8, 0.0, 0.2);
+
+/// Where its launcher is and how it is turned: it looks where its driver does.
+fn launcher(craft: &Body, waist: Placed) -> Placed {
+    (waist.0 + waist.1.apply(LAUNCHER), pointing(craft.heading, craft.tilt))
 }
 
 /// Where its jets' mouths are.
@@ -846,6 +877,9 @@ pub fn draw(craft: &Body, (fits, look): (&Fits, &Look), d: &mut DrawList, tick: 
     if fits.has(Fitting::WalkerPlating) {
         part("walker_plate", limbs.waist, 1.0);
     }
+    if fits.has(Fitting::Launcher) {
+        part("walker_launcher", launcher(craft, limbs.waist), 1.0);
+    }
     part("walker_hips", limbs.hips, 1.0);
     for leg in limbs.legs {
         part("walker_thigh", leg.thigh, 1.0);
@@ -891,6 +925,31 @@ fn hit(creature: &mut Creature, most: i32, damage: i32, thrown: Vec3, stun: u32)
 }
 
 impl World {
+    /// Fire a small torpedo from the launcher of the suit a member drives, if it has one.
+    pub(crate) fn launch(&mut self, member: u8, events: &mut Vec<Event>) {
+        let Some(craft) = self.crew.get(member).helm().and_then(|id| self.crafts.get_mut(id)) else { return };
+        if !craft.fits.has(Fitting::Launcher) || craft.fire_wait > 0 {
+            return;
+        }
+        let body = Body::of(craft);
+        let (at, turn) = launcher(&body, limbs(&body, self.tick).waist);
+        let from = at + turn.apply(MOUTHS);
+        let numbers = self.tuning.walker.small;
+        craft.fire_wait = numbers.wait;
+        if craft.torpedoes == 0 {
+            events.push(Event::Dry { member, at: from.into() });
+            return;
+        }
+        craft.torpedoes -= 1;
+        // It meets the line under the cross some way off.
+        let to = craft.pos + facing(craft.heading, craft.tilt) * 200.0;
+        // In rock or a wall at its shoulder it would burst there.
+        let from = if seabed::solid(from, 1.5) { craft.pos + vec3(0.0, 0.0, 4.0) } else { from };
+        let from = from.ground().at_height(from.z.min(arms::RUNS));
+        let shot = arms::Torpedo { id: 0, shot: arms::Shot::Small, by: member, pos: from, way: unit(to - from), left: numbers.life };
+        self.arms.fire(&mut self.ids, shot, events);
+    }
+
     /// The point of the drill of a member who drives a walking suit.
     pub(crate) fn drill_point(&self, member: u8) -> Option<Vec3> {
         let craft = self.crafts.get(self.crew.get(member).helm()?)?;

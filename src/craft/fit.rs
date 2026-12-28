@@ -72,7 +72,8 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Room,
         ],
         Class::Jetski => &[Sort::Lights],
-        Class::Marlin => &[Sort::Hull, Sort::Engine, Sort::Lights],
+        // The two weapons came after v0.9, at the end.
+        Class::Marlin => &[Sort::Hull, Sort::Engine, Sort::Lights, Sort::Weapon, Sort::Weapon],
         Class::Pike => &[
             Sort::Hull,
             Sort::Engine,
@@ -133,10 +134,11 @@ pub enum Fitting {
     RivetGun,
     Warheads,
     WalkerPlating,
+    Launcher,
 }
 
 impl Fitting {
-    pub const ALL: [Fitting; 22] = [
+    pub const ALL: [Fitting; 23] = [
         Fitting::PlatingI,
         Fitting::PlatingII,
         Fitting::PlatingIII,
@@ -159,6 +161,7 @@ impl Fitting {
         Fitting::RivetGun,
         Fitting::Warheads,
         Fitting::WalkerPlating,
+        Fitting::Launcher,
     ];
 
     /// The sort of slot it goes in.
@@ -174,7 +177,7 @@ impl Fitting {
             Fitting::CellBank | Fitting::Reactor => Sort::Core,
             Fitting::Floodlights => Sort::Lights,
             Fitting::Sonar => Sort::Sonar,
-            Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads => Sort::Weapon,
+            Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads | Fitting::Launcher => Sort::Weapon,
             Fitting::Hold | Fitting::PikeHold => Sort::Store,
             Fitting::Workshop | Fitting::Medbay => Sort::Room,
             Fitting::DockingBay => Sort::Bay,
@@ -187,7 +190,7 @@ impl Fitting {
             Fitting::PikePlating | Fitting::PikeRibs | Fitting::PikeHold | Fitting::RivetGun => {
                 matches!(class, Class::Pike)
             }
-            Fitting::WalkerPlating => matches!(class, Class::Walker),
+            Fitting::WalkerPlating | Fitting::Launcher => matches!(class, Class::Walker),
             Fitting::PlatingII
             | Fitting::PlatingIII
             | Fitting::ArcRing
@@ -200,7 +203,7 @@ impl Fitting {
             Fitting::Reactor | Fitting::CellBank | Fitting::Decoys => {
                 matches!(class, Class::Pike | Class::Grampus | Class::Walker)
             }
-            Fitting::Tubes | Fitting::Warheads => matches!(class, Class::Pike | Class::Grampus),
+            Fitting::Tubes | Fitting::Warheads => matches!(class, Class::Pike | Class::Grampus | Class::Marlin),
             Fitting::TwinScrews => !matches!(class, Class::Jetski | Class::Walker | Class::Rig),
             Fitting::SilentDrive => !matches!(class, Class::Jetski | Class::Marlin | Class::Walker | Class::Rig),
             Fitting::Sonar => !matches!(class, Class::Jetski | Class::Marlin | Class::Rig),
@@ -233,6 +236,7 @@ impl Fitting {
             Fitting::RivetGun => "RIVET GUN",
             Fitting::Warheads => "WARHEADS",
             Fitting::WalkerPlating => crate::walker::PLATING,
+            Fitting::Launcher => "LAUNCHER",
         }
     }
 
@@ -261,6 +265,7 @@ impl Fitting {
             Fitting::RivetGun => "a fast gun, runs on power",
             Fitting::Warheads => "torpedoes burst wider and harder",
             Fitting::WalkerPlating => "rated for the trench floor",
+            Fitting::Launcher => "small torpedoes, off its shoulder",
         }
     }
 }
@@ -289,6 +294,9 @@ pub struct Stats {
     /// The pieces of cargo its hold takes, and the torpedoes its racks do.
     pub hold: u32,
     pub torpedoes: u32,
+    /// The torpedoes on the ball of a MARLIN, whose racks hold depth charges.
+    #[serde(default)]
+    pub tubes: u32,
 }
 
 /// What a fitting changes: a share of a number, or so much more of it.
@@ -422,7 +430,12 @@ impl Fits {
             stats.makes += effect.makes;
             stats.sonar += effect.sonar;
             stats.hold += effect.hold;
-            stats.torpedoes += effect.torpedoes;
+            // On a fishing boat they go on the ball, half as many as in a sub.
+            if self.class == Class::Marlin {
+                stats.tubes += effect.torpedoes / 2;
+            } else {
+                stats.torpedoes += effect.torpedoes;
+            }
         }
         stats
     }

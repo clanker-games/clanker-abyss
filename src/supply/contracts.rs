@@ -200,6 +200,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::Workshop,
             Good::Dome,
             Good::Walker,
+            Good::Launcher,
         ],
     },
     Contract {

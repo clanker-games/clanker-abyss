@@ -21,7 +21,7 @@ use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::supply::stock::Stock;
 use crate::ways::wrapped;
-use crate::{CANVAS_SIZE, World, rig};
+use crate::{CANVAS_SIZE, World, marlin, rig};
 
 type Step = LessonStep<World>;
 
@@ -301,6 +301,10 @@ pub fn line(world: &World, member: u8) -> Option<(String, Option<Vec3>, u32)> {
 pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
     // One who is held reads only how they get loose.
     if world.held_by(member).is_some() {
+        return;
+    }
+    // The ball turret is for looking out of: the line would lie across its glass.
+    if matches!(world.crew.get(member).at, At::Mount { mount: marlin::BALL, .. }) {
         return;
     }
     let Some((mut said, to, age)) = line(world, member) else {

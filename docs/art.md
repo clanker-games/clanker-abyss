@@ -190,13 +190,18 @@ Abyss Miner's fishing boat, the MARLIN.
 | `marlin_top` | 32 x 17 x 40 | 7 | The MARLIN's helm under its roof: the console, the seat with the pump in its back, the roof's posts, and the frame over her stern. |
 | `marlin_frame` | 25 x 30 x 30 | 7 | The frame over the MARLIN's stern that the call's line runs over, to a sheave at (-64, 0, 31), and the winch's cheeks. |
 | `marlin_rails` | 75 x 42 x 20 | 11 | The MARLIN's rails round the bow, and the rods in their holders along her sides. |
-| `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the guns' stands. |
+| `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the harpoon's stand. |
 | `marlin_glass` | 6 x 12 x 5 | 16 | The screen before the MARLIN's helm. |
 | `marlin_ladder` | 7 x 1 x 14 | -15 | The ladder over the MARLIN's side at +y: what of it is in the water. |
 | `marlin_ladder_top` | 7 x 4 x 14 | -1 | What of the MARLIN's ladder is out of the water, over her side at +y. The other side's is this one turned half round. |
 | `marlin_harpoon` | 20 x 11 x 10 | -4 | The harpoon gun but its stand, its origin where it turns, at (44, 0, 20.4), its muzzle 13 ahead. A hand holds a grip at (-7.4, 2.2, -0.4) and at (-7.4, -2.2, -0.4). |
 | `marlin_spear` | 22 x 3 x 3 | -2 | A harpoon, loaded in the gun or on its way: its origin at its tail, its head 21 ahead. |
-| `marlin_repeater` | 19 x 9 x 6 | -2 | A repeating gun but its stand, its origin where it turns, at (-24, 13.4, 16) and the same to port, its muzzles 12 ahead. A hand holds a grip at (-5.8, 1.9, -0.2) and at (-5.8, -1.9, -0.2). |
+| `marlin_ball` | 9 x 18 x 18 | -9 | The ball turret under the MARLIN but its glass: the frame round its panes, its origin in its middle, where the gunner's eye is. |
+| `marlin_shell` | 8 x 17 x 17 | -9 | The ball turret's plates, behind its gunner: its origin in the ball's middle. |
+| `marlin_barrels` | 16 x 19 x 10 | -8 | What turns with the ball turret: its two barrels, whose muzzles are 13.4 ahead of the ball's middle, 5.4 to a side and 4.2 down, its trunnions and its lamp. A hand holds a grip at (4.2, 2.6, -2.2) and at (4.2, -2.6, -2.2). |
+| `marlin_pane` | 17 x 17 x 17 | -8 | The glass of the ball turret, which the game draws see-through for whoever is outside it: its origin in its middle. |
+| `marlin_yoke` | 18 x 20 x 10 | -2 | What the ball turret hangs from: a ring in the collar and an arm down each side, its origin in the ball's middle. It turns with the ball and does not tilt. |
+| `marlin_tubes` | 16 x 28 x 4 | -3 | The two torpedo tubes on the ball turret, one to each side of it, which tilt with it: their mouths are 9 ahead, 10.6 to a side and 1 down. |
 | `marlin_drum` | 5 x 7 x 5 | -3 | The winch's drum with its line, which the game turns about y, at (-47.4, 0, 11). |
 | `marlin_screw` | 3 x 8 x 7 | -3 | One of the MARLIN's two screws, which the game spins about x, at (-55.6, 7, -9.7) and the same to port. |
 | `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
@@ -236,6 +241,7 @@ Abyss Miner's GURNARD, the walking suit.
 | `walker_drill` | 6 x 4 x 8 | -6 | The GURNARD's left forearm, which holds its drill: the bit goes on at (0, 0, -6.2). |
 | `walker_bit` | 3 x 3 x 5 | -5 | The GURNARD's drill bit, 5 long from its collar to its point along -z, which the game spins. |
 | `walker_plate` | 13 x 18 x 10 | 1 | What the GURNARD's plating adds on its hull: ribs over its back and a grille before its glass. |
+| `walker_launcher` | 13 x 5 x 5 | -3 | The GURNARD's launcher, which stands on its left shoulder and looks where its driver does: two tubes in a box, their mouths 6.8 ahead of its origin. |
 
 ## diver.mesh
 

@@ -264,6 +264,7 @@ pub const STATS: Stats = Stats {
     sonar: 0.0,
     hold: 0,
     torpedoes: 0,
+    tubes: 0,
 };
 
 /// The ball that holds all of it one may stand on.

@@ -130,6 +130,7 @@ pub enum Good {
     // What came later goes at the end.
     Walker,
     WalkerPlating,
+    Launcher,
     /// The first boat, which a crew buys once.
     Tender,
 }
@@ -260,7 +261,7 @@ pub const GOODS: &[About] = &[
     about(Good::PlatingTwo, "Plating II", Fitting, (0, 0, 2200), "The Grampus goes to the vents."),
     about(Good::PlatingThree, "Plating III", Fitting, (0, 0, 4500), "The Grampus goes to the trench floor."),
     about(Good::Hold, "Cargo hold", Fitting, (0, 0, 800), "Room aboard for more cargo."),
-    about(Good::Tubes, "Torpedo tubes", Fitting, (0, 0, 1100), "Torpedoes, and racks for more."),
+    about(Good::Tubes, "Torpedo tubes", Fitting, (0, 0, 1100), "Torpedoes for a sub or the Marlin's ball."),
     about(Good::Workshop, "Workshop", Fitting, (0, 0, 900), "A bench aboard: make goods at sea."),
     about(Good::Medbay, "Medbay", Fitting, (0, 0, 1400), "Divers heal aboard."),
     about(Good::Sonar, "Sonar", Fitting, (0, 0, 1500), "A ping marks ore and creatures."),
@@ -302,7 +303,7 @@ pub const GOODS: &[About] = &[
     about(Good::Tnt, "TNT", Class::Field, (1, 18, 60), "Throw it and swim. 12 m of blast."),
     about(Good::BrimstoneGun, "Brimstone gun", Gear, (2, 320, 1400), "Sulfur slugs that burst where they hit."),
     about(Good::RivetGun, "Rivet gun", Fitting, (0, 0, 600), "A fast gun for the Pike. Runs on power."),
-    about(Good::Warheads, "Sulfur warheads", Fitting, (0, 0, 1500), "A sub's torpedoes burst wider and harder."),
+    about(Good::Warheads, "Sulfur warheads", Fitting, (0, 0, 1500), "Torpedoes burst wider and harder."),
     about(Good::Marlin, "Marlin", Vessel, (0, 0, 1600), "A fishing boat with guns. Call them up."),
     about(Good::Bait, "Maw heart", Class::Field, (3, 60, 0), "Bait. The giant squid comes for it."),
     about(Good::Catch, "Prime catch", Raw, (1, 30, 0), "What a hunt from the Marlin brings in."),
@@ -314,6 +315,7 @@ pub const GOODS: &[About] = &[
     about(Good::GreatDrive, "Great drive", Part, (4, 290, 0), "What turns her screw. Made at a base."),
     about(Good::Walker, crate::walker::TITLE, Vessel, (0, 0, 2600), "Walks the sea floor. Fist, drill and jets."),
     about(Good::WalkerPlating, crate::walker::PLATING_TITLE, Fitting, (0, 0, 2200), "The suit walks the trench floor."),
+    about(Good::Launcher, "Suit launcher", Fitting, (0, 0, 800), "Small torpedoes for the Gurnard."),
     about(Good::Tender, "Tender", Vessel, (0, 0, 250), "A boat to live on. Dive and sail from her."),
 ];
 
@@ -376,6 +378,7 @@ impl Good {
             Good::RivetGun => CraftFitting::RivetGun,
             Good::Warheads => CraftFitting::Warheads,
             Good::WalkerPlating => CraftFitting::WalkerPlating,
+            Good::Launcher => CraftFitting::Launcher,
             _ => return None,
         })
     }

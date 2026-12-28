@@ -10,7 +10,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::deck::{Deck, Through, is_shut};
-use super::fit::{Fits, Fitting, Stats, slots};
+use super::fit::{Class, Fits, Fitting, Stats, slots};
 use super::hull::Hull;
 use super::look::Look;
 
@@ -184,6 +184,7 @@ impl Panel {
         // The note of what is shown, and the craft's numbers with it.
         let x = 380.0;
         let shown = self.shown(fits, have);
+        let torpedoes = |stats: &Stats| (if fits.class == Class::Marlin { stats.tubes } else { stats.torpedoes }) as f32;
         let (title, note) = shown.map_or(("", ""), |fitting| (fitting.title(), fitting.note()));
         say(d, vec2(x, 70.0), title, INK);
         for (line, words) in wrapped_words(note, 24).iter().enumerate() {
@@ -199,7 +200,8 @@ impl Panel {
             ("NOISE", now.noise, then.noise, (1.0, 1, "")),
             ("LAMPS", now.lamp, then.lamp, (8.0, 0, "M")),
             ("CARGO", now.hold as f32, then.hold as f32, (1.0, 0, "")),
-            ("TORPEDOES", now.torpedoes as f32, then.torpedoes as f32, (1.0, 0, "")),
+            // A fishing boat's racks hold depth charges, which nothing changes.
+            ("TORPEDOES", torpedoes(now), torpedoes(then), (1.0, 0, "")),
         ]
         .into_iter()
         .enumerate()

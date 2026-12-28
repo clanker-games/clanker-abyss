@@ -737,6 +737,12 @@ impl Crafts {
                 ends: (pose.to_world(a), pose.to_world(b)),
                 round,
             }));
+            // And the ball under a MARLIN, which is let down among what grows.
+            if let Some(rig) = craft.rig.as_ref().filter(|rig| rig.drop > 1.0) {
+                let at = pose.to_world(marlin::ball_at(rig.drop));
+                let half = vec3(4.0, 0.0, 0.0);
+                hulls.push(Bottom { ends: (at - half - vec3(0.0, 0.0, marlin::BALL_ROUND), at + half - vec3(0.0, 0.0, marlin::BALL_ROUND)), round: marlin::BALL_ROUND + 5.0 });
+            }
         }
         hulls
     }

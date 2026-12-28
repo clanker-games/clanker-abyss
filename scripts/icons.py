@@ -1346,6 +1346,17 @@ def warhead(p):
         p.line(LEMON[2], 1.4, (6 + 5 * math.cos(a), 7 + 5 * math.sin(a)), (6 + 7.4 * math.cos(a), 7 + 7.4 * math.sin(a)))
 
 
+def launcher(p):
+    # A box with two mouths, and a small torpedo out of one.
+    p.box(CREAM[1], 0, 2, 7, 10, 1)
+    p.box(CREAM[2], 0, 2, 7, 4, 1)
+    p.box(GOLD[1], 1, 6, 5, 2)
+    for y in (3, 9):
+        p.box(INK, 6, y, 2, 3)
+    p.box(WHITE, 8, 9, 3, 3)
+    p.pie(RED[1], 11, 10.5, 1.8, 270, 450, 3)
+
+
 ICONS = [
     scrap, kelp, silica, copper, garnet, jade, cobalt, sulfur, lumen, biogel,
     plate, wire, glass, weave, cell, alloy, core,
@@ -1366,7 +1377,7 @@ ICONS = [
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
-    walker, fitting(HULL, walker_plating, True),
+    walker, fitting(HULL, walker_plating, True), fitting(WEAPON, launcher),
     # The first boat.
     tender,
     # Not goods: signs the pages use.

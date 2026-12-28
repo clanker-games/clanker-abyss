@@ -267,7 +267,7 @@ pub enum Prompt {
     Suit,
     /// Stand to a gun or the winch of a MARLIN, and leave it.
     Mount { craft: u32, mount: u8 },
-    LeaveMount { craft: u32 },
+    LeaveMount { craft: u32, mount: u8 },
     /// Held: mend her hull, by the pump.
     Mend { craft: u32 },
     /// Work an extractor, a rig or a turret, by its id.
@@ -337,7 +337,8 @@ impl Prompt {
             Prompt::Suit => "fit things to your suit",
             Prompt::Mount { mount: marlin::HARPOON, .. } => "man the harpoon",
             Prompt::Mount { mount: marlin::WINCH, .. } => "work the winch",
-            Prompt::Mount { .. } => "man the repeater",
+            Prompt::Mount { .. } => "climb down into the ball turret",
+            Prompt::LeaveMount { mount: marlin::BALL, .. } => "climb out on deck",
             Prompt::LeaveMount { .. } => "step away",
             Prompt::Mend { .. } => "hold: mend the hull",
             Prompt::Work { does, .. } => does.words(),
@@ -833,8 +834,9 @@ impl World {
         let (drive, slide) = (-input.axis_y(), input.axis_x());
         match diver.at {
             At::Helm { .. } | At::Guns { .. } => Went::On,
-            At::Mount { mount, .. } => {
-                marlin::stand_to(diver, mount);
+            At::Mount { craft, mount } => {
+                let drop = crafts.get(craft).and_then(|craft| craft.rig.as_ref()).map_or(0.0, |rig| rig.drop);
+                marlin::stand_to(diver, mount, drop);
                 Went::On
             }
             At::Ashore => shore::walk(diver, crafts, tuning, tick),
@@ -1026,7 +1028,7 @@ impl World {
                 _ => Prompt::LeaveHelm { craft },
             }),
             At::Guns { craft } => Some(Prompt::LeaveGuns { craft }),
-            At::Mount { craft, .. } => Some(Prompt::LeaveMount { craft }),
+            At::Mount { craft, mount } => Some(Prompt::LeaveMount { craft, mount }),
             At::Deck { craft: id } => {
                 let aboard = self.crafts.aboard(id)?;
                 if aboard.roomy() {
@@ -1494,7 +1496,9 @@ impl World {
         };
         // At a gun of a deck they see over it, by the state alone: shots go by it.
         if let Some((eye, ahead)) = self.deck_sight(diver.member) {
-            return (eye, Camera3::look(eye, eye + ahead * 400.0).angle(angle));
+            // The frame of the ball is all round their head.
+            let near = if matches!(diver.at, At::Mount { mount: marlin::BALL, .. }) { 0.4 } else { 1.0 };
+            return (eye, Camera3::look(eye, eye + ahead * 400.0).angle(angle).near(near));
         }
         let craft = diver.helm().and_then(|id| self.crafts.get(id));
         if let Some(craft) = craft.filter(|craft| craft.kind.closed()) {
@@ -1644,6 +1648,10 @@ impl World {
             let hull = self.figure_aboard(diver.member);
             let craft = hull.and_then(|id| self.crafts.aboard(id));
             if craft.is_some_and(|craft| craft.closed()) {
+                continue;
+            }
+            // Who is in the ball is under a keel that this scene has not.
+            if over && matches!(diver.at, At::Mount { mount: marlin::BALL, .. }) {
                 continue;
             }
             // Those in rooms show only to an eye in them, and never to their

@@ -551,8 +551,13 @@ impl World {
                 continue;
             }
             let others = marlin::others(crafts, craft.id);
-            let input = crew.pilot(craft.id).map_or(Input::NONE, |pilot| pilot.moves());
-            let stats = craft.stats(tuning);
+            // With nobody at her helm whoever is in the ball creeps her along.
+            let (pilot, gunner) = (crew.pilot(craft.id), marlin::in_the_ball(crew, craft.id));
+            let input = pilot.or(gunner).map_or(Input::NONE, |hand| hand.moves());
+            let mut stats = craft.stats(tuning);
+            if pilot.is_none() {
+                stats.speed *= tuning.marlin.ball.creeps;
+            }
             marlin::step(&mut crafts.list[index], &input, &stats, &tuning.marlin, &others);
         }
         // The boats are solid to a small sub, wherever each has gone.

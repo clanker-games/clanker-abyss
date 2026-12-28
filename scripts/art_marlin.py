@@ -70,12 +70,14 @@ def hull():
     # The rubber along her sides, and mats where the crew stands to a gun.
     for side in (-1, 1):
         s.tube([(-58, side * 16.0, 4.4), (-30, side * 17.3, 4.6), (12, side * 17.2, 5.2), (34, side * 14.8, 6.4), (48, side * 9.4, 8.4), (59, side * 4.0, 10.6)], 0.8, 4, RUBBER, phase=TAU / 8)
-        s.box((-24, side * 7.6, 7.1), (10, 7, 0.3), BLACK)
     s.box((38.5, 0, 11.1), (7, 13, 0.3), BLACK)
     s.box((-38.5, 0, 7.1), (6, 11, 0.3), BLACK)
-    # The hatch of the fish hold, amidships, bolted flush.
-    s.box((-24, 0, 7.2), (14, 7.5, 0.5), STEEL, top=CREAM_DARK)
-    s.box((-24, 0, 7.6), (1.0, 5, 0.4), HAZARD)
+    # The hatch over the ball: a low coaming, a lid with a port in it and a wheel.
+    s.lathe([(7.0, 7.4, 7.4, -24, 0), (7.7, 7.1, 7.1, -24, 0), (7.7, 5.9, 5.9, -24, 0)], 12, lambda span, side: (HAZARD if side % 2 else BLACK) if span else STEEL_DARK, axis="z", ends=(False, None))
+    s.lathe([(7.2, 5.9, 5.9, -24, 0), (7.9, 5.4, 5.4, -24, 0)], 12, STEEL, axis="z", ends=(False, CREAM_DARK))
+    s.lathe([(7.9, 2.2, 2.2, -24, 0), (8.15, 2.0, 2.0, -24, 0)], 8, IRON, axis="z", ends=(False, GLASS_LIGHT))
+    for x in (-28.2, -19.8):
+        s.box((x, 0, 8.1), (0.8, 3.4, 0.5), HAZARD)
     return s
 
 
@@ -87,6 +89,8 @@ def keel():
     for side in (-1, 1):
         s.tube([(-38, side * 7, -7.4), (-55, side * 7, -9.6)], 0.8, 5, STEEL_DARK)
         s.prism([(-61, -4), (-57.4, -4), (-58, -13), (-61, -12)], side * 7 - 0.5, side * 7 + 0.5, IRON)
+    # The collar the ball comes out of: open below, dark within.
+    s.lathe([(-7.4, 11.6, 11.6, -24, 0), (-10.8, 10.6, 10.6, -24, 0), (-10.8, 9.3, 9.3, -24, 0), (-7.6, 9.3, 9.3, -24, 0)], 16, lambda span, side: (HAZARD if side % 4 else IRON) if span == 1 else (STEEL_DARK if span == 0 else BLACK), axis="z", ends=(False, BLACK))
     return s
 
 
@@ -176,11 +180,9 @@ def rails():
 
 
 def gear():
-    s = Solid("marlin_gear", "What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the guns' stands.")
+    s = Solid("marlin_gear", "What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the harpoon's stand.")
     for side in (-1, 1):
         s.box((26, side * 15.6, 13.4), (4, 1.0, 1.0), BLACK)
-        # The stand of a repeater.
-        s.lathe([(7, 2.4, 2.4, -24, side * 13.4), (8.4, 1.9, 1.9, -24, side * 13.4), (14.2, 1.2, 1.2, -24, side * 13.4)], 6, STEEL_DARK, axis="z", ends=(None, IRON))
     # The harpoon gun's, on the foredeck.
     s.lathe([(11, 3.6, 3.6, 44, 0), (12.6, 3.0, 3.0, 44, 0), (13.0, 1.9, 1.9, 44, 0), (18.4, 1.6, 1.6, 44, 0)], 8, STEEL_DARK, axis="z", ends=(None, IRON))
     # To starboard aft the box of chum, its lid propped open on what is in it.
@@ -248,19 +250,84 @@ def spear():
     return s
 
 
-def repeater():
-    s = Solid("marlin_repeater", "A repeating gun but its stand, its origin where it turns, at (-24, 13.4, 16) and the same to port, its muzzles 12 ahead. A hand holds a grip at (-5.8, 1.9, -0.2) and at (-5.8, -1.9, -0.2).")
+# The ball under her: its glass, as far from its middle as `marlin::BALL_ROUND`.
+ROUND = 8.6
+
+
+def on_ball(turn, off, r=ROUND):
+    """A place on the ball: `off` degrees from straight ahead, `turn` degrees round that."""
+    a, b = math.radians(off), math.radians(turn)
+    return (r * math.cos(a), r * math.sin(a) * math.cos(b), r * math.sin(a) * math.sin(b))
+
+
+def ball():
+    s = Solid("marlin_ball", "The ball turret under the MARLIN but its glass: the frame round its panes, its origin in its middle, where the gunner's eye is.")
+
+    def ring(off, r, sides, key, count):
+        s.tube([on_ball(360 * k / count, off) for k in range(count + 1)], r, sides, key)
+    # The round pane ahead, and the ribs that run back from it.
+    ring(24, 0.17, 3, STEEL_DARK, 18)
+    ring(62, 0.24, 3, STEEL_DARK, 16)
+    for k in range(8):
+        turn = 45 * k + 22.5
+        s.tube([on_ball(turn, off) for off in (24, 45, 70, 94)], 0.14, 3, STEEL)
+    ring(94, 0.6, 3, HAZARD, 16)
+    return s
+
+
+def shell():
+    s = Solid("marlin_shell", "The ball turret's plates, behind its gunner: its origin in the ball's middle.")
+    # From the frame's last ring back.
+    rows = [94, 116, 140, 162]
+    for span, (near, far) in enumerate(zip(rows, rows[1:])):
+        for k in range(12):
+            t0, t1 = 30 * k, 30 * (k + 1)
+            key = CREAM if (k // 2 + span) % 2 else CREAM_DARK
+            s.quad(on_ball(t0, near), on_ball(t0, far), on_ball(t1, far), on_ball(t1, near), key)
+            # And its inside, dark.
+            s.quad(on_ball(t0, near, 8.3), on_ball(t1, near, 8.3), on_ball(t1, far, 8.3), on_ball(t0, far, 8.3), IRON)
+    s.fan([on_ball(30 * k, 162) for k in range(12)][::-1], STEEL)
+    return s
+
+
+def barrels():
+    s = Solid("marlin_barrels", "What turns with the ball turret: its two barrels, whose muzzles are 13.4 ahead of the ball's middle, 5.4 to a side and 4.2 down, its trunnions and its lamp. A hand holds a grip at (4.2, 2.6, -2.2) and at (4.2, -2.6, -2.2).")
+    # What it tilts about.
     for side in (-1, 1):
-        s.prism([(-1.2, -1.9), (1.2, -1.9), (0.8, 0.8), (-0.8, 0.8)], side * 2.3 - 0.3, side * 2.3 + 0.3, IRON)
-        with s.at(0, side * 1.05, 0.5):
-            s.lathe([(-3.2, 0.95, 0.95), (3.0, 0.95, 0.95), (3.2, 0.6, 0.6), (11.0, 0.5, 0.5), (11.0, 0.8, 0.8), (12.2, 0.8, 0.8)], 6, lambda span, _side: STEEL_DARK if span < 2 else STEEL, ends=(None, BLACK))
-        s.tube([(-3.4, side * 0.8, 0), (-4.8, side * 1.9, -0.2), (-6.4, side * 1.9, -0.2)], 0.36, 5, RUBBER)
-    s.box((-1.0, 0, 0.4), (4.6, 1.8, 2.2), IRON)
-    # The belt's box on its left, and a small shield.
-    s.box((-0.6, -3.7, 0.2), (3.6, 2.2, 3.2), ("i", (40, -10)), top=("i", (40, 0)))
-    s.prism([(1.6, -1.6), (2.1, -1.6), (1.2, 4.0), (0.7, 4.0)], -4.6, -2.0, STEEL_LIGHT)
-    s.prism([(1.6, -1.6), (2.1, -1.6), (1.2, 4.0), (0.7, 4.0)], 2.0, 4.6, STEEL_LIGHT)
-    s.hoop((2.4, 0, 3.0), 1.0, 0.16, 6, HAZARD)
+        with s.at(0, side * 8.3, 0, rz=side * 90):
+            s.lathe([(0.0, 2.2, 2.2), (1.2, 1.9, 1.9)], 8, IRON, ends=(None, STEEL_DARK))
+        # The barrels: a box of belts low at each side, and a sleeve with holes.
+        s.soft_box((1.6, side * 5.4, -4.2), (5.2, 1.9, 2.2), IRON, cut=0.5)
+        with s.at(0, side * 5.4, -4.2):
+            s.lathe([(4.2, 0.62, 0.62), (9.4, 0.55, 0.55), (9.4, 0.38, 0.38), (12.6, 0.36, 0.36), (12.6, 0.56, 0.56), (13.4, 0.56, 0.56)], 8, lambda span, sd: (STEEL_DARK if sd % 2 else STEEL) if span == 0 else STEEL_DARK, ends=(None, BLACK))
+        s.tube([(2.6, side * 4.6, -3.6), (3.6, side * 3.2, -3.0), (4.6, side * 2.6, -2.2)], 0.24, 5, RUBBER)
+    # The lamp under the pane.
+    with s.at(6.4, 0, -6.2, ry=12):
+        s.lathe([(-1.0, 0.8, 0.8), (1.0, 1.15, 1.15)], 8, IRON, ends=(None, LAMP))
+    return s
+
+
+def pane():
+    s = Solid("marlin_pane", "The glass of the ball turret, which the game draws see-through for whoever is outside it: its origin in its middle.")
+    s.ball((0, 0, 0), (ROUND - 0.15,) * 3, GLASS_LIGHT, sides=12, levels=7)
+    return s
+
+
+def yoke():
+    s = Solid("marlin_yoke", "What the ball turret hangs from: a ring in the collar and an arm down each side, its origin in the ball's middle. It turns with the ball and does not tilt.")
+    s.lathe([(7.6, 9.0, 9.0), (8.4, 9.0, 9.0), (8.4, 5.2, 5.2), (7.6, 5.2, 5.2)], 16, lambda span, _side: STEEL_DARK if span else STEEL, axis="z", ends=(False, IRON))
+    for side in (-1, 1):
+        s.prism([(-1.6, 8.4), (1.6, 8.4), (1.3, -1.0), (0.6, -2.0), (-0.6, -2.0), (-1.3, -1.0)], side * 9.2 - 0.55, side * 9.2 + 0.55, STEEL_DARK, ends=(HAZARD, HAZARD))
+    return s
+
+
+def tubes():
+    s = Solid("marlin_tubes", "The two torpedo tubes on the ball turret, one to each side of it, which tilt with it: their mouths are 9 ahead, 10.6 to a side and 1 down.")
+    for side in (-1, 1):
+        with s.at(0, side * 11.6, -1.0):
+            s.lathe([(-7.0, 1.0, 1.0), (-6.0, 1.9, 1.9), (7.6, 1.9, 1.9), (9.0, 2.15, 2.15)], 10, lambda span, sd: (HAZARD if sd % 2 else BLACK) if span == 2 else (CREAM if sd % 2 else CREAM_DARK), ends=(IRON, BLACK))
+            for x in (-3.4, 3.6):
+                s.lathe([(x - 0.5, 2.15, 2.15), (x + 0.5, 2.15, 2.15)], 10, IRON, ends=(STEEL_DARK, STEEL_DARK))
     return s
 
 
@@ -327,7 +394,12 @@ SOLIDS = [
     ladder(True),
     harpoon(),
     spear(),
-    repeater(),
+    ball(),
+    shell(),
+    barrels(),
+    pane(),
+    yoke(),
+    tubes(),
     drum(),
     screw(),
     pot(),

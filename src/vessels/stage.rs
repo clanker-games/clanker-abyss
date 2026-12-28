@@ -17,7 +17,7 @@ use crate::life::Kind;
 use crate::supply::contracts::CONTRACTS;
 use crate::{boat, seabed, sub, walker};
 use crate::supply::goods::Good;
-use crate::ways::wrapped;
+use crate::ways::{facing, wrapped};
 
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
 /// thousand and more.
@@ -151,6 +151,40 @@ impl World {
             diver.heading = std::f32::consts::PI;
             diver.tilt = 0.1;
         }
+    }
+
+    /// Member 1 in the ball under a MARLIN, torpedo tubes on it, the call out and
+    /// the first wave of a hunt about to come.
+    pub(crate) fn stage_ball(&mut self) {
+        self.stage_marlin("fishing");
+        let Some(id) = self.crew.get(1).aboard() else { return };
+        self.refit(id, |fits| fits.put(3, Fitting::Tubes).expect("they go in her first weapon slot"));
+        let numbers = self.tuning.marlin.hunt.clone();
+        let racks = self.crafts.get(id).map_or(0, |craft| craft.stats(&self.tuning).tubes);
+        if let Some(rig) = self.crafts.get_mut(id).and_then(|craft| craft.rig.as_mut()) {
+            rig.put_on(crate::hunt::Load::Chum, &numbers);
+            (rig.out, rig.tubes, rig.drop) = (60.0, racks, crate::marlin::BALL_DOWN);
+        }
+        self.take_mount(1, id, crate::marlin::BALL);
+    }
+
+    /// Member 1 in a walking suit with a launcher on its shoulder, and what hunts there
+    /// on its way.
+    pub(crate) fn stage_launcher(&mut self) {
+        self.stage_walker();
+        let Some(id) = self.crew.get(1).helm() else { return };
+        self.refit(id, |fits| fits.put(4, Fitting::Launcher).expect("it goes in its weapon slot"));
+        let Some(craft) = self.crafts.get_mut(id) else { return };
+        craft.torpedoes = self.tuning.vessels.stats(&craft.fits).torpedoes;
+        // From the way that is open, which it looks at.
+        craft.heading = crate::ways::wrapped(craft.heading + std::f32::consts::PI);
+        craft.tilt = -0.1;
+        let (at, heading) = (craft.pos, craft.heading);
+        let way = facing(heading, 0.0);
+        for (kind, along, side, up) in [(Kind::Lancer, 230.0, 40.0, 40.0), (Kind::Lancer, 260.0, -50.0, 60.0), (Kind::Shark, 290.0, 0.0, 50.0)] {
+            self.loose_near(kind, at + way * along + crate::ways::aside(heading) * side + vec3(0.0, 0.0, up));
+        }
+        self.life.alert(at, 400.0);
     }
 
     /// Member 1 at the helm of a large sub fitted for work, a small sub in her

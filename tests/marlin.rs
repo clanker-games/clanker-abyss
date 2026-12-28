@@ -3,12 +3,14 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
+use abyss::arms::Shot;
+use abyss::craft::fit::{Fitting, NoFit};
 use abyss::craft::{Craft, CraftKind, Does};
 use abyss::crew::{At, Prompt};
 use abyss::hunt::{HuntEvent, Load, answers};
 use abyss::leviathans::Does as Did;
 use abyss::life::{Kind, Mood, Quarry};
-use abyss::marlin::{self, DECK, HARPOON, MOUNTS, PORT_GUN, STARBOARD_GUN, WINCH};
+use abyss::marlin::{self, DECK, HARPOON, MOUNTS, BALL, WINCH};
 use abyss::seabed::Zone;
 use abyss::supply::contracts::ContractId;
 use abyss::supply::goods::Good;
@@ -86,9 +88,9 @@ struct Hunt {
 fn crew(count: u8, deep: f32, load: Load) -> Vec<Hunter> {
     let roles: &[Role] = match count {
         1 => &[Role::Alone],
-        2 => &[Role::Gun(HARPOON), Role::Mender(PORT_GUN)],
-        3 => &[Role::Gun(HARPOON), Role::Gun(STARBOARD_GUN), Role::Mender(PORT_GUN)],
-        _ => &[Role::Gun(HARPOON), Role::Gun(STARBOARD_GUN), Role::Mender(PORT_GUN), Role::Helm],
+        2 => &[Role::Gun(HARPOON), Role::Mender(BALL)],
+        3 => &[Role::Gun(HARPOON), Role::Gun(BALL), Role::Hand],
+        _ => &[Role::Gun(HARPOON), Role::Gun(BALL), Role::Hand, Role::Helm],
     };
     let hand = |n: usize, role: Role| Hunter { member: n as u8 + 1, role, deep, winds: n == 0, load };
     roles.iter().enumerate().map(|(n, role)| hand(n, *role)).collect()
@@ -236,7 +238,7 @@ fn she_is_bought_and_boarded() {
 fn one_walks_to_every_post() {
     let mut world = quiet("fishing");
     marlin_mut(&mut world).hull.points = 300;
-    for role in [Role::Gun(HARPOON), Role::Gun(PORT_GUN), Role::Helm, Role::Gun(STARBOARD_GUN), Role::Gun(HARPOON), Role::Helm, Role::Gun(WINCH)] {
+    for role in [Role::Gun(HARPOON), Role::Gun(BALL), Role::Helm, Role::Gun(BALL), Role::Gun(HARPOON), Role::Helm, Role::Gun(WINCH)] {
         let hand = Hunter { member: 1, role, deep: 0.0, winds: false, load: Load::Nothing };
         let there = (0..60 * 12).any(|_| {
             let input = hand.hand(&world);
@@ -250,7 +252,7 @@ fn one_walks_to_every_post() {
         assert!(there, "{role:?}: at {:?}", world.crew.get(1).pos);
     }
     // And the pump, held, mends her.
-    let hand = Hunter { member: 1, role: Role::Mender(PORT_GUN), deep: 0.0, winds: false, load: Load::Nothing };
+    let hand = Hunter { member: 1, role: Role::Mender(BALL), deep: 0.0, winds: false, load: Load::Nothing };
     for _ in 0..60 * 12 {
         let input = hand.hand(&world);
         step(&mut world, &input);
@@ -264,7 +266,7 @@ fn a_post_is_for_one() {
     let mut world = at_post("fishing", HARPOON);
     let id = marlin(&world).id;
     world.step_players(&seats(2, |_| Input::NONE), &mut Vec::new());
-    for (does, free) in [(Does::Mount(HARPOON), false), (Does::Mount(PORT_GUN), true), (Does::Mount(WINCH), true), (Does::Helm, true)] {
+    for (does, free) in [(Does::Mount(HARPOON), false), (Does::Mount(BALL), true), (Does::Mount(WINCH), true), (Does::Helm, true)] {
         let station = marlin::STATIONS.iter().find(|station| station.does == does).expect("she has it");
         let mate = world.crew.get_mut(2);
         (mate.at, mate.pos) = (At::Deck { craft: id }, station.to);
@@ -385,12 +387,12 @@ fn the_harpoon_holds_what_it_strikes() {
 /// A repeater held down is soon too hot, and takes a while to cool.
 #[test]
 fn a_repeater_runs_hot() {
-    let (world, events) = played(at_post("fishing", PORT_GUN), "fire:600");
+    let (world, events) = played(at_post("fishing", BALL), "fire:600");
     let shots = events.iter().filter(|event| matches!(event, Event::Hunt(HuntEvent::Shot { .. }))).count();
     assert!((20..46).contains(&shots), "{shots}");
     assert!(events.iter().any(|event| matches!(event, Event::Hunt(HuntEvent::Hot { .. }))));
     let (world, _) = played(world, "wait:600");
-    let gun = marlin(&world).rig.as_ref().expect("a deck").guns[usize::from(PORT_GUN)];
+    let gun = marlin(&world).rig.as_ref().expect("a deck").guns[usize::from(BALL)];
     assert!(!gun.shut && gun.heat == 0);
 }
 
@@ -446,8 +448,8 @@ fn the_big_bait_brings_the_giant() {
     loose(&mut world, Kind::Maw, vec3(0.0, 100.0, -14.0));
     world.life.creatures[0].hp = 1;
     let id = marlin(&world).id;
-    world.crew.get_mut(1).at = At::Mount { craft: id, mount: STARBOARD_GUN };
-    let hand = Hunter { member: 1, role: Role::Gun(STARBOARD_GUN), deep: 0.0, winds: false, load: Load::Nothing };
+    world.crew.get_mut(1).at = At::Mount { craft: id, mount: BALL };
+    let hand = Hunter { member: 1, role: Role::Gun(BALL), deep: 0.0, winds: false, load: Load::Nothing };
     for _ in 0..60 * 8 {
         let input = hand.hand(&world);
         step(&mut world, &input);
@@ -461,9 +463,9 @@ fn a_save_keeps_her_and_her_crew() {
     let (mut world, _) = played(at_post("giant", WINCH), "mine:2 wait:4 down:200");
     marlin_mut(&mut world).hull.points = 222;
     let id = marlin(&world).id;
-    let gun = &MOUNTS[usize::from(PORT_GUN)];
+    let gun = &MOUNTS[usize::from(BALL)];
     let diver = world.crew.get_mut(1);
-    (diver.at, diver.pos) = (At::Mount { craft: id, mount: PORT_GUN }, gun.feet(gun.faces));
+    (diver.at, diver.pos) = (At::Mount { craft: id, mount: BALL }, gun.feet(gun.faces));
     let mut again = World::load(3, Tuning::default(), &world.save().expect("a save")).expect("it loads");
     let (was, now) = (marlin(&world), marlin(&again));
     assert_eq!((was.pos, was.heading, was.hull.points, was.torpedoes), (now.pos, now.heading, now.hull.points, now.torpedoes));
@@ -473,14 +475,14 @@ fn a_save_keeps_her_and_her_crew() {
     step(&mut again, &Input::NONE);
     let diver = again.crew.get(1);
     assert_eq!(diver.at, At::Deck { craft });
-    assert!((diver.pos - marlin::STATIONS.iter().find(|station| station.does == Does::Mount(PORT_GUN)).expect("it").to).length() < 1.0);
+    assert!((diver.pos - marlin::STATIONS.iter().find(|station| station.does == Does::Mount(BALL)).expect("it").to).length() < 1.0);
 }
 
 /// At each of her posts any run of buttons leaves a world that is whole, saves and
 /// plays again the same.
 #[test]
 fn her_posts_hold_against_any_hands() {
-    for mount in [HARPOON, PORT_GUN, STARBOARD_GUN, WINCH] {
+    for mount in [HARPOON, BALL, WINCH] {
         let mut world = at_post("fishing", mount);
         for side in [-90.0, 90.0] {
             loose(&mut world, Kind::Lancer, vec3(30.0, side, -20.0));
@@ -508,7 +510,7 @@ fn a_small_sub_goes_under_her_and_not_through() {
 /// Both barrels of her deck point where the gunner looks, within the way they turn.
 #[test]
 fn a_gun_points_where_its_gunner_looks() {
-    for mount in [HARPOON, PORT_GUN, STARBOARD_GUN] {
+    for mount in [HARPOON, BALL] {
         let world = at_post("fishing", mount);
         let (after, events) = played(world, "~40,20 wait:30 fire:3 wait:1");
         let gun = marlin(&after).rig.as_ref().expect("a deck").guns[usize::from(mount)];
@@ -567,4 +569,174 @@ fn the_giant_squid_is_fought_from_her_deck() {
         (rig.load, rig.out, rig.waves) = (Load::Bait, 170.0, 0);
         assert!(world.call_heard(marlin(&world)).is_err());
     }
+}
+
+/// Member 1 in the ball under her, as it lies when somebody has just climbed in.
+fn in_the_ball(start: &str) -> World {
+    let mut world = at_post(start, BALL);
+    world.crew.get_mut(1).heading = 0.0;
+    world
+}
+
+fn drop(world: &World) -> f32 {
+    marlin(world).rig.as_ref().expect("a deck").drop
+}
+
+/// The ball goes down with whoever climbs in, turns all round and to right under her,
+/// and is drawn up behind them. The eye in it is in the water, and never in her hull.
+#[test]
+fn the_ball_is_let_down_and_looks_all_round() {
+    let mut world = quiet("fishing");
+    let hand = Hunter { member: 1, role: Role::Gun(BALL), deep: 0.0, winds: false, load: Load::Nothing };
+    for _ in 0..60 * 8 {
+        let input = hand.hand(&world);
+        step(&mut world, &input);
+        if let Some((eye, _)) = world.deck_sight(1) {
+            let at = marlin(&world).pose(world.tick).to_local(eye);
+            assert!(at.z < -11.0 && eye.z < -4.0 && !abyss::seabed::solid(eye, 1.0), "{at:?}");
+        }
+    }
+    assert_eq!(drop(&world), marlin::BALL_DOWN);
+    let ahead = |world: &World| world.deck_sight(1).expect("they see by it").1;
+    let turns = [0, 1, 2, 3].map(|_| {
+        for _ in 0..12 {
+            step(&mut world, &Input { look: (55, 0), ..Input::NONE });
+        }
+        abyss::ways::heading_tilt(ahead(&world)).0
+    });
+    assert!(turns.windows(2).all(|pair| abyss::ways::wrapped(pair[1] - pair[0]).abs() > 0.5), "it turns on: {turns:?}");
+    for _ in 0..40 {
+        step(&mut world, &Input { look: (0, 60), ..Input::NONE });
+    }
+    assert!(ahead(&world).z < -0.96, "right down under her: {:?}", ahead(&world));
+    let (after, _) = played(world, "use:3 wait:90");
+    assert!(matches!(after.crew.get(1).at, At::Deck { .. }) && drop(&after) == 0.0);
+}
+
+/// Over a shoal the ball is drawn up before it touches, wherever she is driven, and does
+/// not shoot from there.
+#[test]
+fn a_shoal_draws_the_ball_up() {
+    let mut world = in_the_ball("fishing");
+    let home = world.crafts.home().pos;
+    let (mut up, mut down) = (0, 0);
+    for turn in 0..60 * 150 {
+        // Round and round in to the reef, where it is shallow.
+        let boat = marlin(&world);
+        let to = home + vec3(-260.0, 160.0, 0.0) - boat.pos;
+        let turned = abyss::ways::wrapped(trig::atan2(to.y, to.x) - boat.heading) + trig::sin(turn as f32 * 0.003) * 1.3;
+        let input = Input { up: turn % 900 < 820, down: turn % 900 >= 820, left: turned < -0.05, right: turned > 0.05, ..Input::NONE };
+        step(&mut world, &input);
+        let boat = marlin(&world);
+        let ball = boat.frame().to_world(marlin::ball_at(drop(&world)));
+        if drop(&world) > 1.0 {
+            assert!(!abyss::seabed::solid(ball, marlin::BALL_ROUND - 1.0), "step {turn}: the ball is in the ground at {ball:?}, {} down", drop(&world));
+        }
+        if drop(&world) < marlin::BALL_DOWN * 0.3 { up += 1 } else if drop(&world) == marlin::BALL_DOWN { down += 1 }
+    }
+    println!("up {up}, down {down}");
+    assert!(up > 100 && down > 1000, "it went both ways: {up} up, {down} down");
+    // Drawn up it is of no use.
+    marlin_mut(&mut world).rig.as_mut().expect("a deck").drop = 0.0;
+    let events = step(&mut world, &Input::NONE.holding(FIRE));
+    assert!(!events.iter().any(|event| matches!(event, Event::Hunt(HuntEvent::Shot { .. }))));
+}
+
+/// Whoever is in the ball creeps her along while nobody steers, and a mate at the helm
+/// has her to themself.
+#[test]
+fn one_in_the_ball_steers_her_while_nobody_else_does() {
+    let mut world = in_the_ball("fishing");
+    let id = marlin(&world).id;
+    world.step_players(&seats(2, |_| Input::NONE), &mut Vec::new());
+    let mate = world.crew.get_mut(2);
+    (mate.at, mate.pos) = (At::Deck { craft: id }, vec3(-34.0, 0.0, DECK));
+    let gone = |world: &World, helm: bool| {
+        let mut world = world.clone();
+        if helm {
+            (world.crew.get_mut(2).at, world.crew.get_mut(2).pos) = (At::Helm { craft: id }, vec3(3.6, 0.0, DECK));
+        }
+        let from = marlin(&world).pos;
+        for _ in 0..240 {
+            world.step_players(&seats(2, |n| if n == 0 { Input { up: true, ..Input::NONE } } else { Input::NONE }), &mut Vec::new());
+        }
+        ((marlin(&world).pos - from).length(), marlin(&world).vel.length())
+    };
+    let (far, speed) = gone(&world, false);
+    let most = world.tuning.vessels.marlin.speed;
+    assert!(far > 100.0 && speed > most * 0.4 && speed <= most * 0.51, "{far} at {speed}");
+    assert!(gone(&world, true).0 < 5.0, "the helm has nothing pressed");
+}
+
+/// Tubes on the ball are loaded out of the stores by the TENDER, beside her depth charges,
+/// fire where the gunner looks and after what hunts, and are kept; with sulfur warheads
+/// they burst wider. With none fitted there is nothing to fire.
+#[test]
+fn tubes_give_the_ball_torpedoes() {
+    let mut world = in_the_ball("fishing");
+    let id = marlin(&world).id;
+    world.crew.get_mut(1).tilt = 0.1;
+    let (bare, events) = played(world.clone(), "wait:60 mine:3 wait:2");
+    assert!(!events.iter().any(|event| matches!(event, Event::Fired { .. })) && bare.torpedo_would_track(1).is_none());
+    // Fitted, and empty till she has been by the TENDER.
+    let craft = marlin_mut(&mut world);
+    craft.fits.put(3, Fitting::Tubes).expect("they go in a weapon slot of hers");
+    assert_eq!(craft.fits.put(4, Fitting::Tubes), Err(NoFit::Already));
+    let (dry, events) = played(world.clone(), "wait:60 mine:3 wait:2");
+    assert!(events.iter().any(|event| matches!(event, Event::Dry { member: 1, .. })), "{events:?}");
+    let racks = marlin(&dry).stats(&dry.tuning);
+    assert_eq!((racks.torpedoes, racks.tubes), (world.tuning.vessels.marlin.torpedoes, 6));
+    let mut by = dry;
+    marlin_mut(&mut by).pos = by.crafts.home().frame().to_world(vec3(0.0, 90.0, 0.0));
+    marlin_mut(&mut by).torpedoes = 5;
+    let stored = by.supply.stores.count(Good::Torpedo);
+    let (by, _) = played(by, "wait:900");
+    let tubes = |world: &World| marlin(world).rig.as_ref().expect("a deck").tubes;
+    assert_eq!((marlin(&by).torpedoes, tubes(&by)), (racks.torpedoes, 6));
+    assert_eq!(by.supply.stores.count(Good::Torpedo), stored - 3 - 6);
+    let again = World::load(3, Tuning::default(), &by.save().expect("a save")).expect("it loads");
+    assert_eq!(tubes(&again), 6);
+    // At something that hunts, a little off the cross.
+    for (sulfur, shot) in [(false, Shot::Torpedo), (true, Shot::Sulfur)] {
+        let mut world = world.clone();
+        let craft = marlin_mut(&mut world);
+        craft.rig.as_mut().expect("a deck").tubes = 6;
+        if sulfur {
+            craft.fits.put(4, Fitting::Warheads).expect("they go in the other");
+        }
+        for _ in 0..60 {
+            step(&mut world, &Input::NONE);
+        }
+        let prey = loose(&mut world, Kind::Maw, vec3(170.0, 25.0, -50.0));
+        assert_eq!(world.torpedo_would_track(1).map(|creature| creature.id), Some(prey));
+        let hp = world.life.creatures[0].hp;
+        let mut events = Vec::new();
+        for turn in 0..90 {
+            world.life.creatures[0].bite_wait = 60;
+            events.extend(step(&mut world, &if turn < 3 { Input::NONE.holding(MINE) } else { Input::NONE }));
+        }
+        assert!(events.iter().any(|event| matches!(event, Event::Fired { shot: fired, member: 1, .. } if *fired == shot)), "{events:?}");
+        assert!(events.iter().any(|event| matches!(event, Event::Exploded { .. })), "{shot:?}");
+        assert!(world.life.creatures.iter().find(|creature| creature.id == prey).is_none_or(|creature| creature.hp < hp), "{shot:?} strikes it");
+        assert_eq!(tubes(&world), 5);
+        assert_eq!(world.crafts.get(id).expect("her").torpedoes, racks.torpedoes, "her charges are where they were");
+    }
+}
+
+/// What a new crew is told to do is not written across the ball's glass, and is there
+/// again for one who climbs out.
+#[test]
+fn no_lesson_lies_across_the_glass_of_the_ball() {
+    let told = |world: &World| {
+        let mut d = DrawList::new();
+        world.draw_seat(0, &mut d);
+        format!("{d:?}").contains("\"lesson\"")
+    };
+    let mut world = World::new(1, Tuning { start: "ball".into(), ..Tuning::default() });
+    for _ in 0..30 {
+        step(&mut world, &Input::NONE);
+    }
+    assert!(!told(&world));
+    step(&mut world, &Input::NONE.holding(abyss::USE));
+    assert!(matches!(world.crew.get(1).at, At::Deck { .. }) && told(&world));
 }

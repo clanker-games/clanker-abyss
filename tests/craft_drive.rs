@@ -19,6 +19,7 @@ const STATS: Stats = Stats {
     sonar: 0.0,
     hold: 40,
     torpedoes: 0,
+    tubes: 0,
 };
 
 const TUNING: DriveTuning = DriveTuning {

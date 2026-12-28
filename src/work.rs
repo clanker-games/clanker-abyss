@@ -263,7 +263,8 @@ impl World {
                 let rig = self.crafts.get(craft)?.rig.as_ref()?;
                 let at = marlin::MOUNTS.get(usize::from(mount))?;
                 let aim = rig.guns.get(usize::from(mount)).map_or((at.faces, 0.0), |gun| gun.aim);
-                return Some(Work::Gun { pivot: at.pivot, aim, grips: at.grips });
+                let pivot = if mount == marlin::BALL { marlin::ball_at(rig.drop) } else { at.pivot };
+                return Some(Work::Gun { pivot, aim, grips: at.grips });
             }
             At::Guns { .. } => {
                 let station = post(Some(Post::Guns))?;

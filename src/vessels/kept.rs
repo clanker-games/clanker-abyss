@@ -46,6 +46,9 @@ pub struct KeptVessel {
     /// What is on the line of a MARLIN's winch.
     #[serde(default)]
     pub load: Load,
+    /// And in the tubes on her ball.
+    #[serde(default)]
+    pub tubes: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -141,6 +144,7 @@ impl KeptVessel {
             dead: craft.dead,
             docked,
             load: craft.rig.as_ref().map_or(Load::Nothing, |rig| rig.load),
+            tubes: craft.rig.as_ref().map_or(0, |rig| rig.tubes),
         }
     }
 
@@ -158,6 +162,7 @@ impl KeptVessel {
         craft.dead = self.dead;
         if let Some(rig) = &mut craft.rig {
             rig.put_on(self.load, &tuning.marlin.hunt);
+            rig.tubes = self.tubes.min(tuning.vessels.stats(&craft.fits).tubes);
         }
         // A tuning that has changed since does not make an old save wrong.
         let stats = craft.stats(tuning);
