@@ -22,6 +22,7 @@ const ABOARD: Place = Place {
     suits: false,
     base: false,
     boat: vec2(500.0, 500.0),
+    dock: None,
 };
 
 /// A crew of two and what a step needs, with no world round it.
@@ -105,7 +106,7 @@ fn every_list_is_in_the_order_of_its_names() {
         assert_eq!(contract.id as usize, place, "{:?}", contract.id);
         assert!(contract.note.len() <= 44, "{}: the note is too long", contract.title);
     }
-    assert_eq!(GOODS.len(), Good::WalkerPlating as usize + 1);
+    assert_eq!(GOODS.len(), Good::Tender as usize + 1);
 }
 
 #[test]

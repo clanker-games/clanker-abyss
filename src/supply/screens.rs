@@ -374,7 +374,11 @@ pub fn shelf_goods(shelf: Shelf, supply: &Supply) -> Vec<Good> {
                 Good::all().filter(move |good| {
                     // What is gathered and sold too is with what it makes.
                     let on = if good.class() == Class::Raw { Class::Part } else { good.class() };
-                    on == class && good.about().price > 0 && supply.sells(*good) == open
+                    on == class
+                        && good.about().price > 0
+                        && supply.sells(*good) == open
+                        // Who has the boat needs no other.
+                        && !(*good == Good::Tender && supply.has_boat)
                 })
             };
             of(true).chain(of(false)).collect()

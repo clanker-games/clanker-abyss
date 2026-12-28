@@ -215,7 +215,7 @@ const fn charts(kind: CraftKind) -> f32 {
     match kind {
         CraftKind::Jetski | CraftKind::Walker => SWIMMING,
         CraftKind::Tender | CraftKind::Pike | CraftKind::Marlin => SAILING,
-        CraftKind::Grampus => LARGE,
+        CraftKind::Grampus | CraftKind::Rig => LARGE,
     }
 }
 
@@ -511,7 +511,7 @@ impl World {
     pub fn chart_foot(&self, member: u8) -> (String, bool) {
         let from_boat = |at: Vec2| {
             let far = (at - self.crafts.home().pos.ground()).length() / 8.0;
-            format!("{}m from the boat", far as i32)
+            format!("{}m from the {}", far as i32, if self.crafts.tender().is_some() { "boat" } else { "rig" })
         };
         match self.on_chart(member) {
             OnChart::Nothing => ("Point at the sea, or at the sign for your next pin".into(), false),
@@ -590,6 +590,8 @@ impl World {
             let at = on_map(craft.pos.ground());
             if craft.kind == CraftKind::Tender {
                 arrow(d, at, craft.heading, craft.id);
+            } else if craft.kind == CraftKind::Rig {
+                platform(d, at, craft.id);
             } else {
                 lozenge(d, at, if craft.dead { BAD } else { AMBER }, craft.id);
             }
@@ -693,7 +695,8 @@ impl World {
             let place = if self.crew.get(mate).out > 0 { "OUT COLD" } else { zone(self.body(mate)) };
             lines.push((name, place, color_of(mate)));
         }
-        for craft in self.crafts.list.iter().filter(|craft| craft.sinking == 0) {
+        // Where the rig is nobody needs to be told.
+        for craft in self.crafts.list.iter().filter(|craft| craft.sinking == 0 && craft.kind != CraftKind::Rig) {
             let (place, color) = match craft.kind {
                 _ if craft.dead => ("WRECKED", BAD),
                 _ if craft.docked.is_some() => ("DOCKED", AMBER),
@@ -765,6 +768,16 @@ fn arrow(d: &mut DrawList, at: Vec2, heading: f32, id: u32) {
 
 fn lozenge(d: &mut DrawList, at: Vec2, color: Color, id: u32) {
     sign(d, &[(0.0, -5.0), (5.0, 0.0), (0.0, 5.0), (-5.0, 0.0)].map(|(x, y)| at + vec2(x, y)), color, id);
+}
+
+/// The rig from above: a square on its four feet.
+fn platform(d: &mut DrawList, at: Vec2, id: u32) {
+    let shape = [
+        (-6.0, -6.0), (-3.5, -6.0), (-3.5, -4.0), (3.5, -4.0), (3.5, -6.0), (6.0, -6.0), (6.0, -3.5), (4.0, -3.5),
+        (4.0, 3.5), (6.0, 3.5), (6.0, 6.0), (3.5, 6.0), (3.5, 4.0), (-3.5, 4.0), (-3.5, 6.0), (-6.0, 6.0),
+        (-6.0, 3.5), (-4.0, 3.5), (-4.0, -3.5), (-6.0, -3.5),
+    ];
+    sign(d, &shape.map(|(x, y)| at + vec2(x, y)), GOOD, id);
 }
 
 fn house(d: &mut DrawList, at: Vec2, id: u32) {

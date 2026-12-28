@@ -567,7 +567,7 @@ impl World {
                 let far = match craft.kind {
                     CraftKind::Pike | CraftKind::Walker => (craft.pos - top).length() - craft.kind.bound(),
                     CraftKind::Grampus => grampus::out_of(craft.frame().to_local(top)),
-                    CraftKind::Tender | CraftKind::Jetski | CraftKind::Marlin => return None,
+                    CraftKind::Tender | CraftKind::Jetski | CraftKind::Marlin | CraftKind::Rig => return None,
                 };
                 (far <= tuning.hose).then_some((far, craft.id))
             })

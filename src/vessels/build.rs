@@ -18,7 +18,7 @@ use crate::seabed;
 use crate::supply::craft::{self, Plan, recipe_of};
 use crate::supply::goods::Good;
 use crate::ways::facing;
-use crate::{BUILD, DECOY, Event, FIRE, MINE, PING, USE, World};
+use crate::{BUILD, DECOY, Event, FIRE, MINE, PING, USE, World, rig};
 
 /// The most metres a base's first piece is lifted: what its legs span, less a slope.
 pub const LIFT_MOST: u8 = 14;
@@ -100,6 +100,8 @@ impl World {
             || self.crafts.list.iter().any(|craft| match craft.kind {
                 CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => near(craft.pos, 10.0),
                 CraftKind::Tender | CraftKind::Marlin => near(craft.pos, 30.0),
+                // Its legs have the ground under it.
+                CraftKind::Rig => rig::off(middle.ground()) < half.x.max(half.y) + 6.0,
                 CraftKind::Grampus => {
                     grampus::out_of(craft.frame().to_local(middle)) < half.x.max(half.y)
                 }

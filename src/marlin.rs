@@ -17,6 +17,7 @@ use crate::craft::{Block, Craft, CraftKind, Crafts, Does, Part, Pose, Station, b
 use crate::crew::Diver;
 use crate::hunt::{HuntTuning, Load};
 use crate::pieces;
+use crate::rig;
 use crate::seabed;
 use crate::surface::{riding, swell};
 use crate::ways::{facing, pointing, unit, wrapped};
@@ -213,9 +214,14 @@ pub fn pose(craft: &Craft, tick: u32) -> Pose {
     }
 }
 
+/// Whether she would be in one of the rig's decks.
+fn decked(pos: Vec3, heading: f32) -> bool {
+    rig::meets(pos, heading, (-62.0, 66.0), 17.5)
+}
+
 pub fn aground(pos: Vec3, heading: f32) -> bool {
     let turn = Turn3::about_z(heading);
-    KEEL.iter().any(|at| seabed::solid(pos + turn.apply(*at), 1.0))
+    decked(pos, heading) || KEEL.iter().any(|at| seabed::solid(pos + turn.apply(*at), 1.0))
 }
 
 /// How far a ball of hers is in another hull, at the most, and the way out of it.
@@ -250,7 +256,7 @@ pub fn step(craft: &mut Craft, input: &Input, stats: &Stats, tuning: &MarlinTuni
     // What she is in already does not hold her, as long as she goes no deeper.
     let least = deep(craft.pos, craft.heading) + 0.01;
     let held = |pos: Vec3, heading: f32| aground(pos, heading) || deep(pos, heading) > least;
-    crate::boat::go(craft, input, stats.speed, (tuning.response, tuning.turn, tuning.turn_still), &held);
+    crate::boat::go(craft, input, stats.speed, (tuning.response, tuning.turn, tuning.turn_still), &held, &decked);
 }
 
 /// Tow her by a speed, as what is on her harpoon's line does, where there is water.
@@ -283,7 +289,8 @@ pub(crate) fn others(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
                 CraftKind::Tender => [-84.0, -55.0, -26.0, 3.0, 32.0, 60.0].map(|x| (x, 24.0)).to_vec(),
                 CraftKind::Marlin => BALLS.to_vec(),
                 CraftKind::Grampus => crate::craft::grampus::BALLS.to_vec(),
-                CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => Vec::new(),
+                // The rig is ground to her: `aground`.
+                CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker | CraftKind::Rig => Vec::new(),
             };
             row.into_iter().map(move |(x, wide)| (frame.to_world(vec3(x, 0.0, 0.0)), wide))
         })

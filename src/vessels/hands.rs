@@ -50,6 +50,8 @@ pub struct Open {
 
 /// How near a breach a diver welds it, and how near a hatch or a wreck's hull
 /// a swimmer takes hold of it.
+/// Why nothing is fitted to a craft that lies elsewhere.
+pub(super) const NOT_HERE: &str = "Fit it out in the rig's drydock, or by a dock pool";
 const WELD_REACH: f32 = 22.0;
 const HATCH_REACH: f32 = 26.0;
 const PATCH_REACH: f32 = 26.0;
@@ -357,6 +359,10 @@ impl World {
             }
             Prompt::Refit { hull } | Prompt::Damage { hull } => {
                 let page = if matches!(prompt, Prompt::Refit { .. }) { Page::Refit } else { Page::Damage };
+                if page == Page::Refit && self.yard(hull).is_empty() {
+                    self.crew.get_mut(member).kit.note("The drydock is empty: bring a craft in, and let it lie still");
+                    return true;
+                }
                 let on = match page {
                     Page::Refit => self.yard(hull).first().copied().unwrap_or(hull),
                     Page::Damage | Page::Chart => hull,
@@ -652,7 +658,7 @@ impl World {
         let numbers = &tuning.vessels.gear;
         let metres = numbers.arc_reach / METRE;
         if !craft.fits.has(Fitting::ArcRing) {
-            self.crew.get_mut(member).kit.note("No arc ring: fit one at the refit console");
+            self.crew.get_mut(member).kit.note("No arc ring: fit one in a drydock or by a dock pool");
             events.push(Event::Vessel(VesselEvent::Refused { member, at }));
             return;
         }
@@ -770,6 +776,10 @@ impl World {
                 if let Some(craft) = self.crafts.get_mut(open.on) {
                     craft.look.change(part, by);
                 }
+            }
+            Order::Fit { .. } | Order::Unfit { .. } if !self.crafts.get(open.on).is_some_and(|craft| self.may_refit(craft)) => {
+                self.crew.get_mut(member).kit.note(NOT_HERE);
+                events.push(refused);
             }
             Order::Fit { slot, fitting } => {
                 let Some(good) = Good::of_fitting(fitting) else {

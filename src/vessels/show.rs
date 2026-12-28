@@ -465,6 +465,9 @@ impl World {
                 let now = craft.stats(&self.tuning);
                 let then = self.tuning.vessels.stats(&open.panel.would_be(&craft.fits, &have));
                 open.panel.draw_refit(d, &craft.fits, &craft.look, (&now, &then), &have);
+                if !self.may_refit(craft) {
+                    d.text(vec2(60.0, 296.0), super::hands::NOT_HERE, AMBER).tag("hud", 0);
+                }
                 let yard = self.yard(open.at);
                 if yard.len() > 1 {
                     let said = format!("{{build}} NEXT CRAFT ({})", yard.len());

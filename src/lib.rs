@@ -54,6 +54,7 @@ pub mod passage;
 pub mod patches;
 pub mod pieces;
 pub mod pins;
+pub mod rig;
 pub mod rim;
 pub mod save;
 pub mod seabed;
@@ -107,9 +108,12 @@ use ways::facing;
 /// The canvas: a scene wants the room.
 pub const CANVAS_SIZE: (u32, u32) = (640, 360);
 
-/// Where a game begins: the crew comes aboard the boat as their seats are
-/// taken. Any other start is a scenario of [`World::stage`].
-pub const START: &str = "boat";
+/// Where a game begins: the crew comes aboard the rig as their seats are taken, and
+/// has no boat yet. In every other start they have one.
+pub const START: &str = "platform";
+/// The same on the boat, some time later. Any start but these two is a scenario of
+/// [`World::stage`].
+pub const BOAT: &str = "boat";
 
 /// The numbers a person tunes while watching, a table a system.
 ///
@@ -122,7 +126,7 @@ pub const START: &str = "boat";
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
-    /// Where the game starts: `boat`, or a scenario of [`World::stage`].
+    /// Where the game starts: `platform`, `boat`, or a scenario of [`World::stage`].
     pub start: String,
     /// Which release's numbers these are, counted up by each that changes some. A
     /// shared world keeps the tuning it was made with, and one of an older edition
@@ -364,10 +368,9 @@ impl World {
         }
     }
 
-    /// Whether the boat's keel is in the ground where she lies.
+    /// Whether the boat's keel is in the ground where she lies, if there is a boat.
     pub fn boat_aground(&self) -> bool {
-        let boat = self.crafts.home();
-        boat::aground(boat.pos, boat.heading)
+        self.crafts.tender().is_some_and(|boat| boat::aground(boat.pos, boat.heading))
     }
 
     /// The places a diver has room for: in the sub they pilot, or on
@@ -380,19 +383,19 @@ impl World {
         }
     }
 
-    /// Whether a craft is near enough the boat to be mended, loaded and
+    /// Whether a craft is near enough the boat or the rig to be mended, loaded and
     /// emptied.
     pub fn serviced(&self, craft: &Craft) -> bool {
         craft.whole()
-            && craft.kind != CraftKind::Tender
+            && !matches!(craft.kind, CraftKind::Tender | CraftKind::Rig)
             && (craft.docked.is_some()
                 || self.crafts.moored(craft, &self.tuning).is_some()
-                || (craft.pos - self.crafts.home().pos).length() <= self.tuning.boat.reach)
+                || self.crafts.homes().any(|home| home.off(craft.pos) <= self.tuning.boat.reach))
     }
 
-    /// Whether nothing hunts at a place: it is by the boat.
+    /// Whether nothing hunts at a place: it is by the boat or the rig.
     fn safe(&self, at: Vec3) -> bool {
-        (at - self.crafts.home().pos).length() <= self.tuning.boat.safe
+        self.by_home(at, 0.0)
     }
 
     /// What the creatures may hunt now: divers who swim, and subs with
@@ -511,7 +514,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
+                 platform, boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
                  each at night with \" night\" after it"
             ),
         };
@@ -967,18 +970,28 @@ impl World {
                 continue;
             }
             // A sub is under the water, or lies in it.
-            let round = if craft.kind.walked() { 240.0 } else { 60.0 };
+            let round = match craft.kind {
+                CraftKind::Rig => 280.0,
+                kind if kind.walked() => 240.0,
+                _ => 60.0,
+            };
+            // The rig stands where it stands, whoever looks: from under the water it is
+            // left out once the murk hides all of it.
+            if craft.kind == CraftKind::Rig && !water::over_water(eye, self.tick) && craft.off(eye) > reach + 30.0 {
+                continue;
+            }
             // Nothing of one that hangs well over the water is seen through it.
             if part == Part::Under && craft.pos.z > sub::CLEARS && self.crafts.hangs(craft) && water::over_water(eye, self.tick) {
                 continue;
             }
-            if (part != Part::Over || matches!(craft.kind, CraftKind::Tender | CraftKind::Marlin) || craft.pos.z > -14.0) && !hides(craft.pos, round) {
+            if (part != Part::Over || matches!(craft.kind, CraftKind::Tender | CraftKind::Marlin | CraftKind::Rig) || craft.pos.z > -14.0) && !hides(craft.pos, round) {
                 craft.draw(d, part, self.tick, eye, reach, self.wheel_of(craft.id));
             }
         }
         if part != Part::Under {
-            let boat = self.crafts.home();
-            for (crane, held) in [(&dock::JETSKI, self.crafts.hooked(boat.id)), (&dock::PIKE, self.crafts.docked_in(boat.id))] {
+            for (boat, (crane, held)) in self.crafts.tender().into_iter().flat_map(|boat| {
+                [(&dock::JETSKI, self.crafts.hooked(boat.id)), (&dock::PIKE, self.crafts.docked_in(boat.id))].map(|crane| (boat, crane))
+            }) {
                 dock::draw_hook(boat, crane, held, d, self.tick);
             }
             self.wakes.show(d, |wakes, d| wakes.draw(d, self.tick));
@@ -994,8 +1007,9 @@ impl World {
 
     /// What orbit sent, and what goes up to it.
     fn draw_drops(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
-        let boat = self.crafts.home().pos + vec3(0.0, 0.0, boat::DECK);
-        supply::show::draw(d, &self.supply, &[boat], eye, reach, self.tick, &self.tuning.supply.drop);
+        let boat = self.crafts.tender().map(|boat| boat.pos + vec3(0.0, 0.0, boat::DECK));
+        let hooks: Vec<Vec3> = boat.into_iter().chain(rig::HAULS.map(|at| rig::AT + at)).collect();
+        supply::show::draw(d, &self.supply, &hooks, eye, reach, self.tick, &self.tuning.supply.drop);
     }
 
     /// How far the light of a diver reaches, or of what they are in: 0 for
@@ -1223,6 +1237,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/boat.mesh"),
         },
         AssetFile {
+            name: "rig.mesh",
+            bytes: include_bytes!("../assets/rig.mesh"),
+        },
+        AssetFile {
             name: "jetski.mesh",
             bytes: include_bytes!("../assets/jetski.mesh"),
         },
@@ -1283,10 +1301,11 @@ impl Game for World {
     fn new(seed: u64, tuning: Tuning) -> Self {
         let rng = Rng::new(seed);
         let mut ids = Ids::new();
-        let boat = START_BOAT;
-        let id = ids.next_id();
+        // A new crew has the rig and no boat. In every other scenario it has bought one.
+        let bare = tuning.start.strip_suffix(" night").unwrap_or(&tuning.start) == START;
+        let boat = (!bare).then(|| Craft::new(ids.next_id(), CraftKind::Tender, START_BOAT, -PI / 2.0, &tuning));
         let crafts = Crafts {
-            list: vec![Craft::new(id, CraftKind::Tender, boat, -PI / 2.0, &tuning)],
+            list: boat.into_iter().collect(),
             bases: Vec::new(),
             decoys: Vec::new(),
             bolts: Vec::new(),
@@ -1296,7 +1315,7 @@ impl Game for World {
         let mut world = World {
             rng,
             crew: Crew::new(&tuning),
-            supply: Supply::new(&tuning.supply),
+            supply: Supply { has_boat: !bare, ..Supply::new(&tuning.supply) },
             tuning,
             tick: 0,
             played: 0,
@@ -1327,11 +1346,15 @@ impl Game for World {
             world.tick = surface::DAY * 8 / 10;
             start
         });
-        if start != START {
+        if start != START && start != BOAT {
             world.stage(start);
             world.deepest = (-world.body(1).z).max(0.0);
         }
+        // Last, after what was staged, as in a save of an older release.
+        world.add_craft(CraftKind::Rig, rig::AT, 0.0);
+        // The reef between the rig and where a boat lay at the start of older worlds.
         world.explored.reveal(START_BOAT.ground(), chart::AT_FIRST);
+        world.explored.reveal(rig::AT.ground(), chart::AT_FIRST);
         world.explore();
         world.tend(true);
         world
@@ -1438,7 +1461,7 @@ impl Game for World {
                 && let Some(aboard) = self.crafts.aboard(id)
             {
                 let rooms = aboard.roomy().then_some(id);
-                if rooms.is_some() || id == self.crafts.home().id {
+                if rooms.is_some() || self.crafts.is_home(id) {
                     self.crew.get_mut(member).quarters = rooms;
                 }
             }
@@ -1523,6 +1546,10 @@ impl Game for World {
         pins::check(&self.pins)?;
         chart::check(self)?;
         self.check_hunt()?;
+        let coming = self.supply.drops.iter().any(|drop| drop.vessel == Some(Good::Tender));
+        if self.supply.has_boat != (self.crafts.tender().is_some() || coming) {
+            return Err(format!("the crew has a boat, orbit thinks: {}", self.supply.has_boat));
+        }
         let kits: Vec<_> = self.crew.divers.iter().map(|diver| &diver.kit).collect();
         self.supply.check(&kits, self.tick, &self.tuning.supply)?;
         let tuning = &self.tuning;

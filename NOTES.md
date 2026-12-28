@@ -11,8 +11,17 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A new game starts on a rig at the edge of the coral reef: a big platform on legs, with the reef a short dive down on one side and deep water on the other. Orders, workshop, stores and the chart are all on it.
+- You start with no boat. The first one, a TENDER, costs 250 credits once your second contract is met, and that contract pays 250.
+- She comes down in the rig's drydock. Step over to her from the quay with E and sail out by the open end.
+- Subs and boats are fitted out in the drydock now: drive one in and use the console beside it. A base's dock pool does it too. The boat's own console is gone, and the GRAMPUS's still paints and names her anywhere.
+- The rig mends, loads and empties what lies by it, hauls in pods, and nothing that hunts comes near it.
+- A game you saved keeps its boat and everything else, and the rig stands by the reef in it too.
+- Stand by the rail and E takes you over to a craft that lies alongside.
+
 ## Interface
 
+- The compass has a sign for the rig, and the chart shows it.
 - Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.
 - The line at the bottom says how to move only until you have done it a few times: rise and sink, steer, jump, build, the lamp. Keep still for six seconds and it is back.
 - A wound you can treat says so beside your health.

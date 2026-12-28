@@ -726,11 +726,10 @@ impl World {
     pub fn call_heard(&self, craft: &Craft) -> Result<(), &'static str> {
         let Some(rig) = &craft.rig else { return Err("") };
         let numbers = &self.tuning.marlin.hunt;
-        let home = self.crafts.home().pos;
         let wants = if rig.load == Load::Bait { numbers.bait_line } else { numbers.calls_from };
         match rig.load {
             Load::Nothing => Err("NOTHING ON THE LINE"),
-            _ if (craft.pos - home).length() <= self.tuning.boat.safe + 60.0 => Err("TOO NEAR THE TENDER"),
+            _ if self.by_home(craft.pos, 60.0) => Err(if self.crafts.home_by(craft.pos).kind == CraftKind::Rig { "TOO NEAR THE RIG" } else { "TOO NEAR THE TENDER" }),
             Load::Bait if -seabed::floor_height(craft.pos.x, craft.pos.y) < numbers.bait_over => Err("THE WATER IS TOO SHALLOW"),
             Load::Chum if rig.waves == 0 && self.fished_out(craft.pos.ground()) => Err("FISHED OUT HERE: SAIL ON"),
             Load::Bait if rig.waves == 0 && self.life.gone(GIANT) => Err("NOTHING ANSWERS: THE GIANT IS DEAD"),
@@ -753,7 +752,7 @@ impl World {
         let heard = self.call_heard(craft).is_ok();
         let (boat, at) = (craft.pos, marlin::call_at(craft, self.tick).1);
         let numbers = self.tuning.marlin.hunt.clone();
-        let (place, home, safe) = (craft.pos.into(), self.crafts.home().pos, self.tuning.boat.safe);
+        let (place, safe) = (craft.pos.into(), self.by_home(craft.pos, 0.0));
         // Who of those that came are still about.
         let mut rig = craft.rig.clone().expect("only those with one are asked");
         let was = rig.called.len();
@@ -813,7 +812,7 @@ impl World {
             rig.prey = rig.prey.saturating_sub(1);
         }
         // By the TENDER the hunt is over.
-        if (boat - home).length() <= safe && rig.called.is_empty() {
+        if safe && rig.called.is_empty() {
             rig.prey = 0;
         }
         let _: Place3 = place;

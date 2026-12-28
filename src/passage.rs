@@ -313,7 +313,7 @@ impl World {
             let (hard, soft) = self.free_sub(craft, self.sub_line(craft, lift));
             return Some(soft.clamp(was - SUB_NEARS, was + SUB_DRAWS).min(hard));
         }
-        if matches!(diver.at, At::Deck { .. }) && self.figure_aboard(member) == Some(self.crafts.home().id) {
+        if matches!(diver.at, At::Deck { .. }) && self.figure_aboard(member).is_some_and(|id| self.crafts.is_home(id)) {
             let free = self.free_on_deck(member);
             // One who is still on their way aboard is seen all of it: no crate that goes
             // by behind them holds the eye near them after it.

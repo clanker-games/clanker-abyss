@@ -91,7 +91,7 @@ fn by_the_rim() -> (Vec2, Vec2) {
 
 #[test]
 fn a_new_crew_has_the_reef_charted_and_not_the_blue_hole() {
-    for start in ["boat", "deck"] {
+    for start in ["platform", "boat", "deck"] {
         let world = started(start);
         let seen = &world.explored;
         assert!(seen.has(START_BOAT.ground()) && seen.has(START_BOAT.ground() + vec2(300.0, 0.0)), "{start}");
@@ -171,7 +171,7 @@ fn the_whole_sea_is_a_hundred_parts_of_it() {
 }
 
 #[test]
-fn the_table_has_the_chart_and_the_console_refits() {
+fn the_table_has_the_chart() {
     let world = started("deck");
     let home = world.crafts.home().id;
     let prompt = |at: Vec3| {
@@ -180,23 +180,19 @@ fn the_table_has_the_chart_and_the_console_refits() {
         world.prompt(1)
     };
     assert_eq!(prompt(stand(Does::Chart)), Some(Prompt::Chart { hull: home }));
-    assert_eq!(prompt(stand(Does::Refit)), Some(Prompt::Refit { hull: home }));
     let mut offered = Vec::new();
     for step in 0..60 {
         let is = prompt(vec3(2.0 + step as f32 * 0.5, 0.0, DECK));
-        assert!(!matches!(is, Some(Prompt::Refit { .. })), "at {}", 2.0 + step as f32 * 0.5);
         offered.push(is);
     }
     assert!(offered.contains(&Some(Prompt::Chart { hull: home })), "as one comes in");
     assert_eq!(*offered.last().expect("some"), Some(Prompt::Helm { craft: home }));
-    // One walks up to each from the aisle.
-    for (does, from, script) in [(Does::Chart, vec3(9.5, 0.0, DECK), "up:40 use:1"), (Does::Refit, vec3(22.0, 0.0, DECK), "up:40 use:1")] {
-        let mut world = started("deck");
-        on_deck(&mut world, 1, from);
-        world.crew.get_mut(1).heading = if does == Does::Chart { -1.57 } else { 1.57 };
-        let (world, _) = played(world, script);
-        assert_eq!(page(&world, 1), Some(if does == Does::Chart { Page::Chart } else { Page::Refit }));
-    }
+    // One walks up to it from the aisle.
+    let mut walked = started("deck");
+    on_deck(&mut walked, 1, vec3(9.5, 0.0, DECK));
+    walked.crew.get_mut(1).heading = -1.57;
+    let (walked, _) = played(walked, "up:40 use:1");
+    assert_eq!(page(&walked, 1), Some(Page::Chart));
     assert_eq!(on_map(world.crafts.home().pos.ground()), reading(world.clone()).crew.get(1).chart.cursor, "it opens on the boat");
 }
 
@@ -680,8 +676,7 @@ fn the_boats_chart_is_read_from_anywhere_near_it() {
     assert!(tried > 200, "{tried} ways to look at it");
 }
 
-/// The wheel, the refit console and the way to the wheel keep `use` for who looks at
-/// them.
+/// The wheel and the way to it keep `use` for who looks at them.
 #[test]
 fn the_chart_takes_use_from_nothing_beside_it() {
     let at = |x: f32, y: f32, heading: f32| {
@@ -691,12 +686,11 @@ fn the_chart_takes_use_from_nothing_beside_it() {
         world.prompt(1)
     };
     for heading in [-0.6, 0.0, 0.6] {
-        for x in 22..33 {
+        for x in 24..33 {
             for y in [-5.0, 0.0, 5.0] {
-                assert!(matches!(at(x as f32, y, heading), Some(Prompt::Helm { .. } | Prompt::Refit { .. })), "at ({x}, {y})");
+                assert!(matches!(at(x as f32, y, heading), Some(Prompt::Helm { .. })), "at ({x}, {y})");
             }
         }
-        assert!(matches!(at(22.0, 7.2, std::f32::consts::FRAC_PI_2 + heading), Some(Prompt::Refit { .. })));
     }
     // On the way in, before the table and past it, nothing is offered.
     for x in [-1.0, 1.0, 2.0, 17.0, 19.0] {

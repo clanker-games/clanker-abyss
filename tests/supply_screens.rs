@@ -20,6 +20,7 @@ const ABOARD: Place = Place {
     suits: false,
     base: false,
     boat: vec2(500.0, 500.0),
+    dock: None,
 };
 
 const PRESSED: Hands = Hands {

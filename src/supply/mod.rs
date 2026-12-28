@@ -262,6 +262,7 @@ pub enum Refusal {
     SuitFull,
     /// It is made nowhere but at a base's fabricator.
     NeedsBase,
+    OneBoat,
 }
 
 impl Refusal {
@@ -273,14 +274,15 @@ impl Refusal {
             Refusal::Credits => "Not enough credits",
             Refusal::Goods => "Not enough goods",
             Refusal::PackFull => "Your pack is full",
-            Refusal::TooBig => "It is on a line: bring the boat nearer",
+            Refusal::TooBig => "It is on a line: it hangs too far off",
             Refusal::DropsFull => "Fetch the drops on the water first",
-            Refusal::NoRoom => "Move the boat to deeper, clearer water",
+            Refusal::NoRoom => "No room by you: find deeper, clearer water",
             Refusal::QueueFull => "The workshop is busy",
             Refusal::Gone => "Orbit no longer asks for that",
             Refusal::Nothing => "Nothing to do",
             Refusal::SuitFull => "Take something off first",
             Refusal::NeedsBase => "Only at a base's fabricator",
+            Refusal::OneBoat => "One boat a crew, and it is yours",
         }
     }
 }
@@ -296,8 +298,10 @@ pub struct Place {
     pub suits: bool,
     /// In a base, whose fabricator makes what no other workshop does.
     pub base: bool,
-    /// Where the boat is, which drops land round.
+    /// Where the boat or the rig is, which drops land round.
     pub boat: Vec2,
+    /// Where in the rig's drydock a boat may come down, for one who orders there.
+    pub dock: Option<Vec2>,
 }
 
 /// A making at a workshop.
@@ -340,6 +344,9 @@ pub struct Supply {
     /// it costs less ([`Supply::price`]). None in a save from before there was any.
     #[serde(default)]
     pub patterns: Option<BTreeSet<Good>>,
+    /// Whether the crew has its boat, or she is on her way: orbit sends one, and no more.
+    #[serde(default)]
+    pub has_boat: bool,
 }
 
 /// One diver's part.
@@ -440,6 +447,7 @@ impl Supply {
             lost_walkers: 0,
             requests: Requests::default(),
             patterns: Some(BTreeSet::new()),
+            has_boat: false,
         }
     }
 
@@ -493,7 +501,7 @@ impl Supply {
 
     /// Whether orbit sells a good to the crew now.
     pub fn sells(&self, good: Good) -> bool {
-        good.about().price > 0 && self.contracts.opened(good)
+        good.about().price > 0 && self.contracts.opened(good) && !(good == Good::Tender && self.has_boat)
     }
 
     /// How many of a vessel were lost that orbit has not replaced yet.
@@ -573,7 +581,7 @@ impl Supply {
         match command {
             Command::Order(order) => {
                 need(place.uplink)?;
-                self.order(by, order, place.boat, asked, open)
+                self.order(by, order, (place.boat, place.dock), asked, open)
             }
             Command::Send(id) => {
                 need(place.uplink)?;
@@ -732,7 +740,7 @@ impl Supply {
         &mut self,
         by: u32,
         order: &Stock,
-        boat: Vec2,
+        (boat, dock): (Vec2, Option<Vec2>),
         asked: &mut Asked,
         open: &impl Fn(Vec2, f32) -> bool,
     ) -> Result<(), Refusal> {
@@ -741,7 +749,13 @@ impl Supply {
         }
         if let Some((good, _)) = order.lines().find(|(good, _)| !self.sells(*good)) {
             let sold = good.about().price > 0;
+            if good == Good::Tender && self.has_boat {
+                return Err(Refusal::OneBoat);
+            }
             return Err(if sold { Refusal::NotOpen } else { Refusal::NotSold });
+        }
+        if order.count(Good::Tender) > 1 {
+            return Err(Refusal::OneBoat);
         }
         let (cost, count) = self.cost(order, asked.tuning);
         if self.credits < cost {
@@ -757,7 +771,9 @@ impl Supply {
         let mut taken: Vec<Vec2> = self.drops.iter().map(|drop| drop.at).collect();
         let mut coming = Vec::new();
         for (index, (goods, vessel)) in loads.enumerate() {
-            let at = drops::landing(asked.rng, boat, vessel, &taken, tuning, open)
+            // A boat comes down in the drydock, where it is reached with dry feet.
+            let at = (dock.filter(|dock| vessel == Some(Good::Tender) && taken.iter().all(|other| (*other - *dock).length() > 120.0)))
+                .or_else(|| drops::landing(asked.rng, boat, vessel, &taken, tuning, open))
                 .ok_or(Refusal::NoRoom)?;
             taken.push(at);
             let wait = if vessel.is_some() { tuning.wait_vessel } else { tuning.wait };
@@ -778,6 +794,7 @@ impl Supply {
         for (good, _) in order.lines().filter(|(good, _)| good.class() == Class::Gear) {
             self.patterns.get_or_insert_default().insert(good);
         }
+        self.has_boat |= order.count(Good::Tender) > 0;
         self.lost_pikes -= self.lost_pikes.min(order.count(Good::Pike));
         self.lost_jetskis -= self.lost_jetskis.min(order.count(Good::Jetski));
         self.lost_marlins -= self.lost_marlins.min(order.count(Good::Marlin));
@@ -957,7 +974,7 @@ impl Supply {
         let lined = pod.heavy() && !pod.line;
         if lined {
             pod.line = true;
-            kit.note("A line is on it: the boat hauls it in");
+            kit.note("A line is on it: it is hauled in now");
         }
         if pieces == 0 && !lined {
             let carried = pod.goods.lines().any(|(good, _)| good.carried());

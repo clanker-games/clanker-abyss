@@ -1,4 +1,4 @@
-//! From the deck of the boat to the first PIKE, played whole in the real sea
+//! From the deck of the rig to the first boat and the first PIKE, played whole in the real sea
 //! by hands made of code, alone and as a crew of four: they gather what the
 //! open contracts want, sail to where the kelp is, make parts, send, order,
 //! fetch and wear, strike back, and sell what is spare. Everything they do is
@@ -23,15 +23,19 @@ use abyss::supply::goods::{Class, Good};
 use abyss::supply::screens::{Page, Press, Shelf, View, widgets};
 use abyss::supply::stock::Stock;
 use abyss::ways::{heading_tilt, wrapped};
-use abyss::{Event, FIRE, MINE, TABLET, Tuning, USE, World};
+use abyss::{Event, FIRE, MINE, TABLET, Tuning, USE, World, rig};
 use engine::prelude::*;
+
+mod pilot;
 
 /// The steps a person looks at a page before they press, and after a press.
 const READ: u32 = 150;
 const THINK: u32 = 45;
 
-/// How far from the boat they swim for a good, before they sail.
+/// How far from the boat they swim for a good, before they sail, and from the rig, before
+/// they have a boat.
 const SWIM: f32 = 520.0;
+const SWIM_FROM_THE_RIG: f32 = 900.0;
 
 /// What one hand has in mind: nothing the game knows of.
 #[derive(Clone, Default)]
@@ -229,6 +233,14 @@ impl Evening {
                 None => Press::Buy(good),
             }
         };
+        // The boat before all else.
+        if supply.sells(Good::Tender) {
+            if supply.credits >= Good::Tender.about().price {
+                return orders(Page::Orders, buy(Good::Tender));
+            }
+            let spare = supply.stores.lines().map(|(good, _)| good).find(|good| good.class() == Class::Raw);
+            return spare.and_then(|good| orders(Page::Orders, Press::Sell(good)));
+        }
         if self.saving() && supply.credits >= Good::Pike.about().price {
             return orders(Page::Orders, buy(Good::Pike));
         }
@@ -352,6 +364,7 @@ impl Evening {
     /// `reach` of the boat: where there is much of the first that is.
     fn course(&self, reach: f32) -> Option<Vec2> {
         let world = &self.world;
+        world.crafts.tender()?;
         let home = world.crafts.home().pos.ground();
         let of = |good: Good| {
             let all = world.mining.near(home, 2600.0);
@@ -390,6 +403,10 @@ impl Evening {
         let Some(to) = to else {
             return if tap && home.vel.length() < 12.0 { Input::NONE.holding(USE) } else { Input::NONE };
         };
+        // Out of the rig's drydock by its mouth.
+        let mouth = (rig::AT + rig::DOCK).ground() - vec2(0.0, 420.0);
+        let docked = (home.pos.ground() - (rig::AT + rig::DOCK).ground()).x.abs() < 60.0 && home.pos.y > mouth.y + 100.0 && home.pos.y < rig::AT.y + 280.0;
+        let to = if docked { mouth } else { to };
         let way = to - home.pos.ground();
         let turn = wrapped(trig::atan2(way.y, way.x) - home.heading);
         // The rudder bites only under way, so it slows to turn, and never
@@ -401,9 +418,25 @@ impl Evening {
     fn deck(&self, member: u8, hand: &mut Hand, tap: bool) -> (Input, Doing) {
         let world = &self.world;
         let diver = world.crew.get(member);
-        let home = world.crafts.home();
+        let home = world.home_of(member);
         (hand.home, hand.up, hand.spot) = (false, false, None);
         let press = |act: Act| if tap { Input::NONE.holding(act) } else { Input::NONE };
+        // Off the rig for good once they have a boat, which lies in its drydock.
+        if home.kind == CraftKind::Rig && let Some(boat) = world.crafts.tender() {
+            if world.prompt(member) == Some(Prompt::Climb { craft: boat.id }) {
+                return (press(USE), Doing::Deck);
+            }
+            let ladder = (boat.pose(world.tick).to_world(vec3(-20.0, -29.0, 0.0)) - rig::AT).ground();
+            if !rig::in_dock(boat.pos) {
+                return (self.walk(member, vec2(-160.0, -7.0)), Doing::Deck);
+            }
+            let by = vec2(4.0, if ladder.y > -48.0 && ladder.y < -18.0 { -48.0 } else { ladder.y });
+            if (diver.pos.ground() - by).length() < 5.0 {
+                let (look, _) = self.look(member, rig::AT + ladder.at_height(16.0));
+                return (Input { look, ..Input::NONE }, Doing::Deck);
+            }
+            return (self.walk(member, by), Doing::Deck);
+        }
         let station = |does: Does| {
             home.kind.stations().iter().find(|station| station.does == does).expect("the station").to.ground()
         };
@@ -444,7 +477,9 @@ impl Evening {
         if !pod && !sub && !self.work(member) {
             return (Input::NONE, Doing::Deck);
         }
-        let to = if diver.pos.y.abs() > 4.0 && diver.pos.x > -94.0 { vec2(-84.0, 0.0) } else { vec2(-140.0, 0.0) };
+        let to = if home.kind == CraftKind::Rig {
+            if diver.pos.x > -118.0 { vec2(-122.0, -7.0) } else { vec2(-160.0, -7.0) }
+        } else if diver.pos.y.abs() > 4.0 && diver.pos.x > -94.0 { vec2(-84.0, 0.0) } else { vec2(-140.0, 0.0) };
         (self.walk(member, to), Doing::Deck)
     }
 
@@ -452,9 +487,13 @@ impl Evening {
     fn walk(&self, member: u8, to: Vec2) -> Input {
         let diver = self.world.crew.get(member);
         let at = diver.pos.ground();
+        // On the rig by the way round what stands there.
+        let rig = diver.aboard() == Some(self.world.crafts.rig().id);
         // By the middle of the deck, through the door.
         let inside = |at: Vec2| at.x > 3.0;
-        let to = if at.x < -62.0 && to.x > -62.0 {
+        let to = if rig {
+            pilot::on_foot(at, to)
+        } else if at.x < -62.0 && to.x > -62.0 {
             // Up the steps from the stern, by their middle.
             vec2(if at.y.abs() > 3.0 { at.x } else { -50.0 }, 0.0)
         } else if inside(at) != inside(to) {
@@ -490,7 +529,7 @@ impl Evening {
             self.members().any(|other| other != member && self.hands[usize::from(other) - 1].spot == Some(spot))
         };
         let far = |node: &Node| (node.heart() - body).length();
-        (world.mining.near(home, SWIM))
+        (world.mining.near(home, if world.crafts.tender().is_some() { SWIM } else { SWIM_FROM_THE_RIG }))
             .filter(|node| wants.contains(&Good::of_ore(node.ore())))
             .filter(|node| !hand.left.contains(&node.spot) && !taken(node.spot) && self.reaches(member, node))
             .min_by(|a, b| far(a).total_cmp(&far(b)))
@@ -562,7 +601,8 @@ impl Evening {
             if matches!(world.prompt(member), Some(Prompt::Climb { .. })) {
                 return (press(USE), Doing::Home);
             }
-            let stern = world.crafts.home().pose(world.tick).to_world(vec3(-119.0, 0.0, -5.0));
+            let boat = world.crafts.tender().filter(|boat| !rig::in_dock(boat.pos));
+            let stern = boat.map_or(rig::AT + vec3(-138.0, -24.0, -5.0), |boat| boat.pose(world.tick).to_world(vec3(-119.0, 0.0, -5.0)));
             return (self.swim(member, hand, stern), Doing::Home);
         }
         let Some(node) = self.node(member, hand) else {

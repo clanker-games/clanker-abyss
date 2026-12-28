@@ -130,6 +130,8 @@ pub enum Good {
     // What came later goes at the end.
     Walker,
     WalkerPlating,
+    /// The first boat, which a crew buys once.
+    Tender,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -259,7 +261,7 @@ pub const GOODS: &[About] = &[
     about(Good::PlatingThree, "Plating III", Fitting, (0, 0, 4500), "The Grampus goes to the trench floor."),
     about(Good::Hold, "Cargo hold", Fitting, (0, 0, 800), "Room aboard for more cargo."),
     about(Good::Tubes, "Torpedo tubes", Fitting, (0, 0, 1100), "Torpedoes, and racks for more."),
-    about(Good::Workshop, "Workshop", Fitting, (0, 0, 900), "Make goods and refit at sea."),
+    about(Good::Workshop, "Workshop", Fitting, (0, 0, 900), "A bench aboard: make goods at sea."),
     about(Good::Medbay, "Medbay", Fitting, (0, 0, 1400), "Divers heal aboard."),
     about(Good::Sonar, "Sonar", Fitting, (0, 0, 1500), "A ping marks ore and creatures."),
     about(Good::DockingBay, "Docking bay", Fitting, (0, 0, 2400), "Carries a Pike in its belly."),
@@ -312,6 +314,7 @@ pub const GOODS: &[About] = &[
     about(Good::GreatDrive, "Great drive", Part, (4, 290, 0), "What turns her screw. Made at a base."),
     about(Good::Walker, crate::walker::TITLE, Vessel, (0, 0, 2600), "Walks the sea floor. Fist, drill and jets."),
     about(Good::WalkerPlating, crate::walker::PLATING_TITLE, Fitting, (0, 0, 2200), "The suit walks the trench floor."),
+    about(Good::Tender, "Tender", Vessel, (0, 0, 250), "A boat to live on. Dive and sail from her."),
 ];
 
 impl Good {

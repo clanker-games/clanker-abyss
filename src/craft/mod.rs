@@ -41,7 +41,7 @@ use crate::hulls::Hull as Bottom;
 use crate::ways::{pointing, wrapped};
 use crate::work::boat_wheel;
 use crate::hunt::Rig;
-use crate::{Tuning, boat, jetski, marlin, seabed, sub, walker, water};
+use crate::{Tuning, boat, jetski, marlin, rig, seabed, sub, walker, water};
 
 use deck::{Deck, Frame};
 use dock::Host;
@@ -83,6 +83,7 @@ impl VesselTuning {
             Class::Grampus => &self.grampus,
             Class::Marlin => &self.marlin,
             Class::Walker => &self.walker,
+            Class::Rig => &rig::STATS,
         };
         fits.stats(own, &self.fitting)
     }
@@ -92,7 +93,7 @@ impl VesselTuning {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CraftKind {
-    /// The boat the crew starts on.
+    /// The boat, the first a crew buys.
     Tender,
     /// The jetski: one rider astride her, on the water and never under it.
     Jetski,
@@ -104,6 +105,8 @@ pub enum CraftKind {
     Marlin,
     /// The walking suit: one driver, on the sea floor.
     Walker,
+    /// The rig, where a crew begins, which never moves: [`crate::rig`].
+    Rig,
 }
 
 /// A box in a craft's own frame, from its least corner to its greatest.
@@ -222,6 +225,7 @@ impl CraftKind {
             CraftKind::Grampus => "GRAMPUS",
             CraftKind::Marlin => "MARLIN",
             CraftKind::Walker => walker::NAME,
+            CraftKind::Rig => rig::NAME,
         }
     }
 
@@ -234,6 +238,7 @@ impl CraftKind {
             CraftKind::Grampus => Class::Grampus,
             CraftKind::Marlin => Class::Marlin,
             CraftKind::Walker => Class::Walker,
+            CraftKind::Rig => Class::Rig,
         }
     }
 
@@ -247,6 +252,7 @@ impl CraftKind {
             CraftKind::Grampus => &[],
             CraftKind::Marlin => marlin::BLOCKS,
             CraftKind::Walker => walker::BLOCKS,
+            CraftKind::Rig => rig::BLOCKS,
         }
     }
 
@@ -254,6 +260,7 @@ impl CraftKind {
         match self {
             CraftKind::Tender => boat::STATIONS,
             CraftKind::Marlin => marlin::STATIONS,
+            CraftKind::Rig => rig::STATIONS,
             CraftKind::Jetski | CraftKind::Pike | CraftKind::Grampus | CraftKind::Walker => &[],
         }
     }
@@ -268,6 +275,8 @@ impl CraftKind {
             CraftKind::Grampus => grampus::BOTTOMS,
             CraftKind::Marlin => marlin::BOTTOMS,
             CraftKind::Walker => walker::BOTTOMS,
+            // What grows by its legs was there before them.
+            CraftKind::Rig => &[],
         }
     }
 
@@ -280,6 +289,7 @@ impl CraftKind {
             CraftKind::Grampus => 190.0,
             CraftKind::Marlin => 76.0,
             CraftKind::Walker => 18.0,
+            CraftKind::Rig => rig::BOUND,
         }
     }
 
@@ -422,7 +432,7 @@ impl Craft {
             CraftKind::Jetski => jetski::pose(self, tick),
             CraftKind::Pike => sub::pose(self, tick),
             CraftKind::Marlin => marlin::pose(self, tick),
-            CraftKind::Walker => Pose { pos: self.pos, turn: Turn3::about_z(self.heading) },
+            CraftKind::Walker | CraftKind::Rig => Pose { pos: self.pos, turn: Turn3::about_z(self.heading) },
             CraftKind::Grampus => Pose {
                 pos: self.pos,
                 turn: pointing(self.heading, self.tilt),
@@ -485,6 +495,7 @@ impl Craft {
             CraftKind::Pike => sub::draw(self, d, part, tick, &lamps),
             CraftKind::Marlin => marlin::draw(self, d, part, tick, self.pose(tick).to_local(eye), lamps(self.pos)),
             CraftKind::Walker => walker::draw(&walker::Body::of(self), (&self.fits, &self.look), d, tick, &lamps),
+            CraftKind::Rig => rig::draw(self, d, part, tick, &lamps, eye),
             CraftKind::Grampus => {
                 let at = (self.pos, pointing(self.heading, 0.0));
                 outside::draw(d, &self.fits, &self.look, at, self.prop, &lamps, self.id, None);
@@ -730,10 +741,10 @@ impl Crafts {
         hulls
     }
 
-    /// The boat the crew lives on: the first there is.
+    /// What the crew lives on: its boat, and the rig until it has one. Never take it for
+    /// a boat: ask [`Crafts::tender`] for her.
     pub fn home(&self) -> &Craft {
-        (self.list.iter().find(|craft| craft.kind == CraftKind::Tender))
-            .expect("the crew always has its boat")
+        self.tender().unwrap_or_else(|| self.rig())
     }
 
     /// Whether a ball at `at` is in any craft or base.
@@ -782,7 +793,7 @@ impl Crafts {
                 }
                 continue;
             }
-            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Grampus | CraftKind::Jetski | CraftKind::Marlin | CraftKind::Walker) {
+            if craft.docked.is_some() || matches!(craft.kind, CraftKind::Rig | CraftKind::Grampus | CraftKind::Jetski | CraftKind::Marlin | CraftKind::Walker) {
                 continue;
             }
             let input = helm(craft.id);
@@ -842,8 +853,8 @@ impl Crafts {
                 return Err(format!("craft {} at ({}, {}, {}) is out of the water or under the floor", craft.id, at.x, at.y, at.z));
             }
         }
-        if !self.list.iter().any(|craft| craft.kind == CraftKind::Tender) {
-            return Err("the crew has no boat".into());
+        if self.list.iter().filter(|craft| craft.kind == CraftKind::Rig).count() != 1 {
+            return Err("there is no rig, or more than one".into());
         }
         for base in &self.bases {
             base.check(&tuning.base)?;

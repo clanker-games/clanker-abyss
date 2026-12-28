@@ -135,7 +135,7 @@ def house():
 
 
 def desks():
-    s = Solid("boat_desks", "What stands in the wheelhouse: the helm's desk, the chart table with its chart, a seat, and the refit console under the starboard window.")
+    s = Solid("boat_desks", "What stands in the wheelhouse: the helm's desk, the chart table with its chart, and a seat.")
     # The helm: a desk, a sloped panel and two screens; then the chart table and a seat.
     s.box((38.4, 0, 13.4), (4.8, 22, 8.8), IRON)
     s.prism([(35.4, 17.6), (41, 17.6), (41, 20.2)], -11, 11, STEEL_DARK)
@@ -148,11 +148,6 @@ def desks():
         s.box((x, y, 16.3), (wide, long, 0.25), key)
     s.box((9.5, 12.6, 11), (9, 4, 4), ("h", (40, -8)))
     s.box((9.5, 14.3, 14.6), (9, 0.9, 4), ("h", (40, -8)))
-    # The refit console under the starboard window, sloped to the aisle.
-    s.prism([(11.9, 9), (14.8, 9), (14.8, 17), (11.2, 15.4), (11.2, 14.2)], 18, 26, IRON, axis="x", ends=(STEEL_DARK, STEEL_DARK))
-    s.quad((23.4, 11.8, 15.85), (18.8, 11.8, 15.85), (18.8, 14.4, 17.0), (23.4, 14.4, 17.0), lit(("6", (0, 12))))
-    for y in (12.3, 13.9):
-        s.box((24.7, y, 15.4 + (y - 11.2) * 0.444 + 0.1), (1.0, 0.9, 0.5), RED if y < 13 else HAZARD)
     return s
 
 

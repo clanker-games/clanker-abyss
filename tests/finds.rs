@@ -26,7 +26,7 @@ fn played(world: World, script: &str) -> (World, Vec<Event>) {
 /// A game whose first member swims beside a box and looks at it, after a
 /// script that says who is there.
 fn beside(find: usize, script: &str) -> World {
-    let (mut world, _) = played(World::new(5, Tuning::default()), script);
+    let (mut world, _) = played(World::new(5, Tuning { start: "boat".into(), ..Tuning::default() }), script);
     world.life.creatures.clear();
     world.tuning.life.upkeep_every = u32::MAX;
     let at = places()[find];

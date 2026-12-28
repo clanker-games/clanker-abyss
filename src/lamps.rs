@@ -26,7 +26,7 @@ use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::water::{self, Cone, Side};
 use crate::ways::{aside, facing, pointing, smooth};
-use crate::{World, arms, mining, supply};
+use crate::{World, arms, mining, rig, supply};
 
 /// How far a light reaches, in units, and how strong it is, of 1.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -522,6 +522,16 @@ impl World {
                     lamps.beam(floods, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("marlin", craft.id));
                     if side != Some(Side::Under) {
                         lamps.glow(pose.to_world(vec3(-30.0, 0.0, 38.0)), PALE, tuning.deck, 1.0, ("marlin", craft.id));
+                    }
+                }
+                // Over its decks and its drydock, and under it one for who swims there.
+                CraftKind::Rig => {
+                    let lit = if side == Some(Side::Under) { &[][..] } else { &rig::LAMPS[..] };
+                    for at in lit {
+                        lamps.glow(rig::AT + *at, PALE, tuning.deck, 1.0, ("rig", craft.id));
+                    }
+                    if side != Some(Side::Over) {
+                        lamps.glow(rig::AT + rig::DOCK + vec3(0.0, 0.0, -14.0), PALE, tuning.deck, 1.0, ("dock", craft.id));
                     }
                 }
                 _ if side == Some(Side::Over) => {}

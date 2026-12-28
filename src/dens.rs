@@ -14,6 +14,7 @@ use engine::prelude::*;
 use crate::heights::{east_tunnel_places, first_tunnel_places};
 use crate::calm::round_at;
 use crate::life::{Kind, nearest};
+use crate::rig;
 use crate::seabed::{ATOLL, BASE_SITE, BLUE_HOLE, EAST, Pass, SOUTH, START_BOAT, WRECK, Zone, floor_height, mixed, roof, solid, solid_but_giants};
 
 /// Creatures that live together.
@@ -268,6 +269,11 @@ pub fn dens() -> &'static [Den] {
             home: SQUID.at_height(floor_height(SQUID.x, SQUID.y) + 170.0),
             count: 1,
         });
+        // Nothing hunts by the rig, which came last. A den keeps its place in the list, so
+        // what hunted there makes way for jellies.
+        for den in dens.iter_mut().filter(|den| den.kind.hunts() && rig::off(den.home.ground()) < QUIET) {
+            den.kind = Kind::Jelly;
+        }
         dens
     })
 }

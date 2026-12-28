@@ -33,6 +33,7 @@ use crate::shoals;
 use crate::sites;
 use crate::surface;
 use crate::pieces;
+use crate::rig;
 use crate::water::{self, Hidden, Hides};
 use crate::wreck;
 use crate::heights::{self, FIRST, Over, from_shore, noise};
@@ -2276,6 +2277,10 @@ fn cleared(spot: &Spot) -> bool {
         Some((wide, _)) => wide * spot.scale() + 8.0,
         None => 0.0,
     };
+    // Nor does anything stand where the rig does.
+    if rig::takes(at, room) {
+        return true;
+    }
     // Nor does a rock stand in the way through a skeleton.
     if room > 0.0 && giants::among_ribs(at, room - 8.0) {
         return true;

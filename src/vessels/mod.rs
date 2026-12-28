@@ -32,7 +32,7 @@ use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
 use crate::ways::{between, unit};
-use crate::{Event, Place3, Tuning, World, jetski, marlin, seabed, sub, walker};
+use crate::{Event, Place3, Tuning, World, jetski, marlin, rig, seabed, sub, walker};
 
 /// What happens to a craft or a base. `hull` is the id of either.
 ///
@@ -168,7 +168,8 @@ fn in_the_way(crafts: &Crafts, own: u32) -> Vec<(Vec3, f32)> {
             // One on the hook is out of the water, and would be driven under.
             CraftKind::Jetski if craft.docked.is_some() => balls.push((frame.pos, 10.0)),
             CraftKind::Pike if crafts.on_crane(craft).is_some() => balls.push((frame.pos, 14.0)),
-            CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker => {}
+            // The rig is ground to her, as the rocks are.
+            CraftKind::Pike | CraftKind::Jetski | CraftKind::Walker | CraftKind::Rig => {}
             CraftKind::Tender => balls.extend(
                 [-84.0, -55.0, -26.0, 3.0, 32.0, 60.0].map(|x| (frame.to_world(vec3(x, 0.0, 4.0)), 22.0)),
             ),
@@ -441,12 +442,13 @@ impl World {
         let rigs: Vec<f32> = self.crafts.bases.iter().map(|base| self.rigs_take(base.id)).collect();
         let World { tuning, crafts, crew, life, ids, tick, kills, supply, .. } = self;
         let tick = *tick;
-        let home = crafts.home().pos;
+        let homes: Vec<Craft> = crafts.homes().cloned().collect();
+        let by_home = |at: Vec3, reach: f32| homes.iter().any(|home| home.off(at) <= reach);
         let mut lost = Vec::new();
         for index in 0..crafts.list.len() {
             let (id, kind) = (crafts.list[index].id, crafts.list[index].kind);
             crafts.list[index].gear.step(tick, &tuning.vessels.gear);
-            if kind == CraftKind::Tender || crafts.list[index].sinking > 0 {
+            if matches!(kind, CraftKind::Tender | CraftKind::Rig) || crafts.list[index].sinking > 0 {
                 continue;
             }
             // A docked sub goes where its berth does.
@@ -503,7 +505,7 @@ impl World {
                 craft.vel = craft.vel * 0.2;
             }
             let fed = berth.is_some()
-                || (crafts.list[index].pos - home).length() <= tuning.boat.reach
+                || by_home(crafts.list[index].pos, tuning.boat.reach)
                 || crafts.moored(&crafts.list[index], tuning).is_some();
             let craft = &mut crafts.list[index];
             if craft.dead {
@@ -537,7 +539,7 @@ impl World {
                 lost.push(id);
             }
             // What hears it go by.
-            let near_home = (craft.pos - home).length() <= tuning.boat.safe;
+            let near_home = by_home(craft.pos, tuning.boat.safe);
             if share > 0.3 && !near_home && tick.wrapping_add(id * 7).is_multiple_of(LISTEN_EVERY) {
                 life.alert(craft.pos, HEARD * share * stats.noise);
             }
@@ -705,7 +707,7 @@ impl World {
                 self.supply.lost_walkers += 1;
                 self.tell(&format!("The {} is lost: orbit sends another for a quarter", walker::NAME));
             }
-            CraftKind::Tender | CraftKind::Grampus => {}
+            CraftKind::Tender | CraftKind::Grampus | CraftKind::Rig => {}
         }
         events.push(Event::CraftLost { craft: id, kind, at: craft.pos.into() });
         for member in 1..=self.crew.divers.len() as u8 {
@@ -770,27 +772,44 @@ impl World {
         prey
     }
 
-    /// The crafts a refit console works on: the one it stands in, and every
-    /// other docked in it or by it.
+    /// The crafts a refit console works on. That of the rig: all that lie in its drydock.
+    /// A base's: what is docked in its pools or moored by one. The large sub's own: her
+    /// alone. What hangs from a craft there or is in its bay goes with it.
     pub fn yard(&self, at: u32) -> Vec<u32> {
-        let own = self.crafts.get(at).map(|craft| craft.id);
-        let docked = self.crafts.all_docked_in(at).map(|craft| craft.id);
-        let by = (self.crafts.list.iter())
-            .filter(|craft| craft.id != at && craft.docked.is_none())
-            .filter(|craft| {
-                let home = self.crafts.home();
-                let by_home = home.id == at
-                    && craft.whole()
-                    && (craft.pos - home.pos).length() <= self.tuning.boat.reach + grampus::LONG / 2.0;
-                by_home || self.crafts.moored(craft, &self.tuning) == Some(at)
-            })
-            .map(|craft| craft.id);
-        own.into_iter().chain(docked).chain(by).collect()
+        let rig = self.crafts.rig().id == at;
+        let lies = |craft: &&Craft| match craft.docked {
+            None if rig => self.crafts.dry_docked(craft),
+            None => craft.id == at || self.crafts.moored(craft, &self.tuning) == Some(at),
+            Some(_) => false,
+        };
+        let mut yard: Vec<u32> = self.crafts.list.iter().filter(lies).map(|craft| craft.id).filter(|id| !rig || *id != at).collect();
+        let hosts: Vec<u32> = yard.iter().copied().chain([at]).collect();
+        yard.extend(hosts.into_iter().flat_map(|host| self.crafts.all_docked_in(host).map(|craft| craft.id)));
+        yard
+    }
+
+    /// Whether a craft may be fitted out where it is: in the rig's drydock, in a base's
+    /// pool or moored by one, or aboard one that is. Paint and a name it takes anywhere.
+    pub fn may_refit(&self, craft: &Craft) -> bool {
+        match craft.docked {
+            Some(Host::Pool(_)) => true,
+            Some(Host::Craft(host)) => self.crafts.get(host).is_some_and(|host| self.may_refit(host)),
+            None => self.crafts.dry_docked(craft) || self.crafts.moored(craft, &self.tuning).is_some(),
+        }
+    }
+
+    /// Whether a place is so near the boat or the rig that nothing hunts there, or no
+    /// more than `past` farther off.
+    pub(crate) fn by_home(&self, at: Vec3, past: f32) -> bool {
+        self.crafts.homes().any(|home| home.off(at) <= self.tuning.boat.safe + past)
     }
 
     /// A craft's kind and name, for a list.
     pub fn name_of(&self, id: u32) -> String {
         let craft = self.crafts.get(id);
+        if craft.is_some_and(|craft| craft.kind == CraftKind::Rig) {
+            return rig::NAME.into();
+        }
         craft.map_or_else(|| "BASE".into(), |craft| format!("{} {}", craft.kind.title(), craft.look.name()))
     }
 }

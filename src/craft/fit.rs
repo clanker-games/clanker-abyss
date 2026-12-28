@@ -25,6 +25,8 @@ pub enum Class {
     Marlin,
     /// The walking suit, for one on the sea floor.
     Walker,
+    /// The rig, which takes none.
+    Rig,
 }
 
 /// What a slot takes.
@@ -97,6 +99,7 @@ pub const fn slots(class: Class) -> &'static [Sort] {
             Sort::Room,
             Sort::Bay,
         ],
+        Class::Rig => &[],
         Class::Walker => &[Sort::Hull, Sort::Core, Sort::Lights, Sort::Sonar, Sort::Weapon],
     }
 }
@@ -198,10 +201,10 @@ impl Fitting {
                 matches!(class, Class::Pike | Class::Grampus | Class::Walker)
             }
             Fitting::Tubes | Fitting::Warheads => matches!(class, Class::Pike | Class::Grampus),
-            Fitting::TwinScrews => !matches!(class, Class::Jetski | Class::Walker),
-            Fitting::SilentDrive => !matches!(class, Class::Jetski | Class::Marlin | Class::Walker),
-            Fitting::Sonar => !matches!(class, Class::Jetski | Class::Marlin),
-            Fitting::Floodlights => true,
+            Fitting::TwinScrews => !matches!(class, Class::Jetski | Class::Walker | Class::Rig),
+            Fitting::SilentDrive => !matches!(class, Class::Jetski | Class::Marlin | Class::Walker | Class::Rig),
+            Fitting::Sonar => !matches!(class, Class::Jetski | Class::Marlin | Class::Rig),
+            Fitting::Floodlights => !matches!(class, Class::Rig),
         }
     }
 
@@ -252,7 +255,7 @@ impl Fitting {
             Fitting::Decoys => "a noise to chase, not you",
             Fitting::Hold => "room for more cargo",
             Fitting::PikeHold => "a second ore basket",
-            Fitting::Workshop => "craft and refit at sea",
+            Fitting::Workshop => "a bench to craft at sea",
             Fitting::Medbay => "mends divers aboard",
             Fitting::DockingBay => "carries a Pike in the belly",
             Fitting::RivetGun => "a fast gun, runs on power",

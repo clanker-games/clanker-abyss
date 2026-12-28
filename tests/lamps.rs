@@ -79,7 +79,7 @@ fn before(mut world: World) -> World {
 /// what it did; and none is in a scene with rooms, for light goes through walls.
 #[test]
 fn no_lamp_shows_by_day_on_the_reef_or_to_an_eye_in_rooms() {
-    for start in ["boat", "deck", "shop", "dive", "jetski", "sub", "davit", "lantern", "ore", "hunt", "afloat", "grampus", "base", "fitted", "ring", "walker"] {
+    for start in ["platform", "boat", "deck", "shop", "dive", "jetski", "sub", "davit", "lantern", "ore", "hunt", "afloat", "grampus", "base", "fitted", "ring", "walker"] {
         // The start afloat is by the blue hole, whose jellies far down do light the
         // walls: one floats over the reef here.
         let mut world = staged(if start == "afloat" { "ore" } else { start });
@@ -426,9 +426,10 @@ fn turned(heading: f32, place: Vec3) -> Vec3 {
     facing(heading, 0.0) * place.x + aside(heading) * place.y + vec3(0.0, 0.0, place.z)
 }
 
-/// The number of the first creature let loose: how its jaws and wings are goes by it,
-/// and so by how many are awake.
+/// The number of the first creature let loose, and the beat its jaws and wings are at,
+/// which would else go by how many things there are in the world.
 const POSED: u32 = 46;
+const BEATS: u32 = 62;
 
 /// Creatures loose round the first diver, blasts among them, and two flares.
 fn fought(mut world: World, creatures: &[(Kind, Vec3)]) -> World {
@@ -439,6 +440,7 @@ fn fought(mut world: World, creatures: &[(Kind, Vec3)]) -> World {
         world.life.loose(&mut world.ids, &life, *kind, from + turned(heading, *at));
         let creature = world.life.creatures.last_mut().expect("it is loose");
         (creature.heading, creature.id) = (heading + 3.1, POSED + n as u32);
+        creature.beat = (BEATS + n as u32).wrapping_mul(53);
     }
     for (off, born) in [(vec3(80.0, -40.0, 6.0), 997), (vec3(120.0, 30.0, 14.0), 990)] {
         world.arms.blasts.push(Blast { pos: from + turned(heading, off), reach: 80.0, born });

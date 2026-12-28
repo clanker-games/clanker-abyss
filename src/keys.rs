@@ -138,6 +138,7 @@ impl World {
                 };
                 match craft.kind {
                     CraftKind::Tender | CraftKind::Marlin => may(Habit::Steer, Hint::note("up and down: throttle, left and right: rudder")),
+                    CraftKind::Rig => {}
                     CraftKind::Jetski => may(Habit::Ride, Hint::note("up and down: go, left and right: steer")),
                     CraftKind::Grampus => {
                         may(Habit::Command, Hint::note("up, down: speed  left, right: rudder"));

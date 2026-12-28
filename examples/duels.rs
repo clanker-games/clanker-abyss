@@ -121,7 +121,7 @@ fn diver(seed: u32, foes: &[(Kind, u32)], weapon: Good, gun: bool) -> End {
     if gun {
         diver.kit.rig.on.push(Good::ShoulderGun);
     }
-    world.crafts.list.retain(|craft| craft.kind == CraftKind::Tender);
+    world.crafts.list.retain(|craft| matches!(craft.kind, CraftKind::Tender | CraftKind::Rig));
     let most = world.crew.get(1).gear(&world.tuning).health;
     world.crew.get_mut(1).health = most;
     let speed = if weapon == Good::BrimstoneGun { world.tuning.arms.slug_speed } else { 400.0 };

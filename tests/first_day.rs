@@ -5,10 +5,14 @@
 
 use abyss::crew::{At, Prompt};
 use abyss::mining::Node;
+use abyss::craft::CraftKind;
+use abyss::rig;
 use abyss::seabed::{floor_height, solid};
 use abyss::supply::SupplyEvent;
 use abyss::{FIRE, MINE, Tuning, USE, World};
 use engine::prelude::*;
+
+mod pilot;
 
 /// Turns a hand's view toward a heading and a tilt, no faster than a wrist.
 fn look(world: &World, member: u8, to: Vec3) -> (i16, i16) {
@@ -53,8 +57,16 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             if laden && world.prompt(member) == Some(Prompt::Store) {
                 return if press { hand.holding(USE) } else { hand };
             }
-            // To the locker with ore, or off the stern when rested.
-            let goal = if laden {
+            // To the locker with ore, or off to the reef when rested: from the rig by the
+            // gate in its west rail, from a boat by her stern.
+            let goal = if craft.kind == CraftKind::Rig {
+                let feet = diver.pos.ground();
+                let to = if laden { vec2(-100.0, -76.0) } else if feet.x < -119.0 { vec2(-160.0, feet.y) } else { vec2(-122.0, -7.0) };
+                if !laden && !rested {
+                    return hand;
+                }
+                pilot::on_foot(feet, to).at_height(20.0)
+            } else if laden {
                 vec3(-34.0, 10.0, 20.0)
             } else if rested && diver.pos.x > -60.0 && diver.pos.y.abs() > 4.0 {
                 vec3(diver.pos.x - 6.0, 0.0, 20.0)
@@ -79,8 +91,8 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             if matches!(world.prompt(member), Some(Prompt::Climb { .. })) {
                 return if press { hand.holding(USE) } else { hand };
             }
-            // By the stern, where the ladder is.
-            let home = world.crafts.home().pose(world.tick).to_world(vec3(-119.0, 0.0, -6.0));
+            // By the rig's ladder on the reef's side.
+            let home = rig::AT + vec3(-138.0, -24.0, -6.0);
             hand.look = look(world, member, home);
             hand.up = true;
             hand.a = world.body(member).z < -4.0;
@@ -89,7 +101,7 @@ fn hand(world: &World, member: u8, step: u32) -> Input {
             let body = world.body(member);
             let near = |node: &Node| (node.heart() - body).length();
             let Some(node) = (world.mining.near(body.ground(), 900.0))
-                .filter(|node| node.is_cut() && node.left > 0 && node.heart().z > -170.0)
+                .filter(|node| node.is_cut() && node.left > 0 && node.heart().z > -110.0)
                 .min_by(|a, b| near(a).total_cmp(&near(b)))
             else {
                 return hand;

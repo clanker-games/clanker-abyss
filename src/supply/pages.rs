@@ -712,7 +712,7 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
                 }
             }
             Some(Page::Orders) => {
-                "Order goods and they drop by the boat. A pod costs the same full or not."
+                "Order goods and they drop close by. A pod costs the same full or not."
             }
             Some(Page::Workshop) => "Parts that are short are made on the way, if you have the ore.",
             Some(Page::Rig) => "A better suit holds more. Each place takes one of the two made for it.",

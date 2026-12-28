@@ -1367,7 +1367,9 @@ impl World {
     /// The head of one in the boat's wheelhouse, under its roof: up on a desk there it
     /// is in it.
     fn under_the_roof(&self, member: u8, head: Vec3) -> Vec3 {
-        let home = self.crafts.home();
+        let Some(home) = self.crafts.tender() else {
+            return head;
+        };
         if self.figure_aboard(member) != Some(home.id) || boat::in_the_house(self.figure_feet(member)) == 0.0 {
             return head;
         }

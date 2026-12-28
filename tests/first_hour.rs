@@ -13,11 +13,13 @@ use abyss::supply::goods::Good;
 use abyss::supply::screens::{Page, Press, View, widgets};
 use abyss::craft::{CraftKind, Does};
 use abyss::ways::{heading_tilt, wrapped};
-use abyss::{Event, FIRE, MINE, TABLET, Tuning, USE, World};
+use abyss::{rig, Event, FIRE, MINE, TABLET, Tuning, USE, World};
 use engine::assets::Assets;
 use engine::buttons::Names;
 use engine::prelude::*;
 use engine::{Device, Overlay, rasterize_at};
+
+mod pilot;
 
 struct Bot {
     world: World,
@@ -126,14 +128,16 @@ impl Bot {
         }
     }
 
-    /// Walk on the deck to a place in the boat's own frame.
+    /// Walk on the deck to a place in the boat's own frame, or the rig's.
     fn walk(&mut self, to: Vec2) {
         for _ in 0..1200 {
             let diver = self.world.crew.get(1);
-            let go = to - diver.pos.ground();
-            if go.length() < 3.0 || diver.at == At::Water {
+            let feet = diver.pos.ground();
+            if (to - feet).length() < 3.0 || diver.at == At::Water {
                 return;
             }
+            let rig = self.world.crafts.rig().id;
+            let go = if diver.aboard() == Some(rig) { pilot::on_foot(feet, to) } else { to } - feet;
             let turn = wrapped(trig::atan2(go.y, go.x) - diver.heading);
             let count = (turn * 0.4 / self.world.tuning.diver.sensitivity).clamp(-60.0, 60.0) as i16;
             self.step(Input {
@@ -179,8 +183,13 @@ impl Bot {
         }
     }
 
-    /// Aft by the steps, and in.
+    /// Off the rig by the gate on the reef's side, or aft by a boat's steps, and in.
     fn dive(&mut self) {
+        if self.world.crafts.tender().is_none() {
+            self.walk(vec2(-122.0, -7.0));
+            self.walk(vec2(-160.0, -7.0));
+            return;
+        }
         self.walk(vec2(-66.0, 0.0));
         self.walk(vec2(-130.0, 0.0));
     }
@@ -195,7 +204,11 @@ impl Bot {
                 continue;
             }
             // By the stern, just under the surface.
-            let stern = self.world.crafts.home().pose(self.world.tick).to_world(vec3(-119.0, 0.0, -5.0));
+            let stern = match self.world.crafts.tender() {
+                Some(boat) => boat.pose(self.world.tick).to_world(vec3(-119.0, 0.0, -5.0)),
+                // Or by the rig's ladders on the reef's side.
+                None => rig::AT + vec3(-138.0, -24.0, -5.0),
+            };
             self.swim(stern);
         }
     }
@@ -293,8 +306,8 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
     bot.shot("ordered");
     bot.tap(USE);
     assert_eq!(bot.asked(), Some("first_fetch"));
-    // It falls, and they watch it from the stern.
-    bot.walk(vec2(-66.0, 0.0));
+    // It falls, and they watch it from the rail.
+    bot.walk(vec2(-118.0, -7.0));
     while bot.world.supply.drops[0].lands > bot.world.tick {
         let drop = &bot.world.supply.drops[0];
         let sky = drop.pos(bot.world.tick, &bot.world.tuning.supply.drop);
@@ -344,7 +357,7 @@ fn a_new_player_can_gather_send_order_fetch_and_wear() {
         }
         bot.gather(good, pack.count(good) + count);
     }
-    assert_eq!(told(&bot), "Climb aboard: you have all for Working kit");
+    assert_eq!(told(&bot), "Climb up on the rig: you have all for Working kit");
     bot.aboard();
     bot.step(Input::NONE);
     assert_eq!(told(&bot), "Make the parts for Working kit");

@@ -211,7 +211,7 @@ fn she_is_bought_and_boarded() {
     assert_eq!(world.supply.credits, 400);
     for _ in 0..60 * 90 {
         step(&mut world, &Input::NONE);
-        if world.crafts.list.len() > 1 {
+        if world.crafts.list.len() > 2 {
             break;
         }
     }

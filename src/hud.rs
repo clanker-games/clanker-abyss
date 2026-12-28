@@ -113,11 +113,11 @@ fn under_the_middle(world: &World, member: u8) -> Option<Under> {
     } else if sub.is_some_and(|craft| craft.docked.is_some() && !world.lets_down(craft)) || world.kept_up_for(member) {
         ("NO WATER UNDER HER TO GO DOWN ON".into(), AMBER)
     } else if sub.is_some_and(|craft| world.serviced(craft)) {
-        ("BY THE BOAT: MENDING AND LOADING".into(), GOOD)
+        (format!("BY THE {}: MENDING AND LOADING", if world.home_of(member).kind == CraftKind::Rig { "RIG" } else { "BOAT" }), GOOD)
     } else if diver.kit.heal_held > 8 && diver.kit.heal_held < HEAL_HOLD && diver.kit.pack.count(Good::Medgel) > 0 {
         ("USING A MEDGEL".into(), GOOD)
     } else if diver.full || (wades && no_room_for(world, member)) {
-        ("NO ROOM: STOW IT ABOARD THE BOAT".into(), AMBER)
+        ("NO ROOM: STOW IT ABOARD".into(), AMBER)
     } else {
         // Who rides past sees where they go, and it is in the way of who aims a gun: the
         // bar says how to get off.

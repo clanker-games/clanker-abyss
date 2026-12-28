@@ -1,11 +1,11 @@
 # Supply: goods, contracts, drops and dive gear
 
-How the crew goes from a small boat over a reef to a great sub in the trench. The code is `src/supply/`, the numbers a person tunes are `[supply]` in `tuning.toml`, and the rules are held by `tests/supply_*.rs`.
+How the crew goes from a rig over a reef to a great sub in the trench. The code is `src/supply/`, the numbers a person tunes are `[supply]` in `tuning.toml`, and the rules are held by `tests/supply_*.rs`.
 
 ## The loop
 
 1. Dive and gather: scrap, kelp, silica and copper on the reef, richer goods deeper. A pack holds little, and air is short, so a trip is a choice.
-2. Come aboard: ore and parts go into the crew's stores by themselves.
+2. Come up on the rig, or aboard the boat once there is one: ore and parts go into the crew's stores by themselves.
 3. At the terminal, send goods up for a contract, or sell what is spare.
 4. A contract pays, and opens goods. Order them, and they drop from orbit: a light high up, a chute, a splash and a beacon. Swim out and open the pod, or bring the boat beside it.
 5. Wear or fit what came, and dive deeper.
@@ -26,7 +26,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | Tier | Contract | Wants | Opens |
 |---|---|---|---|
 | 1 Reef | First claim | scrap, copper | steel tank, satchel, hand lamp; the noise maker is open from the start |
-| | Working kit | plate, wire, glass | the jetski, cutter, bolt gun, ribbed suit |
+| | Working kit | plate, wire, glass | the TENDER, the crew's first boat, the jetski, cutter, bolt gun, ribbed suit |
 | | Footing | kelp, silica, plate | foundation, room, tube, hatch, shaft, extractor |
 | 2 Shelf | Sea legs | plate, wire, glass | the Pike, torpedoes, her rivet gun, floodlights, sentry, turret |
 | | Deeper lungs | weave, biogel | the Marlin, twin tank, plated suit, cells, brace, bunk, suit bay, headlamp, spare lung, TNT |
@@ -42,6 +42,10 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
 
 A contract that wants parts says on its page what is still to be picked up for them, under TO FIND.
+
+## The first boat
+
+A new crew has none: it starts on the rig, and all that the first contracts want lies within a swim of it. `Good::Tender` opens with Working kit and costs the 250 that contract pays, so whatever the first contract's pay went on, she can be had at once. The two pay 370. There is one a crew, `Supply::has_boat`: ordered once, she is off the shelf, and a second is refused, `Refusal::OneBoat`. Ordered from the rig she comes down in its drydock, `Place::dock`, and nowhere else. `World::next_for` says to order her before anything of the third contract, Footing, whose 8 kelp grow a sail away: it is what the boat is for. Nobody can be left with no boat and no way to one: ore by the rig grows back, sells from the rig, and `tests/platform.rs` counts it.
 
 ## Requests
 

@@ -226,7 +226,7 @@ impl World {
     pub(crate) fn stage_squid(&mut self) {
         self.stage_grampus();
         let at = vec3(3350.0, 2190.0, floor_height(SQUID.x, SQUID.y) + 190.0);
-        for craft in self.crafts.list.iter_mut().filter(|craft| craft.kind != CraftKind::Tender) {
+        for craft in self.crafts.list.iter_mut().filter(|craft| !matches!(craft.kind, CraftKind::Tender | CraftKind::Rig)) {
             let off = if craft.kind == CraftKind::Grampus { Vec3::ZERO } else { grampus::BAY_HANG };
             (craft.pos, craft.heading) = (at + off, -std::f32::consts::FRAC_PI_2);
         }
@@ -241,7 +241,9 @@ impl World {
             let near = |other: &&crate::dens::Den| (other.home - den.home).length() < 900.0 && matches!(other.kind, Kind::Lancer | Kind::GreatShark | Kind::Maw | Kind::Coiler | Kind::Snapper);
             dens().iter().filter(near).count()
         };
-        let sharks = dens().iter().filter(|den| den.kind == Kind::Shark && den.home.z < -160.0 && den.home.z > -340.0);
+        // Not by the rig, round which nothing hunts.
+        let far = |den: &&crate::dens::Den| crate::rig::off(den.home.ground()) > 1500.0;
+        let sharks = dens().iter().filter(|den| den.kind == Kind::Shark && den.home.z < -160.0 && den.home.z > -340.0).filter(far);
         let den = sharks.min_by_key(|den| others(den)).expect("a den of sharks");
         let ways = (0..16).map(|n| Vec2::from_angle(n as f32 * std::f32::consts::TAU / 16.0 - 3.0));
         let places = ways.map(|way| den.home + (way * 170.0).at_height(0.0));

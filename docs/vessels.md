@@ -34,6 +34,16 @@ Most of the sea is behind a wall from any one place, so `src/craft/sight.rs` wor
 - A large sub at 0 points is a wreck: flooded, dark and on the floor. She is not lost. Divers patch her from outside, holding `use` by her hull, and at 60 points she lives again, with a little power, to be pumped out. One who stands at the damage console patches a hull with no breach open, on its power. A small sub at 0 points is gone.
 - She is a row of balls to rock, to other hulls and to what bites, and a bite opens its breach in the room by the ball it was at. Her plates turn part of every bite, `thick`, so small teeth do little. A creature is pushed out of any hull or base it would swim into.
 
+## The rig
+
+`src/rig.rs`, drawn by `scripts/art_rig.py`. It is a craft that never moves, `CraftKind::Rig`, so walking, stations, ladders and prompts are those of a boat. Every world has one, `Crafts::rig`, at `rig::AT`: a work deck 9 units over the water with a deck on top of it, and beside it the drydock, a channel 110 wide and 300 long between a quay and a pier, open in the north, with a gantry over its south end.
+
+- A new crew stands on it with no boat, `start = "platform"`. `Crafts::tender` is the boat, if there is one, and `Crafts::home` the boat or else the rig. `World::home_of` is the one of the two that is nearer to a member: who goes out cold wakes there.
+- It has what the TENDER has for a crew: orders, bench, stores, chart table, full tanks, and it mends, loads and empties the craft within `[boat] reach` of it, hauls in pods and lifts base parts. It has no cranes: a PIKE's davit and the jetski's hook are the boat's. It cannot be hurt, and nothing hunts by it.
+- `use` takes one over from a deck to a craft that lies beside it, `World::step_across`, where that one's ladder is in reach and both lie still. Its ladders inside the drydock stand where a boat's middle is, so change them with `rig::CRADLE`, where she comes down.
+- Boats meet its decks as a box, `rig::meets`; swimmers, subs and creatures its legs and bars as capsules, `rig::in_rig`, part of `seabed::solid`. A PIKE goes under it between the legs, and the GRAMPUS fits the drydock at any depth.
+- In every start but `platform` it is the last of the crafts, and a save with none gets it at the end, so a place in the list still names the same craft. `tests/platform.rs` holds all this and `cargo run -q --release --example rig` draws it to `out/rig/`.
+
 ## Fittings and looks
 
 `src/craft/fit.rs`, `src/craft/look.rs`. A kind of craft has slots, each of one sort: hull, engine, core, lights, sonar, weapon, store, room, bay. A fitting names its sort and the kinds it fits, and has effects, a table in `tuning.toml`. `Fits::stats` is the craft's numbers with everything fitted, and is the only place an effect is applied. A fitting is a good that Supply sells and drops; fitting one takes it from the crew's stores, and taking it off puts it back. Looks are paint, trim and a name made of two words, free, changed at the same console.
@@ -48,7 +58,7 @@ The PIKE has a second weapon slot, the last of her slots, so that an old save's 
 
 A small sub docks from below, in the large one's bay or a base's pool, with `use` at its helm within reach of the berth. Docked it is fed, mended, loaded and refitted, goes where its host goes, and is boarded from inside. The boat has a berth for one too, under her davit: "The boat's cranes" below. A large sub lying still by a pool room is moored, which feeds and mends her too. What feeds it all is the base's own power.
 
-A refit console works on the craft it stands in and on whatever is docked or moored by it. The TENDER's, under the starboard window of the wheelhouse, `Does::Refit`, works on every craft beside her.
+Craft are fitted out in the rig's drydock and by a base's dock pool, and nowhere at sea: `World::may_refit`. The rig's console, `Does::Refit`, works on every craft that lies still in the drydock, `Crafts::dry_docked`, and on what is docked or moored in one; the pool's on what is docked or moored by it. The GRAMPUS's own console paints and names her and what is in her bay anywhere, and refuses a fitting where she may not have it, with where she may, `hands::NOT_HERE`.
 
 The chart is read at two places: the TENDER's chart table, to port as one comes into the wheelhouse, `Does::Chart`, and the round table of the GRAMPUS's chart room, `Post::Chart`. The boat's is read from anywhere near the table by one who looks at it, `Sight` of its station, which goes before the wheel and the refit console for them and for nobody else. Both open `Page::Chart`, which `src/chart.rs` works and draws: what the crew has charted, and the pins they set on it.
 

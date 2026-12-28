@@ -96,7 +96,7 @@ Abyss Miner's boat, the TENDER.
 | `boat_paint_6` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In green. |
 | `boat_paint_7` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
 | `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, and the roof. |
-| `boat_desks` | 36 x 29 x 11 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, a seat, and the refit console under the starboard window. |
+| `boat_desks` | 36 x 29 x 11 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, and a seat. |
 | `boat_glass` | 31 x 31 x 9 | 18 | The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass. |
 | `boat_rails` | 171 x 47 x 28 | 9 | The TENDER's rails: round the bow, along the stern, and the ladder to the roof. |
 | `boat_ladder` | 1 x 8 x 19 | -20 | The ladder at the TENDER's stern, what of it is in the water. It is a solid of its own so that a swimmer under the water sees it. |
@@ -112,6 +112,47 @@ Abyss Miner's boat, the TENDER.
 | `boat_crane` | 38 x 6 x 27 | 0 | The aft deck's crane, its foot on the deck, its arm along +x: the game turns it about z. |
 | `boat_davit` | 33 x 6 x 37 | 0 | The davit that a PIKE hangs from, its foot on the aft deck, its arm along +x to a sheave 28 out and 33 up, with a lamp on its head: the game turns it over the starboard side. |
 | `boat_hook` | 4 x 2 x 6 | -6 | A crane's hook, its origin where the line holds it. |
+
+## rig.mesh
+
+The rig of Abyss Miner, where a crew begins.
+
+| Solid | Size, x y z | Lowest z | What it is |
+| --- | --- | --- | --- |
+| `rig_legs_wet` | 140 x 241 x 164 | -163 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_legs_wet_2` | 152 x 301 x 182 | -182 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_bars_wet` | 253 x 296 x 68 | -80 | The bars between the rig's legs under the water. |
+| `rig_bars_wet_2` | 134 x 270 x 20 | -32 | The bars between the rig's legs under the water. |
+| `rig_ladders_wet` | 142 x 210 x 19 | -20 | What of the rig's ladders is in the water, so that a swimmer sees where to climb. |
+| `rig_ladders_wet_2` | 174 x 232 x 19 | -20 | What of the rig's ladders is in the water, so that a swimmer sees where to climb. |
+| `rig_legs` | 260 x 292 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_legs_2` | 29 x 176 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_ladders` | 142 x 232 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_ladders_2` | 174 x 211 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_deck` | 264 x 300 x 6 | 4 | The rig's work deck, the quay along the drydock and the pier across from it. |
+| `rig_deck_2` | 2 x 180 x 1 | 9 | The rig's work deck, the quay along the drydock and the pier across from it. |
+| `rig_fenders` | 117 x 272 x 13 | -0 | What keeps a hull off the drydock's sides: tires, bollards and the lamps of its mouth. |
+| `rig_fenders_2` | 129 x 284 x 24 | -0 | What keeps a hull off the drydock's sides: tires, bollards and the lamps of its mouth. |
+| `rig_rails` | 122 x 183 x 6 | 9 | The rails of the rig's work deck, with a gate over the reef and one in the south. |
+| `rig_rails_top` | 95 x 184 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
+| `rig_rails_top_2` | 13 x 14 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
+| `rig_stairs` | 15 x 86 x 63 | 8 | The stairs from the rig's work deck to its top deck. |
+| `rig_top` | 96 x 184 x 8 | 57 | The rig's top deck, with its beams under it, the landing of the stairs, and a ring painted for what lands. |
+| `rig_cabins` | 31 x 89 x 43 | 64 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_cabins_2` | 15 x 32 x 22 | 100 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_mast` | 31 x 31 x 101 | 63 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
+| `rig_mast_2` | 18 x 18 x 73 | 142 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
+| `rig_mast_3` | 34 x 34 x 151 | 64 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
+| `rig_dish` | 22 x 30 x 24 | 0 | The dish on the rig's mast, which looks for orbit. It turns about its foot. |
+| `rig_crane` | 101 x 51 x 82 | 58 | The rig's crane, on its pedestal at the south end of the top deck, with its boom out over the quay. |
+| `rig_gantry` | 136 x 93 x 92 | 9 | The gantry over the south end of the drydock: four feet and the two rails its bridge goes to and fro on. |
+| `rig_bridge` | 138 x 29 x 12 | 96 | The bridge of the gantry, which rolls along its rails: two girders, a cab and lamps. Its origin is under its middle, on the water, x from the rig's. |
+| `rig_hook` | 10 x 15 x 52 | -32 | The trolley of the gantry's bridge, with its hook on two ropes. Its origin is its block. |
+| `rig_post` | 8 x 13 x 90 | 64 | The tower of the rig's windmill. |
+| `rig_mill` | 81 x 7 x 70 | -24 | The three blades of the rig's windmill, which turn about y. |
+| `rig_gear` | 56 x 66 x 18 | 8 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_gear_2` | 78 x 170 x 48 | 9 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_desks` | 96 x 32 x 20 | 9 | Where one works on the rig: the chart table with its lamp, and the console of the drydock, which looks out over it. |
 
 ## jetski.mesh
 

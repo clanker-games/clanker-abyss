@@ -18,7 +18,7 @@ use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Command};
 use abyss::vessels::VesselEvent;
 use abyss::ways::heading_tilt;
-use abyss::{Event, Tuning, World};
+use abyss::{Event, Tuning, World, rig};
 use engine::prelude::*;
 
 fn started(start: &str) -> World {
@@ -328,16 +328,18 @@ fn with_a_pike_the_line_goes_on_to_torpedoes_a_base_and_what_only_she_reaches() 
 #[test]
 fn the_refit_console_fits_from_the_stores_and_paints() {
     let mut world = started("sub");
-    let home = world.crafts.home().id;
+    let rig = world.crafts.rig().id;
     let sub = small(&world).id;
+    world.crafts.get_mut(sub).expect("the sub").pos = rig::AT + rig::DOCK + vec3(0.0, 30.0, -16.0);
     world.supply.stores.add(Good::of_fitting(Fitting::PikePlating).expect("a good"), 1);
-    let table = abyss::boat::STATIONS.iter().find(|s| s.does == abyss::craft::Does::Refit);
-    world.crew.get_mut(1).pos = table.expect("a refit station").to;
-    assert_eq!(world.prompt(1), Some(Prompt::Refit { hull: home }));
-    assert_eq!(world.yard(home), [home, sub]);
+    let console = rig::STATIONS.iter().find(|s| s.does == abyss::craft::Does::Refit);
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos) = (At::Deck { craft: rig }, console.expect("a refit station").to);
+    assert_eq!(world.prompt(1), Some(Prompt::Refit { hull: rig }));
+    assert_eq!(world.yard(rig), [sub]);
     let paint = small(&world).look.paint;
-    // On to the sub, plating in its first slot, and down to its paint.
-    let script = "use:1 wait:1 build:1 wait:1 right:1 wait:1 a:1 wait:1 \
+    // Plating in the sub's first slot, and down to its paint.
+    let script = "use:1 wait:1 right:1 wait:1 a:1 wait:1 \
                   down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 down:1 wait:1 \
                   right:1 wait:1 b:1 wait:1";
     let whole = small(&world).hull.points;

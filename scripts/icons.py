@@ -675,6 +675,19 @@ def marlin(p):
     p.line(STEEL[1], 1, (0.6, 7), (1.6, 1))
 
 
+def tender(p):
+    # Bow on from her side: a round red bottom, a yellow side and a white house with a mast.
+    p.poly(PANE[2], (0, 12.6), (14, 12.6), (12, 14), (2, 14))
+    p.poly(RED[0], (1, 9), (13, 9), (11, 13), (2, 13))
+    p.poly(GOLD[1], (0, 6), (10, 6), (14, 4), (12.6, 10), (1, 10))
+    p.poly(GOLD[2], (0, 6), (10, 6), (14, 4), (13.6, 5.4), (10, 7), (0, 7))
+    p.box(CREAM[1], 5, 1, 5, 5)
+    p.box(CREAM[2], 5, 1, 5, 1)
+    p.box(PANE[0], 6, 3, 4, 2)
+    p.box(STEEL[1], 2, 0, 1, 6)
+    p.box(RED[1], 3, 0, 2, 2)
+
+
 def prime_catch(p):
     # A fat silver fish in a crate of ice.
     p.poly(STEEL[1], (0, 1), (3, 4), (0, 7))
@@ -1354,6 +1367,8 @@ ICONS = [
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
     walker, fitting(HULL, walker_plating, True),
+    # The first boat.
+    tender,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

@@ -80,8 +80,9 @@ pub const CONTRACTS: &[Contract] = &[
         title: "Working kit",
         note: "Prove the workshop, and get tools.",
         wants: &[(Good::Plate, 3), (Good::Wire, 3), (Good::Glass, 2)],
-        pays: 180,
-        opens: &[Good::Jetski, Good::Cutter, Good::BoltGun, Good::RibbedSuit],
+        // What the first boat costs.
+        pays: 250,
+        opens: &[Good::Tender, Good::Jetski, Good::Cutter, Good::BoltGun, Good::RibbedSuit],
     },
     Contract {
         id: ContractId::Footing,

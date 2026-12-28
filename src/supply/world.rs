@@ -12,9 +12,9 @@ use super::{Asked, Place, SupplyEvent};
 use crate::arms::{Shot, Torpedo};
 use crate::craft::station::Post;
 use crate::craft::{Aboard, Craft, CraftKind};
-use crate::crew::{At, Prompt};
+use crate::crew::{At, MEMBERS, Prompt};
 use crate::ways::facing;
-use crate::{Event, FIRE, TABLET, USE, World, seabed, walker};
+use crate::{Event, FIRE, TABLET, USE, World, rig, seabed, walker};
 
 /// How deep the water must be where a drop lands: a vessel wants more.
 const POD_WATER: f32 = 14.0;
@@ -23,8 +23,13 @@ const VESSEL_WATER: f32 = 46.0;
 const BOAT_WATER: f32 = 26.0;
 /// The large sub draws more than any reef has.
 const LARGE_WATER: f32 = 84.0;
+/// The water a drop leaves between it and the rig's decks.
+const BY_THE_RIG: f32 = 24.0;
 /// How deep a vessel floats as its cradle lets go of it.
 const FLOATS: f32 = 16.0;
+/// How far from where the rig hauls pods in a drop comes down at the least: over
+/// `haul_reach`, and what the waves carry it.
+const OFF_ITS_LINES: f32 = 84.0;
 
 /// Whether the water at `at` is deep and clear for `room` units round, and
 /// no craft lies there.
@@ -50,10 +55,22 @@ pub(super) fn open_water(crafts: &[Craft], at: Vec2, room: f32) -> bool {
                 clear(at + out * (room * ring as f32 / rings as f32))
             })
         })
-        && (crafts.iter()).all(|craft| (craft.pos.ground() - at).length() > craft.kind.bound() + room)
+        && (crafts.iter()).all(|craft| match craft.kind {
+            // By its decks: what comes down off its side is by it all the same.
+            // And out of reach of its lines, or it would haul in what nobody has seen land.
+            CraftKind::Rig => rig::off(at) > room + BY_THE_RIG && rig::HAULS.iter().all(|hook| ((rig::AT + *hook).ground() - at).length() > OFF_ITS_LINES),
+            kind => (craft.pos.ground() - at).length() > kind.bound() + room,
+        })
 }
 
 impl World {
+    /// Where a boat may come down in the rig's drydock, while nothing lies there.
+    fn free_cradle(&self) -> Option<Vec2> {
+        let at = (rig::AT + rig::CRADLE).ground();
+        let clear = self.crafts.list.iter().all(|craft| craft.kind == CraftKind::Rig || (craft.pos.ground() - at).length() > craft.kind.bound() + 100.0);
+        clear.then_some(at)
+    }
+
     /// Whether a drop that wants `room` units round may land at a place.
     pub fn clear_water(&self, at: Vec2, room: f32) -> bool {
         open_water(&self.crafts.list, at, room)
@@ -61,7 +78,8 @@ impl World {
 
     /// What a diver may do of supply where they are.
     pub fn supply_place(&self, member: u8) -> Place {
-        let home = self.crafts.home();
+        // What a diver orders comes down round the boat or the rig, whichever is nearer.
+        let home = self.home_of(member);
         let diver = self.crew.get(member);
         let id = match diver.at {
             At::Deck { craft } => Some(craft),
@@ -76,10 +94,11 @@ impl World {
                 suits: false,
                 base: false,
                 boat,
+                dock: self.free_cradle().filter(|_| home.kind == CraftKind::Rig),
             };
         }
         // The large sub and a base share the crew's stores, and have a
-        // workshop where they have a bench. Only the boat calls orbit.
+        // workshop where they have a bench. Only the boat and the rig call orbit.
         let rooms = id.and_then(|id| self.crafts.aboard(id)).filter(Aboard::roomy);
         let post = rooms.as_ref().and_then(|rooms| rooms.station(diver.pos, diver.heading));
         Place {
@@ -89,6 +108,7 @@ impl World {
             suits: post.is_some_and(|post| post.post == Post::Rig) && matches!(rooms, Some(Aboard::Base(base)) if !base.hull.dark()),
             base: matches!(rooms, Some(Aboard::Base(_))),
             boat,
+            dock: None,
         }
     }
 
@@ -169,10 +189,15 @@ impl World {
     /// The crew's part of a step: makings, drops, bolts and what floats.
     pub(crate) fn supply_step(&mut self, events: &mut Vec<Event>) {
         let mut said = Vec::new();
-        let boat = self.crafts.home().pos.ground();
-        self.supply.step(self.tick, &[boat], &self.tuning.supply, &mut said);
-        for diver in &mut self.crew.divers {
-            self.supply.send_off(&mut diver.kit, boat, self.tick, &mut said);
+        let boat = self.crafts.tender().map(|boat| boat.pos.ground());
+        let hooks: Vec<Vec2> = boat.into_iter().chain(rig::HAULS.map(|at| (rig::AT + at).ground())).collect();
+        self.supply.step(self.tick, &hooks, &self.tuning.supply, &mut said);
+        for member in 1..=MEMBERS as u8 {
+            let from = match self.home_of(member) {
+                home if home.kind == CraftKind::Rig => (rig::AT + rig::LIFTS).ground(),
+                home => home.pos.ground(),
+            };
+            self.supply.send_off(&mut self.crew.get_mut(member).kit, from, self.tick, &mut said);
         }
         self.supply.hands.step(&mut Fight {
             life: &mut self.life,
@@ -198,6 +223,12 @@ impl World {
                 SupplyEvent::Arrived { good: Good::Pike, x, y, heading } => {
                     self.add_craft(CraftKind::Pike, vec3(x, y, -FLOATS), heading);
                     self.tell("A PIKE floats free: swim to it");
+                }
+                SupplyEvent::Arrived { good: Good::Tender, x, y, heading } => {
+                    // In the drydock she lies along it, with her bow to the way out.
+                    let docked = rig::in_dock(vec3(x, y, 0.0));
+                    self.add_craft(CraftKind::Tender, vec3(x, y, 0.0), if docked { -std::f32::consts::FRAC_PI_2 } else { heading });
+                    self.tell("Your boat, a TENDER, floats free: climb aboard");
                 }
                 SupplyEvent::Arrived { good: Good::Walker, x, y, heading } => {
                     // It sinks from there to its feet.

@@ -6,13 +6,19 @@ What was built since v0.8, in the night of 2026-12-26, has been played by code a
 
 ## An hour, in this order
 
-1. `start = "boat"`: a new game. Follow the yellow line at the top. It leads from the first dive to a sub, a base, the GRAMPUS and the last contract.
+1. `start = "platform"`: a new game, on the rig. Follow the yellow line at the top. It leads from the first dive to a boat, a sub, a base, the GRAMPUS and the last contract.
 2. `start = "shop"`: on the boat with 6,000 credits, full stores and three tiers of contracts met. Order a PIKE or a GRAMPUS, watch it come down, board it. For a GRAMPUS sail to deep water first: the line says where.
 3. `start = "grampus"`: at the helm of the large sub, with a PIKE in her bay. Walk her rooms, refit and paint her, take the PIKE out.
 4. `start = "base"`: in a small base with kits of every part. B, then E for the next part, the left button to set it.
 5. `start = "deep"`: a diver in the best gear in the trench. `"hunt"` is a PIKE with something coming.
 
-Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
+Every other start: `boat`, a new game as it was, on a TENDER, `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
+
+## New since v0.9, never played by a person
+
+1. `start = "platform"`: the rig. Walk it, dive off its west side to the reef, meet the first two contracts and buy the boat. Is the way to the desk plain, is it too long before you have a boat, and are 250 credits right? She comes down in the drydock: E at the quay takes you over to her, and the way out is north, by the two lamps.
+2. `start = "sub"`: drive a PIKE to the rig, in by the open end of the drydock or up from below, then climb the ladder and fit her out at the console on the quay. Is that a trip worth making, or a nuisance?
+3. `start = "platform night"`: do its lamps bring you home?
 
 ## New since v0.8, never played by a person
 

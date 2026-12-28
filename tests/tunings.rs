@@ -97,7 +97,7 @@ fn the_saves_of_old_releases_open_and_are_played_on() {
 fn a_boat_of_an_old_release_that_lies_in_a_rock_now_is_put_beside_it() {
     let lay = [((4512.2095, 4971.4834), -1.704_996_5), ((4512.913, 4967.6206), -1.958_290_5), ((1932.4365, 3737.2554), 0.019_984_96)];
     for ((x, y), heading) in lay {
-        let mut world = World::new(1, Tuning::default());
+        let mut world = World::new(1, Tuning { start: "boat".into(), ..Tuning::default() });
         let place = vec3(x, y, 0.0);
         let boat = &mut world.crafts.list[0];
         (boat.pos, boat.heading) = (place, heading);
@@ -131,6 +131,13 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
                 holds(&format!("{place}.{key}"), value, new.get(key).unwrap_or(&Value::Null));
             }
         }
+        // The rig stands in every world since v0.10, last in the list.
+        (Value::Array(old), Value::Array(new)) if place.ends_with(".crafts") && old.len() + 1 == new.len() => {
+            assert_eq!(new[old.len()].get("kind"), Some(&Value::from("rig")), "{place}");
+            for (n, (old, new)) in old.iter().zip(new).enumerate() {
+                holds(&format!("{place}.{n}"), old, new);
+            }
+        }
         // The chart grew with the sea, and a craft may have more slots than it had: they
         // come at the end, empty.
         (Value::Array(old), Value::Array(new)) if old.len() == new.len() || (place.ends_with(".explored") || place.ends_with(".slots")) && old.len() < new.len() => {
@@ -149,7 +156,7 @@ fn holds(place: &str, old: &serde_json::Value, new: &serde_json::Value) {
 #[test]
 fn a_crew_of_v0_8_loses_nothing_by_the_way_to_the_grampus_having_changed() {
     let old = |met: usize, given: &[(Good, u32)]| {
-        let mut world = World::new(1, Tuning::default());
+        let mut world = World::new(1, Tuning { start: "boat".into(), ..Tuning::default() });
         world.supply.contracts.met.extend(ContractId::all().take(met));
         if !given.is_empty() {
             world.supply.contracts.given.insert(ContractId::HeavyKeel, Stock::of(given));

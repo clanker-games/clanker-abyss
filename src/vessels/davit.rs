@@ -27,7 +27,10 @@ impl World {
     /// Whether a member stands by the davit and may not board the small sub that hangs
     /// there, for there is no water under it.
     pub(crate) fn kept_up_for(&self, member: u8) -> bool {
-        let (home, diver) = (self.crafts.home(), self.crew.get(member));
+        let Some(home) = self.crafts.tender() else {
+            return false;
+        };
+        let diver = self.crew.get(member);
         let by_it = diver.at == (At::Deck { craft: home.id })
             && home.station_near(diver.pos).is_some_and(|station| station.does == Does::Davit);
         by_it
@@ -52,7 +55,7 @@ impl World {
     /// What `use` does on the boat's deck by the davit: board the sub that hangs there,
     /// or lift one out of the water that lies by it with nobody in it.
     pub(crate) fn davit_prompt(&self) -> Option<Prompt> {
-        if let Some(craft) = self.crafts.docked_in(self.crafts.home().id) {
+        if let Some(craft) = self.crafts.docked_in(self.crafts.tender()?.id) {
             return self.may_let_down(craft).then_some(Prompt::Board { craft: craft.id });
         }
         let lies = self.crafts.list.iter().find(|craft| {

@@ -48,7 +48,7 @@ impl World {
 
     /// The boat's hook, if nothing hangs from it.
     fn hook_free(&self) -> Option<Berth> {
-        let boat = self.crafts.home();
+        let boat = self.crafts.tender()?;
         let free = self.crafts.hooked(boat.id).is_none();
         free.then(|| dock::crane_berth(boat, &dock::JETSKI, self.tick))
     }
@@ -70,7 +70,7 @@ impl World {
     /// What `use` does on the boat's deck by the crane: ride the jetski that
     /// hangs there, or hook one that lies by it with nobody on her.
     pub(crate) fn crane_prompt(&self) -> Option<Prompt> {
-        let boat = self.crafts.home().id;
+        let boat = self.crafts.tender()?.id;
         if let Some(craft) = self.crafts.hooked(boat) {
             let may = self.may_ride(craft) && jetski::may_drop(&self.crafts, craft, self.tick);
             return may.then_some(Prompt::Ride { craft: craft.id });

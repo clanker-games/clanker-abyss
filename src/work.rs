@@ -254,7 +254,7 @@ impl World {
                     CraftKind::Tender => Some(Work::Wheel),
                     CraftKind::Grampus => Some(Work::Yoke),
                     CraftKind::Jetski => Some(Work::Bars),
-                    CraftKind::Pike | CraftKind::Walker => None,
+                    CraftKind::Pike | CraftKind::Walker | CraftKind::Rig => None,
                     // Her throttles, to both sides of her desk.
                     CraftKind::Marlin => Some(Work::Console { feet: diver.pos, faces: 0.0, taps: false }),
                 };
@@ -273,13 +273,13 @@ impl World {
         }
         if let Some(open) = diver.panel {
             // From further off than its keys can be reached, on a tablet.
-            // The boat has no rooms: her chart table is to port and her console to
-            // starboard of whoever stands at them.
+            // The boat and the rig have no rooms: a chart table is to the left of the way
+            // each lies, and the console of the drydock looks out over it.
             if let Some(Aboard::Craft(craft)) = &aboard
                 && let Some(station) = craft.station_near(diver.pos).filter(|station| (station.at - diver.pos).length() < 2.0)
                 && station.does == (if open.page == Page::Chart { Does::Chart } else { Does::Refit })
             {
-                let faces = if station.does == Does::Chart { -FRAC_PI_2 } else { FRAC_PI_2 };
+                let faces = if station.does == Does::Chart { -FRAC_PI_2 } else { 0.0 };
                 return Some(Work::Console { feet: diver.pos, faces, taps: true });
             }
             let by = post(None).filter(|station| (station.feet - diver.pos).length() < 2.0);
