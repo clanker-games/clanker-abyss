@@ -20,8 +20,8 @@ use engine::Haze;
 use engine::assets::Assets;
 use engine::prelude::*;
 
-const STARTS: [&str; 29] =
-    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "extract", "rig", "squid", "sharks", "walker", "tower"];
+const STARTS: [&str; 31] =
+    ["boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "extract", "rig", "squid", "sharks", "walker", "tower", "gunner", "mender"];
 
 fn assets() -> &'static Assets {
     Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"))

@@ -14,6 +14,11 @@ What was built since v0.8, in the night of 2026-12-26, has been played by code a
 
 Every other start: `deck` on the boat, `dive` at copper, `dusk` at cobalt in the gear for it, `jetski` astride one by the boat, `sub` on the boat with a PIKE beside it, `ore`, `slope` and `trench` in a PIKE at that zone's ore, and those below. Any of them begins at night with ` night` after its name: `"dive night"`.
 
+## New for the GRAMPUS since v0.9, never played by a person
+
+1. `start = "gunner"`: at the GRAMPUS's guns with hunters over her and under her. V goes to the view from under her keel and back, and the panel says how many are on the side you do not see. The left button fires at what is under the cross. Is the belly view wide enough, and is V the key you would reach for?
+2. `start = "mender"`: on her upper deck by the ladder to the new hatch, with a breach open and her self-repair at work on it. Watch the little welder on the wall, then E at the ladder to go out by her back, and E at the round hatch there to come in again. Is 10 s a breach slow enough that you still weld in a fight, and fast enough to be worth 3,600 credits? Its numbers are `[vessels.mender]`.
+
 ## New since v0.8, never played by a person
 
 The fighting:

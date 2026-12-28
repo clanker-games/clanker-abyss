@@ -779,6 +779,16 @@ def bench(p):
     p.poly(ROOM[1], (9, 5), (10.6, 0.6), (13, 0.6), (13, 3.4))
 
 
+def mender(p):
+    # A crack in a plate, half of it a seam still hot.
+    p.box(STEEL[1], 1, 2, 12, 10, 1)
+    p.box(STEEL[2], 1, 2, 12, 2, 1)
+    p.line(INK, 1.8, (7, 6.6), (9, 9), (11, 6.4), (13, 8.4))
+    p.line(GOLD[1], 2.2, (1, 7.4), (3, 5.6), (5, 9), (7, 6.8))
+    p.disc(GOLD[2], 7, 6.8, 2.6)
+    p.disc("#ffffff", 7, 6.8, 1.4)
+
+
 def cross(p):
     p.box(WHITE, 1, 1, 12, 12, 1)
     p.box(RED[1], 5, 2, 4, 10)
@@ -1353,7 +1363,7 @@ ICONS = [
     noise_maker, tnt, brimstone_gun, fitting(WEAPON, rivets), fitting(WEAPON, warhead),
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
-    walker, fitting(HULL, walker_plating, True),
+    walker, fitting(HULL, walker_plating, True), fitting(ROOM, mender),
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

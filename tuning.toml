@@ -664,6 +664,13 @@ mend_every = 6            # steps a point of hull takes to mend at a dock
 patch_every = 12          # steps a point takes from the damage panel
 patch_uses = 0.5          # power each of those takes
 
+[vessels.mender]          # the large sub's self-repair, src/craft/mender.rs
+weld_every = 7            # steps for each step of a weld by hand: 90 of those close a breach, so 10.5 s
+weld_uses = 1.5           # power a second that takes
+point_every = 30          # steps a point of hull takes with no breach open: 2 a second
+point_uses = 0.5          # power each takes
+keeps = 0.25              # share of her power under which it waits
+
 [vessels.drive]           # how the large sub handles
 response = 0.012          # share of the speed asked for she gains a step
 lift_response = 0.02      # the same up and down
@@ -798,6 +805,7 @@ docking_bay = {}
 rivet_gun = {}
 warheads = {}
 walker_plating = { hull = 80, rated = 520.0 }
+self_repair = {}          # [vessels.mender]
 
 [base]
 reach = 170.0             # how far a builder reaches

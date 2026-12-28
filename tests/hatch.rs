@@ -6,6 +6,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use abyss::craft::{CraftKind, Pose, grampus};
 use abyss::crew::At;
 use abyss::figure;
+use abyss::surface::swell;
 use abyss::ways::wrapped;
 use abyss::{Tuning, USE, World};
 use engine::prelude::*;
@@ -16,6 +17,8 @@ const AHEAD: Input = Input { up: true, ..Input::NONE };
 /// who goes out.
 const IN: (u32, u32) = (14, 26);
 const OUT: (u32, u32) = (12, 18);
+/// And of one who climbs to the hatch in her back.
+const OUT_ON_TOP: (u32, u32) = (20, 26);
 
 struct Stage {
     world: World,
@@ -69,6 +72,23 @@ impl Stage {
             (diver.heading, diver.tilt) = (look, 0.0);
             self.step(Input::NONE);
         }
+    }
+
+    /// Member 1 at the foot of the ladder to the hatch in her back, or by it, for a while.
+    fn stands_by_the_top(&mut self, off: Vec3, look: f32) {
+        for _ in 0..70 {
+            let diver = self.world.crew.get_mut(1);
+            (diver.at, diver.vel) = (At::Deck { craft: self.hull }, Vec3::ZERO);
+            diver.pos = grampus::TOP_HATCH.at_height(grampus::UPPER) + off;
+            (diver.heading, diver.tilt) = (wrapped(look), 0.0);
+            self.step(Input::NONE);
+        }
+    }
+
+    /// Her middle that deep, with nothing else moved.
+    fn lies_at(&mut self, deep: f32) {
+        let id = self.hull;
+        self.world.crafts.get_mut(id).expect("she is there").pos.z = -deep;
     }
 
     fn wet(&self) -> bool {
@@ -141,8 +161,14 @@ fn goes_through(stage: &mut Stage, name: &str, (least, most): (u32, u32), after:
                 let most = if index == 0 { 3.2 } else { 4.8 };
                 assert!(far < most, "{name}: {index} goes {far} at {step}");
             }
+            // An eye that comes up through the waves is at once on their other side.
+            let sea = |eye: Vec3| {
+                let eye = stage.pose().to_world(eye);
+                eye.z > swell(eye.ground(), stage.world.tick)
+            };
+            let most = if sea(sees) == sea(eye) { 3.5 } else { 6.0 };
             let far = (sees - eye).length();
-            assert!(far < 3.5, "{name}: the eye goes {far} at {step}");
+            assert!(far < most, "{name}: the eye goes {far} at {step}, {eye:?} to {sees:?}");
         }
         (was, wet, eye) = (now, is_wet, sees);
         stage.step(after);
@@ -493,4 +519,92 @@ fn no_view_whips_round_by_a_hatch() {
             }
         }
     });
+}
+
+/// From the upper deck, up the ladder: over her back in deep water, and down in the water
+/// beside her where her back is out of it, whatever way they look or go on.
+#[test]
+fn one_goes_out_by_the_top_and_in_again() {
+    std::thread::scope(|scope| {
+        for deep in [20.0, 34.0, 50.0, 90.0] {
+            for (on, after) in [("rests", Input::NONE), ("ahead", AHEAD), ("back", Input { down: true, ..Input::NONE })] {
+                scope.spawn(move || {
+                    for (off, look) in [(Vec3::ZERO, -FRAC_PI_2), (vec3(4.0, 2.0, 0.0), PI), (vec3(3.0, 6.0, 0.0), 0.4)] {
+                        let mut stage = Stage::new("grampus");
+                        stage.lies_at(deep);
+                        stage.stands_by_the_top(off, look);
+                        let name = format!("{deep} deep, from {off:?}, {on}");
+                        goes_through(&mut stage, &name, OUT_ON_TOP, after);
+                        let at = stage.pose().to_local(stage.world.crew.get(1).pos);
+                        assert!(grampus::out_of(at) > 0.0 && at.z > 0.0, "{name}: over her: {at:?}");
+                    }
+                });
+            }
+        }
+    });
+}
+
+/// Nobody is seen to go through her plates as they leave by the top and drop beside her.
+#[test]
+fn who_jumps_off_her_back_goes_over_her_shoulder() {
+    for deep in [20.0, 30.0, 45.0, 60.0] {
+        let mut stage = Stage::new("grampus");
+        stage.lies_at(deep);
+        stage.stands_by_the_top(Vec3::ZERO, -FRAC_PI_2);
+        stage.step(Input::NONE.holding(USE));
+        assert!(stage.wet());
+        for step in 0..90 {
+            let (body, wet) = stage.body();
+            let inside = -grampus::out_of(body[0]);
+            assert!(!wet || inside < 2.5, "{deep} deep: {inside} in her plates at {step}: {:?}", body[0]);
+            stage.step(Input::NONE);
+        }
+    }
+}
+
+/// Who comes in by the hatch in her back stands on the upper deck, and by any other in the
+/// dive room; and from there they go out by the pool again.
+#[test]
+fn each_way_in_has_its_own_deck() {
+    for (at, floor) in [
+        (vec3(84.0, 0.0, 50.0), grampus::UPPER),
+        (vec3(100.0, 8.0, 44.0), grampus::UPPER),
+        (vec3(84.0, 14.0, -46.0), grampus::LOWER),
+        (vec3(84.0, 50.0, -6.0), grampus::LOWER),
+        (vec3(84.0, -50.0, -6.0), grampus::LOWER),
+    ] {
+        let mut stage = Stage::new("grampus");
+        stage.swims_at(at, 0.0);
+        stage.step(Input::NONE.holding(USE));
+        assert!(!stage.wet(), "in from {at:?}");
+        assert_eq!(stage.world.crew.get(1).pos.z, floor, "from {at:?}");
+        stage.step(Input::NONE);
+        stage.step(Input::NONE.holding(USE));
+        assert!(stage.wet(), "and out again");
+        let out = stage.pose().to_local(stage.world.crew.get(1).pos);
+        assert_eq!(out.z > 0.0, floor == grampus::UPPER, "by the same: {out:?}");
+    }
+}
+
+/// Every way out of the top hatch stands before those of the other, and all of them are
+/// there for when it is shut by a rock.
+#[test]
+fn a_shut_hatch_has_other_ways() {
+    let top = grampus::ways_from(vec3(96.0, 0.0, grampus::UPPER), 200.0);
+    assert!(grampus::is_top(top[0]) && top.len() == grampus::WAYS_OUT.len() + 3, "{top:?}");
+    assert_eq!(grampus::ways_from(vec3(84.0, 1.0, grampus::LOWER), 200.0), grampus::WAYS_OUT.to_vec());
+    // The plates of her back are all drawn, the hatch and the gunner's glass among them.
+    let text = std::fs::read_to_string("assets/vessels.mesh").expect("the file");
+    let mut d = DrawList::new();
+    let world = Stage::new("grampus").world;
+    let craft = world.crafts.list.iter().find(|craft| craft.kind == CraftKind::Grampus).expect("a large sub");
+    world.draw_from(&mut d, (craft.pos + vec3(300.0, 200.0, 40.0), craft.pos));
+    let drawn: Vec<String> = d.commands().iter().filter_map(|c| match &c.op {
+        engine::Op::Solid { name, .. } => Some(name.to_string()),
+        _ => None,
+    }).collect();
+    for name in text.lines().filter_map(|line| line.strip_prefix("solid grampus")).filter(|rest| rest.is_empty() || rest[1..].parse::<u32>().is_ok()) {
+        let name = format!("grampus{name}");
+        assert!(drawn.iter().any(|solid| *solid == name || solid.starts_with(&format!("{name}__"))), "{name} is not drawn");
+    }
 }

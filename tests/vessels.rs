@@ -923,3 +923,31 @@ fn a_part_the_stores_are_short_for_is_not_set() {
     assert!(world.crafts.bases.is_empty());
     assert!(events.iter().any(|event| matches!(event, Event::Vessel(VesselEvent::Refused { .. }))));
 }
+
+/// Bought late, fitted in a room slot like any other, and at work with nobody by: she
+/// welds herself, says so, and is whole again.
+#[test]
+fn a_large_sub_with_self_repair_mends_herself() {
+    use abyss::craft::fit::NoFit;
+    use abyss::supply::contracts::opened_by;
+    assert_eq!(opened_by(Good::SelfRepair), Some(ContractId::Lightfall));
+    let mut world = started("mender");
+    let fits = &large(&world).fits;
+    let room = fits.slots.iter().position(|slot| *slot == Some(Fitting::SelfRepair)).expect("it is fitted");
+    assert_eq!(fits.may(room - 1, Fitting::SelfRepair), Err(NoFit::Already));
+    assert_eq!(large(&world).hull.breaches.len(), 2);
+    let was = large(&world).hull.points;
+    world.life.creatures.clear();
+    let mut plain = world.clone();
+    large_mut(&mut plain).fits.take(room);
+    let (after, events) = played(world, "wait:1500");
+    assert_eq!(events.iter().filter(|event| matches!(event, Event::Vessel(VesselEvent::Mended { .. }))).count(), 2);
+    assert!(large(&after).hull.breaches.is_empty() && large(&after).hull.points > was, "{:?}", large(&after).hull);
+    let (after, events) = played(plain, "wait:1500");
+    assert!(!told(&events, |event| matches!(event, VesselEvent::Mended { .. })));
+    assert_eq!(large(&after).hull.breaches.len(), 2, "without it they stay open");
+    assert!(large(&after).hull.points <= was);
+    // A save keeps it fitted.
+    let world = saved(&started("mender"));
+    assert!(large(&world).fits.has(Fitting::SelfRepair));
+}

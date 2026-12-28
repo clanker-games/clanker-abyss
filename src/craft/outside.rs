@@ -12,8 +12,8 @@ use crate::{jetski, marlin, pieces, walker};
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
-const GRAMPUS: [&str; 6] = [
-    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6",
+const GRAMPUS: [&str; 7] = [
+    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6", "grampus_7",
 ];
 
 /// The painted solids of a kind, by [`super::look::Paint::ALL`].

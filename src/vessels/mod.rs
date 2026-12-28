@@ -5,11 +5,12 @@
 //! is `src/craft/` and `src/base/`; here they are joined to the [`World`].
 //! [`hands`] is what a diver does aboard, [`build`] how a base is built,
 //! [`ride`] the jetski and the boat's hook for her, [`davit`] the boat's crane for a
-//! small sub, [`show`] what is drawn, and [`kept`] what a save keeps.
+//! small sub, [`guns`] the large sub's gunner, [`show`] what is drawn, and [`kept`] what a save keeps.
 
 pub mod build;
 mod davit;
 pub mod doors;
+pub mod guns;
 pub mod hands;
 pub mod kept;
 mod ride;
@@ -28,7 +29,7 @@ use crate::craft::dock::{self, Berth, Host};
 use crate::craft::drive::{self, Motion, ORDERS, STOP, Wheel};
 use crate::craft::fit::Fitting;
 use crate::craft::hull::{Load, Of, Woe};
-use crate::craft::{Craft, CraftKind, Crafts, gear, grampus};
+use crate::craft::{Craft, CraftKind, Crafts, gear, grampus, mender};
 use crate::crew::{At, Diver};
 use crate::life::{Prey, Quarry};
 use crate::ways::{between, unit};
@@ -75,6 +76,8 @@ pub enum VesselEvent {
     Strode { craft: u32, at: Place3 },
     Landed { craft: u32, hard: bool, at: Place3 },
     Punched { craft: u32, at: Place3 },
+    /// The large sub's self-repair closed a breach.
+    Mended { hull: u32, at: Place3 },
 }
 
 impl VesselEvent {
@@ -105,7 +108,8 @@ impl VesselEvent {
             | E::Submerged { at, .. }
             | E::Strode { at, .. }
             | E::Landed { at, .. }
-            | E::Punched { at, .. } => at,
+            | E::Punched { at, .. }
+            | E::Mended { at, .. } => at,
         }
     }
 
@@ -121,7 +125,7 @@ impl VesselEvent {
             E::Shocked { .. } => "arc",
             E::Fizzled { .. } => "arc_fizz",
             E::Decoyed { .. } => "decoy",
-            E::Welded { .. } => "weld",
+            E::Welded { .. } | E::Mended { .. } => "weld",
             E::Docked { .. } => "clamp",
             E::Undocked { .. } => "unclamp",
             E::Built { .. } | E::Fitted { .. } => "place",
@@ -533,6 +537,11 @@ impl World {
                 other: 0.0,
             };
             craft.hull.step(load, of, ids, tick, &mut woes);
+            if craft.fits.has(Fitting::SelfRepair)
+                && let Some(at) = mender::step(&mut craft.hull, load.depth, (&stats, &tuning.vessels), tick)
+            {
+                events.push(Event::Vessel(VesselEvent::Mended { hull: id, at: craft.frame().to_world(at).into() }));
+            }
             if !tell(id, &craft.frame(), &deck, &woes, events) {
                 lost.push(id);
             }

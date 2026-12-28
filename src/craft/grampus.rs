@@ -88,7 +88,7 @@ const fn stand(room: usize, x: (f32, f32), y: (f32, f32)) -> Stand {
 
 /// Everything that stands aboard, each with what it is by the same place in
 /// [`WHATS`]. The bay's pool is the last, there only with a docking bay.
-pub const STANDS: [Stand; 19] = [
+pub const STANDS: [Stand; 20] = [
     stand(HELM, (150.0, 156.0), (-10.0, 10.0)),
     stand(COMMAND, (76.0, 92.0), (-8.0, 8.0)),
     stand(COMMAND, (60.0, 72.0), (20.0, 26.0)),
@@ -107,10 +107,11 @@ pub const STANDS: [Stand; 19] = [
     stand(PUMPS, (-136.0, -124.0), (-26.0, -10.0)),
     stand(PUMPS, (-136.0, -124.0), (10.0, 26.0)),
     stand(BAY, (45.0, 60.0), (11.0, 26.0)),
+    stand(COMMAND, (TOP_HATCH.x - 2.6, TOP_HATCH.x + 2.6), (TOP_HATCH.y - 4.2, TOP_HATCH.y - 3.1)),
     stand(BAY, (-14.0, 42.0), (-14.0, 14.0)),
 ];
 
-pub const WHATS: [What; 19] = [
+pub const WHATS: [What; 20] = [
     What::Console,
     What::Chart,
     What::Console,
@@ -129,12 +130,13 @@ pub const WHATS: [What; 19] = [
     What::Pump,
     What::Pump,
     What::Cradle,
+    What::TopHatch,
     What::Pool,
 ];
 
 /// What stands aboard as she is fitted: the medbay is where the bunks were.
 pub fn whats(fits: &Fits) -> &'static [What] {
-    const FITTED: [What; 19] = {
+    const FITTED: [What; 20] = {
         let mut whats = WHATS;
         whats[6] = What::Medbay;
         whats
@@ -168,7 +170,7 @@ const fn station(post: Post, x: f32, y: f32, floor: f32, facing: f32) -> Station
 
 /// Every station. Those of a fitting, the medbay and the bay, are there only
 /// with it: see `fit::Fitting`.
-pub const STATIONS: [Station; 13] = [
+pub const STATIONS: [Station; 14] = [
     station(Post::Helm, 145.0, 0.0, UPPER, 0.0),
     station(Post::Guns, 66.0, 16.0, UPPER, FRAC_PI_2),
     station(Post::Refit, 66.0, -16.0, UPPER, -FRAC_PI_2),
@@ -182,6 +184,7 @@ pub const STATIONS: [Station; 13] = [
     station(Post::Stores, -50.0, 6.0, LOWER, FRAC_PI_2),
     station(Post::Chart, 84.0, 12.0, UPPER, -FRAC_PI_2),
     station(Post::Cradle, 52.5, 7.0, LOWER, FRAC_PI_2),
+    station(Post::Hatch, TOP_HATCH.x, TOP_HATCH.y, UPPER, -FRAC_PI_2),
 ];
 
 /// Her stations as she is fitted: the medbay's and the bay's only with them.
@@ -202,6 +205,48 @@ pub fn stations(fits: &Fits) -> Vec<Station> {
 pub const HATCH_OUT: Vec3 = vec3(84.0, 14.0, -46.0);
 pub const WAYS_OUT: [Vec3; 4] =
     [HATCH_OUT, vec3(84.0, 46.0, -6.0), vec3(84.0, -46.0, -6.0), vec3(84.0, 0.0, 46.0)];
+
+/// The top hatch: in the ceiling of the command room, over its ladder, and in her back.
+/// `in_hatch` of `rooms.mesh` and the hatch of `grampus` stand here, so change them
+/// together.
+pub const TOP_HATCH: Vec2 = vec2(96.0, 0.0);
+/// Where its mouth is in her back.
+pub const TOP_MOUTH: Vec3 = vec3(TOP_HATCH.x, TOP_HATCH.y, 36.0);
+/// Where one is who comes out of it into the water over her back.
+const OVER_HER: Vec3 = vec3(TOP_HATCH.x, TOP_HATCH.y, 50.0);
+/// How far to a side and how high over her middle one is who comes out by it and drops
+/// into the water beside her, because there is none over it.
+const SHOULDER: Vec3 = vec3(90.0, 43.0, 17.0);
+
+/// The way out nearest a place in the water, in her own frame.
+pub fn way_by(at: Vec3) -> Vec3 {
+    let far = |way: &Vec3| (*way - at).length();
+    WAYS_OUT.into_iter().min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(HATCH_OUT)
+}
+
+/// Whether a way out is that of the top hatch, whose ladder is on the upper deck. All the
+/// others are the dive room's.
+pub fn is_top(way: Vec3) -> bool {
+    way.z > 30.0
+}
+
+/// The hatch inside that a way out leads to.
+pub fn hatch_of(way: Vec3) -> Option<&'static Station> {
+    let floor = if is_top(way) { UPPER } else { LOWER };
+    STATIONS.iter().find(|station| station.post == Post::Hatch && station.feet.z == floor)
+}
+
+/// The ways out for one who goes by the hatch at `feet`, best first, in her own frame.
+/// `skin` is how high a swimmer may be there. By the top hatch it is over her back, or
+/// beside her where that is out of the water; and by any other when those are shut.
+pub fn ways_from(feet: Vec3, skin: f32) -> Vec<Vec3> {
+    let mut ways = WAYS_OUT.to_vec();
+    if feet.z > LOWER + 1.0 {
+        let beside = |side: f32| vec3(SHOULDER.x, SHOULDER.y * side, SHOULDER.z.min(skin));
+        ways.splice(0..0, [OVER_HER, beside(1.0), beside(-1.0)]);
+    }
+    ways
+}
 
 /// How far a place in her own frame is out of her hull, and under 0 in it.
 /// The balls of [`BALLS`] with the hull between them.
@@ -231,8 +276,13 @@ pub fn within(at: Vec3) -> bool {
 /// The middle of the helm's desk, on the floor.
 pub const HELM_DESK: Vec3 = vec3(153.0, 0.0, UPPER);
 
-/// The eye of whoever is at the guns: over the sail.
+/// The eyes of whoever is at the guns: over the sail, and under her keel between the bay
+/// and the dive hatch, where `grampus` has its glass.
 pub const PERISCOPE: Vec3 = vec3(48.0, 0.0, 66.0);
+pub const BELLY_EYE: Vec3 = vec3(59.0, 0.0, -50.0);
+/// Where a torpedo leaves her that is aimed from the one and from the other.
+pub const SAIL_TUBE: Vec3 = vec3(48.0, 0.0, 60.0);
+pub const BELLY_TUBE: Vec3 = vec3(59.0, 0.0, -46.0);
 
 /// Where a sub in the bay hangs, and where it is let go under the hull.
 pub const BAY_HANG: Vec3 = vec3(14.0, 0.0, -26.0);

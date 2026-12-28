@@ -130,10 +130,12 @@ pub enum Fitting {
     RivetGun,
     Warheads,
     WalkerPlating,
+    /// The large sub mends herself, `craft/mender.rs`.
+    SelfRepair,
 }
 
 impl Fitting {
-    pub const ALL: [Fitting; 22] = [
+    pub const ALL: [Fitting; 23] = [
         Fitting::PlatingI,
         Fitting::PlatingII,
         Fitting::PlatingIII,
@@ -156,6 +158,7 @@ impl Fitting {
         Fitting::RivetGun,
         Fitting::Warheads,
         Fitting::WalkerPlating,
+        Fitting::SelfRepair,
     ];
 
     /// The sort of slot it goes in.
@@ -173,7 +176,7 @@ impl Fitting {
             Fitting::Sonar => Sort::Sonar,
             Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads => Sort::Weapon,
             Fitting::Hold | Fitting::PikeHold => Sort::Store,
-            Fitting::Workshop | Fitting::Medbay => Sort::Room,
+            Fitting::Workshop | Fitting::Medbay | Fitting::SelfRepair => Sort::Room,
             Fitting::DockingBay => Sort::Bay,
         }
     }
@@ -189,7 +192,8 @@ impl Fitting {
             | Fitting::PlatingIII
             | Fitting::ArcRing
             | Fitting::Medbay
-            | Fitting::DockingBay => matches!(class, Class::Grampus),
+            | Fitting::DockingBay
+            | Fitting::SelfRepair => matches!(class, Class::Grampus),
             Fitting::PlatingI => matches!(class, Class::Tender | Class::Grampus | Class::Marlin),
             Fitting::Hold | Fitting::Workshop => {
                 matches!(class, Class::Tender | Class::Grampus)
@@ -230,6 +234,7 @@ impl Fitting {
             Fitting::RivetGun => "RIVET GUN",
             Fitting::Warheads => "WARHEADS",
             Fitting::WalkerPlating => crate::walker::PLATING,
+            Fitting::SelfRepair => "SELF-REPAIR",
         }
     }
 
@@ -258,6 +263,7 @@ impl Fitting {
             Fitting::RivetGun => "a fast gun, runs on power",
             Fitting::Warheads => "torpedoes burst wider and harder",
             Fitting::WalkerPlating => "rated for the trench floor",
+            Fitting::SelfRepair => "welds and mends slowly, on power",
         }
     }
 }

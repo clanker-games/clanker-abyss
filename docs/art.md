@@ -434,6 +434,7 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
 | `in_rig` | 18 x 13 x 19 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game. |
 | `in_rig_ring` | 16 x 11 x 2 | 18 | The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's. |
+| `in_hatch` | 15 x 14 x 22 | -0 | The large sub's top hatch from inside: a ladder 22 high, its rungs at x 0, y 0.35 from the floor's 2.2 up, 3 apart, and over who climbs it, at y 3.65, a round lid with its wheel in a collar. |
 
 ## dress.mesh
 

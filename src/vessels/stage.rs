@@ -8,6 +8,8 @@ use crate::base::parts::Part;
 use crate::craft::deck::Frame;
 use crate::craft::dock::{self, Host};
 use crate::craft::fit::Fitting;
+use crate::craft::hull::Of;
+use crate::craft::station::Post;
 use crate::craft::{CraftKind, drive, grampus};
 use crate::mining::Node;
 use crate::seabed::Ore;
@@ -22,7 +24,12 @@ use crate::ways::wrapped;
 /// Places round `from`, nearest first: rings a hundred units apart, out to a
 /// thousand and more.
 fn rings(from: Vec2) -> impl Iterator<Item = Vec2> {
-    (2..16).flat_map(move |ring| {
+    rings_to(from, 16)
+}
+
+/// The same as far out as that many rings.
+fn rings_to(from: Vec2, last: u32) -> impl Iterator<Item = Vec2> {
+    (2..last).flat_map(move |ring| {
         (0..16).map(move |way| {
             from + Vec2::from_angle(way as f32 * std::f32::consts::TAU / 16.0) * (ring as f32 * 90.0)
         })
@@ -38,9 +45,14 @@ impl World {
 
     /// The same no nearer the boat than this.
     fn open_water_past(&self, least: f32) -> Option<Vec3> {
+        self.open_water_at(least, 16, self.tuning.vessels.drive.draught + 50.0)
+    }
+
+    /// And within so many rings, with her middle so deep.
+    fn open_water_at(&self, least: f32, rings: u32, deep: f32) -> Option<Vec3> {
         let boat = self.crafts.home().pos.ground();
-        rings(boat).filter(|at| (*at - boat).length() >= least).find_map(|at| {
-            let pos = at.at_height(-(self.tuning.vessels.drive.draught + 50.0));
+        rings_to(boat, rings).filter(|at| (*at - boat).length() >= least).find_map(|at| {
+            let pos = at.at_height(-deep);
             let clear = [0.0, 1.0, 2.0, 3.0].into_iter().all(|heading| {
                 [0.0, -60.0].into_iter().all(|down| {
                     let frame = Frame::new(pos + vec3(0.0, 0.0, down), heading);
@@ -172,6 +184,57 @@ impl World {
             self.loose_near(Kind::Lancer, at + vec3(along, side, -20.0));
         }
         self.life.alert(at, 500.0);
+    }
+
+    /// Member 1 at the guns of a large sub with water over her and under her, and hunters
+    /// in both: what the gunner's two views are for.
+    pub(crate) fn stage_gunner(&mut self) {
+        let at = self.stage_deep_grampus();
+        self.tend(true);
+        self.life.creatures.retain(|creature| (creature.pos - at).length() > 700.0);
+        for (along, side, up) in [(150.0, 170.0, 120.0), (60.0, -210.0, 100.0), (180.0, 60.0, -130.0), (110.0, -140.0, -150.0), (20.0, 190.0, -120.0)] {
+            self.loose_near(Kind::Lancer, at + vec3(along, side, up));
+        }
+        self.life.alert(at, 500.0);
+        let diver = self.crew.get_mut(1);
+        if let At::Helm { craft } = diver.at {
+            (diver.at, diver.heading, diver.tilt) = (At::Guns { craft }, 0.0, 0.05);
+        }
+        let guns = grampus::STATIONS.iter().find(|station| station.post == Post::Guns);
+        diver.pos = guns.map_or(diver.pos, |station| station.feet);
+    }
+
+    /// Member 1 in the command room by the ladder to her top hatch, two holes in her and
+    /// her hull at a third, with the self-repair fitted where the medbay was.
+    pub(crate) fn stage_mender(&mut self) {
+        self.stage_deep_grampus();
+        let Some(id) = self.crew.get(1).aboard() else { return };
+        self.refit(id, |fits| fits.put(10, Fitting::SelfRepair).expect("it goes in its slot"));
+        let World { tuning, crafts, ids, .. } = self;
+        let Some(craft) = crafts.get_mut(id) else { return };
+        let stats = craft.stats(tuning);
+        let deck = grampus::deck(true);
+        let of = Of { deck: &deck, stats: &stats, tuning: &tuning.vessels.hull };
+        for at in [vec3(70.0, 40.0, 8.0), vec3(-60.0, -40.0, -10.0)] {
+            craft.hull.hit(tuning.vessels.hull.breach_every, at, of, ids, &mut Vec::new());
+        }
+        craft.hull.points = stats.hull / 3;
+        // The one in this room where its wall is bare, to be seen.
+        if let Some(breach) = craft.hull.breaches.first_mut() {
+            breach.at = vec3(76.0, 26.0, grampus::UPPER + 9.0);
+        }
+        let diver = self.crew.get_mut(1);
+        (diver.at, diver.pos) = (At::Deck { craft: id }, vec3(109.0, -4.0, grampus::UPPER));
+        (diver.heading, diver.tilt) = (2.65, 0.0);
+    }
+
+    /// Member 1 at the helm of a large sub half way down in deep water, away from the
+    /// boat. Where she is.
+    fn stage_deep_grampus(&mut self) -> Vec3 {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_at(least, 60, 190.0).expect("the sea has deep water off the boat");
+        self.stage_grampus_at(at);
+        at
     }
 
     /// Member 1 in a PIKE in open water off the boat, armed with all there is, a pack

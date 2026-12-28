@@ -10,9 +10,9 @@ use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::Op;
 use engine::prelude::*;
 
-const STARTS: [&str; 24] = [
+const STARTS: [&str; 26] = [
     "deck", "dive", "dusk", "deep", "jetski", "davit", "ore", "hunt", "afloat", "shore", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant",
-    "extract", "rig", "squid", "sharks", "walker",
+    "extract", "rig", "squid", "sharks", "walker", "gunner", "mender",
 ];
 const MARKS: [&str; 13] = ["{a}", "{b}", "{fire}", "{mine}", "{use}", "{tablet}", "{build}", "{lamp}", "{ping}", "{decoy}", "{view}", "{mark}", "{boost}"];
 

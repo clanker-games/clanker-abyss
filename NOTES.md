@@ -11,6 +11,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The GRAMPUS's gunner has a second view, from under her keel: press V at the guns to go between the two. The panel says how many hunters are on the side you do not see. Torpedoes fly to what is under the cross, from her sail or her keel by the view you are in, and the amber corners go by it too.
+- The GRAMPUS has a hatch in her back. A ladder in the command room, on the upper deck, goes up to it: E lets you out over her, or into the water beside her when she lies afloat. From outside, the hatch on her back lets you in there.
+- New for the GRAMPUS: self-repair, 3,600 credits, on sale after the contract Lightfall. It takes a room slot, closes her breaches one after another and then mends her hull, on her power. It is seven times slower than a diver at a weld, and stops at a quarter of her power.
+
 ## Interface
 
 - Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.

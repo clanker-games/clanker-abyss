@@ -478,7 +478,8 @@ impl World {
     /// her; `extract`, a diver by an extractor and a turret, the first wave a few seconds
     /// off; `rig`, one by a base whose rig cuts the copper field;
     /// `squid`, in the large sub by the giant squid's home; `sharks`, a diver by the wall
-    /// with two about.
+    /// with two about; `gunner`, at the large sub's guns with hunters over her and under
+    /// her; `mender`, by the ladder to her top hatch, holed, with her self-repair at work.
     fn stage(&mut self, name: &str) {
         self.come_aboard(1, 0);
         let ore = match name {
@@ -498,6 +499,8 @@ impl World {
             "sharks" => return self.stage_sharks(),
             "walker" => return self.stage_walker(),
             "tower" => return self.stage_tower(),
+            "gunner" => return self.stage_gunner(),
+            "mender" => return self.stage_mender(),
             "lantern" => return self.stage_lantern(),
             "sub" => {
                 let boat = self.crafts.home().pos;
@@ -511,7 +514,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid, sharks, gunner or mender, \
                  each at night with \" night\" after it"
             ),
         };

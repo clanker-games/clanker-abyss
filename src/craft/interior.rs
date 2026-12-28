@@ -42,6 +42,8 @@ pub enum What {
     Pool,
     /// Where the walking suit stands, over its own hatch.
     Cradle,
+    /// The ladder to the hatch in her back, and the hatch over it.
+    TopHatch,
     /// What fills an empty corner of a base's room.
     Nook(Nook),
 }
@@ -916,6 +918,8 @@ impl Inside<'_> {
                 let (low, high) = (vec3(a.x.min(b.x), a.y.min(b.y), 0.0), vec3(a.x.max(b.x), a.y.max(b.y), 0.0));
                 self.cuboid(d, vec3(low.x - 0.6, low.y - 0.6, at.z + 19.0), vec3(high.x + 0.6, high.y + 0.6, at.z + 20.6), skin.steel);
             }
+            // Its ladder is what stands there, and one climbs it from the room's middle.
+            What::TopHatch => self.solid(d, ("in_hatch", "in_hatch_dark"), own.at_height(low.z), 0.0, 1.0),
             What::Pool => {
                 // A lip round the water, and the water a little under it.
                 let lip = 1.2;

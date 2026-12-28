@@ -3,7 +3,8 @@
 use abyss::craft::deck::{DIVER_RADIUS, Deck};
 use abyss::craft::fit::{Class, Effect, Effects, Fits, Fitting, NoFit, Stats, slots};
 use abyss::craft::grampus::{self, STATIONS, WHATS};
-use abyss::craft::hull::{Hull, HullTuning, Load, Of, Woe};
+use abyss::craft::hull::{Breach, Hull, HullTuning, Load, Of, Woe};
+use abyss::craft::mender::{self, Mends};
 use engine::prelude::*;
 
 const STATS: Stats = Stats {
@@ -208,4 +209,54 @@ fn what_is_fitted_changes_the_numbers_and_taking_it_off_changes_them_back() {
     assert_eq!((stats.speed, stats.uses, stats.hold), (90.0, 8.0, 80));
     fits.take(engine);
     assert_eq!(fits.stats(&STATS, &effects).speed, 60.0);
+}
+
+/// A hull with holes and its self-repair for so many steps, at a depth: where it closed
+/// them, by the step.
+fn mended(hull: &mut Hull, stats: &Stats, depth: f32, steps: u32) -> Vec<u32> {
+    let tuning = &abyss::Tuning::default().vessels;
+    (0..steps).filter(|&step| mender::step(hull, depth, (stats, tuning), step).is_some()).collect()
+}
+
+#[test]
+fn self_repair_closes_one_breach_after_another_and_a_hand_is_far_faster() {
+    let tuning = abyss::Tuning::default().vessels;
+    let stats = tuning.grampus;
+    let mut hull = Hull::whole(&stats, 9);
+    hull.breaches = [3, 4, 5].map(|id| Breach { id, room: 1, at: vec3(60.0 + id as f32, 26.0, 8.0), welded: 0 }).to_vec();
+    hull.points = 300;
+    let closed = mended(&mut hull, &stats, 100.0, 60 * 40);
+    assert_eq!(closed.len(), 3);
+    let first = closed[0] + 1;
+    assert!(first >= tuning.hull.weld * 6, "a hand is six times as fast: {first} steps");
+    assert!(first <= 60 * 12, "and it is no wait of minutes: {first} steps");
+    assert!(closed[1] - closed[0] >= first - 8, "one at a time: {closed:?}");
+    // The points come back when the last is closed, slower than at the console or a dock.
+    let left = 60 * 40 - closed[2];
+    let gained = (hull.points - 300) as u32;
+    assert!(gained > 0 && gained * tuning.hull.patch_every * 2 <= left, "{gained} in {left} steps");
+}
+
+#[test]
+fn self_repair_leaves_her_power_and_does_nothing_too_deep() {
+    let tuning = abyss::Tuning::default().vessels;
+    let stats = tuning.grampus;
+    let mut hull = Hull::whole(&stats, 9);
+    hull.points = 10;
+    mended(&mut hull, &stats, 100.0, 60 * 60 * 20);
+    let keeps = stats.power * tuning.mender.keeps;
+    assert!(hull.points < stats.hull && (hull.power - keeps).abs() < 1.0, "{} power, {} points", hull.power, hull.points);
+    assert_eq!(mender::now(&hull, 100.0, &stats, &tuning.mender), Mends::NoPower);
+    hull.power = stats.power;
+    let was = hull.points;
+    mended(&mut hull, &stats, stats.rated + 1.0, 600);
+    assert_eq!(hull.points, was, "no plate is mended that is being crushed");
+    assert_eq!(mender::now(&hull, stats.rated + 1.0, &stats, &tuning.mender), Mends::TooDeep);
+    mended(&mut hull, &stats, 100.0, 600);
+    assert_eq!(hull.points, was + 20, "two a second");
+    let mut wreck = Hull { points: 0, ..Hull::whole(&stats, 9) };
+    mended(&mut wreck, &stats, 100.0, 600);
+    assert_eq!(wreck.points, 0, "a wreck is for hands");
+    let whole = Hull::whole(&stats, 9);
+    assert_eq!(mender::now(&whole, 100.0, &stats, &tuning.mender), Mends::Rests);
 }

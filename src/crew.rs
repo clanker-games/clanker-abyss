@@ -196,7 +196,8 @@ pub struct Diver {
     pub build: Option<Part>,
     /// How many metres they lift a base's first piece over the ground.
     pub lift: u8,
-    /// Whether they steer the large sub by a view of her from outside.
+    /// Whether they steer the large sub by a view of her from outside, or at her guns
+    /// look from under her keel.
     pub outside: bool,
     /// The bunk they wake in, by the piece of a base it is.
     pub bunk: Option<u32>,
@@ -1484,7 +1485,7 @@ impl World {
         if let Some(aboard) = aboard.filter(|aboard| aboard.roomy()) {
             let pose = aboard.pose(self.tick);
             let eye = match diver.at {
-                At::Guns { .. } => pose.to_world(grampus::PERISCOPE),
+                At::Guns { .. } => self.gun_sight(diver.member).map_or(pose.to_world(grampus::PERISCOPE), |(eye, _)| eye),
                 At::Helm { .. } if diver.outside => {
                     let round = pose.to_world(vec3(0.0, 0.0, 20.0));
                     let mut eye = round;
@@ -1498,11 +1499,15 @@ impl World {
                     eye
                 }
                 _ => {
-                    // In the pool the eye is never under its water.
+                    // In the pool the eye is never under its water, nor in the ceiling
+                    // on the ladder to a hatch.
                     let feet = self.figure_feet(diver.member);
                     let eye = feet.z + deck::DIVER_EYE;
                     let low = if aboard.is_large() { grampus::LOWER + 2.0 } else { eye };
-                    pose.to_world(feet.ground().at_height(eye.max(low)))
+                    let high = if aboard.is_large() { grampus::UPPER + grampus::HIGH - 1.5 } else { eye };
+                    let eye = pose.to_world(feet.ground().at_height(eye.max(low).min(high)));
+                    // Nor over the water, as she lies afloat.
+                    if aboard.is_large() { vec3(eye.x, eye.y, eye.z.min(-2.0)) } else { eye }
                 }
             };
             let eye = if eye.z.abs() < 2.0 { vec3(eye.x, eye.y, -2.0) } else { eye };
@@ -1550,7 +1555,7 @@ impl World {
         // One who comes out of a hatch is not seen from in it.
         if let Some((pass, left)) = hatch.filter(|(pass, _)| pass.leaves) {
             let (off, out) = pass.out_of(eye);
-            eye = eye + out * ((BEFORE - off).max(0.0) * (left * 4.0).min(1.0));
+            eye = eye + out * ((BEFORE - off).max(0.0) * pass.kept_out(left));
         }
         // Never in the skin of the water, where neither side can be drawn.
         let sea = swell(eye.ground(), self.tick);

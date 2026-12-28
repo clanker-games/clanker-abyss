@@ -260,8 +260,32 @@ def rig_ring():
     return s
 
 
+def hatch():
+    s = Solid("in_hatch", "The large sub's top hatch from inside: a ladder 22 high, its rungs at x 0, y 0.35 from the floor's 2.2 up, 3 apart, and over who climbs it, at y 3.65, a round lid with its wheel in a collar.")
+    # The rails and the rungs, where a climber's hands and feet take them.
+    for x in (-2.3, 2.3):
+        s.tube([(x, 0.35, 0), (x, 0.35, 21.6)], 0.4, 5, STEEL_LIGHT)
+        s.box((x, 0.35, 0.3), (1.6, 1.6, 0.6), IRON)
+    for k in range(7):
+        s.box((0, 0.35, 2.2 + 3 * k), (4.4, 0.6, 0.45), HAZARD if k in (0, 6) else STEEL)
+    # Where one stands to climb.
+    s.hoop((0, 3.65, 0.06), 3.6, 0.32, 6, HAZARD, axis="z")
+    # The collar in the ceiling, its bolts, the lid and its wheel.
+    s.lathe([(22, 7.4, 7.4, 0, 3.65), (20.9, 7.4, 7.4, 0, 3.65), (20.3, 6.8, 6.8, 0, 3.65), (20.3, 5.4, 5.4, 0, 3.65), (21.4, 5.2, 5.2, 0, 3.65)], 10, lambda span, _side: (CREAM, HAZARD, STEEL_DARK, IRON)[span], axis="z", ends=(False, STEEL))
+    for k in range(4):
+        a = TAU * (k + 0.5) / 4
+        s.box((6.1 * math.cos(a), 3.65 + 6.1 * math.sin(a), 20.1), (0.7, 0.7, 0.4), STEEL_LIGHT)
+    s.hoop((0, 3.65, 20.2), 2.2, 0.28, 6, RED, axis="z")
+    s.box((0, 3.65, 20.3), (4.2, 0.45, 0.4), RED)
+    s.box((0, 3.65, 20.8), (0.9, 0.9, 1.4), STEEL_LIGHT)
+    # A lamp to each side, that says where the way out is.
+    for x in (-7.3, 7.3):
+        s.box((x, 3.65, 20.6), (0.7, 5.0, 1.1), lit("7"))
+    return s
+
+
 # What stands aboard and on the boat too: only the dark ones are made here.
 SHARED = [art_gear.bench(), art_gear.locker()] + [solid for solid in art_gear.SOLIDS if solid.name.startswith("crate_")]
 
-MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay(), rig(), rig_ring()]
+MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay(), rig(), rig_ring(), hatch()]
 SOLIDS = [one for solid in MADE for one in (solid, darkened(solid))] + [darkened(solid) for solid in SHARED]

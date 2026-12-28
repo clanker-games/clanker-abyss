@@ -130,6 +130,7 @@ pub enum Good {
     // What came later goes at the end.
     Walker,
     WalkerPlating,
+    SelfRepair,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -312,6 +313,7 @@ pub const GOODS: &[About] = &[
     about(Good::GreatDrive, "Great drive", Part, (4, 290, 0), "What turns her screw. Made at a base."),
     about(Good::Walker, crate::walker::TITLE, Vessel, (0, 0, 2600), "Walks the sea floor. Fist, drill and jets."),
     about(Good::WalkerPlating, crate::walker::PLATING_TITLE, Fitting, (0, 0, 2200), "The suit walks the trench floor."),
+    about(Good::SelfRepair, "Self-repair", Fitting, (0, 0, 3600), "The Grampus welds and mends herself, slowly."),
 ];
 
 impl Good {
@@ -373,6 +375,7 @@ impl Good {
             Good::RivetGun => CraftFitting::RivetGun,
             Good::Warheads => CraftFitting::Warheads,
             Good::WalkerPlating => CraftFitting::WalkerPlating,
+            Good::SelfRepair => CraftFitting::SelfRepair,
             _ => return None,
         })
     }
