@@ -826,7 +826,10 @@ impl Screen {
                 self.close();
                 self.picked = Some(good);
             }
-            Press::Part(_) => self.say("You make it as you set it", true),
+            Press::Part(good) => {
+                let bought = craft::recipe_of(good).is_none();
+                self.say(if bought { "Order it from orbit, and set it with a kit" } else { "You make it as you set it" }, true);
+            }
             Press::Packed(good) => {
                 return Some(if Slot::of(good).is_some() {
                     Command::Wear(good)

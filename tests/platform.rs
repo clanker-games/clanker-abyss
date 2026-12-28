@@ -420,7 +420,7 @@ fn craft_are_fitted_out_in_the_drydock_and_by_dock_pools_only() {
     assert!(!world.may_refit(world.crafts.get(ship).expect("her")), "at sea");
     // Her own console paints her there, and says where she is fitted out.
     let console = grampus::STATIONS.iter().find(|station| station.post == abyss::craft::station::Post::Refit).expect("a console").feet;
-    let plating = Good::of_fitting(Fitting::PlatingIII).expect("a good");
+    let plating = Good::of_fitting(Fitting::PlatingII).expect("a good");
     let work = |world: &mut World| {
         stand(world, ship, console, -std::f32::consts::FRAC_PI_2);
         world.supply.stores.add(plating, 1);
@@ -431,7 +431,7 @@ fn craft_are_fitted_out_in_the_drydock_and_by_dock_pools_only() {
             step(world, Input::NONE);
         }
         tap(world, USE);
-        world.crafts.get(ship).expect("her").fits.has(Fitting::PlatingIII)
+        world.crafts.get(ship).expect("her").fits.has(Fitting::PlatingII)
     };
     assert!(!work(&mut world), "fitted at sea");
     assert!(world.crew.get(1).kit.notes.iter().any(|note| note.text.contains("drydock")), "nobody says where");

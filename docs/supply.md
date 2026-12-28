@@ -88,18 +88,18 @@ Each plating is laid over the one before it and costs only the step: I, II and I
 
 ## Trade under the water
 
-`uplink.rs`. Three places call orbit, and `Supply::place`'s `Place` says what each may do:
+`uplink.rs`. Four places call orbit, and `World::supply_place`'s `Place` says what each may do:
 
 | From | Orders | Sells and sends up | Where it lands |
 |---|---|---|---|
-| The boat | yes | yes | round the boat |
+| The boat, the rig | yes | yes | round the one of them its buyer is on; a first boat in the drydock |
 | A base's uplink, `Part::Uplink`, 600 credits from Slope survey on | yes, with power | yes, with power | down its cable, into the stores |
 | The GRAMPUS, at her stores | no | yes, on a float | |
 
-- `Place::lands` is the one place that decides where a pod or a vessel comes down, and `World::home_water` where the boat's do. A pod with a fitting in it goes down the cable only when the base has a dock pool, where it can be fitted, and else to the boat; the page says which before it is paid for. A vessel comes down on the water round the cable's float.
+- `Place::lands` is the one place that decides where a pod or a vessel comes down, but for the first boat, which has `Place::dock`. A pod with a fitting in it goes down the cable only when the base has a dock pool, where it can be fitted, and else to the rig, which has the drydock; the page says which before it is paid for. A vessel comes down on the water round the cable's float.
 - An uplink stands in the corner of a room or a dome with nothing over it up to the surface, "blocked over it", and one to a base. A cable pod takes about as long as a pod by the boat and then goes down at 75 units a second: `Drop::cable` is the height of its foot. If the uplink is taken away meanwhile the pod floats, like any other.
 - Everything sold and sent from the GRAMPUS while one page is open goes on one float, which leaves as the page is closed; the next is ready a minute later, `[supply.float] every`. It goes up from any depth, and is paid for at once.
-- Its hum is heard by what is awake within `heard`, and calls a wave as an extractor does, of `strength`, twice that at `deep` and more for a larger crew aboard. By the boat nothing comes, as it never does there. So it is worth a full hold, and not a handful.
+- Its hum is heard by what is awake within `heard`, and calls a wave as an extractor does, of `strength`, twice that at `deep` and more for a larger crew aboard. By the boat and the rig nothing comes, as it never does there. So it is worth a full hold, and not a handful.
 
 ## Gear
 
@@ -133,7 +133,7 @@ The purse, the stores, the contracts and the drops are the crew's. The pack and 
 
 ## In play
 
-`src/supply/world.rs` is where the game calls all of it: `World::supply_step` once a step, `World::supply_turn` for each diver, `World::supply_place` for what they may do where they stand. Orbit is called from the boat, a base's uplink and, to sell, the large sub: "Trade under the water". The stores and the pack's page are at hand in the large sub and in a base too, and a workshop where there is a bench. An event of supply is `Event::Supply`, heard from the diver or the drop it is about, or by the whole crew.
+`src/supply/world.rs` is where the game calls all of it: `World::supply_step` once a step, `World::supply_turn` for each diver, `World::supply_place` for what they may do where they stand. Orbit is called from the boat, the rig, a base's uplink and, to sell, the large sub: "Trade under the water". The stores and the pack's page are at hand in the large sub and in a base too, and a workshop where there is a bench. An event of supply is `Event::Supply`, heard from the diver or the drop it is about, or by the whole crew.
 
 - Torpedoes and patch kits come out of the stores: the boat loads a sub beside it with what there is, and a patch kit used beside a craft mends 60 points of its hull.
 - A lamp lights the dark: with none, what is near grows dim below 170 units and at night. `World::lamp` is the reach of a diver's lamp, of a craft's, or of a flare that burns near, and it pushes the murk back; what a lamp lights is `docs/lights.md`.

@@ -868,9 +868,12 @@ impl Supply {
         let mut taken: Vec<Vec2> = self.drops.iter().map(|drop| drop.at).collect();
         let mut coming = Vec::new();
         for (index, (goods, vessel)) in loads.enumerate() {
-            let (at, cable) = match place.lands(&goods, vessel) {
-                (at, Some(foot)) => (at, Some(foot)),
-                (round, None) => {
+            let far = |at: &Vec2| taken.iter().all(|other| (*other - *at).length() > 120.0);
+            let (at, cable) = match (place.lands(&goods, vessel), place.dock.filter(far)) {
+                ((at, Some(foot)), _) => (at, Some(foot)),
+                // A boat comes down in the drydock, where it is reached with dry feet.
+                (_, Some(dock)) if vessel == Some(Good::Tender) => (dock, None),
+                ((round, None), _) => {
                     let found = drops::landing(asked.rng, round, vessel, &taken, tuning, open);
                     let none = if round == place.boat { Refusal::NoRoom } else { Refusal::NoRoomHere };
                     (found.ok_or(none)?, None)

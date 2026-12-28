@@ -13,7 +13,7 @@ use abyss::supply::goods::Good;
 use abyss::supply::stock::Stock;
 use abyss::supply::uplink::{Cable, Float, Sends, lowered};
 use abyss::supply::{Asked, Command, Place, Refusal, SupplyEvent};
-use abyss::{Event, Tuning, USE, World, seabed};
+use abyss::{Event, Tuning, USE, World, rig, seabed};
 use engine::prelude::*;
 
 fn started(start: &str) -> World {
@@ -128,16 +128,16 @@ fn an_uplink_wants_power_and_a_cable() {
 }
 
 /// Fittings go where a craft docks: down the cable of a base with a dock pool, and to
-/// the boat from any other.
+/// the rig from any other.
 #[test]
 fn fittings_go_where_they_can_be_fitted() {
     let mut world = started("uplink");
-    let boat = world.crafts.home().pos.ground();
+    let rig = world.crafts.rig().pos.ground();
     let cable = world.supply_place(1).cable.expect("a cable");
     assert!(!cable.pool);
     act(&mut world, &order(&[(Good::Hold, 1)])).expect("ordered");
     let drop = &world.supply.drops[0];
-    assert!(drop.cable.is_none() && (drop.at - boat).length() < 300.0, "by the boat");
+    assert!(drop.cable.is_none() && (drop.at - rig).length() < 450.0, "by the rig");
     world.supply.drops.clear();
     let place = Place { cable: Some(Cable { pool: true, ..cable }), ..world.supply_place(1) };
     assert_eq!(place.lands(&Stock::of(&[(Good::Hold, 1)]), None), (cable.at, Some(cable.foot)));
@@ -256,6 +256,9 @@ fn by_hand_a_hull_is_plated_over_and_stripped() {
     let diver = world.crew.get_mut(1);
     diver.at = At::Deck { craft: sub };
     (diver.pos, diver.heading) = (refit.feet, refit.facing);
+    // In the drydock, for at sea she is only painted.
+    let her = world.crafts.get_mut(sub).expect("her");
+    (her.pos, her.vel, her.heading) = (rig::AT + rig::DOCK - vec3(0.0, 0.0, 40.0), Vec3::ZERO, -std::f32::consts::FRAC_PI_2);
     let press = |world: &mut World, input: Input| {
         world.step(&input, &mut Vec::new());
         world.step(&Input::NONE, &mut Vec::new());

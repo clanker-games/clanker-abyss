@@ -49,8 +49,9 @@ const LONG: f32 = 150.0;
 
 /// The middle of the drydock, in the rig's frame.
 pub const DOCK: Vec3 = vec3(63.0, 0.0, 0.0);
-/// How deep under the surface one may lie in it, and how fast one may still drift.
-const DOCK_DEEP: f32 = 110.0;
+/// How deep under the surface one may lie in it, which is down to the floor, for the
+/// walking suit stands there; and how fast one may still drift.
+const DOCK_DEEP: f32 = 150.0;
 const DOCK_STILL: f32 = 9.0;
 
 /// Its legs, from the floor up to the top deck or to the work deck, and how thick they are.

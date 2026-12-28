@@ -390,6 +390,8 @@ impl World {
             && !matches!(craft.kind, CraftKind::Tender | CraftKind::Rig)
             && (craft.docked.is_some()
                 || self.crafts.moored(craft, &self.tuning).is_some()
+                // The floor of the drydock is farther down than that.
+                || self.crafts.dry_docked(craft)
                 || self.crafts.homes().any(|home| home.off(craft.pos) <= self.tuning.boat.reach))
     }
 
