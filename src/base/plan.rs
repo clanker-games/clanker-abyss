@@ -264,6 +264,7 @@ fn fit_out(base: &Base, index: usize, piece: &Piece, out: &mut Inside) {
                     Part::Locker => (What::Locker, Some(Post::Stores)),
                     Part::Fabricator => (What::Bench, Some(Post::Bench)),
                     Part::Bunk => (What::Bunk, Some(Post::Bunk)),
+                    Part::Uplink => (What::Uplink, Some(Post::Uplink)),
                     _ => (What::Console, Some(Post::Control)),
                 };
                 out.whats.push(what);

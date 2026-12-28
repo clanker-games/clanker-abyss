@@ -164,6 +164,7 @@ pub const CONTRACTS: &[Contract] = &[
             Good::KeelSection,
             Good::HullRing,
             Good::GreatDrive,
+            Good::Uplink,
         ],
     },
     Contract {

@@ -20,6 +20,7 @@ const ABOARD: Place = Place {
     suits: false,
     base: false,
     boat: vec2(500.0, 500.0),
+    ..Place::NOWHERE
 };
 
 /// Where a good is gathered: how deep, the seconds the boat takes there, and

@@ -473,7 +473,7 @@ fn the_marks_over_the_hud_stay_under_it() {
         goods: Stock::new(),
         vessel: None,
         hauled: 0,
-        line: false,
+        line: false, cable: None
     });
     let sub = world.crafts.list.iter().find(|craft| craft.kind == abyss::craft::CraftKind::Grampus).expect("her").clone();
     let mut ways = 0;

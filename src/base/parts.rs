@@ -44,6 +44,8 @@ pub enum Part {
     Turret,
     /// Outside: a large extractor on the base's power, that cuts all the ore near.
     Rig,
+    /// A console with a cable up to the surface: orders and sales from under it.
+    Uplink,
 }
 
 /// Where a part goes.
@@ -62,7 +64,7 @@ pub enum Goes {
 }
 
 impl Part {
-    pub const ALL: [Part; 21] = [
+    pub const ALL: [Part; 22] = [
         Part::Foundation,
         Part::Room,
         Part::Tube,
@@ -84,6 +86,7 @@ impl Part {
         Part::Extractor,
         Part::Turret,
         Part::Rig,
+        Part::Uplink,
     ];
 
     pub const fn goes(self) -> Goes {
@@ -91,7 +94,7 @@ impl Part {
             Part::Room | Part::Tube | Part::Shaft | Part::Dome | Part::DockPool | Part::SuitBay => Goes::Cell,
             Part::Foundation | Part::Turbine | Part::HeatTap | Part::Lamp | Part::Sentry | Part::Rig => Goes::Yard,
             Part::Hatch | Part::Window | Part::Brace => Goes::Wall,
-            Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells => Goes::Corner,
+            Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells | Part::Uplink => Goes::Corner,
             Part::Extractor | Part::Turret => Goes::Ground,
         }
     }
@@ -128,6 +131,7 @@ impl Part {
             Part::Extractor => "EXTRACTOR",
             Part::Turret => "TURRET",
             Part::Rig => "DRILL RIG",
+            Part::Uplink => "UPLINK",
         }
     }
 
@@ -155,6 +159,7 @@ impl Part {
             Part::Extractor => "cuts ore by itself; its hum calls hunters",
             Part::Turret => "shoots what hunts near it; plate loads it",
             Part::Rig => "cuts all ore near it, on much power",
+            Part::Uplink => "order and sell here; pods come down its cable",
         }
     }
 }

@@ -177,7 +177,7 @@ fn scenes() -> Vec<(&'static str, World)> {
             goods: Stock::new(),
             vessel,
             hauled: 0,
-            line: false,
+            line: false, cable: None
         });
     }
     all.push(("drops", drops));

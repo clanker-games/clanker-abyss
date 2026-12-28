@@ -42,6 +42,8 @@ pub enum What {
     Pool,
     /// Where the walking suit stands, over its own hatch.
     Cradle,
+    /// A base's uplink: a desk, and the drum of its cable.
+    Uplink,
     /// What fills an empty corner of a base's room.
     Nook(Nook),
 }
@@ -796,6 +798,7 @@ impl Inside<'_> {
             What::Console => {
                 self.solid(d, ("in_console", "in_console_dark"), place(6.0, 0.0), quarter, 1.0);
             }
+            What::Uplink => self.solid(d, ("in_uplink", "in_uplink_dark"), place(6.0, 0.0), quarter, 1.0),
             What::Chart => {
                 self.solid(d, ("in_chart", "in_chart_dark"), own.at_height(low.z), 0.0, 1.0);
                 if self.lit {

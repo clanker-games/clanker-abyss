@@ -476,7 +476,9 @@ impl World {
     /// a booster and a headlamp on, and a snapper coming; `fight`, in a sub armed with
     /// all there is and hunters coming; `ring`, in the large sub with lancers coming at
     /// her; `extract`, a diver by an extractor and a turret, the first wave a few seconds
-    /// off; `rig`, one by a base whose rig cuts the copper field;
+    /// off; `rig`, one by a base whose rig cuts the copper field; `uplink`, by the uplink
+    /// of a base with credits and full stores; `float`, by the lockers of the large sub,
+    /// away from the boat, with goods for her float;
     /// `squid`, in the large sub by the giant squid's home; `sharks`, a diver by the wall
     /// with two about.
     fn stage(&mut self, name: &str) {
@@ -498,6 +500,8 @@ impl World {
             "sharks" => return self.stage_sharks(),
             "walker" => return self.stage_walker(),
             "tower" => return self.stage_tower(),
+            "uplink" => return self.stage_uplink(),
+            "float" => return self.stage_float(),
             "lantern" => return self.stage_lantern(),
             "sub" => {
                 let boat = self.crafts.home().pos;
@@ -511,7 +515,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, uplink, float, suits, fitted, squid or sharks, \
                  each at night with \" night\" after it"
             ),
         };
@@ -995,6 +999,7 @@ impl World {
     /// What orbit sent, and what goes up to it.
     fn draw_drops(&self, d: &mut DrawList, eye: Vec3, reach: f32) {
         let boat = self.crafts.home().pos + vec3(0.0, 0.0, boat::DECK);
+        supply::uplink::draw(d, &self.supply, &self.crafts.bases, eye, reach, self.tick, water::over_water(eye, self.tick));
         supply::show::draw(d, &self.supply, &[boat], eye, reach, self.tick, &self.tuning.supply.drop);
     }
 

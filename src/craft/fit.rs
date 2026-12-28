@@ -205,6 +205,23 @@ impl Fitting {
         }
     }
 
+    /// The fitting it is laid over: a plating goes on the one before it and costs only
+    /// what it adds, so one bought early is never wasted. What is fitted is the
+    /// outermost, whose effect is that of all of them.
+    pub const fn over(self) -> Option<Fitting> {
+        match self {
+            Fitting::PlatingII => Some(Fitting::PlatingI),
+            Fitting::PlatingIII => Some(Fitting::PlatingII),
+            Fitting::PikeRibs => Some(Fitting::PikePlating),
+            _ => None,
+        }
+    }
+
+    /// It, and all that lies under it.
+    pub fn layers(self) -> impl Iterator<Item = Fitting> {
+        std::iter::successors(Some(self), |layer| layer.over())
+    }
+
     /// Its name, the same as the good Supply sells.
     pub const fn title(self) -> &'static str {
         match self {
@@ -237,10 +254,10 @@ impl Fitting {
     pub const fn note(self) -> &'static str {
         match self {
             Fitting::PlatingI => "rated deeper, takes more hits",
-            Fitting::PlatingII => "rated for the vents",
-            Fitting::PlatingIII => "rated for the trench floor",
+            Fitting::PlatingII => "over Plating I: to the vents",
+            Fitting::PlatingIII => "over Plating II: to the trench floor",
             Fitting::PikePlating => "rated for the slope",
-            Fitting::PikeRibs => "rated for the trench floor",
+            Fitting::PikeRibs => "over Pike plating: to the trench floor",
             Fitting::TwinScrews => "faster, louder, drinks power",
             Fitting::SilentDrive => "far quieter, a touch slower",
             Fitting::CellBank => "twice the power kept",
@@ -391,6 +408,15 @@ impl Fits {
             return Err(NoFit::Already);
         }
         Ok(())
+    }
+
+    /// The parts that go in to have `fitting` in a slot, those that lie under it with
+    /// it, and the parts that come out. What stays where it is is in neither.
+    pub fn change(&self, slot: usize, fitting: Fitting) -> (Vec<Fitting>, Vec<Fitting>) {
+        let held: Vec<Fitting> = self.slots.get(slot).copied().flatten().into_iter().flat_map(Fitting::layers).collect();
+        let takes = fitting.layers().filter(|layer| !held.contains(layer)).collect();
+        let gives = held.iter().copied().filter(|layer| !fitting.layers().any(|own| own == *layer)).collect();
+        (takes, gives)
     }
 
     /// Fit it, and give back what was in the slot.

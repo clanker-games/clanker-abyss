@@ -260,8 +260,28 @@ def rig_ring():
     return s
 
 
+def uplink():
+    s = Solid("in_uplink", "A base's uplink, 13 long and 6 deep: a desk with a screen, and beside it the drum of the cable, which goes up through the roof.")
+    s.prism([(-3, 0), (1.6, 0), (2.2, 1.2), (2.2, 6.4), (-3, 8.0)], -6.4, 0.6, STEEL, ends=(CREAM, CREAM))
+    s.prism([(-1.4, 7.5), (3.0, 6.0), (3.0, 6.7), (-1.4, 8.3)], -6.0, 0.4, STEEL_DARK)
+    s.prism([(-3, 7.8), (-1.6, 7.8), (-2.2, 16.4), (-3, 16.4)], -6.4, 0.6, IRON)
+    screen(s, -2.1, -2.9, 9.0, 5.6, 6.2, SCREEN, 0.45)
+    for y, key in ((-4.8, LAMP), (-3.6, HAZARD), (-1.0, RED)):
+        s.box((1.4, y, 7.4), (0.8, 0.8, 0.6), key)
+    # The drum on its stand, wound with cable, and the cable up to a collar in the roof.
+    for y in (1.3, 6.1):
+        s.prism([(-2.8, 0), (2.4, 0), (0.7, 7.6), (-0.9, 7.6)], y - 0.35, y + 0.35, HAZARD)
+    with s.at(-0.1, 3.7, 7.0, rz=90):
+        s.lathe([(-2.0, 3.6, 3.6), (-1.5, 3.6, 3.6)], 10, STEEL_LIGHT, ends=(STEEL, STEEL))
+        s.lathe([(-1.5, 2.7, 2.7), (1.5, 2.7, 2.7)], 10, lambda _span, side: BLACK if side % 2 else RUBBER)
+        s.lathe([(1.5, 3.6, 3.6), (2.0, 3.6, 3.6)], 10, STEEL_LIGHT, ends=(STEEL, STEEL))
+    s.tube([(-2.5, 3.7, 7.6), (-2.5, 3.7, 21.8)], 0.42, 5, BLACK)
+    s.lathe([(19.6, 1.3, 1.3, -1.7, 3.7), (21.9, 1.3, 1.3, -1.7, 3.7)], 6, HAZARD, axis="z")
+    return s
+
+
 # What stands aboard and on the boat too: only the dark ones are made here.
 SHARED = [art_gear.bench(), art_gear.locker()] + [solid for solid in art_gear.SOLIDS if solid.name.startswith("crate_")]
 
-MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay(), rig(), rig_ring()]
+MADE = [console(), helm(), yoke(), chart(), workbench(), suits(), bunk(), core(), engine(), pump(), medbay(), rig(), rig_ring(), uplink()]
 SOLIDS = [one for solid in MADE for one in (solid, darkened(solid))] + [darkened(solid) for solid in SHARED]

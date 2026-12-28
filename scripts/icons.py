@@ -1267,6 +1267,18 @@ def walker_plating(p):
     p.box(STEEL[0], 1, 6, 12, 2)
 
 
+def uplink(p):
+    # A dish on a float, and the cable under it.
+    p.line(SLATE[1], 1.6, (7, 10), (7, 14))
+    p.poly(CREAM[0], (1, 2), (12, 5), (7, 8.6))
+    p.pie(CREAM[1], 6.2, 3.4, 5.6, 15, 195)
+    p.line(STEEL[2], 1, (6.4, 4), (9, 0.8))
+    p.disc(RED[1], 9.2, 1, 1.1)
+    p.box(COPPER[1], 0, 9, 14, 3, 1.4)
+    p.box(CREAM[2], 4, 9, 2, 3)
+    p.box(CREAM[2], 9, 9, 2, 3)
+
+
 def tick(p):
     p.line(GREEN[2], 2.8, (1.8, 7.4), (5.4, 11), (12.2, 3))
 
@@ -1354,6 +1366,7 @@ ICONS = [
     marlin, bait, prime_catch,
     extractor, turret, rig, keel_section, hull_ring, great_drive,
     walker, fitting(HULL, walker_plating, True),
+    uplink,
     # Not goods: signs the pages use.
     lock, tick, credit,
 ]

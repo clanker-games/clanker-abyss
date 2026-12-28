@@ -46,7 +46,7 @@ fn played(world: World, script: &str) -> World {
 /// Member 1 at the boat's console.
 fn asks(world: &mut World, command: Command) -> Result<(), Refusal> {
     let boat = world.crafts.home().pos.ground();
-    let place = Place { stores: true, uplink: true, workshop: true, suits: false, base: false, boat };
+    let place = Place { stores: true, uplink: true, workshop: true, suits: false, base: false, boat, ..Place::NOWHERE };
     let mut asked = Asked {
         tick: world.tick,
         rng: &mut world.rng,

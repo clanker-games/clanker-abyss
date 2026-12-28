@@ -17,6 +17,7 @@ use crate::crew::FIGURE;
 use crate::giants;
 use crate::seabed;
 use crate::sub::wrapped;
+use crate::supply::uplink;
 
 /// Why a part may not go where the ghost stands, or a piece not come away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +55,9 @@ pub enum Why {
     HasOne,
     /// As many as the crew may have out.
     Enough,
+    /// Rock over it, where its cable would go up.
+    Roofed,
+    HasUplink,
 }
 
 impl Why {
@@ -76,6 +80,8 @@ impl Why {
             Why::NeedsOre => "it needs ore that stands: a crystal",
             Why::HasOne => "that ore has one on it",
             Why::Enough => "you have as many out as you may",
+            Why::Roofed => "its cable wants open water over it",
+            Why::HasUplink => "this base has an uplink",
         }
     }
 }
@@ -402,6 +408,9 @@ pub fn may_place(
         if piece.cells().any(below) {
             return Err(Why::NoWayBelow);
         }
+    }
+    if ghost.part == Part::Uplink {
+        uplink::may_stand(base, &ghost.frame, ghost.cell, ghost.side)?;
     }
     if ghost.part == Part::HeatTap && !hot(ghost.middle().ground()) {
         return Err(Why::NeedsHotGround);

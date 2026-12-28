@@ -130,6 +130,8 @@ pub enum Good {
     // What came later goes at the end.
     Walker,
     WalkerPlating,
+    /// A base's uplink to orbit.
+    Uplink,
 }
 
 /// What a good is for, which says where it may go and which page lists it.
@@ -252,11 +254,11 @@ pub const GOODS: &[About] = &[
     about(Good::Pike, "Pike", Vessel, (0, 0, 1200), "A quick little sub with tubes."),
     about(Good::Grampus, "Grampus", Vessel, (0, 0, 4000), "A great sub to live in. Walk its decks."),
     about(Good::PikePlating, "Pike plating", Fitting, (0, 0, 700), "The Pike goes down the slope."),
-    about(Good::PikeRibs, "Pike ribs", Fitting, (0, 0, 3600), "The Pike goes to the trench floor."),
+    about(Good::PikeRibs, "Pike ribs", Fitting, (0, 0, 2900), "Over Pike plating: to the trench floor."),
     about(Good::PikeHold, "Pike hold", Fitting, (0, 0, 500), "A second ore basket for the Pike."),
     about(Good::PlatingOne, "Plating I", Fitting, (0, 0, 900), "A hull goes deeper and takes more hits."),
-    about(Good::PlatingTwo, "Plating II", Fitting, (0, 0, 2200), "The Grampus goes to the vents."),
-    about(Good::PlatingThree, "Plating III", Fitting, (0, 0, 4500), "The Grampus goes to the trench floor."),
+    about(Good::PlatingTwo, "Plating II", Fitting, (0, 0, 1300), "Over Plating I. The Grampus to the vents."),
+    about(Good::PlatingThree, "Plating III", Fitting, (0, 0, 2300), "Over Plating II: to the trench floor."),
     about(Good::Hold, "Cargo hold", Fitting, (0, 0, 800), "Room aboard for more cargo."),
     about(Good::Tubes, "Torpedo tubes", Fitting, (0, 0, 1100), "Torpedoes, and racks for more."),
     about(Good::Workshop, "Workshop", Fitting, (0, 0, 900), "Make goods and refit at sea."),
@@ -312,6 +314,7 @@ pub const GOODS: &[About] = &[
     about(Good::GreatDrive, "Great drive", Part, (4, 290, 0), "What turns her screw. Made at a base."),
     about(Good::Walker, crate::walker::TITLE, Vessel, (0, 0, 2600), "Walks the sea floor. Fist, drill and jets."),
     about(Good::WalkerPlating, crate::walker::PLATING_TITLE, Fitting, (0, 0, 2200), "The suit walks the trench floor."),
+    about(Good::Uplink, "Uplink", Base, (0, 0, 600), "Order and sell from a base, by a cable."),
 ];
 
 impl Good {
@@ -377,6 +380,11 @@ impl Good {
         })
     }
 
+    /// The good it is laid over, for a plating, and is of no use without.
+    pub fn over(self) -> Option<Good> {
+        self.fitting().and_then(CraftFitting::over).and_then(Good::of_fitting)
+    }
+
     /// What it is to a base, for a part of one.
     pub const fn base_part(self) -> Option<BasePart> {
         Some(match self {
@@ -401,6 +409,7 @@ impl Good {
             Good::Extractor => BasePart::Extractor,
             Good::Turret => BasePart::Turret,
             Good::Rig => BasePart::Rig,
+            Good::Uplink => BasePart::Uplink,
             _ => return None,
         })
     }
