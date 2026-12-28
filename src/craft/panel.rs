@@ -53,12 +53,25 @@ pub enum Order {
 const LOOKS: [&str; 4] = ["PAINT", "TRIM", "NAME", ""];
 
 /// What could go in a slot from the stores, `have` saying how many of a part
-/// they hold.
+/// they hold: what is laid over another only with that, in the stores or fitted.
 pub fn choices(fits: &Fits, slot: usize, have: &dyn Fn(Fitting) -> u32) -> Vec<Fitting> {
+    offered(fits, slot, have).filter(|(_, short)| short.is_none()).map(|(fitting, _)| fitting).collect()
+}
+
+/// A part in the stores that waits for the one it is laid over, and that one.
+pub fn waiting(fits: &Fits, slot: usize, have: &dyn Fn(Fitting) -> u32) -> Option<(Fitting, Fitting)> {
+    offered(fits, slot, have).find_map(|(fitting, short)| Some((fitting, short?)))
+}
+
+/// Every part in the stores that is made for a slot, and what is short under it.
+fn offered(fits: &Fits, slot: usize, have: &dyn Fn(Fitting) -> u32) -> impl Iterator<Item = (Fitting, Option<Fitting>)> {
     (Fitting::ALL.into_iter())
-        .filter(|fitting| fits.slots.get(slot) != Some(&Some(*fitting)))
-        .filter(|fitting| have(*fitting) > 0 && fits.may(slot, *fitting).is_ok())
-        .collect()
+        .filter(move |fitting| have(*fitting) > 0 && fits.may(slot, *fitting).is_ok())
+        .filter_map(move |fitting| {
+            let (takes, _) = fits.change(slot, fitting);
+            // Nothing goes in for what is fitted, or lies under what is.
+            (!takes.is_empty()).then(|| (fitting, takes.into_iter().find(|layer| have(*layer) == 0)))
+        })
 }
 
 fn turned(at: u8, by: i32, len: usize) -> u8 {
@@ -153,6 +166,9 @@ impl Panel {
             };
             let changed = here && self.pick > 0;
             say(d, vec2(left + 72.0, y), shown, if changed { AMBER } else if held.is_some() { GOOD } else { DIM });
+            if let Some((_, under)) = waiting(fits, slot, have).filter(|_| offered.is_empty() && !changed) {
+                say(d, vec2(left + 180.0, y), &format!("WANTS {}", under.title()), AMBER);
+            }
             if !offered.is_empty() && !changed {
                 say(d, vec2(left + 180.0, y), &format!("{} IN STORES", offered.len()), AMBER);
             }

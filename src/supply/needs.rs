@@ -13,6 +13,7 @@ use super::gear::Slot;
 use super::goods::{Class, Good};
 use super::stock::Stock;
 use super::Supply;
+use super::uplink::Sends;
 use super::requests::{RequestId, Wants, haunt};
 use crate::base::Base;
 use crate::base::parts::Part;
@@ -201,6 +202,9 @@ impl World {
         // One who rides a jetski dives as one who swims does, from farther off.
         let rides = self.rides(member).is_some();
         if !boat && !flies && !rides && !matches!(diver.at, At::Water | At::Ashore) {
+            if let Some(next) = self.next_to_send(member) {
+                return Some(next);
+            }
             // The pilot of the large sub gathers nothing, but she can hunt.
             if let Some(base) = diver.aboard().and_then(|id| self.crafts.base(id)) {
                 return self.next_in_base(base.id);
@@ -220,7 +224,7 @@ impl World {
         };
         // What they have paid for floats by the boat.
         let pod = (supply.drops.iter()).find(|drop| {
-            drop.vessel.is_none() && drop.lands <= self.tick && (drop.at - home.pos.ground()).length() < POD_NEAR
+            drop.vessel.is_none() && drop.cable.is_none() && drop.lands <= self.tick && (drop.at - home.pos.ground()).length() < POD_NEAR
         });
         if let Some(pod) = pod.filter(|pod| !flies && pod.hauled == 0) {
             let text = if pod.heavy() {
@@ -325,6 +329,26 @@ impl World {
         }
         let verb = if flies { "Cut" } else if boat || rides { "Dive for" } else { "Gather" };
         say(format!("{verb} {listed}"), ground)
+    }
+
+    /// What one aboard the large sub, or in a base with an uplink, sends up from there:
+    /// a contract that has all it wants, or a request.
+    fn next_to_send(&self, member: u8) -> Option<Next> {
+        let place = self.supply_place(member);
+        if place.sends() != Sends::Now {
+            return None;
+        }
+        let supply = &self.supply;
+        let (title, owed) = match current(supply) {
+            Some(id) => (id.contract().title, supply.contracts.owed(id)),
+            None => {
+                let id = supply.request_in_hand().filter(|id| !id.request().goods().is_empty())?;
+                (id.request().title, id.request().goods().to_vec())
+            }
+        };
+        let ready = owed.iter().all(|(good, count)| supply.stores.count(*good) >= *count);
+        let way = if place.uplink { "send it up from the uplink" } else { "send it up on the float" };
+        ready.then(|| Next { text: format!("{title} is ready: {way}"), at: None })
     }
 
     /// The hunters a request wants yet, and the nearest place they live that

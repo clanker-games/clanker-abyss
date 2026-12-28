@@ -20,6 +20,11 @@ Every other start: `boat`, a new game as it was, on a TENDER, `deck` on the boat
 2. `start = "sub"`: drive a PIKE to the rig, in by the open end of the drydock or up from below, then climb the ladder and fit her out at the console on the quay. Is that a trip worth making, or a nuisance?
 3. `start = "platform night"`: do its lamps bring you home?
 
+## New since v0.9, never played by a person
+
+1. `start = "uplink"`: in a base by its uplink, with 12,000 credits. E, and order plating I to III and some plate: the fittings go to the boat, for this base has no dock pool, and the plate comes down the cable. Go out and watch it. Is 600 credits the right price, and is the way to it early enough?
+2. `start = "float"`: by the stores of the GRAMPUS, away from the boat. E, ORDERS, SELL: sell a few things and close the page. The float goes up with them and hunters come. Is the wave too much for what a load brings, or too little? Its numbers are `[supply.float]`.
+
 ## New since v0.8, never played by a person
 
 The fighting:

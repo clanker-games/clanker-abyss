@@ -397,7 +397,8 @@ pub fn draw_drop_marks(
         let (at, text, color) = match drop.phase(tick, tuning) {
             Phase::Waiting => continue,
             Phase::Down => {
-                let at = drop.at.at_height(16.0);
+                let over = |at: Vec3| at + vec3(0.0, 0.0, 16.0);
+                let at = drop.cable.and_then(|_| drop.pos(tick, tuning)).map_or(drop.at.at_height(16.0), over);
                 (at, format!("{:.0}m", (at - eye).length() / METRE), GOLD)
             }
             _ => {

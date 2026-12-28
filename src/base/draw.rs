@@ -275,7 +275,7 @@ fn draw_piece(pen: &mut Pen, piece: &Piece, tick: u32, door: f32) {
             pen.shape(&RIG, at, 0);
             legs(pen, piece, at, 15.0);
         }
-        Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells | Part::Extractor | Part::Turret => {}
+        Part::Locker | Part::Fabricator | Part::Bunk | Part::Cells | Part::Uplink | Part::Extractor | Part::Turret => {}
     }
 }
 

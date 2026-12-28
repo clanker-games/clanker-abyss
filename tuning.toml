@@ -526,6 +526,13 @@ first = 1200              # from a tier that brings a sort of them to the first 
 wait = 7200               # from one met to the next of its sort
 wait_let_go = 18000       # and from one let go
 
+[supply.float]            # what the GRAMPUS sends goods up to sell on, src/supply/uplink.rs
+every = 3600              # steps from one float to the next
+strength = 5.0            # the hits what its hum calls can take, at the surface
+deep = 330.0              # the depth that brings as much again
+crowd = 0.5               # and each aboard but the first, of what one does
+heard = 520.0             # how far what is about already hears it
+
 [supply.gear]             # a list a slot, from nothing worn to the best
 air = [45.0, 75.0, 120.0, 210.0, 360.0]         # seconds, in warm water
 depth = [120.0, 200.0, 320.0, 660.0, 1100.0]    # units each suit is good for
@@ -852,6 +859,7 @@ lamp = { takes = 0.05 }
 sentry = { takes = 0.05 }
 suit_bay = { load = 1.0, bears = 0.4, takes = 0.15 }
 rig = { load = 0.2 }
+uplink = { takes = 0.15 }
 
 [works]                   # what works by itself on the seabed, src/works.rs
 most = 8                  # extractors out at once, the rigs of bases left out

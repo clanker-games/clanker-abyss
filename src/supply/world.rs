@@ -8,11 +8,13 @@ use super::goods::{Class, Good};
 use super::hands::Fight;
 use super::stock::Stock;
 use super::turn::{Given, Station, Turn};
+use super::uplink::Float;
 use super::{Asked, Place, SupplyEvent};
+use crate::base::Base;
 use crate::arms::{Shot, Torpedo};
 use crate::craft::station::Post;
 use crate::craft::{Aboard, Craft, CraftKind};
-use crate::crew::{At, MEMBERS, Prompt};
+use crate::crew::{At, Prompt};
 use crate::ways::facing;
 use crate::{Event, FIRE, TABLET, USE, World, rig, seabed, walker};
 
@@ -85,30 +87,35 @@ impl World {
             At::Deck { craft } => Some(craft),
             _ => None,
         };
-        let boat = home.pos.ground();
         if id == Some(home.id) {
             return Place {
                 stores: true,
                 uplink: true,
                 workshop: true,
-                suits: false,
-                base: false,
-                boat,
+                boat: home.pos.ground(),
                 dock: self.free_cradle().filter(|_| home.kind == CraftKind::Rig),
+                fitted: self.fitted(),
+                ..Place::NOWHERE
             };
         }
         // The large sub and a base share the crew's stores, and have a
-        // workshop where they have a bench. Only the boat and the rig call orbit.
+        // workshop where they have a bench. A base calls orbit by its uplink.
         let rooms = id.and_then(|id| self.crafts.aboard(id)).filter(Aboard::roomy);
         let post = rooms.as_ref().and_then(|rooms| rooms.station(diver.pos, diver.heading));
+        let cable = id.and_then(|id| self.cable_at(id));
         Place {
             stores: rooms.is_some(),
-            uplink: false,
+            uplink: cable.is_some(),
             workshop: post.is_some_and(|post| post.post == Post::Bench),
             suits: post.is_some_and(|post| post.post == Post::Rig) && matches!(rooms, Some(Aboard::Base(base)) if !base.hull.dark()),
             base: matches!(rooms, Some(Aboard::Base(_))),
-            boat,
-            dock: None,
+            cable,
+            float: id.map_or(Float::None, |id| self.float_at(id)),
+            // What an uplink can't have fitted there goes to the drydock, not to a boat
+            // that has none.
+            boat: rig::AT.ground(),
+            fitted: self.fitted(),
+            ..Place::NOWHERE
         }
     }
 
@@ -163,6 +170,9 @@ impl World {
         let crafts = &self.crafts.list;
         let open = |at: Vec2, room: f32| open_water(crafts, at, room);
         let given = self.supply.turn(&turn, &mut diver.kit, (&mut self.life, &self.tuning.life), &mut asked, &open);
+        if diver.kit.loaded && diver.kit.loaded_in.is_none() {
+            diver.kit.loaded_in = diver.aboard();
+        }
         // What they wear may have changed, and what they used helps them.
         let most = diver.gear(&self.tuning);
         diver.health = (diver.health + given.health as i32).min(most.health);
@@ -191,14 +201,10 @@ impl World {
         let mut said = Vec::new();
         let boat = self.crafts.tender().map(|boat| boat.pos.ground());
         let hooks: Vec<Vec2> = boat.into_iter().chain(rig::HAULS.map(|at| (rig::AT + at).ground())).collect();
+        let cables: Vec<_> = self.crafts.bases.iter().filter_map(Base::cable).collect();
+        self.supply.tie_cables(&cables);
         self.supply.step(self.tick, &hooks, &self.tuning.supply, &mut said);
-        for member in 1..=MEMBERS as u8 {
-            let from = match self.home_of(member) {
-                home if home.kind == CraftKind::Rig => (rig::AT + rig::LIFTS).ground(),
-                home => home.pos.ground(),
-            };
-            self.supply.send_off(&mut self.crew.get_mut(member).kit, from, self.tick, &mut said);
-        }
+        self.send_goods_off(&mut said);
         self.supply.hands.step(&mut Fight {
             life: &mut self.life,
             breeds: &self.tuning.life,
@@ -251,6 +257,7 @@ impl World {
                 SupplyEvent::Arrived { good, .. } => self.tell(&format!("The {} floats free", good.title())),
                 SupplyEvent::DropSeen { .. } => self.tell("A drop is coming down"),
                 SupplyEvent::PodHauled { .. } => self.tell("Pod hauled in to the stores"),
+                SupplyEvent::PodCabled { .. } => self.tell("A pod is down the cable: it is in the stores"),
                 SupplyEvent::ContractMet { contract, credits } => {
                     self.tell(&format!("{}: {credits} credits", contract.contract().title));
                     let opens = contract.contract().opens;
@@ -389,7 +396,8 @@ impl World {
     /// from the drop, or else from the boat.
     fn heard_at(&self, event: &SupplyEvent) -> Vec3 {
         match event {
-            SupplyEvent::DropLanded { x, y, .. } | SupplyEvent::Arrived { x, y, .. } => vec3(*x, *y, 0.0),
+            SupplyEvent::DropLanded { x, y, .. } | SupplyEvent::Arrived { x, y, .. } | SupplyEvent::LiftedOff { x, y } => vec3(*x, *y, 0.0),
+            SupplyEvent::PodCabled { at, .. } | SupplyEvent::FloatAway { at, .. } => vec3(at[0], at[1], at[2]),
             _ => match event.by().or_else(|| event.from()) {
                 Some(by) => self.body(by as u8),
                 None => self.crafts.home().pos,

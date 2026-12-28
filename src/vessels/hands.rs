@@ -222,6 +222,7 @@ impl World {
             Post::Chart => Some(Prompt::Chart { hull: id }),
             Post::Stores => Some(Prompt::Store),
             Post::Bench => Some(Prompt::Bench),
+            Post::Uplink => Some(Prompt::Orders),
             // The page of the stores is where gear is put on.
             Post::Suits => Some(Prompt::Store),
             Post::Rig => {
@@ -782,24 +783,22 @@ impl World {
                 events.push(refused);
             }
             Order::Fit { slot, fitting } => {
-                let Some(good) = Good::of_fitting(fitting) else {
+                let Some(craft) = self.crafts.get(open.on) else {
                     return;
                 };
-                let was = self.crafts.get(open.on).and_then(|craft| craft.fits.slots.get(slot).copied().flatten());
-                if was == Some(Fitting::DockingBay) || !self.unstore(good) {
+                let (takes, gives) = craft.fits.change(slot, fitting);
+                let was = craft.fits.slots.get(slot).copied().flatten();
+                let there = craft.fits.may(slot, fitting).is_ok() && takes.iter().all(|part| self.spare(*part) > 0);
+                if was == Some(Fitting::DockingBay) || !there {
                     events.push(refused);
                     return;
                 }
-                let done = self.refit(open.on, |fits| fits.put(slot, fitting).ok()).flatten();
-                match done {
-                    Some(back) => {
-                        if let Some(good) = back.and_then(Good::of_fitting) {
-                            self.store_good(good);
-                        }
-                        let fitted = VesselEvent::Fitted { member, craft: open.on, fitting, at };
-                        events.push(Event::Vessel(fitted));
+                if self.refit(open.on, |fits| fits.put(slot, fitting)).is_some_and(|done| done.is_ok()) {
+                    for good in takes.into_iter().filter_map(Good::of_fitting) {
+                        self.unstore(good);
                     }
-                    None => self.store_good(good),
+                    gives.into_iter().filter_map(Good::of_fitting).for_each(|good| self.store_good(good));
+                    events.push(Event::Vessel(VesselEvent::Fitted { member, craft: open.on, fitting, at }));
                 }
             }
             Order::Unfit { slot } => {
@@ -809,9 +808,8 @@ impl World {
                     events.push(refused);
                     return;
                 }
-                let out = self.refit(open.on, |fits| fits.take(slot)).flatten();
-                if let Some(good) = out.and_then(Good::of_fitting) {
-                    self.store_good(good);
+                if let Some(out) = self.refit(open.on, |fits| fits.take(slot)).flatten() {
+                    out.layers().filter_map(Good::of_fitting).for_each(|good| self.store_good(good));
                     events.push(Event::Vessel(VesselEvent::Unfitted { member, craft: open.on, at }));
                 }
             }

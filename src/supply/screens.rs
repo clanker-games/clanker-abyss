@@ -20,6 +20,7 @@ use super::goods::{Class, Good};
 use super::requests::{self, RequestId, Sort};
 use super::rig::{self, Mount};
 use super::stock::Stock;
+use super::uplink::Sends;
 use super::{Asked, Command, Kit, Place, Refusal, Supply, SupplyEvent, SupplyTuning};
 
 /// A page.
@@ -50,7 +51,7 @@ impl Page {
     /// Whether the page is of use where the player stands.
     pub const fn here(self, place: &Place) -> bool {
         match self {
-            Page::Contracts | Page::Orders => place.uplink,
+            Page::Contracts | Page::Orders => !matches!(place.sends(), Sends::Never),
             Page::Workshop | Page::Pack => true,
             Page::Rig => place.suits,
         }
@@ -428,6 +429,8 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
     let (supply, kit) = (view.supply, view.kit);
     match page {
         Page::Contracts => {
+            // While the large sub's float is out nothing more goes up.
+            let up = view.place.sends() == Sends::Now;
             for (place, _) in TIERS.iter().enumerate() {
                 let rect = Rect::new(10.0 + place as f32 * 104.0, 37.0, 100.0, 18.0);
                 put(rect, Press::Tier(place as u32 + 1), true);
@@ -443,7 +446,7 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                     } else if !ready && makes_for(supply, request.goods(), kit, view.place) {
                         put(rect, Press::PartsFor(open.id), true);
                     } else {
-                        put(rect, Press::Meet(open.id), ready);
+                        put(rect, Press::Meet(open.id), ready && up);
                     }
                     put(let_go, Press::LetGo(open.id), true);
                 }
@@ -457,7 +460,7 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                 if supply.contracts.is_open(id) && makes_for(supply, &owed, kit, view.place) {
                     put(rect, Press::Parts(id), true);
                 } else if !supply.contracts.is_met(id) {
-                    put(rect, Press::Send(id), supply.contracts.is_open(id) && some);
+                    put(rect, Press::Send(id), supply.contracts.is_open(id) && some && up);
                 }
             }
         }
@@ -471,7 +474,7 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
             for (place, good) in goods.into_iter().enumerate() {
                 let rect = card_of(place, count);
                 match screen.shelf {
-                    Shelf::Sell => put(rect, Press::Sell(good), true),
+                    Shelf::Sell => put(rect, Press::Sell(good), view.place.sends() == Sends::Now),
                     Shelf::Of(_) => put(rect, Press::Buy(good), supply.sells(good)),
                 }
             }
@@ -480,7 +483,7 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                 put(Rect::new(RIGHT.x, y, RIGHT.w, 17.0), Press::Unbuy(good), true);
             }
             let (cost, _) = supply.cost(&screen.basket, view.tuning);
-            let live = !screen.basket.is_empty() && cost <= supply.credits;
+            let live = view.place.uplink && !screen.basket.is_empty() && cost <= supply.credits;
             let rect = Rect::new(RIGHT.x + 4.0, RIGHT.bottom() - 24.0, RIGHT.w - 8.0, 20.0);
             put(rect, Press::Launch, live);
         }
@@ -699,6 +702,13 @@ impl Screen {
                     self.say("Launch this order first", false);
                 } else {
                     self.basket.add(good, 1);
+                    // What it goes over comes with it, where the crew has none.
+                    let mut bare = good;
+                    while let Some(under) = bare.over().filter(|_| view.supply.lies_bare(bare, &self.basket, view.place)) {
+                        self.basket.add(under, 1);
+                        self.say(format!("With {}: it goes over that", under.title()), true);
+                        bare = under;
+                    }
                 }
             }
             Press::Unbuy(good) => {
@@ -743,11 +753,13 @@ fn why_not(press: Press, view: &View) -> &'static str {
     let refusal = match press {
         Press::Page(_) | Press::TakeOff(_) => Refusal::NotHere,
         Press::Buy(_) => Refusal::NotOpen,
+        Press::Launch if !view.place.uplink => Refusal::NoOrders,
         Press::Launch if view.kit.screen.basket.is_empty() => return "Put something in the order",
         Press::Launch => Refusal::Credits,
         Press::Send(id) if !view.supply.contracts.is_open(id) => {
             return "Meet the last tier's contracts first";
         }
+        Press::Send(_) | Press::Meet(_) | Press::Sell(_) if view.place.sends() == Sends::Later => Refusal::FloatOut,
         Press::Send(_) | Press::Meet(_) => return "Gather what it wants first",
         Press::Make(good) => match view.supply.plan(good, view.kit, view.place) {
             Err(refusal) => refusal,

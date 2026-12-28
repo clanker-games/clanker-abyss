@@ -13,6 +13,7 @@ use super::requests::{RequestId, Sort, haunt, prey_title};
 use super::rig::Mount;
 use super::Refusal;
 use super::stock::Stock;
+use super::uplink::{self, Float};
 use super::screens::{
     BODY, CELLS_ACROSS, FITS, FOOT, HEAD, LEFT, PACK_AT, Page, Press, RANK, RIGHT, STORE_CELLS,
     STORES_AT, SUIT, Screen, Shelf, View, Widget, asks, contract_card, contracts_of, mount_row, on_the_way, request_buttons,
@@ -255,7 +256,9 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
         }
         Press::Launch => {
             let (cost, _) = supply.cost(&screen.basket, view.tuning);
-            let text = if screen.basket.is_empty() {
+            let text = if !view.place.uplink {
+                "NO ORDERS HERE".to_string()
+            } else if screen.basket.is_empty() {
                 "ORDER".to_string()
             } else {
                 format!("ORDER {cost}")
@@ -561,14 +564,28 @@ fn orders(p: &mut Pencil, view: &View, screen: &Screen, tick: u32) {
         p.text(112.0, 45.0, "The stores are empty.", DIM);
         p.text(112.0, 57.0, "Bring ore aboard to sell it.", DIM);
     }
-    p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
-    if screen.basket.is_empty() {
+    // Where nothing is ordered from, the panel says how selling goes there instead.
+    if !view.place.uplink && view.place.float != Float::None {
+        p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "THE FLOAT", DIM);
+        let text = match view.place.float {
+            Float::Out => "It is out. The next goes in a minute.",
+            _ => "All you sell goes up on one float, once you close this. It hums, and hunters come.",
+        };
+        p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, text, INK);
+    } else {
+        p.text(RIGHT.x + 5.0, RIGHT.y + 5.0, "YOUR ORDER", DIM);
+    }
+    if !view.place.uplink && screen.basket.is_empty() {
+    } else if screen.basket.is_empty() {
         p.wrapped(RIGHT.x + 5.0, RIGHT.y + 20.0, 17, "Pick goods to add them here.", FAINT);
     } else {
         let fee = drops::packed(&screen.basket, view.tuning.drop.load).0.len() as u32 * view.tuning.drop.fee;
         let y = RIGHT.bottom() - 38.0;
         p.text(RIGHT.x + 5.0, y, "Pod fee", DIM);
         p.ends(RIGHT.right() - 5.0, y, &fee.to_string(), DIM);
+        if view.place.cable.is_some() {
+            p.text(RIGHT.x + 5.0, y - 11.0, uplink::goes_to(&screen.basket, view.place, view.tuning), GOLD);
+        }
     }
     // What is on its way, under the shelves.
     let y = LEFT.y + 190.0;
@@ -701,15 +718,24 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
         p.text(x + 38.0, y + 11.0, good.about().note, DIM);
         third_line(p, view, over.map(|widget| widget.press), good, x + 38.0, y + 22.0);
     } else {
+        let aboard = view.place.float != Float::None;
         let text = match screen.page {
             Some(Page::Contracts) => {
                 match over.map(|widget| widget.press) {
                     Some(Press::LetGo(_)) => "Let it go: orbit asks for something else in some minutes. Press twice.",
                     Some(Press::Meet(_)) => "Send up all it wants at once, out of the crew's stores.",
                     Some(Press::Parts(_) | Press::PartsFor(_)) => "Make every part it wants that you have the goods for.",
+                    _ if aboard => "The float takes up what you send from here. Its hum calls hunters.",
                     _ if screen.requests => "Small jobs that never end. They pay well, and no contract waits on them.",
                     _ => "Send up what a contract wants. Meet every contract of a tier to open the next.",
                 }
+            }
+            Some(Page::Orders) if aboard => "Sell here: a float takes it up, and hums. Order at the boat, the rig or an uplink.",
+            Some(Page::Orders) if view.place.cable.is_some_and(|cable| cable.pool) => {
+                "Pods come down the cable, into the stores. A vessel floats over the base."
+            }
+            Some(Page::Orders) if view.place.cable.is_some() => {
+                "Pods come down the cable. With no dock pool here fittings go to the rig."
             }
             Some(Page::Orders) => {
                 "Order goods and they drop close by. A pod costs the same full or not."
@@ -764,6 +790,12 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
         return;
     }
     let mut parts = Vec::new();
+    if let Some(under) = good.over().filter(|_| matches!(press, Some(Press::Buy(_)))) {
+        let mut order = view.kit.screen.basket.clone();
+        order.add(good, 1);
+        let bare = supply.lies_bare(good, &order, view.place);
+        parts.push(if bare { format!("{} comes with it", under.title()) } else { format!("over the {} you have", under.title()) });
+    }
     let stored = supply.stores.count(good);
     if stored > 0 {
         parts.push(format!("{stored} in the stores"));

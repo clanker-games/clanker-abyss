@@ -672,6 +672,11 @@ impl World {
             let timing = &self.tuning.supply.drop;
             match (drop.phase(tick, timing), drop.vessel) {
                 (Phase::Waiting, _) => {}
+                // One on a cable keeps its own lamp, till it is at the foot.
+                (Phase::Down, None) if drop.cable.is_some() => {
+                    let left = (at.z - drop.cable.unwrap_or(0.0)) / 40.0;
+                    lamps.glow(at + vec3(0.0, 0.0, 9.0), BUOY, tuning.beacon, beat * left.clamp(0.0, 1.0), ("pod", drop.id));
+                }
                 (Phase::Down, None) => {
                     let buoy = (at.ground() + vec2(14.0, 5.0)).at_height(at.z + 14.0);
                     lamps.glow(buoy, BUOY, tuning.beacon, beat, ("drop", drop.id));
@@ -694,6 +699,11 @@ impl World {
                 (Phase::Falling | Phase::Gliding, _) => {
                     lamps.glow(at, FIRE, tuning.rocket, 1.0, ("drop", drop.id));
                 }
+            }
+        }
+        for riser in &self.supply.risers {
+            if let Some((at, share)) = riser.pos(tick).zip(riser.lit(tick)) {
+                lamps.glow(at + vec3(0.0, 0.0, 12.0), BUOY, tuning.beacon, beat * share, ("riser", riser.hull * 2 + u32::from(riser.hums)));
             }
         }
     }

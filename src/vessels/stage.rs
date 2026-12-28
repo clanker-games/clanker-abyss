@@ -308,6 +308,45 @@ impl World {
         diver.heading = std::f32::consts::FRAC_PI_4;
     }
 
+    /// Member 1 by the uplink of a base, with full stores and credits, and all open that
+    /// a crew has who has the GRAMPUS.
+    pub(crate) fn stage_uplink(&mut self) {
+        let room = [
+            (Part::Room, [2, 0, 0], 0),
+            (Part::Window, [2, 0, 0], 0),
+            (Part::Uplink, [2, 0, 0], 1),
+        ];
+        self.stage_rooms(&room);
+        self.rich();
+        let diver = self.crew.get_mut(1);
+        diver.pos = crate::base::cell_at([2, 0, 1]) + vec3(-14.0, 6.0, 0.0);
+        diver.heading = std::f32::consts::FRAC_PI_2;
+    }
+
+    /// Member 1 by the lockers of the GRAMPUS out where things hunt, with goods to
+    /// send up on her float.
+    pub(crate) fn stage_float(&mut self) {
+        let least = self.tuning.boat.safe + 350.0;
+        let at = self.open_water_past(least).expect("the sea has open water off the boat");
+        self.stage_grampus_at(at);
+        self.rich();
+        let locker = grampus::STATIONS.iter().find(|station| station.post == crate::craft::station::Post::Stores);
+        let locker = locker.expect("she has lockers");
+        let craft = self.crew.get(1).aboard().expect("she is boarded");
+        let diver = self.crew.get_mut(1);
+        diver.at = At::Deck { craft };
+        (diver.pos, diver.heading) = (locker.feet, locker.facing);
+    }
+
+    /// Full stores, credits for a hull, and the contracts of four tiers met.
+    fn rich(&mut self) {
+        self.stock_up();
+        self.supply.credits = 12_000;
+        for contract in CONTRACTS.iter().filter(|contract| contract.tier <= 4) {
+            self.supply.contracts.met.insert(contract.id);
+        }
+    }
+
     /// Member 1 in a walking suit on the sea floor, a few strides from a node of cobalt
     /// and well away from the boat.
     pub(crate) fn stage_walker(&mut self) {

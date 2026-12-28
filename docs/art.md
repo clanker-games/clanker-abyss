@@ -49,6 +49,8 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `pod_open` | 27 x 27 x 18 | -8 | The pod with its four doors down. |
 | `chute` | 24 x 23 x 24 | -0 | A pod's canopy, 24 wide, its lines meeting at its origin, under it. |
 | `beacon` | 6 x 6 x 17 | -4 | A buoy with a lamp mast that calls a drop down, floating with its origin at the waterline. |
+| `uplink_float` | 22 x 22 x 29 | -4 | The float of a base's uplink, 22 wide: a ring on the water and a dish that looks up, its cable from its middle down. Its origin is at the waterline. |
+| `trade_float` | 10 x 18 x 28 | -12 | The large sub's float, which takes goods up: two bags of air over a net of crates, 26 tall, its origin in its middle. |
 | `cradle` | 61 x 31 x 35 | -13 | The frame that carries a vessel down from orbit: 60 long, open below, four rockets at its corners. |
 | `lifter` | 9 x 9 x 14 | 0 | A small rocket that takes goods up to orbit, 14 tall, standing on its fins with its origin at its foot. |
 | `terminal` | 6 x 7 x 18 | 0 | The order terminal: a stand with a sloped screen and a dish, its front to +x. |
@@ -481,6 +483,7 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
 | `in_rig` | 18 x 13 x 19 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game. |
 | `in_rig_ring` | 16 x 11 x 2 | 18 | The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's. |
+| `in_uplink` | 7 x 13 x 22 | 0 | A base's uplink, 13 long and 6 deep: a desk with a screen, and beside it the drum of the cable, which goes up through the roof. |
 
 ## dress.mesh
 

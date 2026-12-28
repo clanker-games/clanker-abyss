@@ -418,7 +418,7 @@ fn drill(id: u32, at: Vec3, heading: f32, spots: Vec<u32>, hp: i32) -> Drill {
 }
 
 /// Where a wind comes from, in a word, by the way there: north is up on the chart.
-fn wind(way: Vec2) -> &'static str {
+pub(crate) fn wind(way: Vec2) -> &'static str {
     const WINDS: [&str; 8] = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
     let eighth = (trig::atan2(way.y, way.x) / TAU * 8.0).round() as i32;
     WINDS[eighth.rem_euclid(8) as usize]

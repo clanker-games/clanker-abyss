@@ -17,8 +17,8 @@ use abyss::ways::unit;
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::prelude::*;
 
-const STARTS: [&str; 32] =
-    ["platform", "boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "ball", "launcher", "extract", "rig", "squid", "sharks", "walker", "tower"];
+const STARTS: [&str; 34] =
+    ["platform", "boat", "deck", "dive", "dusk", "deep", "jetski", "sub", "davit", "lantern", "ore", "slope", "trench", "hunt", "afloat", "grampus", "base", "suits", "fitted", "fight", "ring", "marlin", "fishing", "giant", "ball", "launcher", "extract", "rig", "squid", "sharks", "walker", "tower", "uplink", "float"];
 
 fn started(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })
@@ -475,7 +475,7 @@ fn the_marks_over_the_hud_stay_under_it() {
         goods: Stock::new(),
         vessel: None,
         hauled: 0,
-        line: false,
+        line: false, cable: None
     });
     let sub = world.crafts.list.iter().find(|craft| craft.kind == abyss::craft::CraftKind::Grampus).expect("her").clone();
     let mut ways = 0;

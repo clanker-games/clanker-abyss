@@ -300,7 +300,7 @@ fn has_piece(world: &World, part: Part) -> bool {
 /// The next main part of the large sub that the stores have enough for, in a base.
 fn next_main_part(world: &World) -> Option<Good> {
     let supply = &world.supply;
-    let place = Place { stores: true, uplink: false, workshop: true, suits: false, base: true, boat: Vec2::ZERO, dock: None };
+    let place = Place { stores: true, uplink: false, workshop: true, suits: false, base: true, ..Place::NOWHERE };
     (supply.contracts.is_open(ContractId::HeavyKeel).then(|| supply.contracts.owed(ContractId::HeavyKeel)).into_iter().flatten())
         .filter(|(good, count)| supply.stores.count(*good) < *count)
         .map(|(good, _)| good)

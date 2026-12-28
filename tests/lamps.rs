@@ -911,7 +911,7 @@ fn what_falls_from_orbit_goes_out_slowly() {
         let camera = Camera3::look(at.at_height(0.0) + vec3(4000.0, 0.0, 900.0), at.at_height(900.0));
         let steps = world.tuning.supply.drop.fall;
         let (seen, lands) = (world.tick, world.tick + steps);
-        world.supply.drops = vec![Drop { id: 7, by: 1, at, seen, lands, goods: Stock::default(), vessel, hauled: 0, line: false }];
+        world.supply.drops = vec![Drop { id: 7, by: 1, at, seen, lands, goods: Stock::default(), vessel, hauled: 0, line: false, cable: None }];
         let (mut was, mut lit) = (0.0_f32, 0);
         for step in 1..steps + 300 {
             world.tick += 1;

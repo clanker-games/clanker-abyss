@@ -141,6 +141,10 @@ fn pod(d: &mut DrawList, drop: &Drop, at: Vec3, shine: f32, tick: u32, tuning: &
                 * Turn3::about(vec3(0.0, 1.0, 0.0), roll * 0.1)
                 * Turn3::about_z(slow * 0.3 + drop.id as f32);
             pieces::solid(d, "pod", at, shine).orient(turn).tag("drop", drop.id);
+            // One on a cable goes down it, and has no buoy.
+            if drop.cable.is_some() {
+                return;
+            }
             let beside = at.ground() + vec2(14.0, 5.0);
             let buoy = beside.at_height(crate::surface::swell(beside, tick) + rock * 0.8);
             pieces::solid(d, "beacon", buoy, shine).tag("drop", drop.id);
@@ -226,7 +230,7 @@ pub fn draw(
             Some(vessel) => cradle(d, drop, vessel, at, shine, tick, tuning),
             None => pod(d, drop, at, shine, tick, tuning),
         }
-        if drop.hauled > 0 {
+        if drop.hauled > 0 && drop.cable.is_none() {
             let from = (boats.iter())
                 .min_by(|a, b| (**a - at).length().total_cmp(&(**b - at).length()));
             if let Some(from) = from {
