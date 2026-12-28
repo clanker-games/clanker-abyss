@@ -13,6 +13,11 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.
+- The line at the bottom says how to move only until you have done it a few times: rise and sink, steer, jump, build, the lamp. Keep still for six seconds and it is back.
+- A wound you can treat says so beside your health.
+- What an extractor nearby is doing no longer covers what is fitted to your suit.
+
 ## Fixes
 
 # v0.9 · 2026-12-27

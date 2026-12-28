@@ -39,6 +39,7 @@ pub mod hulls;
 pub mod hunt;
 pub mod jetski;
 pub mod lamps;
+pub mod keys;
 pub mod landmarks;
 pub mod lessons;
 pub mod leviathans;
@@ -1378,6 +1379,7 @@ impl Game for World {
         // What orbit sends and the boat makes, then what each of them does.
         self.supply_step(events);
         for &member in &here {
+            self.learn(member);
             if self.crew.get(member).panel.is_some() {
                 self.crew.get_mut(member).kit.step_notes();
                 self.work_panel(member, events);
