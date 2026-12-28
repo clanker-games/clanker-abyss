@@ -34,6 +34,9 @@ pub struct BaseTuning {
     /// joined to it instead.
     pub reach: f32,
     pub apart: f32,
+    /// How near a piece of a base what stands outside may be set by itself.
+    #[serde(default = "near_since_v0_10")]
+    pub near: f32,
     /// The most bases, the most pieces of one, and how many cells from its
     /// first a base goes, on the ground and up.
     pub most: usize,
@@ -59,6 +62,10 @@ pub struct BaseTuning {
     pub part: PartTunings,
 }
 
+fn near_since_v0_10() -> f32 {
+    240.0
+}
+
 /// A part in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Piece {
@@ -70,13 +77,27 @@ pub struct Piece {
     /// For what goes in a wall the side, and for what goes in a corner the
     /// corner, from 0 to 3.
     pub side: u8,
+    /// Its foot, in whole units of the base's own frame, for what stands outside by
+    /// itself: near the base, and on no cell.
+    #[serde(default)]
+    pub alone: Option<[i16; 3]>,
 }
 
 impl Piece {
-    /// The cells it fills. None for what goes in another's walls or corners.
+    /// The middle of its floor, or its foot where it stands alone, in the base's own
+    /// frame.
+    pub fn foot(&self) -> Vec3 {
+        match self.alone {
+            Some([x, y, z]) => vec3(f32::from(x), f32::from(y), f32::from(z)),
+            None => plan::middle(self.part, self.cell),
+        }
+    }
+
+    /// The cells it fills. None for what goes in another's walls or corners, or stands
+    /// alone.
     pub fn cells(&self) -> impl Iterator<Item = [i8; 3]> {
         let across = match self.part.goes() {
-            Goes::Cell | Goes::Yard => self.part.across(),
+            Goes::Cell | Goes::Yard if self.alone.is_none() => self.part.across(),
             _ => 0,
         };
         let [x, y, level] = self.cell;
@@ -172,12 +193,15 @@ impl Base {
     /// over it that what grows there would come through its floor.
     pub fn covers(&self, at: Vec3) -> bool {
         let at = self.frame.to_local(at);
-        if at.ground().length() > CELL * 10.0 {
+        if at.ground().length() > CELL * 16.0 {
             return false;
         }
-        self.pieces.iter().filter(|piece| piece.cells().next().is_some()).any(|piece| {
-            let off = at - plan::middle(piece.part, piece.cell);
-            let half = f32::from(piece.part.across()) * CELL / 2.0 + 5.0;
+        self.pieces.iter().filter(|piece| matches!(piece.part.goes(), Goes::Cell | Goes::Yard)).any(|piece| {
+            let off = at - piece.foot();
+            let half = match piece.alone {
+                Some(_) => piece.part.stands().0 + 3.0,
+                None => f32::from(piece.part.across()) * CELL / 2.0 + 5.0,
+            };
             off.x.abs() < half && off.y.abs() < half && off.z > -60.0 && off.z < LEVEL
         })
     }
@@ -200,15 +224,13 @@ impl Base {
             if matches!(piece.part.goes(), Goes::Wall | Goes::Corner) {
                 return false;
             }
-            let off = at - plan::middle(piece.part, piece.cell);
+            let off = at - piece.foot();
             let cell = f32::from(piece.part.across()) * CELL / 2.0;
             // Half its breadth, and its foot and its top.
             let (half, foot, top) = match piece.part {
                 Part::Foundation => (cell, LEVEL - 6.0, LEVEL - 1.0),
-                Part::Turbine => (5.0, 0.0, 40.0),
-                Part::HeatTap => (10.0, 0.0, 20.0),
-                Part::Lamp => (2.0, 0.0, 28.0),
-                Part::Sentry => (5.0, 0.0, 26.0),
+                Part::Rig if piece.alone.is_some() => (20.0, -4.0, 26.0),
+                Part::Turbine | Part::HeatTap | Part::Lamp | Part::Sentry => (piece.part.stands().0, 0.0, piece.part.stands().1),
                 part => (plan::half(part) + 3.0, -4.0, plan::HIGH + 3.0),
             };
             if off.z < foot - radius || off.z > top + radius {
@@ -226,9 +248,18 @@ impl Base {
         })
     }
 
-    /// How deep its lowest floor lies.
+    /// The piece of its lattice nearest a place in its own frame, by its middle, and how
+    /// far that is. What stands alone is none.
+    pub fn nearest(&self, at: Vec3) -> Option<(&Piece, f32)> {
+        let far = |piece: &Piece| (piece.foot() - at).length();
+        (self.pieces.iter().filter(|piece| piece.cells().next().is_some()))
+            .map(|piece| (piece, far(piece)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
+    /// How deep its lowest floor lies. What stands alone bears no depth.
     pub fn depth(&self) -> f32 {
-        let low = self.pieces.iter().map(|piece| piece.cell[2]).min().unwrap_or(0);
+        let low = self.pieces.iter().filter(|piece| piece.alone.is_none()).map(|piece| piece.cell[2]).min().unwrap_or(0);
         -(self.frame.pos.z + f32::from(low) * LEVEL)
     }
 
@@ -321,10 +352,14 @@ impl Base {
         for (index, piece) in self.pieces.iter().enumerate() {
             let twin = self.pieces[..index].iter().any(|other| {
                 piece.cells().any(|cell| other.fills(cell))
+                    || (piece.alone.is_some() && piece.alone == other.alone)
                     || (piece.part.goes() == other.part.goes()
                         && matches!(piece.part.goes(), Goes::Wall | Goes::Corner)
                         && (piece.cell, piece.side) == (other.cell, other.side))
             });
+            if piece.alone.is_some() && !piece.part.stands_alone() {
+                return Err(format!("base {}: a {} stands alone", self.id, piece.part.title()));
+            }
             if twin {
                 return Err(format!(
                     "base {}: {} {} stands where another does",

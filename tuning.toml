@@ -1,5 +1,5 @@
 start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, afloat; "dive night" is that one at night
-edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
+edition = 8               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -802,6 +802,7 @@ walker_plating = { hull = 80, rated = 520.0 }
 [base]
 reach = 170.0             # how far a builder reaches
 apart = 420.0             # how near another base no new one starts
+near = 240.0              # how near a piece of a base a turbine, a rig, a sentry, a tap or a lamp may stand by itself: 30 m
 most = 4                  # bases
 pieces = 60               # pieces of one base
 wide = 6                  # cells from the first a base goes, on the ground

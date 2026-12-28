@@ -170,7 +170,8 @@ pub fn draw(world: &World, seat: u32, menu: &MenuView, d: &mut DrawList) {
 pub fn open(world: &mut World, seat: u32) {
     let Some(member) = world.crew.seated(seat).map(|diver| diver.member) else { return };
     let mut screen = world.crew.get(member).kit.screen.clone();
-    if !screen.is_open() {
+    // Nobody builds while the game is paused.
+    if !screen.is_open() || screen.page == Some(Page::Parts) {
         screen.open(Page::Pack, &world.supply);
     }
     let diver = world.crew.get_mut(member);

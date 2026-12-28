@@ -13,7 +13,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::contracts::{CONTRACTS, ContractId, TIERS};
-use super::craft::RECIPES;
+use super::craft::{self, RECIPES};
 use super::drops;
 use super::gear::Slot;
 use super::goods::{Class, Good};
@@ -21,6 +21,7 @@ use super::requests::{self, RequestId, Sort};
 use super::rig::{self, Mount};
 use super::stock::Stock;
 use super::{Asked, Command, Kit, Place, Refusal, Supply, SupplyEvent, SupplyTuning};
+use crate::base::parts::{Goes, Part};
 
 /// A page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,10 +33,12 @@ pub enum Page {
     Pack,
     /// What a suit bay fits, for who stands on its rig.
     Rig,
+    /// The parts of a base, for who builds: none of the tablet's.
+    Parts,
 }
 
 impl Page {
-    pub const ALL: [Page; 5] = [Page::Contracts, Page::Orders, Page::Workshop, Page::Pack, Page::Rig];
+    pub const ALL: [Page; 6] = [Page::Contracts, Page::Orders, Page::Workshop, Page::Pack, Page::Rig, Page::Parts];
 
     pub const fn title(self) -> &'static str {
         match self {
@@ -44,6 +47,7 @@ impl Page {
             Page::Workshop => "WORKSHOP",
             Page::Pack => "PACK",
             Page::Rig => "SUIT BAY",
+            Page::Parts => "BUILD",
         }
     }
 
@@ -51,7 +55,7 @@ impl Page {
     pub const fn here(self, place: &Place) -> bool {
         match self {
             Page::Contracts | Page::Orders => place.uplink,
-            Page::Workshop | Page::Pack => true,
+            Page::Workshop | Page::Pack | Page::Parts => true,
             Page::Rig => place.suits,
         }
     }
@@ -122,6 +126,9 @@ pub struct Screen {
     /// repeats.
     pub held: u32,
     pub arrow: u32,
+    /// The part a builder has just picked, till their hands take it.
+    #[serde(default)]
+    pub picked: Option<Good>,
 }
 
 impl Default for Screen {
@@ -139,6 +146,7 @@ impl Default for Screen {
             said: None,
             held: 0,
             arrow: 0,
+            picked: None,
         }
     }
 }
@@ -173,6 +181,8 @@ pub enum Press {
     /// a place of the suit, which comes off.
     Fit(Good),
     Unfit(Good),
+    /// A part of a base: to build with on its own page, and told of in the workshop.
+    Part(Good),
 }
 
 impl Press {
@@ -186,7 +196,8 @@ impl Press {
             | Press::Packed(good)
             | Press::Stored(good)
             | Press::Fit(good)
-            | Press::Unfit(good) => Some(good),
+            | Press::Unfit(good)
+            | Press::Part(good) => Some(good),
             Press::TakeOff(slot) => kit.worn.at(slot),
             _ => None,
         }
@@ -294,6 +305,8 @@ pub const BENCHES: [Option<Class>; 6] = [
 /// room for under them.
 const BENCHES_HIGH: f32 = 20.0;
 pub const BENCH_CARDS: usize = 26;
+/// How much of it the line takes that says how a base's parts are made.
+const TOLD_HIGH: f32 = 16.0;
 
 /// A shelf's name. That of all of them says so when there are more than it shows.
 pub fn bench_title(bench: Option<Class>) -> &'static str {
@@ -330,6 +343,58 @@ pub fn mount_row(place: usize) -> Rect {
 
 pub fn fit_row(place: usize) -> Rect {
     Rect::new(FITS.x + 4.0, FITS.y + 17.0 + place as f32 * 30.5, FITS.w - 8.0, 29.0)
+}
+
+/// How a builder comes by a part of a base.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comes {
+    /// So many kits of it are in the stores.
+    Kits(u32),
+    /// The stores have what one is made of.
+    Makes,
+    /// They are short for one.
+    Short,
+    /// Nobody makes one here: orbit sells it.
+    Orders,
+    Locked,
+}
+
+impl Comes {
+    /// Whether a builder may take it in hand.
+    pub fn in_hand(self) -> bool {
+        matches!(self, Comes::Kits(_) | Comes::Makes | Comes::Short)
+    }
+}
+
+/// How the crew comes by a part now.
+pub fn comes(good: Good, supply: &Supply) -> Comes {
+    let open = |good: Good| supply.contracts.opened(good);
+    match supply.stores.count(good) {
+        0 if !open(good) => Comes::Locked,
+        0 if craft::recipe_of(good).is_none() => Comes::Orders,
+        0 if craft::plan(good, &supply.stores, &open).is_some() => Comes::Makes,
+        0 => Comes::Short,
+        kits => Comes::Kits(kits),
+    }
+}
+
+/// The columns of the parts' page, by where a part goes: what each is headed, and what is
+/// in it, so that a new part finds its place by itself.
+pub fn part_columns() -> [(&'static str, Vec<Good>); 4] {
+    let of = |takes: fn(Part) -> bool| Part::ALL.into_iter().filter(|part| takes(*part)).filter_map(Good::of_part).collect();
+    [
+        ("THE BASE", of(|part| part.goes() == Goes::Cell || part == Part::Foundation)),
+        ("IN ITS ROOMS", of(|part| matches!(part.goes(), Goes::Wall | Goes::Corner))),
+        ("NEAR THE BASE", of(|part| part.goes() == Goes::Yard && part != Part::Foundation)),
+        ("ON THE SEA FLOOR", of(|part| part.goes() == Goes::Ground)),
+    ]
+}
+
+/// The sheet of the parts' page, and a part's card by its column and its place there.
+pub const PARTS: Rect = Rect::new(6.0, 62.0, 628.0, 239.0);
+
+pub fn part_card(column: usize, place: usize) -> Rect {
+    Rect::new(PARTS.x + 4.0 + column as f32 * 156.0, PARTS.y + 20.0 + place as f32 * 24.0, 152.0, 22.0)
 }
 
 /// Why an attachment cannot go on a diver's suit now, or Ok.
@@ -394,9 +459,15 @@ fn makes_for(supply: &Supply, owed: &[(Good, u32)], kit: &Kit, place: &Place) ->
 }
 
 /// The recipes a shelf of the workshop lists: the open ones first, and no more than
-/// there is room for. Not those of a base's parts, which a builder makes as they set
-/// them (`World::makes_part`), nor a suit bay's.
+/// there is room for. Those of a base's parts are on their own shelf alone, with the
+/// parts that orbit sells: a builder makes them as they set them, `World::makes_part`.
+/// Not those of a suit bay.
 pub fn listed_recipes(supply: &Supply, bench: Option<Class>) -> Vec<Good> {
+    if bench == Some(Class::Base) {
+        let parts = || Part::ALL.into_iter().filter_map(Good::of_part);
+        let near = |good: &Good| comes(*good, supply) != Comes::Locked;
+        return parts().filter(near).chain(parts().filter(|good| !near(good))).collect();
+    }
     let of = |open: bool| {
         (RECIPES.iter())
             .map(|recipe| recipe.makes)
@@ -414,9 +485,17 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
         return all;
     };
     let mut put = |rect: Rect, press: Press, live: bool| all.push(Widget { rect, press, live });
+    if page == Page::Parts {
+        for (column, (_, goods)) in part_columns().into_iter().enumerate() {
+            for (place, good) in goods.into_iter().enumerate() {
+                put(part_card(column, place), Press::Part(good), comes(good, view.supply).in_hand());
+            }
+        }
+        return all;
+    }
     let mut x = HEAD.x + 4.0;
     // A suit bay's tab shows only where there is one.
-    for tab in Page::ALL.into_iter().filter(|tab| *tab != Page::Rig || view.place.suits) {
+    for tab in Page::ALL.into_iter().filter(|tab| *tab != Page::Parts && (*tab != Page::Rig || view.place.suits)) {
         let wide = tab.title().len() as f32 * 8.0 + 16.0;
         put(Rect::new(x, HEAD.y + 4.0, wide, 16.0), Press::Page(tab), tab.here(view.place));
         x += wide + 4.0;
@@ -487,6 +566,10 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
             let recipes = listed_recipes(supply, screen.bench);
             let count = recipes.len();
             for (place, good) in recipes.into_iter().enumerate() {
+                if screen.bench == Some(Class::Base) {
+                    put(card_under(BENCHES_HIGH + TOLD_HIGH, place, count), Press::Part(good), true);
+                    continue;
+                }
                 let live = supply.plan(good, kit, view.place).is_ok();
                 put(card_under(BENCHES_HIGH, place, count), Press::Make(good), live);
             }
@@ -517,6 +600,7 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
                 put(fit_row(place), Press::Fit(good), live);
             }
         }
+        Page::Parts => {}
     }
     all
 }
@@ -600,7 +684,18 @@ impl Screen {
             Page::Workshop => card_under(BENCHES_HIGH, 0, BENCH_CARDS).center(),
             Page::Pack => cell(PACK_AT, 0).center(),
             Page::Rig => fit_row(0).center(),
+            Page::Parts => part_card(0, 0).center(),
         };
+    }
+
+    /// Open the parts' page with the pointer on one of them.
+    pub fn open_parts(&mut self, on: Option<Good>, supply: &Supply) {
+        self.open(Page::Parts, supply);
+        let at = part_columns().into_iter().enumerate().find_map(|(column, (_, goods))| {
+            let place = goods.into_iter().position(|good| Some(good) == on)?;
+            Some(part_card(column, place).center())
+        });
+        self.cursor = at.unwrap_or(self.cursor);
     }
 
     pub fn close(&mut self) {
@@ -713,6 +808,11 @@ impl Screen {
             Press::Fit(good) if view.kit.rig.has(good) => return Some(Command::Unfit(good)),
             Press::Fit(good) => return Some(Command::Fit(good)),
             Press::Unfit(good) => return Some(Command::Unfit(good)),
+            Press::Part(good) if self.page == Some(Page::Parts) => {
+                self.close();
+                self.picked = Some(good);
+            }
+            Press::Part(_) => self.say("You make it as you set it", true),
             Press::Packed(good) => {
                 return Some(if Slot::of(good).is_some() {
                     Command::Wear(good)
@@ -752,6 +852,8 @@ fn why_not(press: Press, view: &View) -> &'static str {
         Press::Fit(good) => may_fit(good, view.supply, view.kit, view.tuning).err().unwrap_or(Refusal::Nothing),
         Press::Stored(good) if good.class() == Class::Attachment => return "A suit bay fits that",
         Press::Stored(_) => return "Too big to carry",
+        Press::Part(good) if comes(good, view.supply) == Comes::Orders => return "Order it from orbit",
+        Press::Part(_) => Refusal::NotOpen,
         _ => Refusal::Nothing,
     };
     refusal.text()

@@ -104,6 +104,22 @@ impl Part {
         }
     }
 
+    /// Whether it may stand by itself near a base, on no cell of it.
+    pub const fn stands_alone(self) -> bool {
+        matches!(self, Part::Turbine | Part::HeatTap | Part::Lamp | Part::Sentry | Part::Rig)
+    }
+
+    /// Half how wide what stands outside is, and how high.
+    pub const fn stands(self) -> (f32, f32) {
+        match self {
+            Part::Turbine => (5.0, 40.0),
+            Part::HeatTap => (10.0, 20.0),
+            Part::Lamp => (2.0, 28.0),
+            Part::Sentry => (5.0, 26.0),
+            _ => (20.0, 34.0),
+        }
+    }
+
     /// Its name, the same as the good Supply sells.
     pub const fn title(self) -> &'static str {
         match self {

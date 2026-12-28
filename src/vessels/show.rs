@@ -6,6 +6,7 @@ use engine::prelude::*;
 
 use super::hands::Page;
 use crate::base;
+use crate::base::build::Why;
 use crate::base::parts::{Goes, Part};
 use crate::craft::deck::Frame;
 use crate::craft::drive::ORDERS;
@@ -154,6 +155,11 @@ impl World {
         for diver in self.crew.divers.iter().filter(|diver| diver.here() && diver.build.is_some()) {
             if let Some(ghost) = self.ghost(diver.member) {
                 base::draw::draw_ghost(d, &ghost, self.tick);
+                // With the cable it would have.
+                if let Some(base) = ghost.base.filter(|_| ghost.alone.is_some() && ghost.ok.is_ok()).and_then(|id| self.crafts.base(id)) {
+                    let line = base::draw::cable(base, ghost.piece(0).foot());
+                    base::draw::draw_cable(d, &line, (eye, reach), GOOD, ("ghost", 1));
+                }
             }
         }
     }
@@ -175,7 +181,7 @@ impl World {
         }
         if diver.build.is_some() {
             // Setting it down and lifting it are in the lines on the part.
-            return Some(vec![Hint::key("{use}", "next part"), Hint::key("{mine}", "take away"), Hint::key("{build}", "stop building")]);
+            return Some(vec![Hint::key("{use}", "all parts"), Hint::key("{mine}", "take away"), Hint::key("{build}", "stop building")]);
         }
         self.deck_lines(member).filter(|_| matches!(diver.at, At::Mount { .. })).map(|lines| lines.hints)
     }
@@ -442,6 +448,10 @@ impl World {
         match ghost.as_ref().map(|ghost| ghost.ok) {
             Some(Ok(())) if !has => lines.push(("THE STORES ARE SHORT FOR ONE".into(), WARN)),
             Some(Ok(())) => lines.push(("{fire} SET IT HERE".into(), GOOD)),
+            Some(Err(Why::TooFar)) => {
+                let near = self.tuning.base.near / 8.0;
+                lines.push((format!("TOO FAR: WITHIN {near:.0}M OF THE BASE"), WARN));
+            }
             Some(Err(why)) => lines.push((why.title().to_uppercase(), WARN)),
             None if part.goes() == Goes::Ground => lines.push(("LOOK AT THE GROUND NEAR YOU".into(), AMBER)),
             None if self.crafts.bases.is_empty() => lines.push(("LOOK AT THE GROUND: NEARLY ANY WILL DO".into(), AMBER)),
@@ -452,6 +462,14 @@ impl World {
             lines.push((format!("{{ping}} HIGHER {{decoy}} LOWER: {lift}M UP"), if lift > 0 { INK } else { DIM }));
         }
         if let Some(ghost) = &ghost
+            && ghost.alone.is_some()
+        {
+            // It bears nothing of the base's depth: how far its cable goes.
+            let base = ghost.base.and_then(|id| self.crafts.base(id));
+            if let Some((_, far)) = base.and_then(|base| base.nearest(ghost.piece(0).foot())) {
+                lines.push((format!("BY ITSELF, {:.0}M FROM THE BASE", far / 8.0), DIM));
+            }
+        } else if let Some(ghost) = &ghost
             && part != Part::Foundation
             && part.goes() != Goes::Ground
         {
@@ -460,7 +478,7 @@ impl World {
                 Some(base) => base.clone(),
                 None => base::build::found(0, ghost.frame, &self.tuning.base),
             };
-            after.pieces.push(base::Piece { id: 0, part, cell: ghost.cell, side: ghost.side });
+            after.pieces.push(ghost.piece(0));
             let (deep, rated) = (after.depth(), after.stats(&self.tuning.base).rated);
             let said = format!("BEARS {:.0}M, LIES AT {:.0}M", rated / 8.0, deep / 8.0);
             lines.push((said, if deep > rated { WARN } else { DIM }));

@@ -690,7 +690,7 @@ fn a_door_does_not_change_the_light() {
     let assets = Assets::load(World::ASSETS).unwrap_or_else(|errors| panic!("{errors}"));
     let (mut world, hull) = started("base");
     let base = world.crafts.bases[0].clone();
-    let ghost = build::Ghost { base: Some(base.id), part: Part::Room, cell: [0, -1, 1], side: 0, frame: base.frame, ok: Ok(()) };
+    let ghost = build::Ghost { base: Some(base.id), part: Part::Room, cell: [0, -1, 1], side: 0, frame: base.frame, alone: None, ok: Ok(()) };
     let (mut ids, mut bases) = (world.ids.clone(), world.crafts.bases.clone());
     build::place(&mut bases, &ghost, &mut ids, &world.tuning.base);
     (world.crafts.bases, world.ids) = (bases, ids);

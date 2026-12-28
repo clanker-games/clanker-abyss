@@ -613,7 +613,7 @@ impl World {
         let tuning = &self.tuning.lamps;
         for base in self.crafts.bases.iter().filter(|base| !base.hull.dark()) {
             for piece in &base.pieces {
-                let at = crate::base::plan::middle(piece.part, piece.cell);
+                let at = piece.foot();
                 let (sin, cos) = trig::sin_cos(f32::from(piece.side % 4) * TAU / 4.0);
                 let out = crate::base::plan::ROOM_HALF + 6.0;
                 let (off, color, glow) = match piece.part {

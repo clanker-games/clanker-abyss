@@ -25,13 +25,13 @@ const COLD: &dyn Fn(Vec2) -> bool = &|_| false;
 fn yard(up: f32) -> (Vec<Base>, Ids) {
     let frame = Frame::new(BASE_SITE + vec3(40.0, -60.0, up), 0.0);
     let (mut bases, mut ids) = (Vec::new(), Ids::new());
-    let first = Ghost { base: None, frame, part: Part::Room, cell: [0, 0, 0], side: 0, ok: Ok(()) };
+    let first = Ghost { base: None, frame, part: Part::Room, cell: [0, 0, 0], side: 0, alone: None, ok: Ok(()) };
     place(&mut bases, &first, &mut ids, &tuning().0);
     (bases, ids)
 }
 
 fn add(bases: &mut Vec<Base>, ids: &mut Ids, part: Part, cell: [i8; 3], side: u8) -> u32 {
-    let ghost = Ghost { base: Some(bases[0].id), frame: bases[0].frame, part, cell, side, ok: Ok(()) };
+    let ghost = Ghost { base: Some(bases[0].id), frame: bases[0].frame, part, cell, side, alone: None, ok: Ok(()) };
     let (_, id) = place(bases, &ghost, ids, &tuning().0);
     bases[0].check(&tuning().0).expect("a sound base");
     id
@@ -130,7 +130,7 @@ fn a_part_is_refused_with_the_reason() {
     add(&mut bases, &mut ids, Part::Hatch, [0, 0, 0], 0);
     let try_at = |bases: &[Base], part: Part, cell: [i8; 3], busy: bool| {
         let base = &bases[0];
-        let ghost = Ghost { base: Some(base.id), frame: base.frame, part, cell, side: 0, ok: Ok(()) };
+        let ghost = Ghost { base: Some(base.id), frame: base.frame, part, cell, side: 0, alone: None, ok: Ok(()) };
         may_place(Some(base), &ghost, &tuning, &|_, _| busy, COLD)
     };
     assert_eq!(try_at(&bases, Part::Room, [0, 1, 0], false), Ok(()));
@@ -170,7 +170,7 @@ fn depth_limits_a_base_and_foundations_and_braces_lift_the_limit() {
     // Put down where it is too weak, a room is refused and a brace is not.
     bases[0].frame.pos.z = -(rated(&bases) + 1.0);
     let base = &bases[0];
-    let ghost = |part, cell, side| Ghost { base: Some(base.id), frame: base.frame, part, cell, side, ok: Ok(()) };
+    let ghost = |part, cell, side| Ghost { base: Some(base.id), frame: base.frame, part, cell, side, alone: None, ok: Ok(()) };
     let brace = ghost(Part::Brace, [0, 0, 0], 1);
     assert_eq!(may_place(Some(base), &brace, &tuning, NO_ONE, COLD), Ok(()));
     let window = ghost(Part::Window, [0, 0, 0], 1);
@@ -225,14 +225,14 @@ fn a_piece_comes_away_unless_the_base_hangs_on_it_or_it_is_not_empty() {
     let locker = add(&mut bases, &mut ids, Part::Locker, [2, 0, 0], 2);
     bases[0].hull.water[2] = 0.5;
     bases[0].hull.shut = 0b10;
-    assert_eq!(may_take(&bases[0], tube, NO_ONE), Err(Why::Holds));
-    assert_eq!(may_take(&bases[0], far, NO_ONE), Err(Why::NotEmpty));
-    assert_eq!(may_take(&bases[0], locker, NO_ONE), Ok(()));
+    assert_eq!(may_take(&bases[0], tube, tuning.near, NO_ONE), Err(Why::Holds));
+    assert_eq!(may_take(&bases[0], far, tuning.near, NO_ONE), Err(Why::NotEmpty));
+    assert_eq!(may_take(&bases[0], locker, tuning.near, NO_ONE), Ok(()));
     assert_eq!(take(&mut bases, 0, locker), Some(Part::Locker));
-    assert_eq!(may_take(&bases[0], far, &|_, _| true), Err(Why::Occupied));
+    assert_eq!(may_take(&bases[0], far, tuning.near, &|_, _| true), Err(Why::Occupied));
     // The first room goes: the water and the shut door stay with the others.
     let first = bases[0].pieces[0].id;
-    assert_eq!(may_take(&bases[0], first, NO_ONE), Ok(()));
+    assert_eq!(may_take(&bases[0], first, tuning.near, NO_ONE), Ok(()));
     take(&mut bases, 0, first);
     bases[0].check(&tuning).expect("a sound base");
     assert_eq!((bases[0].hull.water.clone(), bases[0].hull.shut), (vec![0.0, 0.5], 0b1));
@@ -278,12 +278,12 @@ fn any_order_of_building_gives_a_base_that_holds() {
                 if taken || (part.goes() == Goes::Wall && base.joined(room, side as usize)) {
                     continue;
                 }
-                Ghost { base: Some(base.id), frame: base.frame, part, cell: room.cell, side, ok: Ok(()) }
+                Ghost { base: Some(base.id), frame: base.frame, part, cell: room.cell, side, alone: None, ok: Ok(()) }
             } else {
                 let near = base.pieces[rng.index(base.pieces.len())].cell;
                 let step = |rng: &mut Rng| rng.range_i32(-1, 2) as i8;
                 let cell = [near[0] + step(&mut rng), near[1] + step(&mut rng), near[2] + step(&mut rng)];
-                Ghost { base: Some(base.id), frame: base.frame, part, cell, side: 0, ok: Ok(()) }
+                Ghost { base: Some(base.id), frame: base.frame, part, cell, side: 0, alone: None, ok: Ok(()) }
             };
             if may_place(Some(base), &ghost, &tuning, NO_ONE, COLD).is_ok() {
                 place(&mut bases, &ghost, &mut ids, &tuning);
@@ -293,7 +293,7 @@ fn any_order_of_building_gives_a_base_that_holds() {
             }
             if rng.chance(0.2) {
                 let id = bases[0].pieces[rng.index(bases[0].pieces.len())].id;
-                if may_take(&bases[0], id, NO_ONE).is_ok() {
+                if may_take(&bases[0], id, tuning.near, NO_ONE).is_ok() {
                     build::take(&mut bases, 0, id);
                 }
             }
@@ -394,7 +394,7 @@ fn rooms_stack_and_one_climbs_through_all_of_them() {
     // A sentry on a roof has no legs to reach the ground, but a pool stands on nothing.
     let (mut high, mut ids) = yard(20.0);
     let over = |bases: &[Base], part| {
-        let ghost = Ghost { base: Some(bases[0].id), frame: bases[0].frame, part, cell: [0, 0, 1], side: 0, ok: Ok(()) };
+        let ghost = Ghost { base: Some(bases[0].id), frame: bases[0].frame, part, cell: [0, 0, 1], side: 0, alone: None, ok: Ok(()) };
         may_place(Some(&bases[0]), &ghost, &tuning, NO_ONE, COLD)
     };
     assert_eq!(over(&high, Part::Sentry), Ok(()));

@@ -178,7 +178,7 @@ fn a_base_of_three_floors_is_climbed_floor_by_floor() {
     let cell = shaft.map_or([-2, 0, 0], |piece| piece.cell);
     base.pieces.retain(|piece| piece.cell[0] != cell[0] || piece.cell[1] != cell[1]);
     for up in 0..3 {
-        base.pieces.push(abyss::base::Piece { id: 8000 + up as u32, part: Part::Shaft, cell: [cell[0], cell[1], up], side: 0 });
+        base.pieces.push(abyss::base::Piece { id: 8000 + up as u32, part: Part::Shaft, cell: [cell[0], cell[1], up], side: 0, alone: None });
     }
     let rooms = base.airy().count();
     base.hull.water.resize(rooms, 0.0);

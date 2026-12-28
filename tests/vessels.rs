@@ -2,6 +2,7 @@
 //! the helm, the guns, breaches, wrecks, the bay, fittings, building, and all
 //! of it saved, with one to four players.
 
+use abyss::base::build::{Ghost, Why, may_take, place};
 use abyss::base::parts::Part;
 use abyss::base::plan::hatch_out;
 use abyss::craft::deck::Frame;
@@ -11,9 +12,10 @@ use abyss::craft::{Craft, CraftKind, grampus};
 use abyss::crew::{At, Prompt};
 use abyss::lessons::LESSONS;
 use abyss::life::{Kind, Quarry};
-use abyss::seabed::BASE_SITE;
+use abyss::seabed::{BASE_SITE, floor_height};
 use abyss::supply::contracts::ContractId;
-use abyss::supply::goods::Good;
+use abyss::supply::goods::{Class, Good};
+use abyss::supply::screens::{Page, listed_recipes, part_columns};
 use abyss::supply::stock::Stock;
 use abyss::supply::{Asked, Command};
 use abyss::vessels::VesselEvent;
@@ -409,8 +411,7 @@ fn a_diver_goes_out_by_the_hatch_and_in_again() {
 
 /// A base with a pool room two levels up, over ground a sub fits under.
 fn with_pool(world: &mut World) -> (u32, u32) {
-    use abyss::base::build::{Ghost, may_place, place};
-    use abyss::craft::deck::Frame;
+    use abyss::base::build::may_place;
     world.crafts.bases.clear();
     let ground = abyss::seabed::BASE_SITE + vec3(-60.0, -90.0, 5.0);
     let frame = Frame::new(ground, 0.0);
@@ -424,7 +425,7 @@ fn with_pool(world: &mut World) -> (u32, u32) {
         (Part::DockPool, [-2, 0, 2], 0),
     ] {
         let base = crafts.bases.first().map(|base| base.id);
-        let ghost = Ghost { base, frame, part, cell, side, ok: Ok(()) };
+        let ghost = Ghost { base, frame, part, cell, side, alone: None, ok: Ok(()) };
         let nobody = |_: Vec3, _: Vec3| false;
         let may = may_place(crafts.bases.first(), &ghost, &tuning.base, &nobody, &|_| false);
         assert_eq!(may, Ok(()), "{part:?}");
@@ -604,6 +605,7 @@ fn a_sentry_shoots_what_hunts_near_the_base_while_it_has_power() {
     let (after, events) = played(world, "wait:600");
     assert!(events.iter().any(|event| matches!(event, Event::Killed { .. })), "it lives");
     assert_eq!(after.kills, 1);
+    assert!(after.supply.hands.loot.is_empty(), "it leaves no biogel");
     dark.crafts.bases[0].hull.power = 0.0;
     dark.tuning.base.makes = 0.0;
     dark.tuning.base.part.get_mut(&Part::Turbine).expect("its numbers").makes = 0.0;
@@ -922,4 +924,159 @@ fn a_part_the_stores_are_short_for_is_not_set() {
     assert_eq!(world.crew.get(1).build, Some(Part::Foundation));
     assert!(world.crafts.bases.is_empty());
     assert!(events.iter().any(|event| matches!(event, Event::Vessel(VesselEvent::Refused { .. }))));
+}
+
+/// A swimmer over the flats by a base of one room on its foundation, with kits of a few
+/// parts, the first of them in hand.
+fn near_a_base(parts: &[Part]) -> World {
+    let mut world = builder(&parts.iter().map(|part| (Good::of_part(*part).expect("a kit"), 3)).collect::<Vec<_>>());
+    let frame = Frame::new(BASE_SITE + vec3(0.0, 0.0, 6.0), 0.0);
+    let World { crafts, ids, tuning, .. } = &mut world;
+    for (part, cell) in [(Part::Foundation, [0, 0, 0]), (Part::Room, [0, 0, 1])] {
+        let base = crafts.bases.first().map(|base| base.id);
+        let ghost = Ghost { base, frame, part, cell, side: 0, alone: None, ok: Ok(()) };
+        place(&mut crafts.bases, &ghost, ids, &tuning.base);
+    }
+    world.crew.get_mut(1).build = Some(parts[0]);
+    world
+}
+
+/// Swim to a place on the ground so far from the base's middle and look down at it.
+fn over_ground(world: &mut World, off: Vec2) {
+    let to = BASE_SITE.ground() + off;
+    let to = to.at_height(floor_height(to.x, to.y));
+    let at = to + vec3(-40.0, 10.0, 50.0);
+    let (heading, tilt) = heading_tilt(to - at);
+    let diver = world.crew.get_mut(1);
+    (diver.at, diver.pos, diver.vel, diver.heading, diver.tilt) = (At::Water, at, Vec3::ZERO, heading, tilt);
+}
+
+/// The first place round the base, so far from its middle, where the part in hand may
+/// stand by itself.
+fn room_for_one(world: &mut World, far: f32) -> Vec2 {
+    (0..24)
+        .map(|way| Vec2::from_angle(way as f32 * 0.26) * far)
+        .find(|off| {
+            over_ground(world, *off);
+            world.ghost(1).is_some_and(|ghost| ghost.alone.is_some() && ghost.ok.is_ok())
+        })
+        .unwrap_or_else(|| panic!("no room {far} off: {:?}", world.ghost(1)))
+}
+
+/// A turbine, a sentry and a rig need not touch their base: they stand by themselves on
+/// the ground near it, work as they do on it, and a save keeps where.
+#[test]
+fn what_stands_outside_may_stand_by_itself_near_its_base() {
+    let mut world = near_a_base(&[Part::Turbine, Part::Sentry, Part::Rig]);
+    let without = world.crafts.bases[0].stats(&world.tuning.base).makes;
+    for (part, far) in [(Part::Turbine, 130.0), (Part::Sentry, 200.0), (Part::Rig, 150.0)] {
+        world.crew.get_mut(1).build = Some(part);
+        room_for_one(&mut world, far);
+        let (built, events) = played(world, "fire:1 wait:2");
+        assert!(told(&events, |event| matches!(event, VesselEvent::Built { .. })), "{part:?}: {events:?}");
+        world = built;
+        world.life.creatures.clear();
+        let base = &world.crafts.bases[0];
+        let piece = base.pieces.last().expect("it is there");
+        assert_eq!((piece.part, piece.alone.is_some()), (part, true));
+        let off = piece.foot().ground().length();
+        assert!((off - far).abs() < 25.0, "{part:?} stands {off} off");
+    }
+    let base = &world.crafts.bases[0];
+    assert!(base.stats(&world.tuning.base).makes > without, "the turbine feeds the base");
+    let kept = saved(&world);
+    let feet = |world: &World| world.crafts.bases[0].pieces.iter().map(|piece| (piece.part, piece.alone)).collect::<Vec<_>>();
+    assert_eq!(feet(&kept), feet(&world));
+    // The rig is one that works, where it stands.
+    let drill = kept.crafts.works.drills.first().expect("the base has its rig");
+    let rig = base.pieces.iter().find(|piece| piece.part == Part::Rig).expect("its piece");
+    let foot = base.frame.to_world(rig.foot());
+    assert!((drill.at.ground() - foot.ground()).length() < 1.0, "{:?} and {foot:?}", drill.at);
+    // The sentry shoots from its own place at what the base would be too far from.
+    let mut world = kept;
+    let gun = world.crafts.bases[0].pieces.iter().find(|piece| piece.part == Part::Sentry).expect("its piece").foot();
+    let gun = world.crafts.bases[0].frame.to_world(gun);
+    let away = (gun.ground() - BASE_SITE.ground()).normalized() * 60.0;
+    world.crafts.bases[0].hull.power = 100.0;
+    let World { life, ids, tuning, .. } = &mut world;
+    life.loose(ids, &tuning.life, Kind::Snapper, gun + away.at_height(50.0));
+    let (after, _) = played(world, "wait:300");
+    assert!(after.kills > 0, "the sentry shoots");
+}
+
+/// Why one may not stand where a builder looks: no base, too far from it, on another,
+/// and the base may not go away from under those that hang on it.
+#[test]
+fn what_stands_by_itself_is_refused_with_the_reason() {
+    let mut world = near_a_base(&[Part::Turbine, Part::Room]);
+    let why = |world: &World| world.ghost(1).and_then(|ghost| ghost.ok.err());
+    let off = room_for_one(&mut world, 140.0);
+    let (mut world, _) = played(world, "fire:1 wait:2");
+    over_ground(&mut world, off);
+    assert_eq!(why(&world), Some(Why::Occupied), "on another");
+    // A room neither goes over it, and only the last of the base's cells is held by it.
+    world.crew.get_mut(1).build = None;
+    let near = world.tuning.base.near;
+    let ids: Vec<u32> = world.crafts.bases[0].pieces.iter().map(|piece| piece.id).collect();
+    let may = |world: &World, id: u32| may_take(&world.crafts.bases[0], id, near, &|_, _| false);
+    assert_eq!(may(&world, ids[2]), Ok(()), "it comes away");
+    assert_eq!(may(&world, ids[1]), Ok(()), "the foundation is near it too");
+    world.crafts.bases[0].pieces.remove(1);
+    assert_eq!(may(&world, ids[0]), Err(Why::Holds), "it is the last near it");
+    world.crew.get_mut(1).build = Some(Part::Turbine);
+    let mut said = Vec::new();
+    for way in 0..12 {
+        over_ground(&mut world, Vec2::from_angle(way as f32 * 0.5) * 330.0);
+        said.extend(why(&world));
+    }
+    assert!(said.contains(&Why::TooFar), "{said:?}");
+    world.crafts.bases.clear();
+    over_ground(&mut world, off);
+    assert_eq!(why(&world), Some(Why::NeedsBase));
+}
+
+/// `use` while building opens a page of every part, that works by the arrows and by the
+/// mouse; the one picked is in hand, and nothing else is done meanwhile.
+#[test]
+fn use_opens_a_menu_of_the_parts_to_build() {
+    let kits = [(Good::Foundation, 2), (Good::Turbine, 2), (Good::Plate, 9)];
+    let world = builder(&kits);
+    let (open, _) = played(world, "build:1 wait:2 use:1 wait:2");
+    let screen = &open.crew.get(1).kit.screen;
+    assert_eq!(screen.page, Some(Page::Parts));
+    let at = open.crew.get(1).pos;
+    // The foundation is in hand, the turbine two columns on in the first row.
+    let (picked, events) = played(open.clone(), "right:1 wait:3 right:1 wait:3 a:1 wait:20");
+    let diver = picked.crew.get(1);
+    assert_eq!((diver.build, diver.kit.screen.page), (Some(Part::Turbine), None));
+    assert!(picked.crafts.bases.is_empty() && !told(&events, |event| matches!(event, VesselEvent::Built { .. })));
+    assert!((diver.pos - at).length() < 12.0, "they swam off at the menu");
+    // The left button picks too, and does not set what it picked in the same press.
+    let (picked, events) = played(open.clone(), "~156,0:1 wait:2 ~156,0:1 wait:2 fire:1 wait:3");
+    assert_eq!((picked.crew.get(1).build, picked.crew.get(1).kit.screen.page), (Some(Part::Turbine), None));
+    assert!(!told(&events, |event| matches!(event, VesselEvent::Built { .. } | VesselEvent::Refused { .. })));
+    // `use` or `b` closes it with the part as it was, and one that is locked is not picked.
+    for close in ["use:1 wait:2", "b:1 wait:2"] {
+        let (closed, _) = played(open.clone(), close);
+        assert_eq!((closed.crew.get(1).kit.screen.page, closed.crew.get(1).build), (None, Some(Part::Foundation)), "{close}");
+    }
+    let (locked, _) = played(open, "down:1 wait:3 down:1 wait:3 down:1 wait:3 down:1 wait:3 a:1 wait:3");
+    assert_eq!(locked.crew.get(1).kit.screen.page, Some(Page::Parts));
+    // The pages at a terminal are as they were: this one is none of them.
+    let (away, _) = played(locked, "use:1 wait:2 build:1 wait:2 tablet:1 wait:2");
+    assert_eq!(away.crew.get(1).kit.screen.page, Some(Page::Pack));
+}
+
+/// Every part there is stands on the menu once, and on the workshop's shelf of a base's.
+#[test]
+fn the_menu_and_the_workshop_have_every_part() {
+    let on_menu: Vec<Good> = part_columns().into_iter().flat_map(|(_, goods)| goods).collect();
+    let supply = &started("deck").supply;
+    let told = listed_recipes(supply, Some(Class::Base));
+    for part in Part::ALL {
+        let good = Good::of_part(part).expect("a kit");
+        assert_eq!(on_menu.iter().filter(|own| **own == good).count(), 1, "{part:?}");
+        assert_eq!(told.iter().filter(|own| **own == good).count(), 1, "{part:?}");
+    }
+    assert!(listed_recipes(supply, None).iter().all(|good| good.base_part().is_none()));
 }
