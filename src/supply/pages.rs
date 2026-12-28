@@ -782,7 +782,9 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
     let making = matches!(press, Some(Press::Make(_))) || ((fits || part) && supply.stores.count(good) == 0);
     // What is gathered is had without a contract: one opens its orders alone.
     let ordered = good.class() != Class::Raw || matches!(press, Some(Press::Buy(_)));
-    if let Some(id) = opened_by(good).filter(|_| ordered && !supply.contracts.opened(good)) {
+    // Nor does what is there to set wait for one.
+    let there = part && supply.stores.count(good) > 0;
+    if let Some(id) = opened_by(good).filter(|_| ordered && !there && !supply.contracts.opened(good)) {
         let contract = id.contract();
         let tier = TIERS[contract.tier as usize - 1];
         p.text(x, y, &format!("Opened by {} ({tier})", contract.title), GOLD);

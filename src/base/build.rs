@@ -283,7 +283,7 @@ pub fn aim(
 /// How far off the line of sight, as [`off_sight`] has it, a place on a base is that is
 /// looked right at, and one that is meant where the ground there will not do.
 const RIGHT_AT: f32 = 0.14;
-const BY_IT: f32 = 0.45;
+const BY_IT: f32 = 0.22;
 
 /// How far the ground under what stands alone rises or falls at the most.
 const LEVEL_BY: f32 = 14.0;

@@ -900,3 +900,38 @@ fn a_swimmer_under_the_water_sees_a_ladder_wherever_one_climbs_aboard() {
         }
     }
 }
+
+/// Up and down the shaft of a base an eye is in a room or in the well between two all the
+/// way, and never in the floor: that showed a wall and then the sea for a moment.
+#[test]
+fn an_eye_goes_through_a_shaft_by_its_well() {
+    use abyss::craft::interior::{WELL, lid_for};
+    let mut world = world("shaft");
+    let from = world.crew.get(1).pos.z;
+    let mut most = 0.0f32;
+    for way in ["up", "down"] {
+        let mut steps = 0;
+        step(&mut world, Input::NONE.holding(USE));
+        for _ in 0..80 {
+            step(&mut world, Input::NONE);
+            let base = &world.crafts.bases[0];
+            let eye = world.view(0).0;
+            assert!(base.within(eye), "{way}: the eye is out in the sea at {eye:?}");
+            let at = base.frame.to_local(eye);
+            let inside = abyss::base::plan::inside(base);
+            let deck = inside.deck();
+            if deck.room_at(at).is_none() {
+                steps += 1;
+                let ((x0, x1), (y0, y1)) = WELL;
+                let by = |off: Vec2| off.x > x0 && off.x < x1 && off.y > y0 && off.y < y1;
+                assert!(deck.ladders.iter().any(|ladder| by(at.ground() - ladder.at)), "{way}: the eye is in the floor at {at:?}");
+            }
+            most = most.max(world.crew.get(1).pos.z - from);
+        }
+        assert!(steps > 3, "{way}: it went through no floor");
+    }
+    assert!(most > 25.0, "climbed {most}");
+    // Its grating is shut for who stands on either floor, and open as their head is at it.
+    assert_eq!((lid_for(0.0, 26.0), lid_for(26.0, 26.0)), (0.0, 0.0));
+    assert!((6..23).all(|up| lid_for(up as f32 + 1.0, 26.0) > 0.0 || up < 8), "it is shut on their head");
+}

@@ -16,7 +16,9 @@ The order of a step: divers' input, then crafts move, then hulls (water, power, 
 
 `src/craft/deck.rs`. A `Deck` is rooms (boxes of air), doors between two rooms on one floor, ladders between two floors, and stands, what one cannot walk through. A walker may stand where `Deck::stands` says, so `check_invariants` can ask the same question. Doors shut by a bit each: a shut door stops divers and water. The crafts' decks are consts, the bases' are made from their pieces.
 
-A ladder is `use`, `Prompt::Ladder`: one press sets `Diver::climbs`, and `Aboard::taken` brings the diver to the ladder and all the way to its other floor, a second for the GRAMPUS's. The line on screen says up or down by the floor they are on; on a middle floor, with a ladder each way, it is down for who looks down. A press on the way turns them back. `a` and `b` still climb by hand, for one who wants to hang there, and take over from it. One by a ladder welds a breach only while they look at it, so a flooded room is climbed out of. `tests/ladders.rs` holds this.
+A ladder is `use`, `Prompt::Ladder`: one press sets `Diver::climbs`, and `Aboard::taken` brings the diver to the ladder and all the way to its other floor, 40 units a second, `CLIMB` in `src/vessels/hands.rs`: 0.65 s for a base's. The line on screen says up or down by the floor they are on; on a middle floor, with a ladder each way, it is down for who looks down. A press on the way turns them back. `a` and `b` still climb by hand, for one who wants to hang there, and take over from it. One by a ladder welds a breach only while they look at it, so a flooded room is climbed out of. `tests/ladders.rs` holds this.
+
+A floor has a hole where a ladder goes through it, `interior::WELL`, and so has the ceiling under it: what of the slab is left is drawn round it, `round_holes`, and the well is lined. The game's walker does not know of it, for a diver walks over it: a grating lies in it, which one sees through, and it slides aside for who climbs, `lid_for`, `Inside.lids`. `Inside::sight` looks through wells as it does through doors, up to eight floors one way. So an eye on a ladder is never in a floor or out in the sea between two: `tests/climb.rs`, `cargo run -q --release --example climb`, the start `shaft`.
 
 The view inside is from the diver's own eyes: walls 26 units off leave no room for a camera behind the back. Inside, the hull's outside is not drawn, and the sea shows through the windows, which are openings in the walls.
 
@@ -115,11 +117,12 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 
 `src/base/`. A base is a frame set on the floor and turned as its first piece was, and a lattice of cells 48 by 48 and 26 high. A piece fills cells and has ports, sides that join. Two pieces side by side join when both have a port there, and the join is a door, with nothing for the player to line up.
 
-- Placing: `build` takes a kit in hand, straight from the crew's stores, and `use` goes to the next kind. The builder looks and a ghost stands at the nearest cell that touches the base. Green says it may be placed, red says why not in a line: too deep, in the ground, nothing to join, blocked.
+- Placing: `build` takes a kit in hand, straight from the crew's stores, and `use` opens a page of all the parts to pick from, `Page::Parts` of `src/supply/screens.rs`: its columns go by `Part::goes`, so a new part of `Part::ALL` is on it, and in the workshop's BASE shelf, by itself. The builder looks and a ghost stands at the nearest cell that touches the base. Green says it may be placed, red says why not in a line: too deep, in the ground, nothing to join, blocked.
+- What stands outside and bears nothing, `Part::stands_alone`, a turbine, a heat tap, a lamp, a sentry or a rig, need not touch the base: on level ground within `near` of a cell of it, 30 m, it stands by itself where the builder looks, `Piece::alone`, its foot in the base's frame. It is on no cell and bears no depth, and is the base's in all else. A cable drawn along the floor ties the two, `draw_cable`. Who looks right at a free cell of the base sets it there as before. It is refused on steep ground, in a rock, on another, before a hatch and under a pool, and the last cell near one is not taken away. The start `outpost`.
 - Taking away gives the kit back, and is refused where it would cut the base in two or drop a diver or a craft in it.
 - Strength: each piece loads the base by the depth, windows most, and foundations and plates bear it. Under 0 it leaks until that is put right. That is the depth limit.
 - Power is made by turbines and heat taps, kept in cells, and used by what stands inside. With power the base makes air. Without, its air is used up.
-- A sentry outside shoots the nearest thing that hunts, on the base's power: `src/base/sentry.rs`.
+- A sentry outside shoots the nearest thing that hunts, on the base's power: `src/base/sentry.rs`. What it or a turret kills counts for a hunt and leaves no biogel, `LifeTuning::leaves_alone`, or a base left running would earn without end; a maw's heart is still there.
 - A suit bay, `Part::SuitBay`, is a room of one cell whose rig stands in one of its corners, with a rack and shelves in the others: it takes hatches and windows in its walls and nothing in its corners. On the rig, `Post::Rig`, a diver sees themselves from in front while the arms work, `World::rig_view`; one at a time stands there, and it needs power. What it fits is in `docs/supply.md`.
 - A dock pool holds a craft from below, charges and mends it. A sub must fit under it, so it goes on a slope's edge or up a shaft.
 - Who sleeps in a bunk wakes there after a loss and comes in there the next session, while the base has air. With no bunk one wakes in the rooms of the large sub or the base they were last in, unless they have been on the boat since: `Diver::quarters`.
@@ -133,7 +136,7 @@ The chart is read at two places: the TENDER's chart table, to port as one comes 
 - The rig cuts up to `rig_ores` nodes in `rig_reach`, needs `rig_uses` power a second, and gives to the crew's stores.
 - While one runs its hum adds up, `Drill::hum`, and calls waves by `World::send_wave`: the first after 40 s, then one each 50 s, with (2 + 2 a wave) times 1 to 2 and more for the depth, 2 for a rig, and 0.6 more for each of the crew near but the first. After 14 waves they grow no more. Stopped, it forgets a wave each 30 s.
 - What the waves do, by `tests/works.rs`: an extractor with nobody to defend it breaks after 101 s at copper, 87 at sulfur, 67 at lumen. Two turrets hold copper and sulfur for 12 minutes, four at lumen fall after 7. A rig with three sentries stood 12 waves in 10 minutes.
-- Starts: `extract`, `rig`, and `tower` for rooms on rooms.
+- Starts: `extract`, `rig`, `outpost` for parts that stand by themselves, `shaft` and `tower` for rooms on rooms.
 
 ## What a match and a save cost
 

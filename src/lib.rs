@@ -499,6 +499,7 @@ impl World {
             "walker" => return self.stage_walker(),
             "tower" => return self.stage_tower(),
             "shaft" => return self.stage_shaft(),
+            "outpost" => return self.stage_outpost(),
             "lantern" => return self.stage_lantern(),
             "sub" => {
                 let boat = self.crafts.home().pos;

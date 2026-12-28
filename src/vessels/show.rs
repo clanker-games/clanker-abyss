@@ -229,6 +229,10 @@ impl World {
         let fitted = matches!(diver.at, At::Water | At::Ashore) && !diver.kit.working(&self.tuning.supply).is_empty();
         let foot = if fitted { FITTED_Y - 4.0 } else { 282.0 };
         if diver.build.is_some() {
+            if diver.kit.screen.is_open() {
+                // The page of parts tells what each is.
+                return;
+            }
             self.draw_builder(member, d, foot);
             return;
         }

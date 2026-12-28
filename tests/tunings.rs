@@ -3,7 +3,8 @@
 //! `tests/tunings/` has the `tuning.toml` of each release, and `tests/saves/`
 //! what the first and the last before v0.5 saved for a crew that had a PIKE, a
 //! base and a GRAMPUS, as [`Save`] writes it: `tests/whole_game.rs` played there.
-//! That of v0.8 is v0.4's, opened there, charted farther and saved again.
+//! That of v0.8 is v0.4's, opened there, charted farther and saved again. That of v0.9
+//! is its start `rig`: a base with turbines, sentries and a drill rig on its cells.
 
 use abyss::crew::At;
 use abyss::supply::contracts::ContractId;
@@ -68,10 +69,10 @@ fn an_old_world_plays_by_todays_numbers() {
     assert_eq!(World::load(1, own.clone(), &save).expect("it opens").tuning, own);
 }
 
-/// Crews of v0.1, v0.4 and v0.8 come back to all they had, and play on.
+/// Crews of v0.1, v0.4, v0.8 and v0.9 come back to all they had, and play on.
 #[test]
 fn the_saves_of_old_releases_open_and_are_played_on() {
-    for tag in ["v0.1", "v0.4", "v0.8"] {
+    for tag in ["v0.1", "v0.4", "v0.8", "v0.9"] {
         let text = std::fs::read_to_string(format!("tests/saves/{tag}.json")).expect("its save");
         let save: Save = serde_json::from_str(&text).expect("a save");
         let old = parse_tuning::<Tuning>(&of_release(tag)).expect("its tuning");

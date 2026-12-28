@@ -11,14 +11,22 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Turbines, sentries, drill rigs, lamps and heat taps no longer have to touch the base: set one on the ground up to 30 m from it. A cable along the floor ties it to the base.
+- What a sentry or a turret kills leaves no biogel. What you, or a gun with one of you at it, kill still does.
+- Ladders are faster: a floor takes about 0.7 seconds, not 1.
+
 ## Interface
 
+- While you build, E opens a menu of every part, with how many you have, which ones the stores can make now, and what each takes. Point and press to pick one.
+- The workshop's BASE tab lists every part of a base and what it takes. You make them as you set them, with B.
 - Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.
 - The line at the bottom says how to move only until you have done it a few times: rise and sink, steer, jump, build, the lamp. Keep still for six seconds and it is back.
 - A wound you can treat says so beside your health.
 - What an extractor nearby is doing no longer covers what is fitted to your suit.
 
 ## Fixes
+
+- Climbing through a floor showed a dark wall and then the open sea for a moment. Floors have real openings at their ladders now, with a grating that slides aside, so you see the next room before you are in it. In the GRAMPUS too.
 
 # v0.9 · 2026-12-27
 

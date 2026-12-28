@@ -1053,7 +1053,7 @@ fn use_opens_a_menu_of_the_parts_to_build() {
     assert!((diver.pos - at).length() < 12.0, "they swam off at the menu");
     // The left button picks too, and does not set what it picked in the same press.
     let (picked, events) = played(open.clone(), "~156,0:1 wait:2 ~156,0:1 wait:2 fire:1 wait:3");
-    assert_eq!((picked.crew.get(1).build, picked.crew.get(1).kit.screen.page), (Some(Part::Turbine), None));
+    assert_eq!((picked.crew.get(1).build, picked.crew.get(1).kit.screen.page), (Some(Part::Hatch), None));
     assert!(!told(&events, |event| matches!(event, VesselEvent::Built { .. } | VesselEvent::Refused { .. })));
     // `use` or `b` closes it with the part as it was, and one that is locked is not picked.
     for close in ["use:1 wait:2", "b:1 wait:2"] {

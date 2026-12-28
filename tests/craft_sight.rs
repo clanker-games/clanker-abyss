@@ -6,7 +6,7 @@ use std::f32::consts::PI;
 
 use abyss::base::draw::with_rooms;
 use abyss::craft::deck::{DIVER_EYE, DOOR_HIGH, DOOR_WIDE, Through, is_shut};
-use abyss::craft::interior::{HERE, Inside, Side, Skin, What};
+use abyss::craft::interior::{HERE, Inside, Side, Skin, WELL, What};
 use abyss::craft::sight::Cone;
 use abyss::craft::{CraftKind, grampus};
 use abyss::{Tuning, World};
@@ -55,6 +55,15 @@ fn follow(inside: &Inside, eye: Vec3, way: Vec3) -> Ends {
         }
         if in_door {
             last = at;
+            continue;
+        }
+        // By the well of a ladder, whose grating one sees through.
+        let in_well = deck.ladders.iter().any(|ladder| {
+            let (foot, head) = (&deck.rooms[ladder.rooms.0], &deck.rooms[ladder.rooms.1]);
+            let (off, ((x0, x1), (y0, y1))) = (at.ground() - ladder.at, WELL);
+            at.z > foot.floor && at.z < head.floor + 1.0 && off.x > x0 && off.x < x1 && off.y > y0 && off.y < y1
+        });
+        if in_well {
             continue;
         }
         // Out of the room it was in last: through a window, or not.
@@ -144,11 +153,14 @@ fn all_that_the_large_subs_windows_show_is_drawn() {
 
 #[test]
 fn all_that_a_bases_windows_and_passages_show_is_drawn() {
-    let world = started("base");
-    let (out, drawn) = with_rooms(&world.crafts.bases[0], 0, &[], |inside| look_about(inside, 8));
-    println!("{out} looks to the sea, {drawn} of 100 drawn");
-    assert!(out > 500, "{out}");
-    assert!(drawn < 60, "{drawn} of 100");
+    // In one with a shaft, out of the windows of the floors over and under it too.
+    for start in ["base", "shaft"] {
+        let world = started(start);
+        let (out, drawn) = with_rooms(&world.crafts.bases[0], 0, &[], |inside| look_about(inside, 8));
+        println!("{start}: {out} looks to the sea, {drawn} of 100 drawn");
+        assert!(out > 500, "{out}");
+        assert!(drawn < 60, "{drawn} of 100");
+    }
 }
 
 #[test]

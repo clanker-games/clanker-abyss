@@ -357,6 +357,40 @@ impl World {
         (diver.heading, diver.tilt) = (0.0, -0.5);
     }
 
+    /// Member 1 in the water by a small base, with a turbine, a sentry and a drill rig
+    /// that stand by themselves some way from it, another turbine in hand.
+    pub(crate) fn stage_outpost(&mut self) {
+        let boat = self.crafts.home().pos.ground();
+        let deep = |at: &Vec2| (-230.0..-120.0).contains(&seabed::floor_height(at.x, at.y));
+        let id = self.build_whole(rings(boat).filter(deep), 0, &SMALL_BASE);
+        self.stock_up();
+        let heart = self.crafts.base(id).expect("just built").frame.pos;
+        let look = |world: &mut World, to: Vec2, off: Vec3| {
+            let to = to.at_height(seabed::floor_height(to.x, to.y));
+            let (heading, tilt) = crate::ways::heading_tilt(off * -1.0);
+            let diver = world.crew.get_mut(1);
+            (diver.at, diver.pos, diver.heading, diver.tilt) = (At::Water, to + off, heading, tilt);
+        };
+        let mut middle = heart.ground();
+        for (part, far) in [(Part::Rig, 150.0), (Part::Turbine, 130.0), (Part::Sentry, 180.0)] {
+            self.crew.get_mut(1).build = Some(part);
+            for way in 0..64 {
+                // All on one side of it, so that they are seen together.
+                let round = 0.5 + (way / 2) as f32 * if way % 2 == 0 { 0.1 } else { -0.1 };
+                let to = heart.ground() + Vec2::from_angle(round) * far;
+                look(self, to, vec3(-40.0, 0.0, 50.0));
+                if let Some(ghost) = self.ghost(1).filter(|ghost| ghost.alone.is_some() && ghost.ok.is_ok()) {
+                    let World { crafts, ids, tuning, .. } = self;
+                    build::place(&mut crafts.bases, &ghost, ids, &tuning.base);
+                    middle = middle + (to - middle) * 0.3;
+                    break;
+                }
+            }
+        }
+        self.crew.get_mut(1).build = Some(Part::Turbine);
+        look(self, middle, vec3(130.0, -110.0, 80.0));
+    }
+
     /// Member 1 in the water by the rig of a base on the copper field, which is at
     /// work, with sentries by it.
     pub(crate) fn stage_rig(&mut self) {
