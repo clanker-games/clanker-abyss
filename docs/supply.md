@@ -33,7 +33,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | | Power up | wire, glass, biogel | window, locker, fabricator, turbine, lamp, power cells, magnet, drill rig |
 | 3 Slope | Slope survey | cobalt, biogel | alloy, arc lamp, shock lance, cargo harness, dock pool, shoulder gun, booster, the GRAMPUS's main parts |
 | | Fleet refit | alloy, cells | thermal suit, composite tank, Pike plating and hold, heavy cutter, twin screws, cell bank, scrap by the pod |
-| | Heavy keel | a keel section, two hull rings, a great drive | the Grampus, its first fittings, the Gurnard, the dome |
+| | Heavy keel | a keel section, two hull rings, a great drive | the Grampus, its first fittings, torpedo tubes for her and the Marlin, the Gurnard and its suit launcher, the dome |
 | 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler, brimstone gun, sulfur warheads |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather, Gurnard plating |

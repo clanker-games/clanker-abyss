@@ -268,6 +268,7 @@ impl Base {
             sonar: 0.0,
             hold: 0,
             torpedoes: 0,
+            tubes: 0,
         }
     }
 

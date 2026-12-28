@@ -25,10 +25,12 @@ The fighting:
 
 The boat and the walking suit:
 
-5. `start = "fishing"`: on the deck of the MARLIN, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow or a repeater at the side. Three waves come. Are they too easy, and is the look over the gun near enough? Then the same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
-6. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side; the gun there is the one to be at. Hands of code win this alone about seven times in eight and always as two.
+5. `start = "fishing"`: on the deck of the MARLIN, by the winch. E to work it, the left button for chum, S to let it down, 8 m or more. Then to a gun: the harpoon at the bow, or down the hatch behind the wheelhouse into the ball turret. Three waves come. Are they too easy, and is the look over the gun near enough? Then the same from the helm, alone: the left button is the harpoon, the right one rolls a depth charge off the stern.
+6. `start = "giant"`: the same over deep water, with maws' hearts in the stores: the right button at the winch hangs one, let it down 20 m, and the giant squid comes. It grabs her by a side: climb down into the ball and shoot it in the eye. Hands of code win this alone about seven times in eight and always as two.
 7. `start = "marlin"`: she lies beside the boat. Swim to her ladder and climb aboard. At night too: what comes shows as foam on the water and a red mark.
 8. `start = "walker"`: in the GURNARD on the sea floor by cobalt. Walk, hold Z for the jets and X to brace, or in a leap to drop hard; the left button punches, the right drills. Does it feel heavy and not slow, and is the view over its shoulder right? In `"grampus"` leave the helm and board it in the corner of the bay: it drops out under her, and docks again from her hull with E.
+9. `start = "ball"`: in the MARLIN's ball turret, under her keel, with torpedo tubes fitted and hunters called. The left button shoots, the right fires a torpedo, the keys steer her while nobody is at the wheel. Look all round, down at the pot, and up. Is the frame in the way, is the swing of the mouse right, and does steering from there make sense? `"ball night"` is the same in the dark, with its searchlight.
+10. `start = "launcher"`: in a GURNARD with the shoulder launcher and things coming. The key that builds fires it. Is eight enough, and does one hit hard enough?
 
 The bases:
 

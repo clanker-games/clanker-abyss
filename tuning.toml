@@ -1,5 +1,5 @@
-start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, afloat; "dive night" is that one at night
-edition = 7               # count it up in a release that changes numbers: worlds of an older one are opened with these
+start = "boat"            # where the game starts: boat, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, fishing, ball, walker, launcher; "dive night" is that one at night
+edition = 8               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
@@ -78,6 +78,11 @@ bait_over = 320.0         # how deep the water is at the least for a maw's heart
 bait_line = 160.0         # units of line it wants
 bait_waits = 900          # steps it hangs before it is found
 
+[marlin.ball]             # the glass ball under her keel, which one of the crew climbs down into
+winds = 24.0              # units a second it is let down, and half as fast as it is drawn up
+creeps = 0.5              # share of her speed whoever is in it drives her at, with nobody at the helm
+opens = 0.6               # how far down it must be to shoot, of the whole way
+
 [marlin.hunt.harpoon]
 speed = 540.0             # units a second
 reach = 640.0             # units it flies
@@ -118,6 +123,11 @@ drill_every = 11          # steps of drilling a creature that take a hit from it
 stomp = 3                 # hits a hard landing takes from all it lands by
 stomp_reach = 34.0        # units round its feet
 heard = 150.0             # how far a blow and a landing are heard
+
+[walker.small]            # its launcher's torpedoes: they fly and turn as [torpedo]'s do
+life = 95                 # steps one runs: 50 m
+wait = 40                 # steps between two
+burst = { reach = 44.0, damage = 4, edge = 1, thrown = 80.0, heard = 200.0 }
 
 [camera]
 back = 66.0               # units the camera stands behind the sub
@@ -798,6 +808,7 @@ docking_bay = {}
 rivet_gun = {}
 warheads = {}
 walker_plating = { hull = 80, rated = 520.0 }
+launcher = { torpedoes = 8 }
 
 [base]
 reach = 170.0             # how far a builder reaches

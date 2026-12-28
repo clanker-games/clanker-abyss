@@ -11,6 +11,11 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The MARLIN has a glass ball turret under her hull in place of her two side guns. Climb down the hatch behind the wheelhouse, look all round under the water and shoot. Alone you steer her from in there, slowly.
+- In shallow water the ball is drawn up into the hull and does not shoot. The harpoon stays on deck.
+- The MARLIN takes torpedo tubes: six torpedoes, fired from the ball, and sulfur warheads for them.
+- The GURNARD takes a suit launcher on its shoulder: eight small torpedoes. Your boat loads two of them from each torpedo in the stores.
+
 ## Interface
 
 - Every button is shown once, beside what it works: your pack, your tool and weapon, what you throw, what is fitted to your suit, a sub's torpedoes. The mouse is a little picture with the button lit.

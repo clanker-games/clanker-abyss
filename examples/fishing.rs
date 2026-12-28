@@ -25,7 +25,7 @@ fn main() {
     world.tick = tick;
     let id = hunters::marlin(&world).id;
     let load = if start == "giant" && deep >= 160 { Load::Bait } else { Load::Chum };
-    let roles = [Role::Gun(marlin::HARPOON), Role::Mender(marlin::PORT_GUN), Role::Gun(marlin::STARBOARD_GUN), Role::Helm];
+    let roles = [Role::Gun(marlin::HARPOON), Role::Mender(marlin::BALL), Role::Hand, Role::Helm];
     let hands: Vec<Hunter> = (0..crew.max(1) as usize)
         .map(|n| Hunter { member: n as u8 + 1, role: if crew == 0 { Role::Helm } else if crew == 1 { Role::Alone } else { roles[n] }, deep: deep as f32, winds: n == 0, load })
         .collect();

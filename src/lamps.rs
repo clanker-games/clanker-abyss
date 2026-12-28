@@ -25,8 +25,8 @@ use crate::supply::drops::Phase;
 use crate::supply::gear::Slot;
 use crate::supply::goods::Good;
 use crate::water::{self, Cone, Side};
-use crate::ways::{aside, facing, pointing, smooth};
-use crate::{World, arms, mining, supply};
+use crate::ways::{aside, facing, heading_tilt, pointing, smooth};
+use crate::{World, arms, marlin, mining, supply};
 
 /// How far a light reaches, in units, and how strong it is, of 1.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -522,6 +522,13 @@ impl World {
                     lamps.beam(floods, (craft.heading, 0.12), &tuning.tender, reach, 1.0, ("marlin", craft.id));
                     if side != Some(Side::Under) {
                         lamps.glow(pose.to_world(vec3(-30.0, 0.0, 38.0)), PALE, tuning.deck, 1.0, ("marlin", craft.id));
+                    }
+                    // The one on the ball under her looks where its gunner does.
+                    if let Some(rig) = craft.rig.as_ref().filter(|rig| rig.drop > 0.0) {
+                        let (heading, tilt) = rig.guns[usize::from(marlin::BALL)].aim;
+                        let ahead = pose.turn.apply(facing(heading, tilt));
+                        let at = pose.to_world(marlin::ball_at(rig.drop)) + ahead * 9.0;
+                        lamps.beam(at, heading_tilt(ahead), &tuning.pike, reach, rig.drop / marlin::BALL_DOWN, ("ball", craft.id));
                     }
                 }
                 _ if side == Some(Side::Over) => {}

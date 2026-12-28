@@ -468,7 +468,9 @@ impl World {
     /// sub on the water, away from the boat; `shore`, on the boat by the land at the
     /// edge of the map; `marlin`, on the boat's deck with a MARLIN
     /// beside her; `fishing`, on a MARLIN's deck where the water is deep, chum in the stores;
-    /// `giant`, there with a maw's heart to hang; `grampus`, in
+    /// `giant`, there with a maw's heart to hang; `ball`, in the ball under her with
+    /// tubes on it and a hunt on its way; `launcher`, in a walking suit with a launcher
+    /// on its shoulder and hunters coming; `grampus`, in
     /// the large sub under way with a small one in her bay and a walking suit in her
     /// cradle; `walker`, in a walking suit on the sea floor by a node of cobalt; `base`, in a
     /// base on the seabed, with kits to build more of it; `suits`, by the rig of a
@@ -492,6 +494,8 @@ impl World {
             "shore" => return self.stage_shore(),
             "davit" => return self.stage_davit(),
             "marlin" | "fishing" | "giant" => return self.stage_marlin(name),
+            "ball" => return self.stage_ball(),
+            "launcher" => return self.stage_launcher(),
             "extract" => return self.stage_extract(),
             "rig" => return self.stage_rig(),
             "squid" => return self.stage_squid(),
@@ -511,7 +515,7 @@ impl World {
             "trench" | "deep" => Ore::Lumen,
             _ => panic!(
                 "tuning.toml: start = \"{name}\" is no scenario: \
-                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, walker, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
+                 boat, deck, shop, dive, dusk, deep, jetski, sub, davit, lantern, ore, slope, trench, hunt, fight, afloat, shore, marlin, fishing, giant, ball, walker, launcher, grampus, ring, base, extract, rig, tower, suits, fitted, squid or sharks, \
                  each at night with \" night\" after it"
             ),
         };
@@ -669,7 +673,12 @@ impl World {
     fn fire(&mut self, member: u8, torpedo: bool, events: &mut Vec<Event>) {
         let walker = self.crew.get(member).helm().and_then(|id| self.crafts.get_mut(id));
         if let Some(craft) = walker.filter(|craft| craft.kind == CraftKind::Walker) {
-            if !torpedo && craft.whole() && craft.docked.is_none() && walker::strike(craft, &self.tuning.walker) {
+            if !craft.whole() || craft.docked.is_some() {
+                return;
+            }
+            if torpedo {
+                self.launch(member, events);
+            } else if walker::strike(craft, &self.tuning.walker) {
                 events.push(Event::Vessel(vessels::VesselEvent::Punched { craft: craft.id, at: craft.pos.into() }));
             }
             return;
@@ -830,7 +839,15 @@ impl World {
                 && craft.torpedoes < stats.torpedoes
                 && self.supply.stores.take(Good::Torpedo, 1)
             {
-                craft.torpedoes += 1;
+                // One of a sub's is two of the small ones a walking suit carries.
+                let made = if craft.kind == CraftKind::Walker { walker::SMALL_A_TORPEDO } else { 1 };
+                craft.torpedoes = (craft.torpedoes + made).min(stats.torpedoes);
+            } else if let Some(rig) = &mut craft.rig
+                && tick.is_multiple_of(boat.load_every.max(1))
+                && rig.tubes < stats.tubes
+                && self.supply.stores.take(Good::Torpedo, 1)
+            {
+                rig.tubes += 1;
             }
             let at = craft.pos.into();
             let hold = std::mem::take(&mut craft.hold);

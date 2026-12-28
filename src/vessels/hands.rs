@@ -827,6 +827,9 @@ impl World {
         craft.hull.points = (craft.hull.points + (now.hull - was.hull).max(0)).min(now.hull);
         craft.hull.power = craft.hull.power.min(now.power);
         craft.torpedoes = craft.torpedoes.min(now.torpedoes);
+        if let Some(rig) = &mut craft.rig {
+            rig.tubes = rig.tubes.min(now.tubes);
+        }
         Some(done)
     }
 

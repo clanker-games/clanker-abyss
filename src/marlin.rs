@@ -1,20 +1,23 @@
 //! The MARLIN: the crew's armed fishing boat, bought from orbit beside the TENDER.
 //!
 //! She rides the surface as the TENDER does and is steered the same way, faster and
-//! nimbler. Her deck, helm and guns are [`BLOCKS`], [`STATIONS`] and [`MOUNTS`]. What
+//! nimbler. Her deck, helm and guns are [`BLOCKS`], [`STATIONS`] and [`MOUNTS`]. One gun
+//! is under her: a ball of glass that hangs from her keel and turns all round, [`BALL`],
+//! which is drawn up into her hull while nobody is in it and where the water is shallow.
+//! What
 //! is shot from her, and how she calls up what is under her, is [`crate::hunt`]; the
 //! numbers of both are `[marlin]` in the tuning. Her solids are the `marlin*` of
 //! `assets/marlin.mesh`, from `scripts/art_marlin.py`, to the same measures: change
 //! both together.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{PI, TAU};
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::craft::fit::Stats;
+use crate::craft::fit::{Fitting, Stats};
 use crate::craft::{Block, Craft, CraftKind, Crafts, Does, Part, Pose, Station, block};
-use crate::crew::Diver;
+use crate::crew::{Crew, Diver, At};
 use crate::hunt::{HuntTuning, Load};
 use crate::pieces;
 use crate::seabed;
@@ -34,6 +37,26 @@ pub struct MarlinTuning {
     /// The steps a point of her hull takes to mend, by a hand at her pump.
     pub mend_every: u32,
     pub hunt: HuntTuning,
+    #[serde(default = "ball_since")]
+    pub ball: BallTuning,
+}
+
+/// The ball under her.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BallTuning {
+    /// Units a second it is let down and drawn up.
+    pub winds: f32,
+    /// The share of her speed that whoever is in it drives her at, with nobody at the
+    /// helm.
+    pub creeps: f32,
+    /// How far down it has to be to see and to shoot, of the whole way.
+    pub opens: f32,
+}
+
+/// Today's, for a world made before she had one.
+fn ball_since() -> BallTuning {
+    BallTuning { winds: 24.0, creeps: 0.5, opens: 0.6 }
 }
 
 /// Today's numbers, for a shared world made before she was built.
@@ -70,10 +93,8 @@ pub const BLOCKS: &[Block] = &[
     block((8.6, 18.2), (-5.9, 5.9), (DECK, 18.6)),
     block((-7.6, -2.2), (-5.0, 5.0), (DECK, 15.0)),
     block((-10.0, 20.0), (-11.5, 11.5), (28.0, 30.0)),
-    // The guns' stands, the winch, the box of chum and the rack of charges.
+    // The harpoon's stand, the winch, the box of chum and the rack of charges.
     block((42.6, 45.4), (-1.4, 1.4), (FORE, 20.0)),
-    block((-25.6, -22.4), (11.8, 15.2), (DECK, 15.0)),
-    block((-25.6, -22.4), (-15.2, -11.8), (DECK, 15.0)),
     block((-51.0, -42.6), (-4.6, 4.6), (DECK, 14.0)),
     block((-55.0, -43.0), (10.0, 15.2), (DECK, 15.0)),
     block((-57.0, -39.0), (-15.2, -9.6), (DECK, 11.5)),
@@ -81,9 +102,10 @@ pub const BLOCKS: &[Block] = &[
 
 /// The posts of her deck, by their place in [`MOUNTS`].
 pub const HARPOON: u8 = 0;
-pub const PORT_GUN: u8 = 1;
-pub const STARBOARD_GUN: u8 = 2;
-pub const WINCH: u8 = 3;
+pub const BALL: u8 = 1;
+pub const WINCH: u8 = 2;
+/// How many of them are guns, which are the first.
+pub const GUNS: usize = 2;
 
 /// A gun one stands to, or the winch.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -101,15 +123,76 @@ pub struct Mount {
     pub grips: Vec3,
 }
 
-pub const MOUNTS: [Mount; 4] = [
+pub const MOUNTS: [Mount; 3] = [
     Mount { pivot: vec3(44.0, 0.0, 20.4), deck: FORE, faces: 0.0, arc: 1.5, stands: 10.4, muzzle: 13.0, grips: vec3(-7.4, 2.2, -0.4) },
-    Mount { pivot: vec3(-24.0, -13.4, 16.0), deck: DECK, faces: -FRAC_PI_2, arc: 1.25, stands: 9.6, muzzle: 12.4, grips: vec3(-5.8, 1.9, -0.2) },
-    Mount { pivot: vec3(-24.0, 13.4, 16.0), deck: DECK, faces: FRAC_PI_2, arc: 1.25, stands: 9.6, muzzle: 12.4, grips: vec3(-5.8, 1.9, -0.2) },
+    // The ball as it lies drawn up: its middle.
+    Mount { pivot: vec3(-24.0, 0.0, -2.4), deck: -2.4 - SEAT, faces: 0.0, arc: TAU, stands: 0.0, muzzle: 13.4, grips: vec3(4.2, 2.6, -2.2) },
     Mount { pivot: vec3(-47.4, 0.0, 14.0), deck: DECK, faces: PI, arc: 1.1, stands: 9.6, muzzle: 0.0, grips: vec3(-4.6, 2.0, 1.0) },
 ];
 
-/// How far down a gun points at the most, and how far up.
+/// How far up a gun on deck points at the most, and how far down.
 pub const TILTS: (f32, f32) = (-0.25, 1.15);
+
+/// The ball's glass, how far under its middle one stands in it, and how far it is let
+/// down: its top is just under her keel then.
+pub const BALL_ROUND: f32 = 8.6;
+const SEAT: f32 = 7.6;
+pub const BALL_DOWN: f32 = 17.6;
+/// How far down the ball points at the most.
+const BALL_TILT: f32 = 1.35;
+/// How near the floor or a rock the ball may be, past its glass, and how many seconds
+/// ahead of her way she looks for one.
+const BALL_CLEAR: f32 = 2.0;
+const BALL_AHEAD: f32 = 0.5;
+/// How far under her keel the eye in the ball is at the least, in her frame.
+const BALL_EYE: f32 = -12.0;
+/// How far to each side of the ball's middle its barrels are, and how far under it.
+pub const BARRELS: (f32, f32) = (5.4, 4.2);
+/// The same of the torpedo tubes on its yoke.
+pub const TUBES: (f32, f32) = (10.6, 1.0);
+
+/// Where the middle of the ball is that is `drop` units down, in her frame.
+pub fn ball_at(drop: f32) -> Vec3 {
+    MOUNTS[usize::from(BALL)].pivot - vec3(0.0, 0.0, drop)
+}
+
+/// Where the eye of one in it is: never in her hull.
+pub fn ball_eye(drop: f32) -> Vec3 {
+    let at = ball_at(drop);
+    at.ground().at_height(at.z.min(BALL_EYE))
+}
+
+/// How far up the ball may point toward a heading in her frame: past her keel, which is
+/// farther to her ends than to her sides.
+fn under_her(heading: f32) -> f32 {
+    let (sin, cos) = trig::sin_cos(heading);
+    let ends = if cos > 0.0 { 74.0 } else { 36.0 };
+    let far = (17.0 / sin.abs().max(1e-3)).min(ends / cos.abs().max(1e-3));
+    -trig::atan2(BALL_DOWN - 7.6, far)
+}
+
+/// How far up a gun may point that turns to a heading in her frame, and how far down.
+pub fn tilts(mount: u8, heading: f32) -> (f32, f32) {
+    if mount == BALL { (under_her(heading), BALL_TILT) } else { TILTS }
+}
+
+/// The member in the ball of a boat.
+pub(crate) fn in_the_ball(crew: &Crew, craft: u32) -> Option<&Diver> {
+    crew.divers.iter().find(|diver| diver.here() && diver.at == At::Mount { craft, mount: BALL })
+}
+
+/// How far down the ball may be where she is: the floor and the rocks keep it up, those
+/// she comes to in a moment too.
+pub(crate) fn ball_room(craft: &Craft) -> f32 {
+    let frame = craft.frame();
+    let free = |drop: f32| {
+        [0.0, 0.5, 1.0].iter().all(|share| !seabed::solid(frame.to_world(ball_at(drop)) + craft.vel * (BALL_AHEAD * share), BALL_ROUND + BALL_CLEAR))
+    };
+    // From the top down, for a ledge may stand over deep water.
+    let steps = 6;
+    let held = (0..=steps).find(|step| !free(BALL_DOWN * *step as f32 / steps as f32));
+    held.map_or(BALL_DOWN, |step| BALL_DOWN * (step as f32 - 1.0).max(0.0) / steps as f32)
+}
 
 impl Mount {
     /// The way it may face that is nearest to one asked for.
@@ -126,11 +209,12 @@ impl Mount {
 
 /// Hold one who stands to a gun or the winch to the way it turns, and keep them behind
 /// it.
-pub(crate) fn stand_to(diver: &mut Diver, mount: u8) {
-    let Some(mount) = MOUNTS.get(usize::from(mount)) else { return };
+pub(crate) fn stand_to(diver: &mut Diver, post: u8, drop: f32) {
+    let Some(mount) = MOUNTS.get(usize::from(post)) else { return };
     diver.heading = mount.held(diver.heading);
-    diver.tilt = diver.tilt.clamp(TILTS.0, TILTS.1);
-    diver.pos = mount.feet(diver.heading);
+    let (up, down) = tilts(post, diver.heading);
+    diver.tilt = diver.tilt.clamp(up, down);
+    diver.pos = mount.feet(diver.heading) - vec3(0.0, 0.0, if post == BALL { drop } else { 0.0 });
     diver.vel = Vec3::ZERO;
 }
 
@@ -150,8 +234,8 @@ pub const STATIONS: &[Station] = &[
     Station { does: Does::Helm, at: vec3(3.6, 0.0, DECK), reach: 7.0, to: vec3(3.6, 0.0, DECK), sight: None },
     Station { does: Does::Mend, at: vec3(-12.0, 0.0, DECK), reach: 5.0, to: vec3(-12.0, 0.0, DECK), sight: None },
     Station { does: Does::Mount(HARPOON), at: vec3(36.0, 0.0, FORE), reach: 9.0, to: vec3(33.6, 0.0, FORE), sight: None },
-    Station { does: Does::Mount(PORT_GUN), at: vec3(-24.0, -6.5, DECK), reach: 6.4, to: vec3(-24.0, -3.8, DECK), sight: None },
-    Station { does: Does::Mount(STARBOARD_GUN), at: vec3(-24.0, 6.5, DECK), reach: 6.4, to: vec3(-24.0, 3.8, DECK), sight: None },
+    // The hatch over the ball.
+    Station { does: Does::Mount(BALL), at: vec3(-24.0, 0.0, DECK), reach: 9.4, to: vec3(-24.0, 7.4, DECK), sight: None },
     Station { does: Does::Mount(WINCH), at: vec3(-37.8, 0.0, DECK), reach: 6.4, to: vec3(-37.8, 0.0, DECK), sight: None },
     Station { does: Does::Ladder, at: vec3(LADDER, -20.0, -4.0), reach: 46.0, to: vec3(LADDER, -10.0, DECK), sight: None },
     Station { does: Does::Ladder, at: vec3(LADDER, 20.0, -4.0), reach: 46.0, to: vec3(LADDER, 10.0, DECK), sight: None },
@@ -321,6 +405,17 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, s
         for turn in [whole, half] {
             solid("marlin_ladder", vec3(LADDER, 0.0, 0.0), turn, shine);
         }
+        if let Some(rig) = &craft.rig {
+            let at = ball_at(rig.drop);
+            let (heading, tilt) = rig.guns[usize::from(BALL)].aim;
+            solid("marlin_yoke", at, Turn3::about_z(heading), shine);
+            for name in ["marlin_ball", "marlin_shell", "marlin_barrels"] {
+                solid(name, at, pointing(heading, tilt), shine);
+            }
+            if craft.fits.has(Fitting::Tubes) {
+                solid("marlin_tubes", at, pointing(heading, tilt), shine);
+            }
+        }
     }
     let rig = craft.rig.as_ref();
     if part != Part::Under {
@@ -336,22 +431,21 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, s
         }
         let out = rig.map_or(0.0, |rig| rig.out);
         solid("marlin_drum", vec3(-47.4, 0.0, 11.0), Turn3::about(vec3(0.0, 1.0, 0.0), out / 2.2), shine);
-        for (n, mount) in MOUNTS.iter().enumerate().take(3) {
-            let (heading, tilt) = rig.map_or((mount.faces, 0.0), |rig| rig.guns[n].aim);
-            let turn = pointing(heading, tilt);
-            if n == usize::from(HARPOON) {
-                solid("marlin_harpoon", mount.pivot, turn, shine);
-                if rig.is_none_or(|rig| rig.loaded()) {
-                    solid("marlin_spear", mount.pivot + turn.apply(vec3(-3.4, 0.0, 0.0)), turn, shine);
-                }
-            } else {
-                solid("marlin_repeater", mount.pivot, turn, shine);
-            }
+        let mount = &MOUNTS[usize::from(HARPOON)];
+        let (heading, tilt) = rig.map_or((mount.faces, 0.0), |rig| rig.guns[usize::from(HARPOON)].aim);
+        let turn = pointing(heading, tilt);
+        solid("marlin_harpoon", mount.pivot, turn, shine);
+        if rig.is_none_or(|rig| rig.loaded()) {
+            solid("marlin_spear", mount.pivot + turn.apply(vec3(-3.4, 0.0, 0.0)), turn, shine);
         }
         // The charges that are left, six in the rack at the most.
         for n in 0..craft.torpedoes.min(6) {
             solid("marlin_charge", vec3(-54.0 + n as f32 * 3.8, -12.2, 10.2), whole, shine);
         }
+    }
+    // The glass of the ball, from outside it.
+    if let Some(rig) = craft.rig.as_ref().filter(|rig| part != Part::Over && rig.drop > 1.0 && (eye - ball_at(rig.drop)).length() > BALL_ROUND * 1.5) {
+        d.solid("marlin_pane", pose.to_world(ball_at(rig.drop))).orient(pose.turn).glass(0.22).tag(tag.0, tag.1);
     }
 }
 
