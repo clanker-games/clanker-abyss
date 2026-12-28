@@ -18,7 +18,7 @@ use abyss::ways::{heading_tilt, wrapped};
 use abyss::{Event, FIRE, MINE, Tuning, USE, World, water};
 use engine::prelude::*;
 
-mod pilot;
+use crate::pilot;
 
 /// Deep water with nothing in it, far from any shore.
 const OPEN: Vec2 = vec2(3072.0, 2300.0);

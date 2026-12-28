@@ -3,12 +3,18 @@ name = "abyss"
 version = "0.1.0"
 edition = "2024"
 publish = false
+# The files of `tests/` are modules of one program, `tests/main.rs`.
+autotests = false
 
 # A test requires this section to be exactly `engine` and `serde`: game code
 # cannot name another crate.
 [dependencies]
 engine.workspace = true
 serde.workspace = true
+
+[[test]]
+name = "all"
+path = "tests/main.rs"
 
 # Not limited.
 [dev-dependencies]

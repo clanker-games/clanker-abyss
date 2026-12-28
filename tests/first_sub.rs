@@ -6,7 +6,7 @@
 //! faster than a wrist, but they never wonder what to do, so a new player
 //! takes longer: what is held here is the order of things, that nothing
 //! stops, and how long each part is.
-//! `cargo test --test first_sub -- --nocapture` prints the evening.
+//! `cargo test first_sub:: -- --nocapture` prints the evening.
 
 use abyss::craft::{CraftKind, Does};
 use abyss::crew::{At, Prompt};
@@ -26,7 +26,7 @@ use abyss::ways::{heading_tilt, wrapped};
 use abyss::{Event, FIRE, MINE, TABLET, Tuning, USE, World, rig};
 use engine::prelude::*;
 
-mod pilot;
+use crate::pilot;
 
 /// The steps a person looks at a page before they press, and after a press.
 const READ: u32 = 150;

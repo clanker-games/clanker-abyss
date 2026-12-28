@@ -3,7 +3,7 @@
 //! they stand in and the large sub under way, alone and as four, with the
 //! world saved, loaded and gone on with on the way, and a friend who leaves
 //! and comes back. It says when each thing came:
-//! `cargo test --release --test whole_game -- --ignored --nocapture`. It is an
+//! `cargo test --release whole_game:: -- --ignored --nocapture`. It is an
 //! hour of play and more, so `cargo test` alone plays only its first part.
 //! `GAME_SEED=3` plays another game, in which each takes other ore first, `GAME_LINES=1` prints each line of what is
 //! next, `GAME_TRACE=1` where everyone is, and `GAME_SHOTS=out/game` draws each
@@ -12,7 +12,7 @@
 //! Each player is a thread that swims, walks and presses step by step, and
 //! the world steps when all of them have said what they hold.
 
-mod pilot;
+use crate::pilot;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::f32::consts::FRAC_PI_6;

@@ -1,7 +1,7 @@
 //! The first hour in the real sea, played by a bot with a player's inputs
 //! alone: off the boat, scrap and copper for the first contract, aboard, sent
 //! up, a tank ordered, the pod fetched and the tank put on. It says how long
-//! each part takes: `cargo test --test first_hour -- --nocapture`. With
+//! each part takes: `cargo test first_hour:: -- --nocapture`. With
 //! `HOUR_SHOTS=out/hour` it draws each part there too.
 
 use abyss::crew::{At, Prompt};
@@ -19,7 +19,7 @@ use engine::buttons::Names;
 use engine::prelude::*;
 use engine::{Device, Overlay, rasterize_at};
 
-mod pilot;
+use crate::pilot;
 
 struct Bot {
     world: World,

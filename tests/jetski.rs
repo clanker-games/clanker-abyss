@@ -1,6 +1,8 @@
 //! The jetski as players have her: bought, ridden, stopped by shores and
 //! hulls, hooked to the boat's crane, lost, and saved.
 
+use crate::sweep;
+
 use std::f32::consts::{PI, TAU};
 
 use abyss::craft::dock::Host;
@@ -154,7 +156,8 @@ fn she_is_much_faster_than_the_boat_and_turns_in_far_less_room() {
 
 #[test]
 fn the_cay_stops_her_from_every_side_and_she_gets_away_again() {
-    for way in 0..12 {
+    let ways: Vec<u32> = (0..12).collect();
+    sweep::each(&ways, |&way| {
         let mut world = started("jetski");
         let round = Vec2::from_angle(way as f32 * TAU / 12.0);
         // As near as there is water for her.
@@ -172,7 +175,7 @@ fn the_cay_stops_her_from_every_side_and_she_gets_away_again() {
         let (away, _) = played(ashore, "right:200 up:240");
         let gone = (ski(&away).pos - at).length();
         assert!(gone > 60.0, "from {way} she is stuck at {at:?}: {gone}");
-    }
+    });
 }
 
 #[test]
