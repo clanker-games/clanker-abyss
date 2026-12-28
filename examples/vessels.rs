@@ -53,7 +53,7 @@ const SHOTS: [Shot; 13] = [
     ("crew", || {
         let mut world = started("grampus");
         let floor = grampus::UPPER;
-        for (member, x, y, heading) in [(1, 56.0, -4.0, 0.1), (2, 66.0, 14.0, FRAC_PI_2), (3, 97.0, -2.0, PI), (4, 92.0, 14.0, -2.4)] {
+        for (member, x, y, heading) in [(1, 56.0, -4.0, 0.1), (2, 66.0, 14.0, FRAC_PI_2), (3, 105.0, -5.0, PI), (4, 92.0, 14.0, -2.4)] {
             stand(&mut world, member, vec3(x, y, floor), heading, 0.12);
             world.crew.get_mut(member).known = true;
         }

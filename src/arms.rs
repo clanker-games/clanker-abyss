@@ -659,7 +659,9 @@ impl World {
             return None;
         }
         let (heading, tilt) = self.view_of(member);
-        tracked(craft.pos, facing(heading, tilt), &self.life, &self.tuning.torpedo)
+        // The large sub's gunner sees and shoots from elsewhere than her middle.
+        let (from, way) = self.torpedo_line(member).unwrap_or((craft.pos, facing(heading, tilt)));
+        tracked(from, way, &self.life, &self.tuning.torpedo)
     }
 
     /// Whether what a diver has in hand would strike a creature if they struck now:

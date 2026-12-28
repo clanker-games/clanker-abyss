@@ -135,10 +135,12 @@ pub enum Fitting {
     Warheads,
     WalkerPlating,
     Launcher,
+    /// The large sub mends herself, `craft/mender.rs`.
+    SelfRepair,
 }
 
 impl Fitting {
-    pub const ALL: [Fitting; 23] = [
+    pub const ALL: [Fitting; 24] = [
         Fitting::PlatingI,
         Fitting::PlatingII,
         Fitting::PlatingIII,
@@ -162,6 +164,7 @@ impl Fitting {
         Fitting::Warheads,
         Fitting::WalkerPlating,
         Fitting::Launcher,
+        Fitting::SelfRepair,
     ];
 
     /// The sort of slot it goes in.
@@ -179,7 +182,7 @@ impl Fitting {
             Fitting::Sonar => Sort::Sonar,
             Fitting::Tubes | Fitting::ArcRing | Fitting::Decoys | Fitting::RivetGun | Fitting::Warheads | Fitting::Launcher => Sort::Weapon,
             Fitting::Hold | Fitting::PikeHold => Sort::Store,
-            Fitting::Workshop | Fitting::Medbay => Sort::Room,
+            Fitting::Workshop | Fitting::Medbay | Fitting::SelfRepair => Sort::Room,
             Fitting::DockingBay => Sort::Bay,
         }
     }
@@ -195,7 +198,8 @@ impl Fitting {
             | Fitting::PlatingIII
             | Fitting::ArcRing
             | Fitting::Medbay
-            | Fitting::DockingBay => matches!(class, Class::Grampus),
+            | Fitting::DockingBay
+            | Fitting::SelfRepair => matches!(class, Class::Grampus),
             Fitting::PlatingI => matches!(class, Class::Tender | Class::Grampus | Class::Marlin),
             Fitting::Hold | Fitting::Workshop => {
                 matches!(class, Class::Tender | Class::Grampus)
@@ -254,6 +258,7 @@ impl Fitting {
             Fitting::Warheads => "WARHEADS",
             Fitting::WalkerPlating => crate::walker::PLATING,
             Fitting::Launcher => "LAUNCHER",
+            Fitting::SelfRepair => "SELF-REPAIR",
         }
     }
 
@@ -283,6 +288,7 @@ impl Fitting {
             Fitting::Warheads => "torpedoes burst wider and harder",
             Fitting::WalkerPlating => "rated for the trench floor",
             Fitting::Launcher => "small torpedoes, off its shoulder",
+            Fitting::SelfRepair => "welds and mends slowly, on power",
         }
     }
 }

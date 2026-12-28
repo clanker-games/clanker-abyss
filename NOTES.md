@@ -18,20 +18,20 @@ v0.3, dated today, and commits nothing. -->
 - The rig mends, loads and empties what lies by it, hauls in pods, and nothing that hunts comes near it.
 - A game you saved keeps its boat and everything else, and the rig stands by the reef in it too.
 - Stand by the rail and E takes you over to a craft that lies alongside.
-
 - The MARLIN has a glass ball turret under her hull in place of her two side guns. Climb down the hatch behind the wheelhouse, look all round under the water and shoot. Alone you steer her from in there, slowly.
 - In shallow water the ball is drawn up into the hull and does not shoot. The harpoon stays on deck.
 - The MARLIN takes torpedo tubes: six torpedoes, fired from the ball, and sulfur warheads for them.
 - The GURNARD takes a suit launcher on its shoulder: eight small torpedoes. Your boat loads two of them from each torpedo in the stores.
-
 - Trade under water: the uplink, 600 credits for a base once Slope survey is met. It stands in a corner of a room with a cable up to a float. Order and sell at it with E, and pods come down the cable into the stores.
 - Sell from the GRAMPUS anywhere: sell what you like at her stores, and it goes up on a float as you close the page, once a minute. The float hums, and hunters come for it.
 - What you order for the GRAMPUS or your PIKE at an uplink comes to that base if it has a dock pool to fit it in, and to the rig if not. The page says which before you pay.
 - Platings go one over another, and each costs only the step: 900, 1,300 and 2,300 credits for the GRAMPUS, 700 and 2,900 for the PIKE. Buying the first is never money lost. Whoever has plating II or III already keeps it and pays nothing more.
-
 - Turbines, sentries, drill rigs, lamps and heat taps no longer have to touch the base: set one on the ground up to 30 m from it. A cable along the floor ties it to the base.
 - What a sentry or a turret kills leaves no biogel. What you, or a gun with one of you at it, kill still does.
 - Ladders are faster: a floor takes about 0.7 seconds, not 1.
+- The GRAMPUS's gunner has a second view, from under her keel: press V at the guns to go between the two. The panel says how many hunters are on the side you do not see. Torpedoes fly to what is under the cross, from her sail or her keel by the view you are in, and the amber corners go by it too.
+- The GRAMPUS has a hatch in her back. A ladder in the command room, on the upper deck, goes up to it: E lets you out over her, or into the water beside her when she lies afloat. From outside, the hatch on her back lets you in there.
+- New for the GRAMPUS: self-repair, 3,600 credits, on sale after the contract Lightfall. It takes a room slot, closes her breaches one after another and then mends her hull, on her power. It is seven times slower than a diver at a weld, and stops at a quarter of her power.
 
 ## Interface
 

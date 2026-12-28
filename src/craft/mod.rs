@@ -25,6 +25,7 @@ pub mod grampus;
 pub mod hull;
 pub mod interior;
 pub mod look;
+pub mod mender;
 pub mod outside;
 pub mod panel;
 pub mod sight;
@@ -50,12 +51,16 @@ use fit::{Class, Effects, Fits, Fitting, Stats};
 use gear::{Decoy, Gear, GearTuning};
 use hull::{Hull, HullTuning};
 use look::{Look, Paint};
+use mender::MenderTuning;
 
 /// The crafts' numbers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VesselTuning {
     pub hull: HullTuning,
+    /// From v0.10 on.
+    #[serde(default = "mender::since_v0_10")]
+    pub mender: MenderTuning,
     pub drive: DriveTuning,
     pub gear: GearTuning,
     /// Each kind's own numbers, before what is fitted.

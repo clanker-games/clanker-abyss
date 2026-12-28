@@ -153,6 +153,11 @@ def grampus_more(s):
     for x in (-34, 96):
         s.lathe([(35.2, 8, 8, x, 0), (37.8, 7.2, 7.2, x, 0)], 8, STEEL_DARK, axis="z", phase=EIGHTH, ends=(None, "trim"))
         s.hoop((x, 0, 38.8), 3.0, 0.4, 6, HAZARD, axis="z")
+    # The fore one is the crew's way out: a lamp to each side of it and rungs down her shoulders.
+    for side in (-1, 1):
+        s.box((96, side * 9.6, 37.0), (3.4, 1.2, 1.2), LAMP)
+        for y, z in ((14.5, 34.9), (19.5, 32.4), (24.5, 29.8)):
+            s.tube([(93.4, side * y, z), (93.4, side * (y + 1.0), z + 1.6), (98.6, side * (y + 1.0), z + 1.6), (98.6, side * y, z)], 0.35, 4, STEEL_LIGHT)
     # And in her flanks, over the dive room, for when she lies on the floor.
     for side in (-1, 1):
         s.lathe([(side * 34.6, 8, 8, 84, -6), (side * 37.4, 7.2, 7.2, 84, -6)], 8, STEEL_DARK, axis="y", phase=EIGHTH, ends=(None, "trim"))
@@ -190,6 +195,12 @@ def grampus_more(s):
     for side in (-1, 1):
         s.box((14, side * 17.4, -37), (66, 2.4, 3), HAZARD)
     s.box((14, 0, -37.6), (60, 0.8, 1), STEEL_DARK)
+    # The gunner's eye under her, between the two: a glass in a collar, in a cage.
+    s.lathe([(-34, 7.6, 7.6, 59, 0), (-37.6, 7.6, 7.6, 59, 0), (-38.4, 6.4, 6.4, 59, 0)], 8, STEEL_DARK, axis="z", phase=EIGHTH, ends=(None, False))
+    s.lathe([(-38.0, 5.6, 5.6, 59, 0), (-40.8, 4.8, 4.8, 59, 0), (-42.6, 2.6, 2.6, 59, 0), (-43.2, 0, 0, 59, 0)], 8, lambda span, side: GLASS_LIGHT if (span + side) % 3 == 0 else GLASS, axis="z", phase=EIGHTH, ends=(False, None))
+    for side in (-1, 1):
+        s.tube([(59, side * 6.4, -37.6), (59, side * 5.6, -41.4), (59, side * 2.6, -43.9)], 0.45, 4, HAZARD)
+        s.box((50.6, side * 4.0, -37.6), (1.8, 2.2, 1.6), LAMP)
     s.lathe([(-38.4, 9.2, 9.2, 84, 0), (-38.4, 11.6, 11.6, 84, 0), (-34, 12.4, 12.4, 84, 0)], 10, "trim", axis="z", ends=(LAMP, None))
 
 

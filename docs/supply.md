@@ -37,7 +37,7 @@ Contracts stand in five tiers. All of a tier may be worked at once, a few goods 
 | 4 Vents | Vent works | sulfur, alloy | heat tap, plating II, medbay, reactor, jolt coil, muffler, brimstone gun, sulfur warheads |
 | | Long ears | sulfur, cells, glass | sonar, docking bay, jet fins, arc ring, echo mask |
 | | Deep breath | alloy, weave, sulfur, biogel | abyssal suit, rebreather, Gurnard plating |
-| 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III |
+| 5 Trench | Lightfall | lumen, alloy | cores, rail spear, plating III, the Grampus's self-repair |
 | | Quiet water | cores, cells | silent drive, decoys, Pike ribs |
 | | Abyss charter | cores, alloy, sulfur | nothing: it is the end of the list |
 

@@ -13,6 +13,7 @@ use crate::craft::drive::ORDERS;
 use crate::craft::fit::{Fitting, Stats};
 use crate::craft::gear::{self, Found, in_shock};
 use crate::craft::interior::{self, Inside};
+use crate::craft::mender::{self, Mends};
 use crate::craft::sight::Sight;
 use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Diver};
@@ -20,7 +21,7 @@ use crate::mining::Node;
 use crate::supply::craft::recipe_of;
 use crate::supply::gauges::FITTED_Y;
 use crate::supply::goods::Good;
-use crate::work::draw_breaches;
+use crate::work::{draw_breaches, draw_mender};
 use crate::{CANVAS_SIZE, World, hud, keys, seabed, water};
 
 /// How far off a way in is marked.
@@ -150,6 +151,11 @@ impl World {
                 Aboard::Base(base) => base::draw::draw_inside(d, base, eye, self.tick, &doors, (&between, &lids)),
             }
             draw_breaches(d, &aboard, self.tick, self.tuning.vessels.hull.weld);
+            if let Aboard::Craft(craft) = aboard
+                && let Some(Mends::Welds(breach)) = self.mends(craft)
+            {
+                draw_mender(d, &aboard, breach, self.tick, self.tuning.vessels.hull.weld);
+            }
             self.draw_rigs(d, id, &aboard, eye);
         }
         for diver in self.crew.divers.iter().filter(|diver| diver.here() && diver.build.is_some()) {
@@ -184,6 +190,12 @@ impl World {
             return Some(vec![Hint::key("{use}", "all parts"), Hint::key("{mine}", "take away"), Hint::key("{build}", "stop building")]);
         }
         self.deck_lines(member).filter(|_| matches!(diver.at, At::Mount { .. })).map(|lines| lines.hints)
+    }
+
+    /// What a craft's self-repair does now, if it is fitted with one.
+    pub fn mends<'a>(&self, craft: &'a Craft) -> Option<Mends<'a>> {
+        let has = craft.fits.has(Fitting::SelfRepair) && craft.whole();
+        has.then(|| mender::now(&craft.hull, -craft.pos.z, &craft.stats(&self.tuning), &self.tuning.vessels.mender))
     }
 
     /// Whether somebody is at a large sub's guns.
@@ -310,6 +322,10 @@ impl World {
                     let said = format!("WATER {:.0}%  BREACHES {}", wet * 100.0, craft.hull.breaches.len());
                     lines.push((said, WARN));
                 }
+                if let Some(mends) = self.mends(craft).filter(|mends| *mends != Mends::Rests) {
+                    let (said, worry) = mends.said();
+                    lines.push((said.into(), if worry { WARN } else { GOOD }));
+                }
                 lines.extend(self.gear_lines(diver, craft, &stats));
                 if craft.dead {
                     lines = vec![(craft.look.name(), INK), ("DEAD: PATCH HER FROM OUTSIDE".into(), WARN)];
@@ -352,6 +368,9 @@ impl World {
             return lines;
         }
         let ready = |wait: u32| if wait == 0 { INK } else { DIM };
+        if let Some((said, may)) = self.eye_line_of_guns(diver.member) {
+            lines.push((said, if may { INK } else { DIM }));
+        }
         if craft.fits.has(Fitting::RivetGun) {
             let dry = craft.hull.power <= stats.power * self.tuning.arms.rivet_low;
             lines.push(if dry { ("RIVET GUN: NO POWER".into(), WARN) } else { ("{fire} RIVET GUN".into(), INK) });
@@ -533,11 +552,15 @@ impl World {
                         } else {
                             ("HULL SOUND".to_string(), false)
                         };
-                        let lines = vec![
+                        let mut lines = vec![
                             (format!("HULL {} OF {}", craft.hull.points, stats.hull), craft.hull.points * 3 < stats.hull),
                             say,
                             (format!("POWER {:.0} OF {:.0}", craft.hull.power, stats.power), craft.hull.power < stats.power * 0.2),
                         ];
+                        if let Some(mends) = self.mends(craft) {
+                            let (said, worry) = mends.said();
+                            lines.push((said.into(), worry));
+                        }
                         (craft.look.name(), lines)
                     }
                     Aboard::Base(base) => {

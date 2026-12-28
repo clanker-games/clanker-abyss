@@ -22,7 +22,7 @@ use crate::craft::{Aboard, Craft, CraftKind, grampus};
 use crate::crew::{At, Prompt};
 use crate::supply::gauges::METRE;
 use crate::supply::goods::Good;
-use crate::ways::{facing, wrapped};
+use crate::ways::wrapped;
 use crate::{BUILD, DECOY, Event, FIRE, LAMP, MINE, PING, USE, VIEW, World, seabed};
 
 /// Which page of a console is open.
@@ -259,7 +259,7 @@ impl World {
             if craft.dead && grampus::out_of(local) < PATCH_REACH {
                 return Some(Prompt::Patch { craft: craft.id });
             }
-            if grampus::WAYS_OUT.iter().any(|way| (*way - local).length() < HATCH_REACH) {
+            if (grampus::way_by(local) - local).length() < HATCH_REACH {
                 return Some(Prompt::Climb { craft: craft.id });
             }
         }
@@ -271,8 +271,8 @@ impl World {
     /// `at` in the sea.
     pub(crate) fn hatch_in(&self, id: u32, at: Vec3) -> Option<(Vec3, f32)> {
         match self.crafts.aboard(id)? {
-            Aboard::Craft(_) => {
-                let hatch = grampus::STATIONS.iter().find(|s| s.post == Post::Hatch)?;
+            Aboard::Craft(craft) => {
+                let hatch = grampus::hatch_of(grampus::way_by(craft.frame().to_local(at)))?;
                 Some((hatch.feet, hatch.facing + std::f32::consts::PI))
             }
             Aboard::Base(base) => {
@@ -295,7 +295,8 @@ impl World {
         match self.crafts.aboard(id)? {
             Aboard::Craft(craft) => {
                 let frame = craft.frame();
-                grampus::WAYS_OUT.iter().map(|way| frame.to_world(*way)).find(open)
+                let ways = grampus::ways_from(feet, crate::crew::SWIM_TOP - frame.pos.z);
+                ways.into_iter().map(|way| frame.to_world(way)).find(open)
             }
             Aboard::Base(base) => {
                 let far = |piece: &&crate::base::Piece| (plan::hatch_out(piece) - feet).length();
@@ -568,7 +569,6 @@ impl World {
     fn work_gear(&mut self, member: u8, id: u32, helm: bool, events: &mut Vec<Event>) {
         let diver = self.crew.get(member).clone();
         let gunner = self.gunned(id);
-        let (heading, tilt) = self.view_of(member);
         let World { tuning, crafts, life, ids, tick, .. } = self;
         let tick = *tick;
         let Some(at) = crafts.list.iter().position(|craft| craft.id == id && craft.whole()) else {
@@ -590,6 +590,7 @@ impl World {
         if diver.presses(VIEW) && large && helm {
             self.crew.get_mut(member).outside = !diver.outside;
         }
+        let swaps = large && !helm;
         if diver.presses(PING) {
             // From the boat it goes down from the keel.
             let from = (craft.pos + vec3(0.0, 0.0, -4.0), stats.sonar);
@@ -618,20 +619,23 @@ impl World {
                 tell(VesselEvent::Refused { member, at: place }, events);
             }
         }
+        if swaps {
+            self.swap_eye(member, diver.presses(VIEW), events);
+        }
         if !large || (helm && gunner) {
             return;
         }
         if diver.presses(MINE) {
             self.shock(member, id, events);
         }
+        let line = self.torpedo_line(member);
         let World { tuning, crafts, ids, arms, .. } = self;
         let craft = &mut crafts.list[at];
-        if diver.holds(FIRE) && craft.fire_wait == 0 {
+        if diver.holds(FIRE)
+            && craft.fire_wait == 0
+            && let Some((from, way)) = line
+        {
             craft.fire_wait = tuning.torpedo.wait;
-            let way = facing(heading, tilt);
-            // Out of the hull the way it is aimed, from the bow or the stern.
-            let along = if craft.frame().way_in(way).x < 0.0 { -150.0 } else { 152.0 };
-            let from = craft.frame().to_world(vec3(along, 0.0, 0.0)) + way * 40.0;
             if craft.torpedoes == 0 {
                 events.push(Event::Dry { member, at: from.into() });
                 return;

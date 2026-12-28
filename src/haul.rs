@@ -22,6 +22,9 @@ pub enum Way {
     Rungs,
     /// No climb: a door so far out, by which one walks in.
     Door { out: f32 },
+    /// The ladder in rooms to a hatch over it: how high the feet are of one who is in the
+    /// hatch.
+    Shaft { high: f32 },
 }
 
 /// How far one is on the way, 0 to 1.
@@ -64,6 +67,18 @@ impl Way {
                     leans: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, 0.0)),
                     hands: [[0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, out, 9.0)); 2],
                     feet: [[0.0, 0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0].map(stands); 2],
+                    aside: 0.0,
+                    frees: (0.0, 0.1),
+                }
+            }
+            // On its rungs one is as on any ladder in rooms, `gait::Climb`.
+            Way::Shaft { high } => {
+                let hangs = |part: f32| (part, 0.0, high * (1.0 - part));
+                Path {
+                    body: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(hangs),
+                    leans: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|part| (part, 0.0)),
+                    hands: [[0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(hangs); 2],
+                    feet: [[0.0, 0.1, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0].map(hangs); 2],
                     aside: 0.0,
                     frees: (0.0, 0.1),
                 }

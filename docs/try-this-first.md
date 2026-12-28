@@ -33,6 +33,11 @@ Every other start: `boat`, a new game as it was, on a TENDER, `deck` on the boat
 4. `start = "deck"`: the workshop in the wheelhouse, its BASE tab.
 5. `start = "rig"`: what the sentries kill leaves no biogel. Is a rig still worth it?
 
+## New for the GRAMPUS since v0.9, never played by a person
+
+1. `start = "gunner"`: at the GRAMPUS's guns with hunters over her and under her. V goes to the view from under her keel and back, and the panel says how many are on the side you do not see. The left button fires at what is under the cross. Is the belly view wide enough, and is V the key you would reach for?
+2. `start = "mender"`: on her upper deck by the ladder to the new hatch, with a breach open and her self-repair at work on it. Watch the little welder on the wall, then E at the ladder to go out by her back, and E at the round hatch there to come in again. Is 10 s a breach slow enough that you still weld in a fight, and fast enough to be worth 3,600 credits? Its numbers are `[vessels.mender]`.
+
 ## New since v0.8, never played by a person
 
 The fighting:

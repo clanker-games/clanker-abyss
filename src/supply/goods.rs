@@ -133,6 +133,7 @@ pub enum Good {
     /// A base's uplink to orbit.
     Uplink,
     Launcher,
+    SelfRepair,
     /// The first boat, which a crew buys once.
     Tender,
 }
@@ -319,6 +320,7 @@ pub const GOODS: &[About] = &[
     about(Good::WalkerPlating, crate::walker::PLATING_TITLE, Fitting, (0, 0, 2200), "The suit walks the trench floor."),
     about(Good::Uplink, "Uplink", Base, (0, 0, 600), "Order and sell from a base, by a cable."),
     about(Good::Launcher, "Suit launcher", Fitting, (0, 0, 800), "Small torpedoes for the Gurnard."),
+    about(Good::SelfRepair, "Self-repair", Fitting, (0, 0, 3600), "The Grampus welds and mends herself, slowly."),
     about(Good::Tender, "Tender", Vessel, (0, 0, 250), "A boat to live on. Dive and sail from her."),
 ];
 
@@ -382,6 +384,7 @@ impl Good {
             Good::Warheads => CraftFitting::Warheads,
             Good::WalkerPlating => CraftFitting::WalkerPlating,
             Good::Launcher => CraftFitting::Launcher,
+            Good::SelfRepair => CraftFitting::SelfRepair,
             _ => return None,
         })
     }

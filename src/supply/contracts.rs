@@ -247,7 +247,7 @@ pub const CONTRACTS: &[Contract] = &[
         note: "Bring up the first light of the trench.",
         wants: &[(Good::Lumen, 10), (Good::Alloy, 10)],
         pays: 4000,
-        opens: &[Good::Core, Good::RailSpear, Good::PlatingThree],
+        opens: &[Good::Core, Good::RailSpear, Good::PlatingThree, Good::SelfRepair],
     },
     Contract {
         id: ContractId::QuietWater,
