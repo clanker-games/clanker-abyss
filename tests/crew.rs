@@ -2,9 +2,10 @@
 //! breathing, cutting by hand, the boat's stations and its helm, and friends
 //! who come, go and help.
 
-mod pilot;
+use crate::{pilot, sweep};
 
 use std::f32::consts::{PI, TAU};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use abyss::supply::drops::Drop;
 use abyss::supply::gear::Slot;
@@ -712,8 +713,8 @@ fn the_stern_steps_are_climbed_from_wherever_a_walk_begins() {
 #[test]
 fn no_shore_holds_the_boat_for_good() {
     let mut rng = Rng::new(5);
-    let (mut held, mut tried) = (0, 0);
-    while tried < 80 {
+    let mut starts = Vec::new();
+    while starts.len() < 80 {
         let mut world = World::new(1, Tuning { start: "boat".into(), ..Tuning::default() });
         let edge = abyss::seabed::MARGIN + 60.0;
         let at = vec2(rng.range_f32(edge, abyss::seabed::EAST - edge), rng.range_f32(edge, abyss::seabed::SOUTH - edge));
@@ -727,7 +728,11 @@ fn no_shore_holds_the_boat_for_good() {
         if !thin || world.boat_aground() {
             continue;
         }
-        tried += 1;
+        starts.push((starts.len() + 1, world));
+    }
+    let held = AtomicU32::new(0);
+    sweep::each(&starts, |(tried, world)| {
+        let mut world = world.clone();
         world.step(&Input::NONE, &mut Vec::new());
         let id = world.crafts.home().id;
         world.crew.get_mut(1).at = At::Helm { craft: id };
@@ -739,7 +744,7 @@ fn no_shore_holds_the_boat_for_good() {
             world.step(&input, &mut Vec::new());
         }
         let from = world.crafts.home().pos.ground();
-        let Some(to) = pilot::open_near(from) else { continue };
+        let Some(to) = pilot::open_near(from) else { return };
         let there = (0..60 * 120).any(|_| {
             let input = pilot::steer(&world, to);
             world.step(&input, &mut Vec::new());
@@ -747,12 +752,12 @@ fn no_shore_holds_the_boat_for_good() {
         });
         assert_eq!(world.crew.get(1).at, At::Helm { craft: id });
         if !there {
-            held += 1;
+            held.fetch_add(1, Ordering::Relaxed);
             let boat = world.crafts.home();
             println!("held at {:?}, heading {:.2}, on the way to {to:?} from {from:?}", boat.pos, boat.heading);
         }
-    }
-    assert_eq!(held, 0, "of {tried}");
+    });
+    assert_eq!(held.into_inner(), 0, "of {}", starts.len());
 }
 
 /// How many commands of a seat's picture draw a member's figure.

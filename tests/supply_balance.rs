@@ -2,7 +2,7 @@
 //! the last contract, by the real rules and a rough clock for the diving, so
 //! no step is a grind or a dead end. What a dive takes is a model, not the
 //! game: how far the goods lie, how fast a diver swims and cuts.
-//! `cargo test --test supply_balance -- --nocapture` prints the evening.
+//! `cargo test supply_balance:: -- --nocapture` prints the evening.
 
 use abyss::Tuning;
 use abyss::supply::contracts::ContractId;

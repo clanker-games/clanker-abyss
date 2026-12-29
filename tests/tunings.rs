@@ -15,7 +15,7 @@ use abyss::supply::stock::Stock;
 use abyss::{Tuning, World};
 use engine::prelude::*;
 
-mod pilot;
+use crate::pilot;
 
 fn of_release(tag: &str) -> String {
     let path = format!("tests/tunings/{tag}.toml");

@@ -15,7 +15,7 @@ use abyss::supply::{Asked, Command, Refusal};
 use abyss::{Event, Tuning, USE, World, rig};
 use engine::prelude::*;
 
-mod pilot;
+use crate::pilot;
 
 fn started(start: &str) -> World {
     let mut world = World::new(3, Tuning { start: start.into(), ..Tuning::default() });

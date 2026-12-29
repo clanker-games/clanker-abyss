@@ -12,7 +12,7 @@ use abyss::supply::SupplyEvent;
 use abyss::{FIRE, MINE, Tuning, USE, World};
 use engine::prelude::*;
 
-mod pilot;
+use crate::{pilot, sweep};
 
 /// Turns a hand's view toward a heading and a tilt, no faster than a wrist.
 fn look(world: &World, member: u8, to: Vec3) -> (i16, i16) {
@@ -166,11 +166,17 @@ fn day(players: usize, loads: u32) -> (World, Script, u32) {
 
 fn holds(script: Script, end: &World) {
     let run = Run::<World>::new(11, Tuning::default(), script);
-    if let Err(failure) = check_per_step(&run) {
-        panic!("{failure}");
-    }
+    // As `check_per_step` does, on the one play whose end is compared.
     let mut runner = run.runner();
-    runner.run_to(run.end());
+    loop {
+        if let Err(problem) = check_runner(&runner) {
+            panic!("frame {}: {problem}", runner.frame());
+        }
+        if runner.frame() >= run.end() {
+            break;
+        }
+        runner.step();
+    }
     assert_eq!(state_hash(runner.state()), state_hash(end));
 }
 
@@ -184,11 +190,11 @@ fn one_diver_makes_a_first_day() {
 
 #[test]
 fn crews_of_two_three_and_four_make_a_first_day() {
-    for players in 2..=4 {
+    sweep::each(&[4, 3, 2], |&players| {
         let (world, script, _) = day(players, players as u32);
         assert_eq!(world.crew.here().len(), players);
         holds(script, &world);
-    }
+    });
 }
 
 /// Ten minutes of a crew that keeps at it: nobody is killed for nothing, the

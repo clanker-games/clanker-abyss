@@ -19,7 +19,7 @@ use abyss::supply::{Asked, Command};
 use abyss::{Event, FIRE, MINE, Tuning, World};
 use engine::prelude::*;
 
-mod hunters;
+use crate::hunters;
 use hunters::{Hunter, Role, marlin, marlin_mut, quiet};
 
 fn step(world: &mut World, input: &Input) -> Vec<Event> {

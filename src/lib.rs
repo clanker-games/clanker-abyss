@@ -1,4 +1,4 @@
-//! Abyss Miner: a crew of up to four divers on a boat, seen in 3D. They dive
+//! Abyss: a crew of up to four divers on a boat, seen in 3D. They dive
 //! for ore, the noise of cutting it calls the creatures of its depth, and
 //! they fight those off. The deeper the water, the richer the ore and the
 //! harder what guards it. What is brought aboard is banked, and buys more.
@@ -1126,7 +1126,7 @@ const INDOORS: f32 = 1200.0;
 
 impl Game for World {
     const NAME: &'static str = "abyss";
-    const TITLE: &'static str = "Abyss Miner";
+    const TITLE: &'static str = "Abyss";
     const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
 
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;

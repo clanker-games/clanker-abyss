@@ -8,7 +8,7 @@ use abyss::seabed::{START_BOAT, Zone};
 use abyss::{Tuning, World};
 use engine::prelude::*;
 
-mod pilot;
+use crate::pilot;
 
 fn started(start: &str) -> World {
     World::new(1, Tuning { start: start.into(), ..Tuning::default() })

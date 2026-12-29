@@ -3,7 +3,7 @@
 //! while the others walk her rooms from post to post, weld what is bitten
 //! open, dive out and come back, and take the small sub out of her bay and
 //! dock it again. Friends leave and come back, the world is saved and loaded
-//! on the way, and every step is checked. `cargo test --test voyage --
+//! on the way, and every step is checked. `cargo test voyage:: --
 //! --nocapture` says what each voyage came to.
 
 use std::collections::{BTreeMap, VecDeque};
