@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::craft::CraftKind;
 use crate::crew::{At, Diver};
 use crate::hud::{AMBER, DIM, INK};
-use crate::letters::{OF_BUTTONS, pieces, room, width};
+use crate::letters::{OF_BUTTONS, laid, room};
 use crate::{BUILD, FIRE, LAMP, VIEW, World, sub};
 
 /// The steps without a press or a turn of the head after which the bar is whole again.
@@ -197,11 +197,13 @@ const LIP: Color = Color::rgba(10, 30, 44, 240);
 /// the words beside it. The engine draws the key (its A231), since it alone knows the name
 /// the player has: a longer one than the room was made for, `Space`, is written smaller and
 /// has a wider key, to the left where `first` says nothing stands there and else to both
-/// sides, and one that is bound to nothing has no key.
+/// sides, and one that is bound to nothing has no key. Of the longest names, `Backspace`
+/// between words still lies on a letter of them.
 pub(crate) fn key(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, color: Color, first: bool, tag: (&'static str, u32)) {
     // Rows of them stand 12 apart.
     let least = wide - 2.0;
-    let plate = Plate { face: KEY, lip: LIP, pad: 2.5, least, most: least + if first { 8.0 } else { 4.0 }, ..PLATE };
+    let most = if first { least + 8.0 } else { least.max(22.0) };
+    let plate = Plate { face: KEY, lip: LIP, pad: 2.5, least, most, ..PLATE };
     let (align, x) = if first { (Align::Right, at.x + wide - 1.0) } else { (Align::Middle, at.x + wide / 2.0) };
     let look = Look { align, plate: Some(plate), ..if color == DIM { WAITS } else { ON_KEY } };
     d.button(vec2(x, at.y), mark, &look).tag(tag.0, tag.1);
@@ -218,17 +220,15 @@ pub(crate) fn under(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, ready: bo
 }
 
 /// A line of the screen with its buttons drawn as buttons, `{fire} TORPEDOES 3`: as wide
-/// as [`width`] has it. In a dim line they are dim too.
+/// as [`crate::letters::width`] has it. In a dim line they are dim too.
 pub(crate) fn line(d: &mut DrawList, at: Vec2, text: &str, color: Color, tag: (&'static str, u32)) {
-    let mut x = at.x;
-    for piece in pieces(text) {
-        let wide = width(piece);
+    for (piece, x, wide) in laid(text, 1) {
+        let place = vec2(at.x + x, at.y);
         if piece.starts_with('{') {
-            key(d, vec2(x, at.y), wide, piece, color, x == at.x, tag);
+            key(d, place, wide, piece, color, x == 0.0, tag);
         } else {
-            d.text(vec2(x, at.y), piece, color).tag(tag.0, tag.1);
+            d.text(place, piece, color).tag(tag.0, tag.1);
         }
-        x += wide;
     }
 }
 

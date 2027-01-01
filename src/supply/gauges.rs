@@ -201,7 +201,8 @@ pub fn draw_fitted(d: &mut DrawList, ready: &[Ready], key: impl Fn(Good) -> Opti
         if let Some(mark) = key(fitted.good) {
             let wide = room(mark) + 7.0;
             p.panel(Rect::new(x + 18.0, y + 4.0, wide + 4.0, 15.0));
-            keys::before(p.0, vec2(x + 18.0 + wide, y + 8.0), mark, fitted.share >= 1.0, ("gauge", 0));
+            // Its tile is on its left: a longer name grows to both sides, within the panel.
+            keys::key(p.0, vec2(x + 25.0, y + 8.0), room(mark), mark, if fitted.share >= 1.0 { INK } else { DIM }, false, ("gauge", 0));
         }
         if fitted.busy {
             p.0.round_rect(Rect::new(x - 1.0, y - 1.0, 24.0, 25.0), 5.0, GOLD).tag("gauge", 0);

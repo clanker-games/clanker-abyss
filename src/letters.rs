@@ -25,6 +25,10 @@ const MOUSE: f32 = 9.0;
 /// How a button's name is written.
 pub(crate) const OF_BUTTONS: Letters = Letters { face: &FIGTREE_BOLD, size: NAMES };
 
+/// The room that a button between words is given at most, and how much of it on a side.
+const WORN: f32 = 20.0;
+const APART: f32 = 3.0;
+
 /// From the top of a text's place to the middle of its capitals, for each of its scale.
 const MIDDLE: f32 = 3.5;
 
@@ -43,8 +47,38 @@ pub fn width(text: &str) -> f32 {
 
 /// The same for one at a whole scale, as of `d.text_scaled`.
 pub fn width_at(text: &str, scale: u32) -> f32 {
+    laid(text, scale).last().map_or(0.0, |(_, x, wide)| x + wide)
+}
+
+/// The pieces of a text, each with where it begins and how wide it is. A button between
+/// words has up to [`APART`] more on each side of its room than a space gives, so that
+/// the key of one bound to `Space` ([`crate::keys::key`]) still lies on no letter.
+pub(crate) fn laid(text: &str, scale: u32) -> Vec<(&str, f32, f32)> {
     let (face, size) = style(text, scale);
-    pieces(text).map(|piece| if is_mark(piece) { room(piece) } else { face.width(piece, size) }).sum()
+    let all: Vec<&str> = pieces(text).collect();
+    let mut x = 0.0;
+    let mut laid = Vec::new();
+    for (at, &piece) in all.iter().enumerate() {
+        if !is_mark(piece) {
+            let wide = face.width(piece, size);
+            laid.push((piece, x, wide));
+            x += wide;
+            continue;
+        }
+        let wide = room(piece);
+        let apart = ((WORN - wide) / 2.0).clamp(0.0, APART);
+        let before = at.checked_sub(1).map(|at| all[at]);
+        // Two spaces are room enough, and a button that begins a line has none to keep.
+        if before.is_some_and(|words| words.ends_with(' ') && !words.ends_with("  ")) {
+            x += apart;
+        }
+        laid.push((piece, x, wide));
+        x += wide;
+        if before.is_some() && all.get(at + 1).is_some_and(|words| words.starts_with(' ') && !words.starts_with("  ")) {
+            x += apart;
+        }
+    }
+    laid
 }
 
 /// As much of the start of a text as there is room for.
@@ -130,17 +164,14 @@ fn outline(d: &mut DrawList, rect: Rect, color: Color, tag: (&'static str, u32))
 /// A line of text in smooth letters, its capitals where those of the 8×8 font would be.
 fn write(d: &mut DrawList, pos: Vec2, text: &str, color: Color, scale: u32, tag: (&'static str, u32)) {
     let (face, size) = style(text, scale);
-    let mut at = vec2(pos.x, pos.y + MIDDLE * scale as f32 - size / 2.0);
-    for piece in pieces(text) {
+    let top = pos.y + MIDDLE * scale as f32 - size / 2.0;
+    for (piece, x, wide) in laid(text, scale) {
         if is_mark(piece) {
-            let wide = room(piece);
-            crate::keys::key(d, vec2(at.x, pos.y), wide, piece, color, at.x == pos.x, tag);
-            at.x += wide;
+            crate::keys::key(d, vec2(pos.x + x, pos.y), wide, piece, color, x == 0.0, tag);
         } else {
-            for points in outlines(face, at, piece, size) {
+            for points in outlines(face, vec2(pos.x + x, top), piece, size) {
                 d.polygon(&points, color).tag(tag.0, tag.1);
             }
-            at.x += face.width(piece, size);
         }
     }
 }

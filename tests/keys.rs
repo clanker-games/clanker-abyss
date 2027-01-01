@@ -2,7 +2,7 @@
 //! who knows the moves, and whole again for one who stops; and nothing over anything else.
 
 use abyss::crew::At;
-use abyss::letters::{room, width};
+use abyss::letters::{self, room, width};
 use abyss::hud::{BAR, hints};
 use abyss::keys::{Habit, IDLE, Learned};
 use abyss::save::Kept;
@@ -225,29 +225,72 @@ fn cap(button: &Op, names: &buttons::Names) -> Option<Rect> {
     })
 }
 
+fn named(name: Option<&str>) -> buttons::Names {
+    let mut names = buttons::Names::begin(World::ACTIONS, Device::Keyboard);
+    for action in World::ACTIONS {
+        names.set_action(action, name);
+    }
+    names
+}
+
+/// A list as it is put on the frame, in the letters of the game.
+fn set(plain: &DrawList) -> DrawList {
+    let mut d = DrawList::new();
+    letters::set(plain, &mut d);
+    d
+}
+
+/// The box of each letter of a list, and of each line and corner of an icon.
+fn letters_of(d: &DrawList) -> Vec<Rect> {
+    (d.commands().iter())
+        .filter_map(|command| match &command.op {
+            Op::Polygon { points, color } if color.a > 200 => {
+                let (mut low, mut high) = (points[0], points[0]);
+                for point in points.iter() {
+                    low = vec2(low.x.min(point.x), low.y.min(point.y));
+                    high = vec2(high.x.max(point.x), high.y.max(point.y));
+                }
+                Some(Rect::new(low.x, low.y, high.x - low.x, high.y - low.y))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// That a key with a long name on it lies on no letter and no icon, nor under a panel
+/// that is drawn after it.
+fn lies_clear(what: &str, d: &DrawList, name: &str) -> u32 {
+    let (long, others) = (named(Some(name)), letters_of(d));
+    let mut keys = 0;
+    for (at, command) in d.commands().iter().enumerate() {
+        let Op::Button { text, .. } = &command.op else { continue };
+        let Some(key) = cap(&command.op, &long) else { continue };
+        keys += 1;
+        // Less the round of its ends, where no more than a hair of a letter is under it.
+        let inner = Rect::new(key.x + 0.5, key.y + 1.0, key.w - 1.0, key.h - 2.0);
+        if let Some(other) = others.iter().find(|other| other.overlaps(inner)) {
+            panic!("{what}: the key of {text} with {name}, {key:?}, lies on a letter at {other:?}");
+        }
+        for later in &d.commands()[at..] {
+            if let Op::RoundRect { rect, .. } = later.op {
+                assert!(!rect.overlaps(inner), "{what}: the key of {text} with {name}, {key:?}, is under {rect:?}");
+            }
+        }
+    }
+    keys
+}
+
 /// One who bound a key with a long name sees it on a key as wide as that, beside what it
-/// does and on none of the words after it, and one who bound nothing sees no empty key.
+/// does and on none of the words by it, and one who bound nothing sees no empty key.
 #[test]
 fn a_button_bound_anew_has_a_key_as_wide_as_its_name_and_covers_no_words() {
-    let all = |name: Option<&str>| {
-        let mut names = buttons::Names::begin(World::ACTIONS, Device::Keyboard);
-        for action in World::ACTIONS {
-            names.set_action(action, name);
-        }
-        names
-    };
-    let (long, none) = (all(Some("Space")), all(None));
+    let (long, none) = (named(Some("Space")), named(None));
     let begins = buttons::Names::begin(World::ACTIONS, Device::Keyboard);
     let (mut seen, mut wider) = (0, 0);
     for (name, world) in scenes() {
-        let mut d = DrawList::new();
-        world.draw_lines(0, &mut d);
-        let words: Vec<(Rect, &String)> = (d.commands().iter())
-            .filter_map(|command| match &command.op {
-                Op::Text { pos, text, .. } => Some((Rect::new(pos.x, pos.y, width(text), 7.0), text)),
-                _ => None,
-            })
-            .collect();
+        let mut plain = DrawList::new();
+        world.draw_lines(0, &mut plain);
+        let d = set(&plain);
         for command in d.commands() {
             let Op::Button { text, look, .. } = &command.op else { continue };
             let Some(was) = cap(&command.op, &begins) else { panic!("{name}: {text} has no key") };
@@ -260,14 +303,31 @@ fn a_button_bound_anew_has_a_key_as_wide_as_its_name_and_covers_no_words() {
             assert_eq!(cap(&command.op, &none), None, "{name}: {text}");
             let key = cap(&command.op, &long).expect("a key for Space");
             (seen, wider) = (seen + 1, wider + u32::from(key.w > was.w));
-            assert!(key.w < was.w.max(20.0) + 9.0 && canvas_rect(CANVAS_SIZE).contains_rect(key), "{name}: {text} at {key:?}");
+            assert!(canvas_rect(CANVAS_SIZE).contains_rect(key), "{name}: {text} at {key:?}");
             if look.align == Align::Right {
                 assert!((key.x + key.w - was.x - was.w).abs() < 0.01, "{name}: {text} grew to the right");
-                if let Some((_, other)) = words.iter().find(|(rect, _)| rect.overlaps(key)) {
-                    panic!("{name}: the key of {text} lies on {other:?}");
-                }
             }
+        }
+        for long in ["Space", "Shift", "Right", "Enter"] {
+            lies_clear(&name, &d, long);
         }
     }
     assert!(seen > 40 && wider > 20, "{seen} buttons, {wider} of them wider");
+}
+
+/// The same between the words of a sentence, as the lessons and the chart have them.
+#[test]
+fn a_key_in_a_sentence_lies_between_its_words() {
+    for said in ["hold {use} medgel", "BROKEN: HOLD {use} TO MEND IT", "Hold {mine} on ore to cut it loose", "HIGHER {decoy} LOWER", "Put it on: {tablet} opens your pack", "mouse  {fire} pin  {mine} next sign  {use} leave"] {
+        for scale in [1, 2] {
+            let mut plain = DrawList::new();
+            plain.text_scaled(vec2(40.0, 40.0), said, scale, Color::WHITE);
+            let d = set(&plain);
+            let end = letters_of(&d).iter().map(|letter| letter.x + letter.w).fold(0.0, f32::max);
+            assert!((40.0 + letters::width_at(said, scale) - end).abs() < 2.0, "{said}: {end}");
+            for name in ["Space", "Shift", "Right", "Enter"] {
+                assert!(lies_clear(said, &d, name) > 0);
+            }
+        }
+    }
 }

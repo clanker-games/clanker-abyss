@@ -163,12 +163,13 @@ fn draw_throw(world: &World, member: u8, d: &mut DrawList) {
     // An echo mask that is ready has the button first.
     let picks = thrown::may_pick(world.crew.get(member)) && !world.listens(member);
     let next = if picks { letters::room("{ping}") + 17.0 } else { 0.0 };
-    let wide = long + 34.0 + next;
+    let wide = long + 37.0 + next;
     let (x, y) = (478.0 - wide, 320.0);
     d.round_rect(Rect::new(x, y, wide, 22.0), 5.0, BACK).tag("throw", 0);
     d.sprite("icon", vec2(x + 5.0, y + 3.0)).frame(what.good() as u32).tag("throw", 0);
     let waits = world.crew.get(member).kit.throw_wait > 0;
-    keys::line(d, vec2(x + 26.0, y + 8.0), &said, if waits { DIM } else { INK }, ("throw", 0));
+    // From the picture of it, a longer name's key has 8 to grow.
+    keys::line(d, vec2(x + 29.0, y + 8.0), &said, if waits { DIM } else { INK }, ("throw", 0));
     if picks {
         let right = x + wide - 8.0;
         keys::before(d, vec2(right - 8.0, y + 8.0), "{ping}", true, ("throw", 1));

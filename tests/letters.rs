@@ -68,9 +68,15 @@ fn words_are_as_wide_as_they_are_said_to_be() {
         let wide = width_at(words, scale);
         assert!(right <= 10.0 + wide && right >= 10.0 + wide - 2.0 * scale as f32, "{words}: {right} of {wide}");
     }
-    // A button has its key's room wherever it stands in a line.
+    // A button has its key's room wherever it stands in a line, and between two words, a
+    // space from each, 3 more on both sides for the key of one bound to a longer name.
     let key = width("{use}");
-    assert!((width("a {use} b") - width("a ") - key - width(" b")).abs() < 0.01);
+    let more = |line: &str, words: f32| width(line) - words - key;
+    assert!((more("a {use} b", width("a ") + width(" b")) - 6.0).abs() < 0.01);
+    assert!(more("a  {use} b", width("a  ") + width(" b")) < 3.01, "two spaces are enough");
+    for line in ["{use} b", "{use}: b"] {
+        assert!(more(line, width(&line[5..])).abs() < 0.01, "{line}");
+    }
 }
 
 /// Every shape of an icon is read, in its own color. None of them is see-through: of two
