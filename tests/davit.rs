@@ -113,7 +113,7 @@ fn corners() -> Vec<Vec3> {
     for line in file.lines() {
         let words: Vec<&str> = line.split_whitespace().collect();
         match words[..] {
-            ["solid", name] => inside = ["sub", "sub_pods", "sub_paint_0", "sub_plate", "sub_hold"].contains(&name),
+            ["solid", name] => inside = ["sub", "sub_2", "sub_pods", "sub_pods_2", "sub_paint_0", "sub_plate", "sub_hold"].contains(&name),
             ["corner", _, x, y, z] if inside => {
                 let number = |word: &str| word.parse::<f32>().expect("a number");
                 corners.push(vec3(number(x), number(y), number(z)));

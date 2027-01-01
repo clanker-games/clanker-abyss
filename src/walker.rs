@@ -871,7 +871,7 @@ pub fn draw(craft: &Body, (fits, look): (&Fits, &Look), d: &mut DrawList, tick: 
     let mut part = |name: &'static str, (at, turn): Placed, scale: f32| {
         pieces::draw(d, name, at, turn, scale, shine(at), tag);
     };
-    for name in ["walker", "walker_pack", PAINT[look.paint as usize]] {
+    for name in ["walker", "walker_2", "walker_pack", "walker_pack_2", PAINT[look.paint as usize]] {
         part(name, limbs.waist, 1.0);
     }
     if fits.has(Fitting::WalkerPlating) {

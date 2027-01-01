@@ -22,23 +22,42 @@ MINT = [("5", (-14, -4)), ("6", (-14, -14)), ("6", (-16, 2)), ("7", (-20, 0))]
 
 
 def rose_coral(name, note, colors, seed):
-    """Whorls of thin plates round a middle, as the petals of a rose, each with a
+    """Whorls of thin plates round a middle, as the petals of a rose. The plates of
+    a whorl are one at the foot and part halfway out, each a round lobe with a
     pale rim that curls out."""
     s = Solid(name, note)
     dice = random.Random(seed)
-    s.lathe([(-1.5, 5.0, 5.0), (2.0, 4.0, 4.0)], 7, colors[0], axis="z", ends=(False, None))
+    s.lathe([(-1.5, 5.0, 5.0), (2.0, 4.0, 4.0)], 8, colors[0], axis="z", ends=(False, None))
     for ring, (count, near, far, low, high) in enumerate(((3, 0.8, 3.6, 3.0, 15.0), (5, 2.6, 7.6, 2.0, 12.4), (7, 4.2, 12.6, 0.8, 8.2))):
+        petals = [(TAU * (k + 0.5 * (ring % 2)) / count + dice.uniform(-0.14, 0.14), high * dice.uniform(0.9, 1.08)) for k in range(count)]
+        put = lambda a, r, z: (math.cos(a) * r, math.sin(a) * r, z)
+        # Where each petal meets the one before it: at the foot, halfway and at the notch.
+        seams = []
         for k in range(count):
-            a = TAU * (k + 0.5 * (ring % 2)) / count + dice.uniform(-0.14, 0.14)
-            half = TAU / count * 0.62
-            lift = high * dice.uniform(0.9, 1.08)
-            rows = []
-            for r, z in ((near, low), (blend(near, far, 0.62), blend(low, lift, 0.6)), (far, lift), (far * 1.13, lift - 0.7)):
-                rows.append([(math.cos(a + half * t) * r * (1 - 0.1 * abs(t)), math.sin(a + half * t) * r * (1 - 0.1 * abs(t)), z - 1.3 * t * t * (r / 9)) for t in (-1, 0, 1)])
-            for span in range(3):
-                for side in range(2):
-                    key = colors[3] if span == 2 else colors[1 + (span + side + k) % 2]
-                    s.quad(rows[span][side], rows[span][side + 1], rows[span + 1][side + 1], rows[span + 1][side], key)
+            (a, lift), (b, before) = petals[k], petals[k - 1]
+            b -= TAU if k == 0 else 0
+            m, z = (a + b) / 2, (lift + before) / 2
+            seams.append([put(m, near, low), put(m, blend(near, far, 0.5), blend(low, z, 0.38)), put(m, far * 0.84, z * 0.76)])
+        for k, (a, lift) in enumerate(petals):
+            left, right = seams[k], seams[(k + 1) % count]
+            half = TAU / count * 0.5
+            foot, middle = put(a, near, low), put(a, blend(near, far, 0.6), blend(low, lift, 0.5))
+            lobe = lambda t, out, up: put(a + half * t, far * out * (1 - 0.1 * t * t), lift + up - 1.3 * t * t * (far / 9) + (0.3 if t in (-0.42, 0.42) else 0))
+            rim = [lobe(t, 1.0, 0.0) for t in (-0.8, -0.42, 0.0, 0.42, 0.8)]
+            curl = [lobe(t, 1.13, -0.7) for t in (-0.74, -0.4, 0.0, 0.4, 0.74)]
+            dark, light = colors[1 + k % 2], colors[2 - k % 2]
+            s.quad(left[0], foot, middle, left[1], colors[1])
+            s.quad(foot, right[0], right[1], middle, colors[1])
+            s.flat(left[1], rim[0], left[2], dark)
+            s.fan([left[1], middle, rim[1], rim[0]], dark)
+            s.flat(middle, rim[2], rim[1], colors[2])
+            s.flat(middle, rim[3], rim[2], colors[2])
+            s.fan([right[1], rim[4], rim[3], middle], light)
+            s.flat(right[1], right[2], rim[4], light)
+            s.flat(left[2], rim[0], curl[0], colors[3])
+            for m in range(4):
+                s.quad(rim[m], rim[m + 1], curl[m + 1], curl[m], colors[3])
+            s.flat(rim[4], right[2], curl[4], colors[3])
     return s
 
 
@@ -47,27 +66,31 @@ def blend(a, b, t):
 
 
 def candle_coral(name, note, colors):
-    """A bed of upright candles, each fluted and pale at its top."""
+    """A bed of upright candles, each fluted, a little thicker at the top, with a
+    round pale end."""
     s = Solid(name, note)
-    s.lathe([(-1.5, 9.0, 8.0), (1.6, 8.0, 7.0), (3.0, 5.0, 4.4)], 8, colors[0], axis="z")
+    s.lathe([(-1.5, 9.0, 8.0), (1.6, 8.2, 7.2), (3.0, 0, 0)], 10, colors[0], axis="z")
     spots = ((0, 0, 26, 2.3), (4.6, 1.8, 19, 2.0), (-3.8, 3.2, 21, 2.0), (1.0, -4.8, 16, 1.9), (-4.8, -2.4, 12.5, 1.8), (6.2, -3.2, 10, 1.7), (1.6, 6.4, 11.5, 1.7), (-8.0, 1.2, 7.5, 1.5))
     for n, (x, y, high, wide) in enumerate(spots):
+        on = lambda t, r: (high * t, wide * r, wide * r, x * (1 + 0.1 * t), y * (1 + 0.1 * t))
+        end = [on(0.935, 0.9), on(0.982, 0.52)] if n < 4 else [on(0.945, 0.74)]
         s.lathe(
-            [(0, wide, wide, x, y), (high * 0.5, wide * 0.9, wide * 0.9, x * 1.06, y * 1.06), (high * 0.86, wide * 1.04, wide * 1.04, x * 1.1, y * 1.1), (high, wide * 0.4, wide * 0.4, x * 1.1, y * 1.1)],
-            6,
-            lambda span, side: colors[3] if span == 2 else colors[1 + (side + span) % 2],
+            [on(0, 0.94), on(0.86, 1.05), *end, on(1.0, 0)],
+            8,
+            lambda span, side: colors[3] if span else colors[1 + side % 2],
             axis="z",
             phase=n,
-            ends=(False, colors[3]),
+            ends=(False, None),
         )
     return s
 
 
 def elk_coral(name, note, colors, seed):
-    """Broad flat blades that fork and reach out level, as an elk's antlers."""
+    """Broad flat blades that fork and reach out level, as an elk's antlers, with
+    round pale ends to their fingers."""
     s = Solid(name, note)
     dice = random.Random(seed)
-    s.tube([(0, 0, -1.5), (0, 0, 5)], [3.0, 2.2], 6, colors[0], ends=(False, None))
+    s.tube([(0, 0, -1.5), (0, 0, 2), (0, 0, 5)], [3.0, 2.2, 2.6], 8, colors[0], ends=(False, None))
     for k in range(5):
         a = TAU * k / 5 + dice.uniform(-0.2, 0.2)
         rise = dice.uniform(0.35, 0.75)
@@ -79,41 +102,57 @@ def elk_coral(name, note, colors, seed):
         long = dice.uniform(11.0, 14.5)
         z = [4.0, 4.0 + long * rise * 0.55, 4.0 + long * rise * 0.95]
         thick = 0.8
-        shape = [(1.0, -1.3, z[0]), (long * 0.5, -2.6, z[1]), (long * 0.62, -5.0, z[1] + 1.8), (long * 0.72, -1.6, z[1] + 1.4), (long * 1.05, -2.8, z[2] + 1.4), (long * 0.9, 0.2, z[2] - 0.4), (long * 1.08, 3.2, z[2] + 2.0), (long * 0.68, 2.0, z[1] + 1.2), (long * 0.52, 4.9, z[1] + 2.4), (long * 0.42, 2.0, z[1] - 0.6), (1.0, 1.3, z[0])]
+        # Each place of the outline: how far out, how far to the side, how high, and whether it is a finger's end.
+        shape = [
+            (1.0, -1.3, z[0], 0), (long * 0.36, -2.0, z[1] - 1.0, 0),
+            (long * 0.52, -4.4, z[1] + 1.3, 1), (long * 0.60, -5.1, z[1] + 1.9, 1), (long * 0.69, -4.3, z[1] + 1.9, 1),
+            (long * 0.72, -1.9, z[1] + 1.3, 0),
+            (long * 0.97, -3.7, z[2] + 1.1, 1), (long * 1.05, -2.9, z[2] + 1.4, 1), (long * 1.03, -1.6, z[2] + 1.0, 1),
+            (long * 0.86, 0.2, z[2] - 0.5, 0),
+            (long * 1.05, 2.0, z[2] + 1.5, 1), (long * 1.08, 3.2, z[2] + 2.0, 1), (long * 0.98, 4.0, z[2] + 1.6, 1),
+            (long * 0.70, 2.0, z[1] + 1.2, 0),
+            (long * 0.62, 4.5, z[1] + 2.2, 1), (long * 0.53, 5.0, z[1] + 2.4, 1), (long * 0.44, 4.1, z[1] + 1.6, 1),
+            (long * 0.34, 1.8, z[1] - 1.0, 0), (1.0, 1.3, z[0], 0),
+        ]
         middle = on(long * 0.6, 0.0, z[1] + 0.4)
-        top = [on(r, side, up + thick) for r, side, up in shape]
-        low = [on(r, side, up - thick) for r, side, up in shape]
-        tips = (2, 4, 6, 8)
+        top = [on(r, side, up + thick) for r, side, up, _ in shape]
+        low = [on(r, side, up - thick) for r, side, up, _ in shape]
         for m in range(len(shape) - 1):
-            pale = m in tips or m + 1 in tips
-            s.flat((middle[0], middle[1], middle[2] + thick), top[m], top[m + 1], colors[3] if pale and m % 2 else colors[2])
+            pale = shape[m][3] + shape[m + 1][3]
+            s.flat((middle[0], middle[1], middle[2] + thick), top[m], top[m + 1], colors[3] if pale == 2 else colors[2])
             s.flat((middle[0], middle[1], middle[2] - thick), low[m + 1], low[m], colors[1])
             s.quad(top[m], low[m], low[m + 1], top[m + 1], colors[3] if pale else colors[1])
     return s
 
 
 def moon_coral(name, note, colors):
-    """A great low dome, cut in lobes, with a pale crown."""
+    """A great low dome, cut by narrow grooves in round lobes, some broad and some
+    narrow, that run together in a pale crown."""
     s = Solid(name, note)
-    rings = [(-2.0, 16.0, 14.6), (3.0, 17.6, 16.0), (8.6, 16.2, 14.6), (13.4, 11.6, 10.4), (16.4, 5.6, 5.0), (17.2, 0, 0)]
-    lobe = lambda k: 1.0 if k % 2 else 0.9
-    sides = 14
-    points = [[(math.cos(TAU * k / sides) * rx * lobe(k), math.sin(TAU * k / sides) * ry * lobe(k), z) for k in range(sides)] for z, rx, ry in rings]
-    for span in range(len(points) - 1):
-        for k in range(sides):
-            a, b = points[span][k], points[span][(k + 1) % sides]
-            d, c = points[span + 1][k], points[span + 1][(k + 1) % sides]
-            key = colors[min(3, (0, 1, 2, 2, 3)[span] + (1 if k % 4 < 2 and span < 3 else 0))]
-            if span == len(points) - 2:
-                s.flat(a, b, c, key)
-            else:
-                s.quad(a, b, c, d, key)
-    s.rough(0.25, low=-1)
+    # How wide each lobe is, and how far each level's grooves have wandered.
+    wide = (1.2, 0.85, 1.15, 0.9, 1.25, 0.8, 1.0)
+    whole = sum(wide)
+    made = []
+    for z, rx, ry, wander, deep in ((-2.0, 16.0, 14.7, 0.0, 0.06), (2.6, 17.3, 15.8, 0.07, 0.1), (8.0, 16.3, 14.9, -0.05, 0.1), (12.9, 12.0, 11.0, 0.08, 0.08), (16.1, 6.0, 5.5, 0.02, 0.03)):
+        ring = []
+        for k, lobe in enumerate(wide):
+            for part, r in ((0.0, 0.965 - deep), (0.13, 0.965), (0.5, 1.0), (0.87, 0.965)):
+                a = TAU * (sum(wide[:k]) + part * lobe + wander) / whole
+                ring.append((math.cos(a) * rx * r, math.sin(a) * ry * r, z))
+        made.append(ring)
+
+    def tone(span, side):
+        groove = side % 4 in (0, 3)
+        return shifted(colors[max(0, min(3, span) - groove)], 0, 0 if groove or side // 4 % 3 else 4)
+
+    s.loft([*made, [(0, 0, 17.2)]], lambda span, side: colors[3] if span == 4 else tone(span, side), ends=(colors[0], None))
+    s.rough(0.15, low=-1)
     return s
 
 
 def sea_plume(name, note, colors, seed):
-    """Soft plumes that stand and sway: a stem with rows of thin side threads."""
+    """Soft plumes that stand and sway: a stem with rows of side threads, each a
+    small feather that bends up to its point."""
     s = Solid(name, note)
     dice = random.Random(seed)
     for k in range(5):
@@ -122,30 +161,32 @@ def sea_plume(name, note, colors, seed):
         high = dice.uniform(18, 27)
         out = dice.uniform(4.0, 7.5)
         path = [(c * 0.8, n * 0.8, -1), (c * out * 0.35, n * out * 0.35, high * 0.45), (c * out, n * out, high)]
-        s.tube(path, [0.7, 0.5, 0.0], 3, colors[1])
+        s.tube(path, [0.7, 0.5, 0.0], 3, colors[1], ends=(False, None))
+        stem = lambda t: tuple(blend(path[0][i], path[1][i], t * 2) if t < 0.5 else blend(path[1][i], path[2][i], t * 2 - 1) for i in range(3))
         for m in range(1, 8):
             t = m / 8.5
-            p = tuple(blend(path[0][i], path[1][i], t * 2) if t < 0.5 else blend(path[1][i], path[2][i], t * 2 - 1) for i in range(3))
+            p, over = stem(t), stem(t + 0.055)
             wide = 4.4 * (1.0 - abs(t - 0.45) * 1.25)
+            on = lambda across, ahead, up: (p[0] - n * across + c * ahead, p[1] + c * across + n * ahead, p[2] + up)
             for side in (-1, 1):
-                tip = (p[0] - n * wide * side + c * 0.8, p[1] + c * wide * side + n * 0.8, p[2] + 3.4)
-                s.flat(p, tip, (p[0], p[1], p[2] + 2.2), colors[3] if m % 2 else colors[2])
+                bend, tip = on(wide * side * 0.66, 0.4, 0.9), on(wide * side, 0.9, 3.4)
+                s.quad(p, bend, tip, over, colors[3] if m % 2 else colors[2])
     return s
 
 
 def glim_coral(name, note, colors, light):
     """Short stalks, each with a round lantern that gives light at its end."""
     s = Solid(name, note)
-    s.lathe([(-1.2, 4.4, 4.0), (1.2, 3.8, 3.4), (2.2, 1.8, 1.6)], 7, colors[0], axis="z")
+    s.lathe([(-1.2, 4.4, 4.0), (1.0, 3.9, 3.5), (2.2, 1.9, 1.7)], 9, colors[0], axis="z")
     for k in range(7):
         a = TAU * k * 0.382
         r = 0.7 + 1.15 * math.sqrt(k)
         high = 9.6 - k * 0.75
         x, y = math.cos(a) * r, math.sin(a) * r
-        end = (x * 1.6, y * 1.6, high)
-        s.tube([(x, y, 0.6), (x * 1.2, y * 1.2, high * 0.6), end], [0.55, 0.42, 0.34], 4, colors[1], ends=(False, False))
+        end = (x * 1.64, y * 1.64, high)
+        s.tube([(x, y, 0.6), (x * 1.1, y * 1.1, high * 0.5), end], [0.6, 0.42, 0.5], 4, colors[1], ends=(False, False))
         size = 1.35 - k * 0.07
-        s.gem((end[0], end[1], high + size * 0.8), (size, size, size * 1.15), lit(light))
+        s.ball((end[0], end[1], high + size * 0.8), (size, size, size * 1.15), lit(light), sides=6, levels=2, phase=a)
     return s
 
 

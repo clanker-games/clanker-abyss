@@ -232,7 +232,7 @@ fn corners() -> Vec<Vec3> {
     for line in file.lines() {
         let words: Vec<&str> = line.split_whitespace().collect();
         match words[..] {
-            ["solid", name] => inside = ["sub", "sub_pods", "sub_paint_0", "sub_plate"].contains(&name),
+            ["solid", name] => inside = ["sub", "sub_2", "sub_pods", "sub_pods_2", "sub_paint_0", "sub_plate"].contains(&name),
             ["corner", _, x, y, z] if inside => {
                 let number = |word: &str| word.parse::<f32>().expect("a number");
                 corners.push(vec3(number(x), number(y), number(z)));
@@ -659,7 +659,7 @@ fn it_is_told_once_as_the_canopy_breaks_the_water_each_way() {
 #[test]
 fn over_the_water_only_what_is_out_of_it_is_drawn() {
     let assets = Assets::of::<World>().unwrap_or_else(|errors| panic!("{errors}"));
-    assert_eq!(abyss::pieces::DRY.len(), 13, "every solid of it but the propeller");
+    assert_eq!(abyss::pieces::DRY.len(), 15, "every solid of it but the propeller");
     let mut told = BTreeSet::new();
     for z in [AFLOAT, -4.0, -8.0] {
         let mut world = at(z);

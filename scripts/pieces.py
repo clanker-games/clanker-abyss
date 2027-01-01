@@ -45,7 +45,7 @@ SPINS = ("sub_prop",)
 # What has a plainer twin for far off, `NAME_far`: every solid of the reef with
 # more triangles than this but those too big or too few to need one.
 PLAIN = 90
-WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light", "gorgon", "net", "droop", "keeper_hut")
+WHOLE = ("wreck", "ribs", "reef_arch", "rock_arch", "cave_column", "container", "kelp", "crystal", "glow", "weed", "lantern", "anchor", "crate", "cay", "light", "gorgon", "net", "droop", "keeper_hut", "coral_fan", "coral_shelf", "tube_anemone", "vent", "rock_spire", "sea_whip")
 
 
 def solids(file):

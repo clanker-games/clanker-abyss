@@ -860,6 +860,13 @@ impl Inside<'_> {
             .tag("inside", self.tag);
     }
 
+    /// [`Self::solid`] for what is two solids at one place, as its corners need.
+    fn solids(&self, d: &mut DrawList, halves: [(&'static str, &'static str); 2], at: Vec3, quarter: f32, scale: f32) {
+        for half in halves {
+            self.solid(d, half, at, quarter, scale);
+        }
+    }
+
     /// What stands in a room, from the box of floor it takes: its back to the
     /// wall it is by, its front to the room's middle.
     fn draw_stand(&self, d: &mut DrawList, what: What, room: usize, low: Vec3, high: Vec3) {
@@ -896,7 +903,7 @@ impl Inside<'_> {
             What::Console => {
                 self.solid(d, ("in_console", "in_console_dark"), place(6.0, 0.0), quarter, 1.0);
             }
-            What::Uplink => self.solid(d, ("in_uplink", "in_uplink_dark"), place(6.0, 0.0), quarter, 1.0),
+            What::Uplink => self.solids(d, [("in_uplink", "in_uplink_dark"), ("in_uplink_2", "in_uplink_2_dark")], place(6.0, 0.0), quarter, 1.0),
             What::Chart => {
                 self.solid(d, ("in_chart", "in_chart_dark"), own.at_height(low.z), 0.0, 1.0);
                 if self.lit {
@@ -908,7 +915,7 @@ impl Inside<'_> {
                 }
             }
             What::Bench if long > 16.0 => {
-                self.solid(d, ("in_workbench", "in_workbench_dark"), place(6.0, 0.0), quarter, 1.0);
+                self.solids(d, [("in_workbench", "in_workbench_dark"), ("in_workbench_2", "in_workbench_2_dark")], place(6.0, 0.0), quarter, 1.0);
             }
             What::Bench => self.solid(d, ("bench", "bench_dark"), place(7.0, 0.0), quarter, 0.95),
             What::Locker => {
@@ -921,28 +928,28 @@ impl Inside<'_> {
             }
             What::Suits => {
                 let scale = (long / 14.0).min(1.0);
-                self.solid(d, ("in_suits", "in_suits_dark"), place(6.0, 0.0), quarter, scale);
+                self.solids(d, [("in_suits", "in_suits_dark"), ("in_suits_2", "in_suits_2_dark")], place(6.0, 0.0), quarter, scale);
             }
             What::Rig => {
                 // It stands in the corner and looks to the room's middle: from
                 // where one stands who is fitted, back.
                 let to = middle - own;
                 let feet = middle - to * (RIG_FEET / to.x.abs().max(1.0));
-                for solid in [("in_rig", "in_rig_dark"), ("in_rig_ring", "in_rig_ring_dark")] {
+                for solid in [("in_rig", "in_rig_dark"), ("in_rig_2", "in_rig_2_dark"), ("in_rig_ring", "in_rig_ring_dark")] {
                     self.solid(d, solid, feet.at_height(low.z), trig::atan2(to.y, to.x) / FRAC_PI_2, 1.0);
                 }
             }
             What::Bunk => {
                 // A corner of a base holds a small one.
                 let scale = (long / 28.0).max(0.62);
-                self.solid(d, ("in_bunk", "in_bunk_dark"), place(10.0 * scale, 0.0), quarter, scale);
+                self.solids(d, [("in_bunk", "in_bunk_dark"), ("in_bunk_2", "in_bunk_2_dark")], place(10.0 * scale, 0.0), quarter, scale);
             }
             What::Medbay => {
-                self.solid(d, ("in_medbay", "in_medbay_dark"), place(10.0, 0.0), quarter, (long / 28.0).min(1.0));
+                self.solids(d, [("in_medbay", "in_medbay_dark"), ("in_medbay_2", "in_medbay_2_dark")], place(10.0, 0.0), quarter, (long / 28.0).min(1.0));
             }
             What::Core => {
                 let own = own.at_height(low.z);
-                self.solid(d, ("in_core", "in_core_dark"), own, 0.0, 1.0);
+                self.solids(d, [("in_core", "in_core_dark"), ("in_core_2", "in_core_2_dark")], own, 0.0, 1.0);
                 let half = |r: f32, z: f32| vec3(r, r, z);
                 let mid = own + vec3(0.0, 0.0, 11.0);
                 let (low, high) = (mid - half(3.4, 8.0), mid + half(3.4, 8.0));
@@ -958,7 +965,7 @@ impl Inside<'_> {
                 }
             }
             What::Engine => {
-                self.solid(d, ("in_engine", "in_engine_dark"), place(14.0, 0.0), quarter, 1.0);
+                self.solids(d, [("in_engine", "in_engine_dark"), ("in_engine_2", "in_engine_2_dark")], place(14.0, 0.0), quarter, 1.0);
                 for index in 0..5 {
                     let beat = self.tick.wrapping_add(index * 9) / 6 % 4;
                     let lift = if self.lit { beat as f32 * 0.4 } else { 0.0 };
@@ -1018,7 +1025,7 @@ impl Inside<'_> {
                 self.cuboid(d, vec3(low.x - 0.6, low.y - 0.6, at.z + 19.0), vec3(high.x + 0.6, high.y + 0.6, at.z + 20.6), skin.steel);
             }
             // Its ladder is what stands there, and one climbs it from the room's middle.
-            What::TopHatch => self.solid(d, ("in_hatch", "in_hatch_dark"), own.at_height(low.z), 0.0, 1.0),
+            What::TopHatch => self.solids(d, [("in_hatch", "in_hatch_dark"), ("in_hatch_2", "in_hatch_2_dark")], own.at_height(low.z), 0.0, 1.0),
             What::Pool => {
                 // A lip round the water, and the water a little under it.
                 let lip = 1.2;

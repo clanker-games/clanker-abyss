@@ -913,7 +913,9 @@ impl World {
                 }
                 continue;
             }
-            pieces::draw(d, "extractor", drill.at, turn, 1.0, shine, tag);
+            for half in ["extractor", "extractor_2"] {
+                pieces::draw(d, half, drill.at, turn, 1.0, shine, tag);
+            }
             let bob = if works { trig::sin(spun * 2.0) * 0.5 } else { 0.0 };
             pieces::solid(d, "extractor_bit", drill.at + vec3(0.0, 0.0, 24.0 + bob), shine)
                 .orient(Turn3::about_z(drill.heading + spun))

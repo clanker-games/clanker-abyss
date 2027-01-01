@@ -325,7 +325,7 @@ pub fn beside(craft: &Craft) -> impl Iterator<Item = Vec3> {
 pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, steer: Vec2, shine: f32) {
     let pose = pose(craft, tick);
     let tag = ("jetski", craft.id);
-    for name in ["jetski", PAINT[craft.look.paint as usize]] {
+    for name in ["jetski", "jetski_2", PAINT[craft.look.paint as usize]] {
         pieces::draw(d, name, pose.pos, pose.turn, 1.0, shine, tag);
     }
     pieces::draw(d, "jetski_bars", pose.to_world(BARS), pose.turn * bars(steer), 1.0, shine, tag);

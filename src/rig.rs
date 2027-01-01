@@ -413,12 +413,18 @@ pub(crate) fn title_view(angle: f32) -> (Vec3, Camera3) {
 }
 
 /// What is drawn of it: the solids that are in the water, and those out of it.
-const WET: [&str; 6] = ["rig_legs_wet", "rig_legs_wet_2", "rig_bars_wet", "rig_bars_wet_2", "rig_ladders_wet", "rig_ladders_wet_2"];
+const WET: [&str; 7] = [
+    "rig_legs_wet", "rig_legs_wet_2", "rig_legs_wet_3", "rig_bars_wet", "rig_bars_wet_2", "rig_ladders_wet", "rig_ladders_wet_2",
+];
 /// What an eye under the water sees of it over the waves, and the rest.
-const LOW: [&str; 7] = ["rig_legs", "rig_legs_2", "rig_deck", "rig_deck_2", "rig_ladders", "rig_ladders_2", "rig_fenders"];
-const DRY: [&str; 12] = [
-    "rig_rails", "rig_stairs", "rig_top", "rig_cabins", "rig_cabins_2",
-    "rig_crane", "rig_gantry", "rig_post", "rig_gear", "rig_gear_2", "rig_desks", "rig_fenders_2",
+const LOW: [&str; 10] = [
+    "rig_legs", "rig_legs_2", "rig_legs_3", "rig_deck", "rig_deck_2", "rig_ladders", "rig_ladders_2", "rig_ladders_3",
+    "rig_fenders", "rig_fenders_3",
+];
+const DRY: [&str; 20] = [
+    "rig_rails", "rig_rails_2", "rig_stairs", "rig_stairs_2", "rig_top", "rig_top_2", "rig_cabins", "rig_cabins_2", "rig_cabins_3",
+    "rig_crane", "rig_crane_2", "rig_gantry", "rig_post", "rig_gear", "rig_gear_2", "rig_gear_3", "rig_gear_4",
+    "rig_desks", "rig_desks_2", "rig_fenders_2",
 ];
 
 /// Its part of a scene. `shine` is how strongly a lamp at a place shines, and `lies` what

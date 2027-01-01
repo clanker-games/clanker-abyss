@@ -12,8 +12,9 @@ use crate::{jetski, marlin, pieces, walker};
 
 /// What of the large sub is never painted: as many solids as its corners
 /// need.
-const GRAMPUS: [&str; 7] = [
-    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6", "grampus_7",
+const GRAMPUS: [&str; 16] = [
+    "grampus", "grampus_2", "grampus_3", "grampus_4", "grampus_5", "grampus_6", "grampus_7", "grampus_8",
+    "grampus_9", "grampus_10", "grampus_11", "grampus_12", "grampus_13", "grampus_14", "grampus_15", "grampus_16",
 ];
 
 /// The painted solids of a kind, by [`super::look::Paint::ALL`].
@@ -60,7 +61,7 @@ fn pike(fits: &Fits, look: &Look) -> impl Iterator<Item = &'static str> {
         fits.has(Fitting::PikeHold).then_some("sub_hold"),
         fits.has(Fitting::RivetGun).then_some("sub_gun"),
     ];
-    ["sub", PIKE_PAINT[look.paint as usize], "sub_pods"].into_iter().chain(more.into_iter().flatten())
+    ["sub", "sub_2", PIKE_PAINT[look.paint as usize], "sub_pods", "sub_pods_2"].into_iter().chain(more.into_iter().flatten())
 }
 
 /// A sub's hull at `pos`, turned by `turn`, its screws turned by `prop`
@@ -104,7 +105,7 @@ pub fn draw(
         Class::Tender | Class::Walker | Class::Rig => {}
         // As a cradle holds her: on the water `src/jetski.rs` draws her.
         Class::Jetski => {
-            for solid in ["jetski", jetski::PAINT[look.paint as usize]] {
+            for solid in ["jetski", "jetski_2", jetski::PAINT[look.paint as usize]] {
                 part(solid, middle, 0.0, "jetski");
             }
             part("jetski_bars", jetski::BARS, 0.0, "jetski");

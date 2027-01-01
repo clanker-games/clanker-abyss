@@ -30,8 +30,10 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `sub` | 32 x 12 x 15 | -6 | The PIKE's hull but its painted plates, and its canopy. Its nose is at +x and its screw at (-17.2, 0, 0.4). |
-| `sub_pods` | 31 x 23 x 14 | -8 | The PIKE's pods, skids and lamps, and the duct round its screw. |
+| `sub` | 32 x 12 x 10 | -6 | The PIKE's hull but its painted plates. Its nose is at +x and its screw at (-17.2, 0, 0.4). |
+| `sub_2` | 17 x 7 x 8 | 1 | The PIKE's canopy and its frame, drawn where `sub` is. |
+| `sub_pods` | 25 x 23 x 5 | -3 | The PIKE's pods on their pylons, and its lamps. |
+| `sub_pods_2` | 27 x 12 x 14 | -8 | The PIKE's skids, and the duct round its screw with the hub in it, drawn where `sub_pods` is. |
 | `sub_paint_0` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In amber. |
 | `sub_paint_1` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In coral. |
 | `sub_paint_2` | 28 x 16 x 12 | -2 | The PIKE's painted plates and fins. In rose. |
@@ -43,7 +45,7 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `sub_plate` | 27 x 14 x 7 | -5 | Plating for the PIKE, fitted over its flanks and its nose. |
 | `sub_hold` | 15 x 7 x 4 | -9 | The PIKE's hold: two baskets slung between its skids. |
 | `sub_gun` | 13 x 3 x 5 | -10 | The PIKE's rivet gun: a drum and two barrels on a mount under its nose. Its muzzles are at (17.6, 0.9 and -0.9, -6.4). |
-| `sub_prop` | 3 x 9 x 9 | -4 | The PIKE's screw, five blades that the game spins about x. |
+| `sub_prop` | 3 x 9 x 8 | -4 | The PIKE's screw, five blades that the game spins about x. |
 | `torpedo` | 14 x 4 x 4 | -2 | A torpedo: a red nose, a hazard band and four fins. |
 | `pod` | 14 x 14 x 18 | -8 | A supply pod from orbit, shut and floating: 16 tall, its origin in its middle. |
 | `pod_open` | 27 x 27 x 18 | -8 | The pod with its four doors down. |
@@ -56,10 +58,10 @@ Abyss Miner's gear, pods, stations, items and the PIKE.
 | `terminal` | 6 x 7 x 18 | 0 | The order terminal: a stand with a sloped screen and a dish, its front to +x. |
 | `bench` | 7 x 13 x 15 | 0 | The crafting bench: a table with a press over it, a vise and drawers, its front to +x. |
 | `locker` | 6 x 8 x 14 | 0 | A locker of two doors, 14 tall, its front to +x. |
-| `crate_a` | 7 x 6 x 6 | 0 | A crate of stores. |
-| `crate_b` | 7 x 6 x 6 | 0 | A crate of ore. |
-| `crate_c` | 7 x 6 x 6 | 0 | A crate from orbit. |
-| `boat_anchor` | 11 x 6 x 15 | -14 | The boat's anchor, 14 tall, hung by its ring, which is at its origin. |
+| `crate_a` | 8 x 6 x 6 | 0 | A crate of stores. |
+| `crate_b` | 8 x 6 x 6 | 0 | A crate of ore. |
+| `crate_c` | 8 x 6 x 6 | 0 | A crate from orbit. |
+| `boat_anchor` | 11 x 6 x 16 | -14 | The boat's anchor, 14 tall, hung by its ring, which is at its origin. |
 | `marker` | 6 x 1 x 12 | -1 | A small marker flag on a pole, 10 tall, to mark a place on the seabed. |
 | `item_copper` | 4 x 4 x 2 | 0 | Ingots of copper. |
 | `item_cobalt` | 4 x 4 x 2 | 0 | Ingots of cobalt. |
@@ -87,8 +89,9 @@ Abyss Miner's boat, the TENDER.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `boat_hull` | 186 x 54 x 27 | -3 | The TENDER's hull but its painted sides: bottom, decks, bulwarks and swim platform. |
-| `boat_keel` | 174 x 48 x 18 | -14 | The TENDER's hull under the water. |
+| `boat_hull` | 174 x 52 x 26 | -1 | The TENDER's hull but its painted sides: decks, bulwarks and transom. |
+| `boat_hull_2` | 182 x 54 x 17 | -3 | What is fixed to the TENDER's hull: her rubber, the stays of her bulwarks and the swim platform. |
+| `boat_keel` | 174 x 49 x 16 | -14 | The TENDER's hull under the water. |
 | `boat_paint_0` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In amber. |
 | `boat_paint_1` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In coral. |
 | `boat_paint_2` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In rose. |
@@ -97,16 +100,19 @@ Abyss Miner's boat, the TENDER.
 | `boat_paint_5` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In teal. |
 | `boat_paint_6` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In green. |
 | `boat_paint_7` | 174 x 52 x 31 | 4 | The TENDER's painted sides and roof. In white. |
-| `boat_house` | 45 x 38 x 24 | 9 | The wheelhouse, open inside: walls with their windows cut, and the roof. |
-| `boat_desks` | 36 x 29 x 11 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, and a seat. |
+| `boat_house` | 38 x 32 x 22 | 9 | The wheelhouse, open inside: walls with their windows cut, and the roof. |
+| `boat_house_2` | 45 x 38 x 28 | 9 | The wheelhouse's floor, roof and door frame, the brow over its front windows, a rail to hold along each side, and the ladder to the roof. |
+| `boat_desks` | 36 x 29 x 12 | 9 | What stands in the wheelhouse: the helm's desk, the chart table with its chart, and a seat. |
 | `boat_glass` | 31 x 31 x 9 | 18 | The wheelhouse's panes. Draw them only while the eye is outside: the engine has no clear glass. |
-| `boat_rails` | 171 x 47 x 28 | 9 | The TENDER's rails: round the bow, along the stern, and the ladder to the roof. |
+| `boat_rails` | 171 x 47 x 22 | 9 | The TENDER's rails: round the bow and along the stern. |
 | `boat_ladder` | 1 x 8 x 19 | -20 | The ladder at the TENDER's stern, what of it is in the water. It is a solid of its own so that a swimmer under the water sees it. |
-| `boat_ladder_top` | 4 x 8 x 10 | -1 | What of the TENDER's stern ladder is out of the water, hung on her platform. |
+| `boat_ladder_top` | 4 x 8 x 11 | -1 | What of the TENDER's stern ladder is out of the water, hung on her platform. |
 | `boat_rope` | 9 x 1 x 18 | -19 | A ladder of rope at the TENDER's side at +y, where one climbs aboard: what of it is in the water. The other side's is this one turned half round. |
-| `boat_rope_top` | 9 x 4 x 16 | -1 | What of a ladder of rope is out of the water, over the TENDER's side at +y from her bulwark. The other side's is this one turned half round. |
-| `boat_gear` | 61 x 31 x 46 | 15 | What is fixed to the TENDER's roof and foredeck: mast, lamps, panels, hatch and winch. |
-| `boat_stores` | 140 x 46 x 11 | 9 | What lies on the TENDER's aft deck: bollards, air bottles, crates and the lines round where drops land. |
+| `boat_rope_top` | 9 x 5 x 16 | -1 | What of a ladder of rope is out of the water, over the TENDER's side at +y from her bulwark. The other side's is this one turned half round. |
+| `boat_gear` | 38 x 31 x 27 | 34 | What is fixed to the TENDER's roof and foredeck: mast, lamps, panels, hatch and winch. |
+| `boat_gear_2` | 19 x 11 x 5 | 15 | What is fixed to the TENDER's foredeck: the hatch and the winch. |
+| `boat_stores` | 141 x 46 x 10 | 9 | What lies on the TENDER's aft deck: bollards, crates and the lines round where drops land. |
+| `boat_stores_2` | 19 x 5 x 11 | 9 | The air bottles against the TENDER's port bulwark, and their rack. |
 | `life_ring` | 7 x 2 x 7 | -3 | A life ring, flat to y: two hang on the wheelhouse, at (7.5, 16.8, 22.5) and (7.5, -16.8, 22.5). |
 | `boat_screw` | 4 x 12 x 12 | -6 | The TENDER's screw, which the game spins about x, at (-90, 0, -8). |
 | `boat_radar` | 2 x 13 x 3 | -1 | The mast's radar bar, which the game turns about z, at (13.4, 0, 53.5). |
@@ -121,40 +127,52 @@ The rig of Abyss Miner, where a crew begins.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `rig_legs_wet` | 140 x 241 x 164 | -163 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
-| `rig_legs_wet_2` | 152 x 301 x 182 | -182 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
-| `rig_bars_wet` | 253 x 296 x 68 | -80 | The bars between the rig's legs under the water. |
-| `rig_bars_wet_2` | 134 x 270 x 20 | -32 | The bars between the rig's legs under the water. |
+| `rig_legs_wet` | 140 x 244 x 164 | -163 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_legs_wet_2` | 152 x 304 x 182 | -182 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_legs_wet_3` | 24 x 230 x 168 | -168 | The rig's fourteen legs, what of them is in the water, each on its foot, with weed near the surface. |
+| `rig_bars_wet` | 253 x 298 x 68 | -80 | The bars between the rig's legs under the water. |
+| `rig_bars_wet_2` | 134 x 271 x 20 | -32 | The bars between the rig's legs under the water. |
 | `rig_ladders_wet` | 142 x 210 x 19 | -20 | What of the rig's ladders is in the water, so that a swimmer sees where to climb. |
 | `rig_ladders_wet_2` | 174 x 232 x 19 | -20 | What of the rig's ladders is in the water, so that a swimmer sees where to climb. |
-| `rig_legs` | 260 x 292 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
-| `rig_legs_2` | 29 x 176 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
-| `rig_ladders` | 142 x 232 x 17 | -1 | What of the rig's ladders is out of the water. |
-| `rig_ladders_2` | 174 x 211 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_legs` | 260 x 294 x 61 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_legs_2` | 81 x 177 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_legs_3` | 29 x 32 x 62 | -1 | The rig's legs out of the water, up to its decks, with the braces under the top deck. |
+| `rig_ladders` | 142 x 122 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_ladders_2` | 126 x 232 x 17 | -1 | What of the rig's ladders is out of the water. |
+| `rig_ladders_3` | 174 x 63 x 17 | -1 | What of the rig's ladders is out of the water. |
 | `rig_deck` | 264 x 300 x 6 | 4 | The rig's work deck, the quay along the drydock and the pier across from it. |
-| `rig_deck_2` | 2 x 180 x 1 | 9 | The rig's work deck, the quay along the drydock and the pier across from it. |
-| `rig_fenders` | 117 x 272 x 13 | -0 | What keeps a hull off the drydock's sides: tires, bollards and the lamps of its mouth. |
-| `rig_fenders_2` | 129 x 284 x 24 | -0 | What keeps a hull off the drydock's sides: tires, bollards and the lamps of its mouth. |
+| `rig_deck_2` | 2 x 300 x 1 | 9 | The rig's work deck, the quay along the drydock and the pier across from it. |
+| `rig_fenders` | 3 x 271 x 7 | -0 | What keeps a hull off one side of the drydock: its tires. |
+| `rig_fenders_2` | 129 x 250 x 15 | 9 | The bollards along the drydock, and the lamps of its mouth. |
+| `rig_fenders_3` | 3 x 271 x 7 | -0 | What keeps a hull off one side of the drydock: its tires. |
 | `rig_rails` | 122 x 183 x 6 | 9 | The rails of the rig's work deck, with a gate over the reef and one in the south. |
-| `rig_rails_top` | 95 x 184 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
-| `rig_rails_top_2` | 13 x 14 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
+| `rig_rails_2` | 121 x 127 x 6 | 9 | The rails of the rig's work deck, with a gate over the reef and one in the south. |
+| `rig_rails_top` | 84 x 184 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
+| `rig_rails_top_2` | 95 x 146 x 9 | 64 | The rails of the rig's top deck and of the landing of its stairs. |
 | `rig_stairs` | 15 x 86 x 63 | 8 | The stairs from the rig's work deck to its top deck. |
+| `rig_stairs_2` | 2 x 79 x 54 | 18 | The stairs from the rig's work deck to its top deck. |
 | `rig_top` | 96 x 184 x 8 | 57 | The rig's top deck, with its beams under it, the landing of the stairs, and a ring painted for what lands. |
-| `rig_cabins` | 31 x 89 x 43 | 64 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
-| `rig_cabins_2` | 15 x 32 x 22 | 100 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_top_2` | 38 x 28 x 1 | 64 | The rig's top deck, with its beams under it, the landing of the stairs, and a ring painted for what lands. |
+| `rig_cabins` | 27 x 89 x 36 | 64 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_cabins_2` | 30 x 72 x 47 | 64 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
+| `rig_cabins_3` | 15 x 33 x 22 | 100 | Where the rig's hands lived: two floors of cabins along the west side of the top deck. |
 | `rig_mast` | 31 x 31 x 101 | 63 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
 | `rig_mast_2` | 18 x 18 x 73 | 142 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
 | `rig_mast_3` | 34 x 34 x 151 | 64 | The rig's tower, where an oil rig has its derrick: the mast that talks to orbit, in bands of red and white. |
-| `rig_dish` | 22 x 30 x 24 | 0 | The dish on the rig's mast, which looks for orbit. It turns about its foot. |
-| `rig_crane` | 101 x 51 x 82 | 58 | The rig's crane, on its pedestal at the south end of the top deck, with its boom out over the quay. |
-| `rig_gantry` | 136 x 93 x 92 | 9 | The gantry over the south end of the drydock: four feet and the two rails its bridge goes to and fro on. |
+| `rig_dish` | 23 x 30 x 24 | 0 | The dish on the rig's mast, which looks for orbit. It turns about its foot. |
+| `rig_crane` | 100 x 50 x 77 | 64 | The rig's crane, on its pedestal at the south end of the top deck, with its boom out over the quay. |
+| `rig_crane_2` | 95 x 43 x 83 | 58 | The rig's crane, on its pedestal at the south end of the top deck, with its boom out over the quay. |
+| `rig_gantry` | 136 x 93 x 93 | 9 | The gantry over the south end of the drydock: four feet and the two rails its bridge goes to and fro on. |
 | `rig_bridge` | 138 x 29 x 12 | 96 | The bridge of the gantry, which rolls along its rails: two girders, a cab and lamps. Its origin is under its middle, on the water, x from the rig's. |
 | `rig_hook` | 10 x 15 x 52 | -32 | The trolley of the gantry's bridge, with its hook on two ropes. Its origin is its block. |
 | `rig_post` | 8 x 13 x 90 | 64 | The tower of the rig's windmill. |
-| `rig_mill` | 81 x 7 x 70 | -24 | The three blades of the rig's windmill, which turn about y. |
-| `rig_gear` | 56 x 66 x 18 | 8 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
-| `rig_gear_2` | 78 x 170 x 48 | 9 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
-| `rig_desks` | 96 x 32 x 20 | 9 | Where one works on the rig: the chart table with its lamp, and the console of the drydock, which looks out over it. |
+| `rig_mill` | 80 x 7 x 70 | -24 | The three blades of the rig's windmill, which turn about y. |
+| `rig_gear` | 27 x 44 x 18 | 9 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_gear_2` | 44 x 42 x 19 | 8 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_gear_3` | 84 x 179 x 51 | 9 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_gear_4` | 13 x 148 x 41 | 9 | What stands on the rig's work deck: crates, a tank, the power plant, and the lamps under the top deck. |
+| `rig_desks` | 96 x 32 x 19 | 9 | Where one works on the rig: the chart table with its lamp, and the console of the drydock, which looks out over it. |
+| `rig_desks_2` | 7 x 11 x 14 | 12 | Where one works on the rig: the chart table with its lamp, and the console of the drydock, which looks out over it. |
 
 ## jetski.mesh
 
@@ -162,7 +180,8 @@ Abyss Miner's JETSKI.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `jetski` | 30 x 12 x 13 | -3 | The JETSKI but her painted plates and her bars. Her nose is at +x, and her line at z = 0. |
+| `jetski` | 28 x 12 x 6 | -3 | The JETSKI's hull, its rail and the lips of her footwells. Her nose is at +x, and her line at z = 0. |
+| `jetski_2` | 28 x 9 x 12 | -2 | What the JETSKI carries, drawn where `jetski` is: the saddle, the mats, the screen, two lamps, the step, the grab rail and the jet. |
 | `jetski_paint_0` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In amber. |
 | `jetski_paint_1` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In coral. |
 | `jetski_paint_2` | 27 x 10 x 8 | 0 | The JETSKI's hood, her saddle's sides and the flash on her hull. In rose. |
@@ -179,8 +198,9 @@ Abyss Miner's fishing boat, the MARLIN.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `marlin_hull` | 123 x 36 x 23 | -1 | The MARLIN's hull but her painted sides: decks, bulwarks and transom. |
-| `marlin_keel` | 126 x 32 x 17 | -13 | The MARLIN's hull under the water, her two screws' shafts and her rudders. |
+| `marlin_hull` | 123 x 34 x 23 | -1 | The MARLIN's hull but her painted sides: decks, bulwarks and transom. |
+| `marlin_hull_2` | 117 x 35 x 8 | 4 | What is fixed to the MARLIN's hull: the rubber along her sides, the stays of her bulwarks, mats, and the hatch over the ball. |
+| `marlin_keel` | 126 x 32 x 16 | -13 | The MARLIN's hull under the water, her two screws' shafts and her rudders. |
 | `marlin_paint_0` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In amber. |
 | `marlin_paint_1` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In coral. |
 | `marlin_paint_2` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In rose. |
@@ -189,9 +209,11 @@ Abyss Miner's fishing boat, the MARLIN.
 | `marlin_paint_5` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In teal. |
 | `marlin_paint_6` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In green. |
 | `marlin_paint_7` | 123 x 34 x 24 | 6 | The MARLIN's painted sides and the roof over her helm. In white. |
-| `marlin_top` | 32 x 17 x 40 | 7 | The MARLIN's helm under its roof: the console, the seat with the pump in its back, the roof's posts, and the frame over her stern. |
+| `marlin_top` | 27 x 12 x 12 | 7 | The MARLIN's helm under its roof: the console, and the seat with the pump in its back. |
+| `marlin_top_2` | 32 x 17 x 35 | 12 | The posts of the roof over the MARLIN's helm, and its lamps, aerial and dome. |
 | `marlin_frame` | 25 x 30 x 30 | 7 | The frame over the MARLIN's stern that the call's line runs over, to a sheave at (-64, 0, 31), and the winch's cheeks. |
-| `marlin_rails` | 75 x 42 x 20 | 11 | The MARLIN's rails round the bow, and the rods in their holders along her sides. |
+| `marlin_rails` | 27 x 29 x 12 | 15 | The MARLIN's rails round the bow. |
+| `marlin_rails_2` | 19 x 41 x 20 | 11 | The rods in their holders along the MARLIN's sides. |
 | `marlin_gear` | 105 x 32 x 11 | 7 | What is fixed to the MARLIN's decks: the box of chum, the rack of the depth charges, cleats and the harpoon's stand. |
 | `marlin_glass` | 6 x 12 x 5 | 16 | The screen before the MARLIN's helm. |
 | `marlin_ladder` | 7 x 1 x 14 | -15 | The ladder over the MARLIN's side at +y: what of it is in the water. |
@@ -208,7 +230,7 @@ Abyss Miner's fishing boat, the MARLIN.
 | `marlin_screw` | 3 x 8 x 7 | -3 | One of the MARLIN's two screws, which the game spins about x, at (-55.6, 7, -9.7) and the same to port. |
 | `marlin_pot` | 6 x 6 x 12 | -12 | The call: a cage for chum round a beating drum, its origin where the line holds it. A lamp on its foot. |
 | `marlin_bait` | 9 x 6 x 17 | -17 | A maw's heart on the winch's hook: its origin where the line holds it. |
-| `marlin_charge` | 4 x 4 x 4 | -2 | A depth charge: a drum on its side, its axis along y. |
+| `marlin_charge` | 4 x 4 x 3 | -2 | A depth charge: a drum on its side, its axis along y. |
 
 ## walker.mesh
 
@@ -216,16 +238,18 @@ Abyss Miner's GURNARD, the walking suit.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `walker` | 11 x 16 x 14 | -2 | The GURNARD's hull but its paint, on its waist: the glass its driver sees out of and the frame round it. |
-| `walker_pack` | 14 x 14 x 16 | -2 | What the GURNARD carries, on its waist as the hull is: two tanks, the jets under them, whose mouths are at (-8.3, 2.9, -1.7) and (-8.3, -2.9, -1.7), a hose to each arm, and the two lamps on its brow. |
-| `walker_paint_0` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In amber. |
-| `walker_paint_1` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In coral. |
-| `walker_paint_2` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In rose. |
-| `walker_paint_3` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In violet. |
-| `walker_paint_4` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In blue. |
-| `walker_paint_5` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In teal. |
-| `walker_paint_6` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In green. |
-| `walker_paint_7` | 12 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In white. |
+| `walker` | 11 x 12 x 14 | -2 | The GURNARD's hull but its paint and its frame, on its waist: the glass its driver sees out of, and the belly. Under the paint's shell it is open. |
+| `walker_2` | 8 x 16 x 10 | 1 | The frame round the GURNARD's glass and what its arms hang from, drawn where `walker` is. |
+| `walker_pack` | 5 x 10 x 10 | 1 | What the GURNARD carries, on its waist as the hull is: the pack and two tanks upright on it. |
+| `walker_pack_2` | 14 x 14 x 16 | -2 | The rest of what the GURNARD carries, drawn where `walker_pack` is: the jets under the tanks, whose mouths are at (-8.3, 2.9, -1.7) and (-8.3, -2.9, -1.7), a hose to each arm, and the two lamps on its brow. |
+| `walker_paint_0` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In amber. |
+| `walker_paint_1` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In coral. |
+| `walker_paint_2` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In rose. |
+| `walker_paint_3` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In violet. |
+| `walker_paint_4` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In blue. |
+| `walker_paint_5` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In teal. |
+| `walker_paint_6` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In green. |
+| `walker_paint_7` | 13 x 13 x 11 | 1 | The GURNARD's shell, its brow and its chin. In white. |
 | `walker_hips` | 6 x 9 x 3 | -2 | The GURNARD's hips, which go with its feet while its hull turns on them. The waist is 1.6 over its origin, and a leg hangs from (0, 4.4, 0) and (0, -4.4, 0). |
 | `walker_thigh` | 5 x 3 x 8 | -6 | A thigh of the GURNARD, 6.2 to the knee. |
 | `walker_shin` | 4 x 4 x 8 | -6 | A shin of the GURNARD, 6.4 from the knee to the ankle, but its painted guard. |
@@ -240,9 +264,9 @@ Abyss Miner's GURNARD, the walking suit.
 | `walker_foot` | 8 x 8 x 2 | -2 | A foot of the GURNARD, its sole 1.6 under the ankle: a heel and three broad toes. |
 | `walker_arm` | 4 x 4 x 7 | -5 | An upper arm of the GURNARD, 5.4 to the elbow, on its shoulder. |
 | `walker_fist` | 6 x 4 x 10 | -9 | The GURNARD's right forearm and its fist, 9 from the elbow to the knuckles, drawn along -z as it hangs. |
-| `walker_drill` | 6 x 4 x 8 | -6 | The GURNARD's left forearm, which holds its drill: the bit goes on at (0, 0, -6.2). |
-| `walker_bit` | 3 x 3 x 5 | -5 | The GURNARD's drill bit, 5 long from its collar to its point along -z, which the game spins. |
-| `walker_plate` | 13 x 18 x 10 | 1 | What the GURNARD's plating adds on its hull: ribs over its back and a grille before its glass. |
+| `walker_drill` | 5 x 5 x 8 | -6 | The GURNARD's left forearm, which holds its drill: the bit goes on at (0, 0, -6.2). |
+| `walker_bit` | 4 x 4 x 5 | -5 | The GURNARD's drill bit, 5 long from its collar to its point along -z, which the game spins. |
+| `walker_plate` | 14 x 18 x 10 | 1 | What the GURNARD's plating adds on its hull: ribs over its back and a grille before its glass. |
 | `walker_launcher` | 13 x 5 x 5 | -3 | The GURNARD's launcher, which stands on its left shoulder and looks where its driver does: two tubes in a box, their mouths 6.8 ahead of its origin. |
 
 ## diver.mesh
@@ -281,13 +305,13 @@ Abyss Miner's divers and what they hold.
 | `diver_thigh_1` | 2 x 2 x 4 | -3 | A thigh of the RIBBED suit, from the hip. |
 | `diver_thigh_2` | 2 x 2 x 4 | -3 | A thigh of the PLATED suit, from the hip. |
 | `diver_thigh_3` | 2 x 2 x 4 | -3 | A thigh of the THERMAL suit, from the hip. |
-| `diver_thigh_4` | 3 x 3 x 4 | -3 | A thigh of the ABYSSAL suit, from the hip. |
+| `diver_thigh_4` | 3 x 2 x 4 | -3 | A thigh of the ABYSSAL suit, from the hip. |
 | `diver_shin_0_0` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_0_1` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_0_2` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_0_3` | 2 x 1 x 4 | -4 | A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_1` | 2 x 1 x 4 | -4 | A shin of the RIBBED suit with its foot, from the knee; the ankle is at (0, 0, -3). |
-| `diver_shin_2` | 3 x 2 x 4 | -4 | A shin of the PLATED suit with its foot, from the knee; the ankle is at (0, 0, -3). |
+| `diver_shin_2` | 3 x 1 x 4 | -4 | A shin of the PLATED suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_3` | 3 x 2 x 4 | -4 | A shin of the THERMAL suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_4` | 3 x 2 x 4 | -4 | A shin of the ABYSSAL suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_head_0_0` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's mask, from the neck. |
@@ -349,43 +373,43 @@ Abyss Miner's creatures.
 | `snapper` | 15 x 4 x 11 | -4 | A snapper of the shallows: deep and short, with an underbite. |
 | `snapper_jaw` | 5 x 3 x 3 | -2 | A snapper's lower jaw, which the game opens about y; it hinges at (3.6, 0, 0). |
 | `snapper_tail` | 6 x 1 x 9 | -4 | A snapper's tail; it joins at (-8, 0, 0.2). |
-| `snapper_fin` | 3 x 4 x 0 | 0 | A snapper's side fin for +y, at (1.6, 2, -0.6). |
-| `snapper_fin_l` | 3 x 4 x 0 | 0 | A snapper's side fin for +y, for the other side. |
+| `snapper_fin` | 3 x 4 x 0 | -0 | A snapper's side fin for +y, at (1.6, 2, -0.6). |
+| `snapper_fin_l` | 3 x 4 x 0 | -0 | A snapper's side fin for +y, for the other side. |
 | `lancer` | 44 x 5 x 16 | -6 | A lancer of the slope: long and lean, with a bone lance and a back fin like a sail. |
 | `lancer_tail` | 9 x 1 x 17 | -8 | A lancer's tail; it joins at (-17.6, 0, 0). |
-| `lancer_fin` | 10 x 9 x 0 | 0 | A lancer's side fin for +y, at (2, 2.3, -0.6). |
-| `lancer_fin_l` | 10 x 9 x 0 | 0 | A lancer's side fin for +y, for the other side. |
-| `maw` | 54 x 23 x 29 | -9 | A maw of the trench: a barrel of a body, a lure on a stalk and lights down its flanks. |
-| `maw_jaw` | 11 x 19 x 11 | -5 | A maw's lower jaw, which the game opens about y; it hinges at (9, 0, -4). |
+| `lancer_fin` | 10 x 10 x 1 | -0 | A lancer's side fin for +y, at (2, 2.3, -0.6). |
+| `lancer_fin_l` | 10 x 10 x 1 | -0 | A lancer's side fin for +y, for the other side. |
+| `maw` | 53 x 22 x 29 | -9 | A maw of the trench: a barrel of a body, a lure on a stalk and lights down its flanks. |
+| `maw_jaw` | 12 x 19 x 11 | -5 | A maw's lower jaw, which the game opens about y; it hinges at (9, 0, -4). |
 | `maw_tail` | 14 x 1 x 23 | -12 | A maw's tail; it joins at (-30.4, 0, 0). |
-| `maw_fin` | 14 x 13 x 0 | 0 | A maw's side fin for +y, at (-2, 10, -3). |
-| `maw_fin_l` | 14 x 13 x 0 | 0 | A maw's side fin for +y, for the other side. |
+| `maw_fin` | 14 x 16 x 1 | -1 | A maw's side fin for +y, at (-2, 10, -3). |
+| `maw_fin_l` | 14 x 16 x 1 | -1 | A maw's side fin for +y, for the other side. |
 | `coiler_head` | 12 x 5 x 7 | -2 | A coiler's head, an eel of the caves; its neck is at its origin. |
 | `coiler_jaw` | 7 x 4 x 3 | -2 | A coiler's lower jaw; it hinges at (1.5, 0, -0.8). |
 | `coiler_link` | 8 x 5 x 7 | -2 | A link of a coiler's body, 6 long, its front at its origin; the game sizes each smaller toward the tail. |
 | `coiler_tip` | 10 x 4 x 7 | -2 | The end of a coiler's tail, 9 long. |
-| `clamper` | 16 x 23 x 8 | -2 | A clamper, a crab of the wrecks: its shell, eyes and lights, its origin in its middle, 6 over the ground. |
+| `clamper` | 16 x 22 x 8 | -2 | A clamper, a crab of the wrecks: its shell, eyes and lights, its origin in its middle, 6 over the ground. |
 | `clamper_leg` | 2 x 10 x 9 | -5 | A clamper's leg for +y, from its hip at its origin, out and down to the ground at (0, 9, -5). |
 | `clamper_leg_l` | 2 x 10 x 9 | -5 | A clamper's leg for +y, for the other side. |
 | `clamper_claw` | 16 x 6 x 3 | -1 | A clamper's claw arm, from its shoulder at its origin, reaching ahead. |
 | `clamper_claw_l` | 16 x 6 x 3 | -1 | A clamper's claw arm, for the other side. |
 | `emberwing` | 52 x 11 x 4 | -2 | An emberwing, a ray of the vents: its body and tail, lit from under. |
-| `emberwing_wing` | 17 x 9 x 2 | -1 | An emberwing's inner wing for +y, from its root at its origin to its joint at (0, 9, 0). |
-| `emberwing_wing_l` | 17 x 9 x 2 | -1 | An emberwing's inner wing for +y, for the other side. |
-| `emberwing_tip` | 15 x 12 x 0 | 0 | An emberwing's outer wing for +y, from the joint. |
-| `emberwing_tip_l` | 15 x 12 x 0 | 0 | An emberwing's outer wing for +y, for the other side. |
+| `emberwing_wing` | 17 x 9 x 1 | -1 | An emberwing's inner wing for +y, from its root at its origin to its joint at (0, 9, 0). |
+| `emberwing_wing_l` | 17 x 9 x 1 | -1 | An emberwing's inner wing for +y, for the other side. |
+| `emberwing_tip` | 15 x 13 x 1 | -0 | An emberwing's outer wing for +y, from the joint. |
+| `emberwing_tip_l` | 15 x 13 x 1 | -0 | An emberwing's outer wing for +y, for the other side. |
 | `skate` | 39 x 8 x 4 | -1 | A skate, a calm ray of the sand: its body and tail. |
 | `skate_wing` | 17 x 8 x 1 | -0 | A skate's inner wing for +y, from its root at its origin to its joint at (0, 8, 0). |
 | `skate_wing_l` | 17 x 8 x 1 | -0 | A skate's inner wing for +y, for the other side. |
-| `skate_tip` | 10 x 8 x 0 | 0 | A skate's outer wing for +y, from the joint. |
-| `skate_tip_l` | 10 x 8 x 0 | 0 | A skate's outer wing for +y, for the other side. |
+| `skate_tip` | 10 x 9 x 0 | -0 | A skate's outer wing for +y, from the joint. |
+| `skate_tip_l` | 10 x 9 x 0 | -0 | A skate's outer wing for +y, for the other side. |
 | `cinder` | 37 x 18 x 10 | -3 | A cinder of the vents: a low back of plates with the heat showing between them; its origin is 4 over the ground. |
-| `cinder_leg` | 2 x 6 x 5 | -4 | A cinder's leg for +y, from its hip at its origin, to the ground at (0, 5, -3.4). |
-| `cinder_leg_l` | 2 x 6 x 5 | -4 | A cinder's leg for +y, for the other side. |
+| `cinder_leg` | 2 x 6 x 5 | -3 | A cinder's leg for +y, from its hip at its origin, to the ground at (0, 5, -3.4). |
+| `cinder_leg_l` | 2 x 6 x 5 | -3 | A cinder's leg for +y, for the other side. |
 | `cinder_jaw` | 5 x 2 x 1 | -1 | A cinder's side jaw for +y, at (15, 1.6, -1.2): it opens about z. |
 | `cinder_jaw_l` | 5 x 2 x 1 | -1 | A cinder's side jaw for +y, for the other side. |
 | `warden_head` | 82 x 54 x 42 | -13 | The warden's head, the great serpent of the trench: 60 long, horned, its neck at its origin. |
-| `warden_jaw` | 42 x 28 x 15 | -5 | The warden's lower jaw; it hinges at (14, 0, -6). |
+| `warden_jaw` | 42 x 28 x 19 | -9 | The warden's lower jaw; it hinges at (14, 0, -6). |
 | `warden_link` | 33 x 50 x 42 | -13 | A link of the warden's body, 26 long, its front at its origin; the game sizes each smaller toward the tail. |
 | `warden_tail` | 68 x 22 x 52 | -26 | The end of the warden's tail, with its fluke. |
 | `minnow` | 7 x 2 x 3 | -1 | A small fish of a school. |
@@ -395,9 +419,9 @@ Abyss Miner's creatures.
 | `fish_lamp` | 8 x 2 x 5 | -2 | A dark fish of the deep with a lit belly. |
 | `fish_puff` | 7 x 6 x 4 | -2 | A puffer: a ball of spines with a small tail. |
 | `jelly` | 8 x 8 x 5 | -0 | A jelly's bell, which the game pulses. |
-| `jelly_arms` | 7 x 8 x 12 | -12 | A jelly's arms, hung from the bell's origin. |
+| `jelly_arms` | 7 x 7 x 12 | -12 | A jelly's arms, hung from the bell's origin. |
 | `jelly_glow` | 8 x 8 x 5 | -0 | A jelly of the deep, lit from inside. |
-| `jelly_glow_arms` | 7 x 8 x 12 | -12 | The lit jelly's arms. |
+| `jelly_glow_arms` | 7 x 7 x 12 | -12 | The lit jelly's arms. |
 | `drifter` | 28 x 14 x 10 | -2 | A drifter, a slow grazer of the reef under a shell like a hill: its body and head. |
 | `drifter_fore` | 4 x 10 x 1 | -0 | A drifter's front flipper for +y, at (5, 6, -0.6). |
 | `drifter_fore_l` | 4 x 10 x 1 | -0 | A drifter's front flipper for +y, for the other side. |
@@ -412,56 +436,56 @@ Abyss Miner's creatures.
 | `turtle_hind` | 6 x 6 x 1 | -0 | A turtle's hind flipper for +y, at (-7.4, 4, -0.8). |
 | `turtle_hind_l` | 6 x 6 x 1 | -0 | A turtle's hind flipper for +y, for the other side. |
 | `whale_head` | 40 x 31 x 23 | -11 | A whale shark's head, 64 to 26 ahead of its origin at its first link: broad and flat, its mouth across the front. |
-| `whale_head_marks` | 32 x 30 x 9 | 1 | The spots, bars and gills painted on `whale_head`, at its place. |
-| `whale_shoulder` | 29 x 32 x 26 | -13 | A whale shark behind its head, from 26 ahead of its origin to it, with its gills; it goes with `whale_head`. |
-| `whale_shoulder_marks` | 22 x 32 x 19 | -6 | The spots, bars and gills painted on `whale_shoulder`, at its place. |
-| `whale_link_0` | 34 x 31 x 40 | -12 | A whale shark's first link, 30 long, with its great back fin. |
-| `whale_link_0_marks` | 30 x 30 x 12 | 2 | The spots, bars and gills painted on `whale_link_0`, at its place. |
+| `whale_head_marks` | 29 x 31 x 10 | 1 | The spots, bars and gills painted on `whale_head`, at its place. |
+| `whale_shoulder` | 30 x 32 x 26 | -13 | A whale shark behind its head, from 26 ahead of its origin to it, with its gills; it goes with `whale_head`. |
+| `whale_shoulder_marks` | 21 x 32 x 18 | -5 | The spots, bars and gills painted on `whale_shoulder`, at its place. |
+| `whale_link_0` | 34 x 30 x 40 | -12 | A whale shark's first link, 30 long, with its great back fin. |
+| `whale_link_0_marks` | 28 x 30 x 13 | 1 | The spots, bars and gills painted on `whale_link_0`, at its place. |
 | `whale_link_1` | 30 x 25 x 22 | -11 | A whale shark's second link, 26 long. |
-| `whale_link_1_marks` | 26 x 24 x 10 | 1 | The spots, bars and gills painted on `whale_link_1`, at its place. |
-| `whale_link_2` | 27 x 16 x 23 | -10 | A whale shark's third link, 24 long, with its small fins. |
-| `whale_link_2_marks` | 23 x 15 x 6 | 1 | The spots, bars and gills painted on `whale_link_2`, at its place. |
+| `whale_link_1_marks` | 24 x 24 x 10 | 0 | The spots, bars and gills painted on `whale_link_1`, at its place. |
+| `whale_link_2` | 28 x 16 x 23 | -10 | A whale shark's third link, 24 long, with its small fins. |
+| `whale_link_2_marks` | 21 x 15 x 7 | 0 | The spots, bars and gills painted on `whale_link_2`, at its place. |
 | `whale_tail` | 44 x 6 x 63 | -24 | A whale shark's tail fin, tall over and short under, from its stalk at its origin. |
-| `whale_tail_marks` | 15 x 2 x 17 | 6 | The spots, bars and gills painted on `whale_tail`, at its place. |
+| `whale_tail_marks` | 15 x 3 x 16 | 7 | The spots, bars and gills painted on `whale_tail`, at its place. |
 | `whale_fin` | 28 x 34 x 2 | -1 | A whale shark's side fin for +y, 34 long and swept back, from its root at its origin. |
 | `whale_fin_l` | 28 x 34 x 2 | -1 | A whale shark's side fin for +y, for the other side. |
-| `whale_fin_marks` | 14 x 24 x 0 | 1 | The spots, bars and gills painted on `whale_fin`, at its place. |
-| `whale_fin_marks_l` | 14 x 24 x 0 | 1 | The spots, for the other side. |
+| `whale_fin_marks` | 14 x 25 x 1 | 0 | The spots, bars and gills painted on `whale_fin`, at its place. |
+| `whale_fin_marks_l` | 14 x 25 x 1 | 0 | The spots, for the other side. |
 | `crab` | 6 x 6 x 3 | 1 | A small crab of the shallows' sand. |
 | `crab_legs` | 4 x 8 x 3 | -0 | Three legs of the small crab, that step together. |
-| `crab_legs_l` | 4 x 8 x 3 | -0 | The small crab's three other legs. |
+| `crab_legs_l` | 3 x 8 x 3 | -0 | The small crab's three other legs. |
 | `crab_shore` | 6 x 6 x 3 | 1 | A dark red crab of the cay's sand. |
 | `crab_shore_legs` | 4 x 8 x 3 | -0 | Three legs of the cay's crab, that step together. |
-| `crab_shore_legs_l` | 4 x 8 x 3 | -0 | The three other legs of the cay's crab. |
+| `crab_shore_legs_l` | 3 x 8 x 3 | -0 | The three other legs of the cay's crab. |
 | `squidlet` | 10 x 4 x 2 | -1 | A squid the length of a hand that jets backward: its mantle at +x, its arms behind. |
 | `sea_star` | 7 x 8 x 1 | 0 | A star that lies on the floor. |
 | `urchin` | 7 x 7 x 5 | -0 | An urchin of long spines. |
-| `shark` | 38 x 8 x 16 | -5 | A gray shark of the slope: lean, its back dark and its belly white. |
-| `shark_sail` | 7 x 0 x 5 | 7 | What of a gray shark's back fin is out of the water. |
+| `shark` | 39 x 8 x 16 | -5 | A gray shark of the slope: lean, its back dark and its belly white. |
+| `shark_sail` | 7 x 1 x 5 | 7 | What of a gray shark's back fin is out of the water. |
 | `shark_jaw` | 6 x 5 x 3 | -2 | A gray shark's lower jaw, which the game opens about y; it hinges at (13, 0, -0.9). |
 | `shark_tail` | 10 x 2 x 17 | -6 | A gray shark's tail, which the game wags about its origin; it joins at (-17.6, 0, 0.3). |
 | `shark_fin` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, at (7, 3.4, -1.8). |
 | `shark_fin_l` | 8 x 11 x 1 | -0 | A gray shark's side fin for +y, for the other side. |
 | `great` | 88 x 24 x 42 | -12 | The great shark: as long as a bus and as deep as a man is tall, scarred. |
-| `great_sail` | 17 x 0 x 12 | 18 | What of the great shark's back fin is out of the water. |
+| `great_sail` | 18 x 2 x 12 | 18 | What of the great shark's back fin is out of the water. |
 | `great_jaw` | 13 x 14 x 6 | -4 | The great shark's lower jaw; it hinges at (31, 0, -2.4). |
-| `great_tail` | 23 x 4 x 43 | -17 | The great shark's tail; it joins at (-41, 0, 0.6). |
+| `great_tail` | 22 x 4 x 43 | -17 | The great shark's tail; it joins at (-41, 0, 0.6). |
 | `great_fin` | 18 x 27 x 2 | -1 | The great shark's side fin for +y, at (17, 10, -5.4). |
 | `great_fin_l` | 18 x 27 x 2 | -1 | The great shark's side fin for +y, for the other side. |
 | `squid_mantle` | 110 x 38 x 37 | -17 | The giant squid's mantle, 106 long, from its collar behind the head at its origin to its point. |
-| `squid_spots` | 75 x 40 x 17 | -1 | The lights in the giant squid's hide, which run and flash: it goes with `squid_mantle`. |
-| `squid_fin` | 58 x 32 x 0 | 0 | The giant squid's fin for +y, a broad leaf by the mantle's point, from its root at its origin; the game waves it about x. |
-| `squid_fin_l` | 58 x 32 x 0 | 0 | The giant squid's fin for +y, for the other side. |
-| `squid_head` | 26 x 28 x 28 | -17 | The giant squid's head, 28 long, the mantle's collar behind its origin and its arms joined 14 ahead of it. |
+| `squid_spots` | 74 x 40 x 17 | -1 | The lights in the giant squid's hide, which run and flash: it goes with `squid_mantle`. |
+| `squid_fin` | 58 x 32 x 2 | -1 | The giant squid's fin for +y, a broad leaf by the mantle's point, from its root at its origin; the game waves it about x. |
+| `squid_fin_l` | 58 x 32 x 2 | -1 | The giant squid's fin for +y, for the other side. |
+| `squid_head` | 26 x 28 x 29 | -18 | The giant squid's head, 28 long, the mantle's collar behind its origin and its arms joined 14 ahead of it. |
 | `squid_eye` | 11 x 3 x 11 | -5 | The giant squid's eye for +y, as wide as a diver is tall: gold, lit, with a black slot, looking along +y from its origin. |
 | `squid_eye_l` | 11 x 3 x 11 | -5 | The giant squid's eye for +y, for the other side. |
 | `squid_beak` | 13 x 10 x 7 | -2 | The giant squid's upper beak, at (17, 0, 1) of its head. |
 | `squid_beak_low` | 13 x 10 x 7 | -5 | The giant squid's lower beak, at (17, 0, -1) of its head. |
-| `squid_link` | 19 x 9 x 9 | -5 | A link of the giant squid's arm, 15 long along +x and thinning by 0.86; its suckers are on its -z side, which is turned inward. |
-| `squid_tip` | 43 x 9 x 10 | -5 | The end of the giant squid's arm, as a link of it is, drawn out to a point. |
+| `squid_link` | 19 x 9 x 10 | -5 | A link of the giant squid's arm, 15 long along +x and thinning by 0.86; its suckers are on its -z side, which is turned inward. |
+| `squid_tip` | 43 x 9 x 9 | -5 | The end of the giant squid's arm, as a link of it is, drawn out to a point. |
 | `squid_cord` | 21 x 5 x 4 | -2 | A length of the giant squid's two long arms, 18 along +x, as thick at one end as at the other. |
 | `squid_club` | 35 x 13 x 8 | -5 | The hooked club at the end of each long arm of the giant squid, 34 along +x; its suckers and hooks are on its -z side. |
-| `bait` | 17 x 8 x 10 | -4 | A maw's heart, the great bait: a lump of dark meat with its lure still alight in it, 9 across. |
+| `bait` | 17 x 8 x 9 | -4 | A maw's heart, the great bait: a lump of dark meat with its lure still alight in it, 9 across. |
 | `ink` | 2 x 2 x 2 | -1 | A ball of a cloud of ink, 1 to each side; the game heaps and swells them. |
 
 ## rooms.mesh
@@ -474,17 +498,26 @@ What stands in the rooms of Abyss Miner's subs and bases.
 | `in_helm` | 7 x 20 x 10 | 0 | The large sub's helm, 20 long and 6 deep, low under the window; its wheel is `in_yoke`. |
 | `in_yoke` | 5 x 6 x 6 | -3 | The large sub's wheel, a yoke that the game turns about x, its column behind it. |
 | `in_chart` | 16 x 16 x 9 | 0 | The chart table, 16 a side: a lit sea under glass, its floor in steps. |
-| `in_workbench` | 6 x 24 x 15 | 0 | A workbench, 24 long and 6 deep: a press, a vise, drawers and a board of tools. |
-| `in_suits` | 5 x 14 x 17 | 0 | A rack of suits, 14 long and 6 deep: three hung under their helmets, a box of masks beside. |
-| `in_bunk` | 10 x 28 x 19 | 0 | Two bunks, 28 long and 10 deep, one over the other, with a ladder at its front. |
-| `in_core` | 16 x 16 x 22 | 0 | The power room's column, 16 a side and 22 high: a cage, its glass drawn by the game. |
-| `in_engine` | 14 x 45 x 23 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's. |
+| `in_workbench` | 6 x 24 x 8 | 6 | A workbench, 24 long and 6 deep: a press and a screen on its top, with a vise; what is under it and its tools are `in_workbench_2`. |
+| `in_workbench_2` | 6 x 23 x 11 | 0 | What is under `in_workbench` and its board of tools, at the same place. |
+| `in_suits` | 5 x 14 x 17 | 0 | A rack for suits, 14 long and 6 deep, three helmets on it and a box of masks in it; what hangs in it is `in_suits_2`. |
+| `in_suits_2` | 2 x 12 x 10 | 1 | The three suits that hang in `in_suits`, at the same place. |
+| `in_bunk` | 10 x 28 x 19 | 0 | Two bunks, 28 long and 10 deep, one over the other, with a ladder at its front; the beds on them are `in_bunk_2`. |
+| `in_bunk_2` | 9 x 26 x 12 | 3 | The beds of `in_bunk`, made, at the same place. |
+| `in_core` | 16 x 16 x 22 | 0 | The power room's column, 16 a side and 22 high: the two ends of a cage, its glass drawn by the game; its bars are `in_core_2`. |
+| `in_core_2` | 14 x 14 x 19 | 2 | The bars, the hoops and the pipes of `in_core`'s cage, at the same place. |
+| `in_engine` | 14 x 44 x 13 | 0 | An engine, 44 long along y and 14 deep, its front to +x: its tappets are the game's, and its pipes are `in_engine_2`. |
+| `in_engine_2` | 14 x 44 x 19 | 3 | The pipes, the flywheel and the funnel of `in_engine`, at the same place. |
 | `in_pump` | 12 x 16 x 22 | 0 | A bilge pump, 16 long and 12 deep: a drum, a motor and pipes to floor and ceiling. |
-| `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a bed under a scanning arch, and a cabinet with a screen. |
-| `in_rig` | 18 x 13 x 19 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a mast 10 behind. Its arms are drawn by the game. |
+| `in_medbay` | 10 x 28 x 14 | 0 | The medbay, 28 long and 10 deep: a scanning arch, and a cabinet with a screen; the bed under the arch is `in_medbay_2`. |
+| `in_medbay_2` | 9 x 25 x 9 | 0 | The bed of `in_medbay` and the plus on its cabinet, at the same place. |
+| `in_rig` | 15 x 13 x 16 | 0 | The rig of a suit bay: a footplate, two bars to hold at (1.6, 5.2, 9) to each side, and a screen on its mast, 10 behind, which is `in_rig_2`. Its arms are drawn by the game. |
+| `in_rig_2` | 5 x 12 x 19 | 0 | The mast of `in_rig`, at the same place. |
 | `in_rig_ring` | 16 x 11 x 2 | 18 | The ring of light over the footplate of `in_rig`, on an arm from its mast. Its origin is the footplate's. |
-| `in_uplink` | 7 x 13 x 22 | 0 | A base's uplink, 13 long and 6 deep: a desk with a screen, and beside it the drum of the cable, which goes up through the roof. |
-| `in_hatch` | 15 x 14 x 22 | -0 | The large sub's top hatch from inside: a ladder 22 high, its rungs at x 0, y 0.35 from the floor's 2.2 up, 3 apart, and over who climbs it, at y 3.65, a round lid with its wheel in a collar. |
+| `in_uplink` | 6 x 7 x 16 | 0 | A base's uplink, 13 long and 6 deep: a desk with a screen; the drum of the cable beside it, which goes up through the roof, is `in_uplink_2`. |
+| `in_uplink_2` | 7 x 6 x 22 | 0 | The drum of `in_uplink` and its cable, at the same place. |
+| `in_hatch` | 15 x 14 x 2 | 20 | The large sub's top hatch from inside: over who climbs to it, at y 3.65, a round lid with its wheel in a collar; its ladder is `in_hatch_2`. |
+| `in_hatch_2` | 8 x 8 x 22 | -0 | The ladder of `in_hatch`, 22 high, its rungs at x 0, y 0.35 from the floor's 2.2 up, 3 apart, at the same place. |
 
 ## dress.mesh
 
@@ -497,7 +530,7 @@ What makes the rooms of Abyss Miner's subs and bases lived in.
 | `hang_board` | 1 x 10 x 6 | 9 | A board with notes, prints and a string between them, 10 wide. |
 | `hang_map` | 1 x 13 x 7 | 9 | A framed chart of the sea, 13 wide. |
 | `hang_screen` | 2 x 9 x 6 | 10 | Two screens on an arm, 9 wide. |
-| `hang_tools` | 2 x 12 x 7 | 9 | Tools on a board, each on its peg, 11 wide. |
+| `hang_tools` | 2 x 11 x 7 | 9 | Tools on a board, each on its peg, 11 wide. |
 | `hang_pipes` | 4 x 8 x 22 | 0 | Pipes from the floor to the ceiling with a wheel and a gauge, 8 wide, 22 high. |
 | `hang_panel` | 3 x 5 x 14 | 8 | A fuse box with its lids open and its cables, 7 wide. |
 | `hang_lamp` | 3 x 3 x 3 | 14 | A round lamp in a cage on the wall, 4 wide: a warm light. |
@@ -507,13 +540,13 @@ What makes the rooms of Abyss Miner's subs and bases lived in.
 | `hang_print` | 1 x 7 x 5 | 11 | A picture of a fish in a frame, 7 wide. |
 | `hang_reef_print` | 1 x 5 x 7 | 10 | A tall picture of the reef under the sun, 5 wide. |
 | `hang_clock` | 1 x 7 x 4 | 13 | A brass clock and a depth gauge side by side, 7 wide. |
-| `hang_fern` | 4 x 7 x 7 | 9 | A plant that hangs over the edge of its box, 8 wide. |
+| `hang_fern` | 3 x 7 x 7 | 9 | A plant that hangs over the edge of its box, 8 wide. |
 | `hang_rack` | 3 x 9 x 10 | 0 | Air bottles in a rack on the wall, 9 wide, on the floor. |
-| `nook_plant` | 7 x 7 x 11 | 0 | A tall plant in a tub, 13 high. |
+| `nook_plant` | 6 x 7 x 11 | 0 | A tall plant in a tub, 13 high. |
 | `nook_palm` | 7 x 6 x 11 | 0 | Broad leaves in a square box, 12 high. |
 | `nook_tank` | 5 x 5 x 15 | 0 | A round tank of water with coral and two fish in it, lit, 15 high. |
 | `nook_barrels` | 5 x 6 x 7 | 0 | Two drums and a coil of hose on them, 8 high. |
-| `nook_crates` | 5 x 7 x 8 | -0 | Boxes, one on another, and a rope, 9 high. |
+| `nook_crates` | 5 x 7 x 8 | 0 | Boxes, one on another, and a rope, 9 high. |
 | `nook_seat` | 6 x 7 x 8 | 0 | A soft chair with a cushion, 8 high, its front to +x. |
 | `nook_lamp` | 6 x 6 x 15 | 0 | A standing lamp by a small table with a cup, 15 high: a warm light. |
 
@@ -523,27 +556,27 @@ What stands on Abyss Miner's seabed.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `coral_fan` | 19 x 13 x 20 | -1 | A sea fan in pink, 17 tall. |
-| `coral_fan_o` | 19 x 13 x 20 | -1 | The sea fan in orange. |
-| `coral_fan_v` | 19 x 13 x 20 | -1 | The sea fan in violet. |
+| `coral_fan` | 20 x 13 x 20 | -1 | A sea fan in pink, 17 tall. |
+| `coral_fan_o` | 20 x 13 x 20 | -1 | The sea fan in orange. |
+| `coral_fan_v` | 20 x 13 x 20 | -1 | The sea fan in violet. |
 | `coral_stag` | 19 x 19 x 14 | -1 | A stag coral, all forks, in gold. |
 | `coral_stag_b` | 14 x 16 x 14 | -1 | Another stag coral, in blue. |
 | `coral_stag_p` | 17 x 17 x 14 | -1 | Another stag coral, in pink. |
 | `coral_tube` | 15 x 14 x 16 | -1 | Five tubes of coral with dark mouths, violet. |
 | `coral_tube_o` | 15 x 14 x 16 | -1 | The tubes in orange. |
-| `coral_brain` | 17 x 14 x 10 | -2 | A dome of grooved coral. |
+| `coral_brain` | 17 x 15 x 10 | -2 | A dome of grooved coral. |
 | `coral_brain_g` | 17 x 15 x 10 | -2 | The dome in green. |
 | `puff_0` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
 | `puff_1` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
 | `puff_2` | 1 x 1 x 1 | -0 | A lump of a vent's smoke, 1 across: its scale is its size. |
-| `coral_table` | 27 x 22 x 15 | -2 | A table coral: three plates on a stem, 27 wide. |
-| `coral_table_p` | 27 x 21 x 15 | -2 | The table coral in pink. |
+| `coral_table` | 27 x 21 x 15 | -2 | A table coral: three plates on a stem, 27 wide. |
+| `coral_table_p` | 27 x 22 x 16 | -2 | The table coral in pink. |
 | `coral_shelf` | 14 x 16 x 17 | -2 | Shelves of coral climbing a stone. |
 | `coral_shelf_v` | 14 x 16 x 17 | -2 | The shelves in violet. |
 | `coral_pillar` | 15 x 12 x 23 | -1 | Fingers of coral, 22 tall. |
-| `coral_pillar_p` | 16 x 11 x 23 | -1 | The fingers in pink. |
+| `coral_pillar_p` | 15 x 11 x 23 | -1 | The fingers in pink. |
 | `coral_bubble` | 13 x 13 x 9 | -2 | A mound of round coral. |
-| `coral_bush` | 11 x 11 x 9 | -1 | A bush of blunt coral. |
+| `coral_bush` | 11 x 12 x 9 | -1 | A bush of blunt coral. |
 | `coral_bush_v` | 11 x 11 x 9 | -1 | The bush in violet. |
 | `anemone` | 13 x 11 x 9 | -1 | An anemone with lit tips. |
 | `anemone_o` | 13 x 11 x 9 | -1 | An anemone in orange. |
@@ -552,7 +585,7 @@ What stands on Abyss Miner's seabed.
 | `sponge` | 12 x 12 x 18 | -2 | A sponge, 12 wide and 16 high. |
 | `sea_whip` | 6 x 6 x 31 | -1 | Whips of coral, 30 tall, that sway. |
 | `kelp` | 20 x 18 x 51 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
-| `kelp_plain` | 19 x 19 x 51 | -1 | The stalk of kelp for far off. |
+| `kelp_plain` | 20 x 18 x 51 | -1 | The stalk of kelp for far off. |
 | `sea_grass` | 7 x 7 x 8 | -1 | A tuft of sea grass, 7 tall. |
 | `sea_grass_tall` | 9 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
 | `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
@@ -569,33 +602,33 @@ What stands on Abyss Miner's seabed.
 | `gorgon` | 54 x 6 x 39 | -2 | A great sea fan, 40 wide and 38 high, wine red. |
 | `gorgon_v` | 52 x 6 x 40 | -2 | The great sea fan in plum. |
 | `glass_sponge` | 21 x 14 x 22 | -2 | Glass sponges: tall pale cups with wide lips, 20 tall, in a stand of three. |
-| `black_coral` | 22 x 21 x 37 | -2 | A tree of black coral, 34 tall: a dark stem, and boughs like bottle brushes that hang. |
-| `tube_anemone` | 18 x 19 x 14 | -2 | A tube anemone, 20 wide and 13 high: long plum arms and a pale tuft. |
-| `tube_anemone_o` | 18 x 19 x 14 | -2 | The tube anemone in rust and white. |
+| `black_coral` | 23 x 21 x 37 | -2 | A tree of black coral, 34 tall: a dark stem, and boughs like bottle brushes that hang. |
+| `tube_anemone` | 18 x 18 x 14 | -2 | A tube anemone, 20 wide and 13 high: long plum arms and a pale tuft. |
+| `tube_anemone_o` | 18 x 18 x 14 | -2 | The tube anemone in rust and white. |
 | `droop_coral` | 13 x 15 x 27 | -25 | Soft coral that hangs from a roof, its origin at its foot, 24 long, rose. |
-| `droop_coral_w` | 13 x 16 x 27 | -25 | The hanging soft coral in white and plum. |
-| `net` | 47 x 9 x 21 | -2 | A torn trawl net, 40 wide and 18 high, hung from two bent stakes with floats on its line. |
+| `droop_coral_w` | 13 x 15 x 27 | -25 | The hanging soft coral in white and plum. |
+| `net` | 47 x 8 x 21 | -2 | A torn trawl net, 40 wide and 18 high, hung from two bent stakes with floats on its line. |
 | `clam` | 8 x 13 x 6 | 1 | A giant clam open, its pearl in it, 14 across, open to +x. |
-| `clam_shut` | 7 x 13 x 5 | 1 | The clam shut. |
+| `clam_shut` | 8 x 13 x 5 | 1 | The clam shut. |
 | `clam_low` | 12 x 21 x 6 | -1 | The giant clam's lower shell with its pearl, 21 across, open to +x. |
 | `clam_top` | 12 x 21 x 5 | -1 | The giant clam's upper shell: draw it turned over about x, tipped open about y. |
-| `shell_spiral` | 6 x 4 x 4 | -0 | A spiral shell, empty on the sand, 6 long. |
+| `shell_spiral` | 6 x 5 x 4 | -0 | A spiral shell, empty on the sand, 6 long. |
 | `rock_a` | 24 x 21 x 17 | -3 | A rock, 24 wide and 14 high. |
-| `rock_b` | 27 x 19 x 12 | -3 | A low slab, 28 wide and 8 high. |
+| `rock_b` | 27 x 18 x 12 | -3 | A low slab, 28 wide and 8 high. |
 | `rock_c` | 25 x 18 x 21 | -3 | A split rock, 26 wide and 18 high. |
 | `boulder` | 19 x 19 x 36 | -3 | A tall dark stone of the deep, 34 high. |
 | `pebbles` | 9 x 7 x 3 | -1 | A few stones on the sand. |
-| `rock_arch` | 147 x 36 x 88 | -10 | A natural arch, 130 wide and 78 high, a gap 74 wide and 52 high under it. |
+| `rock_arch` | 142 x 33 x 88 | -9 | A natural arch, 130 wide and 78 high, a gap 74 wide and 52 high under it. |
 | `reef_arch` | 19 x 72 x 47 | -5 | A reef's arch, 70 long across +y, an opening 34 wide and 26 high, coral on its back. |
-| `rock_shelf` | 41 x 37 x 12 | -9 | A shelf of rock that juts from a wall, 40 long along +x and 12 thick, its back at its origin. |
-| `ember_rock` | 19 x 17 x 13 | -2 | A rock of the vents, 18 wide and 10 high, hot in its cracks. |
+| `rock_shelf` | 40 x 36 x 12 | -9 | A shelf of rock that juts from a wall, 40 long along +x and 12 thick, its back at its origin. |
+| `ember_rock` | 18 x 17 x 13 | -2 | A rock of the vents, 18 wide and 10 high, hot in its cracks. |
 | `ribs` | 154 x 70 x 62 | -3 | The rib cage of something vast, 150 long along +x and 60 high, half sunk in the trench's floor. |
 | `scrap_heap` | 13 x 12 x 8 | -2 | A heap of ship's scrap, 14 wide and 7 high, to cut up. |
-| `rock_spire` | 42 x 39 x 104 | -6 | A spire of the drop-off, 96 tall. |
+| `rock_spire` | 41 x 39 x 104 | -6 | A spire of the drop-off, 96 tall. |
 | `rock_stack` | 58 x 47 x 45 | -5 | Slabs of rock piled in steps, 60 wide and 40 high. |
 | `stalagmite` | 14 x 15 x 29 | -3 | Cave stone that stands, 26 tall. Turned over it hangs from a roof. |
 | `stalagmite_tall` | 21 x 23 x 55 | -3 | Taller cave stone, 52 tall. |
-| `cave_column` | 29 x 28 x 95 | -4 | A cave's column from floor to roof, 90 tall. |
+| `cave_column` | 28 x 28 x 95 | -4 | A cave's column from floor to roof, 90 tall. |
 | `crystal_blue` | 14 x 14 x 18 | -2 | Crystals of the caves, blue, 16 tall. |
 | `crystal_rose` | 18 x 13 x 18 | -2 | Crystals of the caves, rose, 16 tall. |
 | `crystal_lit` | 19 x 16 x 22 | -2 | Crystals of the trench, lit, 20 tall. |
@@ -635,7 +668,7 @@ What stands on Abyss Miner's seabed.
 | `cay_palm` | 32 x 30 x 48 | -4 | A palm of the sand cay, 44 tall, leaning along +x, its foot in the sand. |
 | `cay_camp` | 52 x 33 x 28 | -3 | What lies on the sand cay: a pole with a pennant, a long bleached log, stones and a half buried crate, 60 wide. |
 | `wreck_bow` | 135 x 76 x 76 | 0 | A freighter's bow, 120 long, torn off at x -50 and open there to swim in; its origin is on its keel. |
-| `wreck_mid` | 87 x 79 x 62 | 0 | A freighter's middle, 90 long, its plates gone on one side so that a diver swims in between the ribs. |
+| `wreck_mid` | 88 x 79 x 62 | 0 | A freighter's middle, 90 long, its plates gone on one side so that a diver swims in between the ribs. |
 | `wreck_stern` | 106 x 76 x 114 | 0 | A freighter's stern, 100 long, with its rudder, screw and bridge, torn open at x 45. |
 | `container` | 49 x 20 x 20 | -0 | A shipping container, 48 long, shut. |
 | `container_open` | 57 x 33 x 20 | -0 | A container with its doors open. |
@@ -643,7 +676,7 @@ What stands on Abyss Miner's seabed.
 | `wreck_mast` | 88 x 16 x 13 | -0 | A ship's mast with its crow's nest, fallen, 90 long, along +x. |
 | `barrel` | 9 x 9 x 13 | -2 | A steel drum, 8 wide and 11 high, leaning in the sand. |
 | `crate` | 14 x 13 x 12 | -1 | A wooden crate from a wreck, 12 wide and 10 high, one board gone. |
-| `anchor` | 24 x 11 x 22 | -1 | A ship's anchor, 24 wide and 20 high, one fluke deep in the sand. |
+| `anchor` | 24 x 11 x 23 | -1 | A ship's anchor, 24 wide and 20 high, one fluke deep in the sand. |
 | `wreck_pipe` | 26 x 7 x 13 | 0 | Ship's pipes with a valve wheel, bent. |
 
 ## atoll.mesh
@@ -652,14 +685,14 @@ What the second reef of Abyss Miner has of its own.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `rose_coral` | 27 x 28 x 16 | -2 | A coral of whorled plates, as a rose, 28 wide and 15 high. |
-| `rose_coral_c` | 27 x 27 x 17 | -2 | The rose coral in cream. |
-| `candle_coral` | 19 x 17 x 28 | -2 | A bed of upright candles of coral, 26 tall, in honey. |
-| `candle_coral_l` | 19 x 17 x 28 | -2 | The candles in lilac. |
+| `rose_coral` | 28 x 28 x 16 | -2 | A coral of whorled plates, as a rose, 28 wide and 15 high. |
+| `rose_coral_c` | 28 x 28 x 17 | -2 | The rose coral in cream. |
+| `candle_coral` | 19 x 16 x 28 | -2 | A bed of upright candles of coral, 26 tall, in honey. |
+| `candle_coral_l` | 19 x 16 x 28 | -2 | The candles in lilac. |
 | `elk_coral` | 26 x 28 x 16 | -2 | Broad flat antlers of coral that reach out, 30 wide and 16 high, in honey. |
 | `elk_coral_c` | 27 x 28 x 16 | -2 | The antlers in cream and rose. |
-| `moon_coral` | 33 x 31 x 19 | -2 | A great low dome of coral in lobes, 35 wide and 17 high, mint. |
-| `moon_coral_r` | 33 x 31 x 19 | -2 | The dome in rose. |
+| `moon_coral` | 34 x 31 x 19 | -2 | A great low dome of coral in lobes, 35 wide and 17 high, mint. |
+| `moon_coral_r` | 34 x 31 x 19 | -2 | The dome in rose. |
 | `sea_plume` | 11 x 11 x 28 | -1 | Soft plumes that sway, 27 tall, lilac. |
 | `sea_plume_r` | 11 x 10 x 28 | -1 | The plumes in rose. |
 | `glim_coral` | 11 x 11 x 13 | -1 | Short stalks with round lanterns that give a warm light, 10 high. |
@@ -676,27 +709,27 @@ What is giant in the deep of Abyss Miner.
 
 | Solid | Size, x y z | Lowest z | What it is |
 | --- | --- | --- | --- |
-| `kelp_giant_foot` | 41 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem. |
-| `kelp_giant` | 51 x 47 x 45 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end. |
+| `kelp_giant_foot` | 42 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem. |
+| `kelp_giant` | 50 x 47 x 46 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end. |
 | `kelp_giant_far` | 51 x 47 x 45 | 0 | The length of giant kelp for far off. |
-| `kelp_giant_top` | 58 x 53 x 35 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface. |
-| `kelp_giant_amber_foot` | 41 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem, in the amber of the east. |
-| `kelp_giant_amber` | 51 x 47 x 45 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end, in the amber of the east. |
+| `kelp_giant_top` | 58 x 52 x 36 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface. |
+| `kelp_giant_amber_foot` | 42 x 27 x 47 | -3 | The foot of a giant kelp: its holdfast, 22 wide, and the first 44 of its stem, in the amber of the east. |
+| `kelp_giant_amber` | 50 x 47 x 46 | -0 | A length of giant kelp, 44 of its stem, with seven blades and their floats. The next goes on its end, in the amber of the east. |
 | `kelp_giant_amber_far` | 51 x 47 x 45 | 0 | The length of giant kelp for far off, in the amber of the east. |
-| `kelp_giant_amber_top` | 58 x 53 x 35 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface, in the amber of the east. |
+| `kelp_giant_amber_top` | 58 x 52 x 36 | -0 | The top of a giant kelp, 34 high and 60 wide: it spreads under the surface, in the amber of the east. |
 | `fan_giant` | 214 x 38 x 149 | -12 | A giant sea fan of the wall, 150 high and 190 wide, wine red, that bows over to +y. |
 | `fan_giant_v` | 200 x 38 x 148 | -12 | The giant sea fan in plum. |
 | `fan_giant_g` | 203 x 38 x 151 | -12 | The giant sea fan in gold. |
-| `shelf_trunk` | 49 x 40 x 149 | -14 | The trunk of a giant shelf coral, 134 high, leaning to +x. |
-| `shelf_plate` | 124 x 113 x 24 | -20 | A plate of it, 124 wide, its rim pale. |
-| `shelf_trunk_r` | 49 x 40 x 148 | -14 | The trunk in rose. |
-| `shelf_plate_r` | 124 x 114 x 23 | -19 | The plate in rose. |
-| `tree_trunk` | 112 x 105 x 162 | -11 | The foot of a tree of the trench: roots 120 wide and a trunk to 150, 40 thick, with lit veins that climb it. |
-| `tree_mid` | 39 x 34 x 136 | -1 | The trunk of a tree of the trench from 150, where its origin is, to 280, forked in three at its top. |
-| `tree_bough` | 113 x 42 x 94 | -57 | A bough of a tree of the trench, 105 long along +x, that arches and hangs, with strands of lit pods. |
-| `tree_bough_b` | 83 x 42 x 75 | -45 | A shorter bough, 78 long. |
-| `bones_rib` | 46 x 235 x 235 | -17 | A joint of a leviathan's ribs, from the spine, 180 over its origin, to the floor on both sides, 226 wide. |
-| `bones_rib_broken` | 46 x 204 x 207 | -17 | The joint of ribs with its left one broken off short. |
+| `shelf_trunk` | 50 x 40 x 149 | -14 | The trunk of a giant shelf coral, 134 high, leaning to +x. |
+| `shelf_plate` | 121 x 113 x 24 | -20 | A plate of it, 124 wide, its rim pale. |
+| `shelf_trunk_r` | 50 x 40 x 148 | -14 | The trunk in rose. |
+| `shelf_plate_r` | 122 x 113 x 23 | -20 | The plate in rose. |
+| `tree_trunk` | 110 x 104 x 160 | -10 | The foot of a tree of the trench: roots 120 wide and a trunk to 150, 40 thick, with lit veins that climb it. |
+| `tree_mid` | 39 x 34 x 135 | -1 | The trunk of a tree of the trench from 150, where its origin is, to 280, forked in three at its top. |
+| `tree_bough` | 113 x 42 x 95 | -57 | A bough of a tree of the trench, 105 long along +x, that arches and hangs, with strands of lit pods. |
+| `tree_bough_b` | 83 x 42 x 76 | -45 | A shorter bough, 78 long. |
+| `bones_rib` | 46 x 237 x 235 | -17 | A joint of a leviathan's ribs, from the spine, 180 over its origin, to the floor on both sides, 226 wide. |
+| `bones_rib_broken` | 46 x 206 x 208 | -17 | The joint of ribs with its left one broken off short. |
 | `bones_joint` | 46 x 56 x 40 | -10 | A joint of a leviathan's tail or neck, 46 long, its middle at its origin, with its fins of bone. |
-| `bones_skull` | 235 x 118 x 124 | 8 | A leviathan's skull, 210 long and 104 wide, its jaws open to +x: a small sub fits between them. |
-| `bones_jaw` | 142 x 119 x 31 | 1 | The lower jaw of the skull, at the same place. |
+| `bones_skull` | 235 x 117 x 125 | 8 | A leviathan's skull, 210 long and 104 wide, its jaws open to +x: a small sub fits between them. |
+| `bones_jaw` | 143 x 119 x 31 | 0 | The lower jaw of the skull, at the same place. |

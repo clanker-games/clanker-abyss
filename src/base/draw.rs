@@ -74,8 +74,8 @@ macro_rules! shape {
     };
 }
 
-const ROOM: Shape = shape!("base_room": "base_room");
-const SUIT_BAY: Shape = shape!("base_suit": "base_suit");
+const ROOM: Shape = shape!("base_room": "base_room", "base_room_2");
+const SUIT_BAY: Shape = shape!("base_suit": "base_suit", "base_suit_2");
 const DOME: Shape = shape!("base_dome": "base_dome", "base_dome_2");
 const POOL: Shape = shape!("base_pool": "base_pool", "base_pool_2");
 const TUBE: Shape = shape!("base_tube": "base_tube");
@@ -88,7 +88,7 @@ const TURBINE: Shape = shape!("base_turbine": "base_turbine");
 const HEAT_TAP: Shape = shape!("base_tap": "base_tap");
 const LAMP_POST: Shape = shape!("base_lamp": "base_lamp");
 const SENTRY: Shape = shape!("base_sentry": "base_sentry");
-const RIG: Shape = shape!("base_rig": "base_rig");
+const RIG: Shape = shape!("base_rig": "base_rig", "base_rig_2");
 /// What joins a room, whose shell nearly fills its cell, and what joins a
 /// tube, to the cell's edge.
 const JOIN: Shape = shape!("base_join":);

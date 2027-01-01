@@ -412,7 +412,10 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, inside: bool
         }
     }
     if part != Part::Under {
-        for name in ["boat_hull", PAINT[craft.look.paint as usize], "boat_house", "boat_desks", "boat_rails", "boat_gear", "boat_stores"] {
+        for name in [
+            "boat_hull", "boat_hull_2", PAINT[craft.look.paint as usize], "boat_house", "boat_house_2", "boat_desks", "boat_rails",
+            "boat_gear", "boat_gear_2", "boat_stores", "boat_stores_2",
+        ] {
             solid(name, Vec3::ZERO, whole);
         }
         if !inside {

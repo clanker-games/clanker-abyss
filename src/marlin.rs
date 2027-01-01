@@ -426,7 +426,10 @@ pub fn draw(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, eye: Vec3, s
     }
     let rig = craft.rig.as_ref();
     if part != Part::Under {
-        for name in ["marlin_hull", PAINT[craft.look.paint as usize], "marlin_top", "marlin_frame", "marlin_rails", "marlin_gear"] {
+        for name in [
+            "marlin_hull", "marlin_hull_2", PAINT[craft.look.paint as usize], "marlin_top", "marlin_top_2", "marlin_frame",
+            "marlin_rails", "marlin_rails_2", "marlin_gear",
+        ] {
             solid(name, Vec3::ZERO, whole, shine);
         }
         // From under her roof the screen would hide the way ahead.
@@ -489,6 +492,9 @@ pub(crate) fn draw_call(craft: &Craft, d: &mut DrawList, part: Part, tick: u32, 
 const LINE: Color = Color::hex(0x2b_33_40);
 
 /// Her solids as a cradle holds her: on the water she draws herself.
-pub(crate) fn hung(paint: usize) -> [&'static str; 8] {
-    ["marlin_hull", "marlin_keel", PAINT[paint], "marlin_top", "marlin_frame", "marlin_rails", "marlin_gear", "marlin_glass"]
+pub(crate) fn hung(paint: usize) -> [&'static str; 11] {
+    [
+        "marlin_hull", "marlin_hull_2", "marlin_keel", PAINT[paint], "marlin_top", "marlin_top_2", "marlin_frame",
+        "marlin_rails", "marlin_rails_2", "marlin_gear", "marlin_glass",
+    ]
 }
