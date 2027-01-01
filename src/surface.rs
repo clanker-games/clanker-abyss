@@ -21,6 +21,7 @@ use std::sync::OnceLock;
 use engine::assets::Piece;
 use engine::prelude::*;
 
+use crate::puffs;
 use crate::heights::{CAY, LIGHT_ISLE, from_shore};
 use crate::{night, pieces, rim};
 use crate::water::Hides;
@@ -278,8 +279,10 @@ pub fn surface_mesh() -> String {
         text.push_str(&solid_text(name, &cloud(index as i32)));
     }
 
-    for (index, name) in SMOKE.into_iter().enumerate() {
-        text.push_str(&solid_text(name, &wisp(index as i32)));
+    for (names, keys) in puffs::DISCS {
+        for (index, name) in names.into_iter().enumerate() {
+            text.push_str(&solid_text(name, &disc(index as i32, keys[index])));
+        }
     }
 
     for (name, faces) in [("moon", moon()), ("glint", glint_of_light()), ("spark", spark())] {
@@ -432,12 +435,9 @@ fn draw_lighthouse(d: &mut DrawList, eye: Vec3, tick: u32) {
 /// The clouds' solids.
 const CLOUDS: [&str; 3] = ["cloud_0", "cloud_1", "cloud_2"];
 
-/// The lumps of a vent's smoke, `shoals::draw_smoke`'s.
-pub const SMOKE: [&str; 4] = ["smoke_0", "smoke_1", "smoke_2", "smoke_3"];
-
-/// One lump of smoke: a ragged disc 1 across that is turned to the eye, so
-/// that it has an edge and one tone, as smoke has, and no facets of a stone.
-fn wisp(index: i32) -> Vec<([Corner; 3], String)> {
+/// A ragged disc 1 across in one color, turned to the eye as it is drawn, so that it has
+/// one tone and no facets of a stone: a layer of a puff, `puffs::cloud`.
+fn disc(index: i32, key: &str) -> Vec<([Corner; 3], String)> {
     const POINTS: i32 = 11;
     let point = |n: i32| {
         let n = n % POINTS;
@@ -445,7 +445,6 @@ fn wisp(index: i32) -> Vec<([Corner; 3], String)> {
         let out = 40.0 + (mixed(n, index, 440) % 17) as f32;
         (0, (cos * out).round() as i32, (sin * out).round() as i32)
     };
-    let key = ["K nudge 6 0", "L nudge 4 -3", "L nudge 4 0", "K nudge 6 4"][index as usize % 4];
     (0..POINTS)
         .map(|n| ([(4, 0, 0), point(n), point(n + 1)], key.to_string()))
         .collect()

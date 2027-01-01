@@ -30,7 +30,9 @@ use crate::seabed::{
 };
 use crate::leviathans::{self, Does, Elder, LeviathanTuning};
 use crate::pieces;
+use crate::puffs::{self, Stuff};
 use crate::sharks::{self, Blood, SharkTuning};
+use crate::stirs::Hurt;
 use crate::squid::{self, Arms, Grip, GripTuning};
 use crate::water::{self, Hides};
 use crate::supply::goods::Good;
@@ -193,7 +195,7 @@ impl Kind {
     }
 
     /// How far from its middle there may be something of it, as it is drawn.
-    const fn long(self) -> f32 {
+    pub(crate) const fn long(self) -> f32 {
         match self {
             Kind::Warden => 260.0,
             Kind::WhaleShark => calm::LONG,
@@ -552,7 +554,7 @@ pub struct Creature {
 
 impl Creature {
     /// Where one is drawn, how it lies and how it moves.
-    fn drawn(&self, eye: Vec3, reach: f32, tick: u32) -> (Vec3, Turn3, Motion) {
+    pub(crate) fn drawn(&self, eye: Vec3, reach: f32, tick: u32) -> (Vec3, Turn3, Motion) {
         let mut pos = self.pos;
         let (mut bite, mut roll) = (stroke(self.mood).1, 0.0);
         if self.kind.calm() {
@@ -569,7 +571,7 @@ impl Creature {
             pos.z += swell(pos.ground(), tick) * smooth((pos.z + 44.0) / 26.0);
         }
         let turn = pointing(self.heading, self.tilt);
-        let motion = Motion { beat: self.beat, bite, bend: self.bend, seen: Some((eye, reach)), arms: Arms::of(self, turn), dry: None };
+        let motion = Motion { beat: self.beat, bite, bend: self.bend, seen: Some((eye, reach)), arms: Arms::of(self, turn), ..Motion::default() };
         (pos, turn * Turn3::about(vec3(1.0, 0.0, 0.0), roll), motion)
     }
 
@@ -1205,15 +1207,26 @@ impl Life {
     }
 
     /// The creatures' part of the scene. None farther than `reach` from `eye`.
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
+    /// Those of `hurts` were hit of late, and flinch.
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides, hurts: &[Hurt]) {
         for creature in &self.creatures {
             let long = creature.kind.long();
             if (creature.pos - eye).length() > reach + long || hides(creature.pos, long * 1.6) {
                 continue;
             }
-            let (pos, turn, motion) = creature.drawn(eye, reach, tick);
+            let (mut pos, mut turn, mut motion) = creature.drawn(eye, reach, tick);
             let tag = (creature.kind.tag(), creature.id);
-            let (beast, size) = creature.kind.beast();
+            let (beast, mut size) = creature.kind.beast();
+            if let Some(hurt) = hurts.iter().find(|hurt| hurt.id == creature.id) {
+                // A jolt through it, soon over: less of one the larger it is.
+                let left = hurt.left(tick) * if creature.kind.leviathan() { 0.4 } else { 1.0 };
+                let shakes = trig::sin(tick.wrapping_sub(hurt.born) as f32 * 2.1) * left;
+                pos = pos + turn.apply(vec3(0.0, shakes * 1.6, shakes * 0.7));
+                turn = turn * Turn3::about(vec3(1.0, 0.0, 0.0), shakes * 0.35);
+                motion.bend = (motion.bend + shakes * 0.8).clamp(-1.0, 1.0);
+                motion.bite = (motion.bite + left * 0.7).min(1.0);
+                size *= 1.0 + 0.06 * left;
+            }
             beasts::draw(d, beast, pos, turn, size, &motion, tag);
             if creature.kind == Kind::WhaleShark {
                 for (n, &(x, y, z)) in (0_u32..).zip(&calm::PILOTS) {
@@ -1273,11 +1286,7 @@ fn draw_ink(d: &mut DrawList, clouds: &[(Vec3, u32)], eye: Vec3, reach: f32, tic
             if size < 0.3 {
                 continue;
             }
-            d.solid("ink", at + off)
-                .scale(size)
-                .orient(Turn3::about(vec3(0.3, 0.8, 0.5), age * 0.004 * draw(4) + n as f32))
-                .no_shadow()
-                .tag("ink", id as u32);
+            puffs::cloud(d, Stuff::Ink, at + off, eye, (size * 1.5, 1.0), n * 17 + id as u32, tick, ("ink", id as u32));
         }
     }
 }

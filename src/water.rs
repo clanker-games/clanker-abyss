@@ -719,6 +719,9 @@ pub fn step_bubbles(bubbles: &mut Vec<Bubble>, tick: u32) {
     bubbles.retain(|bubble| tick.wrapping_sub(bubble.born) < BUBBLE_STEPS);
 }
 
+/// How much of what is behind it a bubble hides.
+pub const BUBBLE: f32 = 0.7;
+
 /// The bubbles, each risen by its age and wobbling.
 pub fn draw_bubbles(d: &mut DrawList, bubbles: &[Bubble], tick: u32) {
     for (id, bubble) in bubbles.iter().enumerate() {
@@ -730,6 +733,7 @@ pub fn draw_bubbles(d: &mut DrawList, bubbles: &[Bubble], tick: u32) {
         }
         d.solid("bubble", at)
             .scale(0.35 + (bubble.born % 5) as f32 * 0.12)
+            .glass(BUBBLE)
             .no_shadow()
             .tag("bubble", id as u32);
     }

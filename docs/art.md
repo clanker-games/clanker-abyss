@@ -486,7 +486,6 @@ Abyss Miner's creatures.
 | `squid_cord` | 21 x 5 x 4 | -2 | A length of the giant squid's two long arms, 18 along +x, as thick at one end as at the other. |
 | `squid_club` | 35 x 13 x 8 | -5 | The hooked club at the end of each long arm of the giant squid, 34 along +x; its suckers and hooks are on its -z side. |
 | `bait` | 17 x 8 x 9 | -4 | A maw's heart, the great bait: a lump of dark meat with its lure still alight in it, 9 across. |
-| `ink` | 2 x 2 x 2 | -1 | A ball of a cloud of ink, 1 to each side; the game heaps and swells them. |
 
 ## rooms.mesh
 

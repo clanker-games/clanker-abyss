@@ -6584,7 +6584,7 @@ triangle c130 c112 c131 8
 triangle c112 c114 c131 8
 triangle c131 c114 c116 8
 
-solid smoke_0
+solid puff_sand_0
 corner c0 0.04 0 0
 corner c1 0 0.41 0
 corner c2 0 0.47 0.3
@@ -6597,19 +6597,19 @@ corner c8 0 -0.3 -0.35
 corner c9 0 -0.06 -0.45
 corner c10 0 0.2 -0.45
 corner c11 0 0.34 -0.22
-triangle c0 c1 c2 K nudge 6 0
-triangle c0 c2 c3 K nudge 6 0
-triangle c0 c3 c4 K nudge 6 0
-triangle c0 c4 c5 K nudge 6 0
-triangle c0 c5 c6 K nudge 6 0
-triangle c0 c6 c7 K nudge 6 0
-triangle c0 c7 c8 K nudge 6 0
-triangle c0 c8 c9 K nudge 6 0
-triangle c0 c9 c10 K nudge 6 0
-triangle c0 c10 c11 K nudge 6 0
-triangle c0 c11 c1 K nudge 6 0
+triangle c0 c1 c2 a nudge 0 6
+triangle c0 c2 c3 a nudge 0 6
+triangle c0 c3 c4 a nudge 0 6
+triangle c0 c4 c5 a nudge 0 6
+triangle c0 c5 c6 a nudge 0 6
+triangle c0 c6 c7 a nudge 0 6
+triangle c0 c7 c8 a nudge 0 6
+triangle c0 c8 c9 a nudge 0 6
+triangle c0 c9 c10 a nudge 0 6
+triangle c0 c10 c11 a nudge 0 6
+triangle c0 c11 c1 a nudge 0 6
 
-solid smoke_1
+solid puff_sand_1
 corner c0 0.04 0 0
 corner c1 0 0.42 0
 corner c2 0 0.41 0.26
@@ -6622,19 +6622,19 @@ corner c8 0 -0.27 -0.31
 corner c9 0 -0.07 -0.47
 corner c10 0 0.17 -0.37
 corner c11 0 0.35 -0.23
-triangle c0 c1 c2 L nudge 4 -3
-triangle c0 c2 c3 L nudge 4 -3
-triangle c0 c3 c4 L nudge 4 -3
-triangle c0 c4 c5 L nudge 4 -3
-triangle c0 c5 c6 L nudge 4 -3
-triangle c0 c6 c7 L nudge 4 -3
-triangle c0 c7 c8 L nudge 4 -3
-triangle c0 c8 c9 L nudge 4 -3
-triangle c0 c9 c10 L nudge 4 -3
-triangle c0 c10 c11 L nudge 4 -3
-triangle c0 c11 c1 L nudge 4 -3
+triangle c0 c1 c2 b nudge 0 -2
+triangle c0 c2 c3 b nudge 0 -2
+triangle c0 c3 c4 b nudge 0 -2
+triangle c0 c4 c5 b nudge 0 -2
+triangle c0 c5 c6 b nudge 0 -2
+triangle c0 c6 c7 b nudge 0 -2
+triangle c0 c7 c8 b nudge 0 -2
+triangle c0 c8 c9 b nudge 0 -2
+triangle c0 c9 c10 b nudge 0 -2
+triangle c0 c10 c11 b nudge 0 -2
+triangle c0 c11 c1 b nudge 0 -2
 
-solid smoke_2
+solid puff_sand_2
 corner c0 0.04 0 0
 corner c1 0 0.42 0
 corner c2 0 0.34 0.22
@@ -6647,19 +6647,19 @@ corner c8 0 -0.36 -0.42
 corner c9 0 -0.07 -0.46
 corner c10 0 0.21 -0.45
 corner c11 0 0.39 -0.25
-triangle c0 c1 c2 L nudge 4 0
-triangle c0 c2 c3 L nudge 4 0
-triangle c0 c3 c4 L nudge 4 0
-triangle c0 c4 c5 L nudge 4 0
-triangle c0 c5 c6 L nudge 4 0
-triangle c0 c6 c7 L nudge 4 0
-triangle c0 c7 c8 L nudge 4 0
-triangle c0 c8 c9 L nudge 4 0
-triangle c0 c9 c10 L nudge 4 0
-triangle c0 c10 c11 L nudge 4 0
-triangle c0 c11 c1 L nudge 4 0
+triangle c0 c1 c2 b nudge 0 14
+triangle c0 c2 c3 b nudge 0 14
+triangle c0 c3 c4 b nudge 0 14
+triangle c0 c4 c5 b nudge 0 14
+triangle c0 c5 c6 b nudge 0 14
+triangle c0 c6 c7 b nudge 0 14
+triangle c0 c7 c8 b nudge 0 14
+triangle c0 c8 c9 b nudge 0 14
+triangle c0 c9 c10 b nudge 0 14
+triangle c0 c10 c11 b nudge 0 14
+triangle c0 c11 c1 b nudge 0 14
 
-solid smoke_3
+solid puff_sand_3
 corner c0 0.04 0 0
 corner c1 0 0.56 0
 corner c2 0 0.4 0.25
@@ -6672,17 +6672,517 @@ corner c8 0 -0.27 -0.31
 corner c9 0 -0.07 -0.5
 corner c10 0 0.18 -0.4
 corner c11 0 0.4 -0.26
-triangle c0 c1 c2 K nudge 6 4
-triangle c0 c2 c3 K nudge 6 4
-triangle c0 c3 c4 K nudge 6 4
-triangle c0 c4 c5 K nudge 6 4
-triangle c0 c5 c6 K nudge 6 4
-triangle c0 c6 c7 K nudge 6 4
-triangle c0 c7 c8 K nudge 6 4
-triangle c0 c8 c9 K nudge 6 4
-triangle c0 c9 c10 K nudge 6 4
-triangle c0 c10 c11 K nudge 6 4
-triangle c0 c11 c1 K nudge 6 4
+triangle c0 c1 c2 c nudge 0 6
+triangle c0 c2 c3 c nudge 0 6
+triangle c0 c3 c4 c nudge 0 6
+triangle c0 c4 c5 c nudge 0 6
+triangle c0 c5 c6 c nudge 0 6
+triangle c0 c6 c7 c nudge 0 6
+triangle c0 c7 c8 c nudge 0 6
+triangle c0 c8 c9 c nudge 0 6
+triangle c0 c9 c10 c nudge 0 6
+triangle c0 c10 c11 c nudge 0 6
+triangle c0 c11 c1 c nudge 0 6
+
+solid puff_mud_0
+corner c0 0.04 0 0
+corner c1 0 0.41 0
+corner c2 0 0.47 0.3
+corner c3 0 0.22 0.47
+corner c4 0 -0.06 0.44
+corner c5 0 -0.31 0.36
+corner c6 0 -0.52 0.15
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.3 -0.35
+corner c9 0 -0.06 -0.45
+corner c10 0 0.2 -0.45
+corner c11 0 0.34 -0.22
+triangle c0 c1 c2 K
+triangle c0 c2 c3 K
+triangle c0 c3 c4 K
+triangle c0 c4 c5 K
+triangle c0 c5 c6 K
+triangle c0 c6 c7 K
+triangle c0 c7 c8 K
+triangle c0 c8 c9 K
+triangle c0 c9 c10 K
+triangle c0 c10 c11 K
+triangle c0 c11 c1 K
+
+solid puff_mud_1
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.41 0.26
+corner c3 0 0.2 0.44
+corner c4 0 -0.07 0.48
+corner c5 0 -0.35 0.41
+corner c6 0 -0.47 0.14
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.47
+corner c10 0 0.17 -0.37
+corner c11 0 0.35 -0.23
+triangle c0 c1 c2 K nudge 4 6
+triangle c0 c2 c3 K nudge 4 6
+triangle c0 c3 c4 K nudge 4 6
+triangle c0 c4 c5 K nudge 4 6
+triangle c0 c5 c6 K nudge 4 6
+triangle c0 c6 c7 K nudge 4 6
+triangle c0 c7 c8 K nudge 4 6
+triangle c0 c8 c9 K nudge 4 6
+triangle c0 c9 c10 K nudge 4 6
+triangle c0 c10 c11 K nudge 4 6
+triangle c0 c11 c1 K nudge 4 6
+
+solid puff_mud_2
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.34 0.22
+corner c3 0 0.23 0.51
+corner c4 0 -0.07 0.5
+corner c5 0 -0.29 0.33
+corner c6 0 -0.54 0.16
+corner c7 0 -0.51 -0.15
+corner c8 0 -0.36 -0.42
+corner c9 0 -0.07 -0.46
+corner c10 0 0.21 -0.45
+corner c11 0 0.39 -0.25
+triangle c0 c1 c2 L nudge 8 2
+triangle c0 c2 c3 L nudge 8 2
+triangle c0 c3 c4 L nudge 8 2
+triangle c0 c4 c5 L nudge 8 2
+triangle c0 c5 c6 L nudge 8 2
+triangle c0 c6 c7 L nudge 8 2
+triangle c0 c7 c8 L nudge 8 2
+triangle c0 c8 c9 L nudge 8 2
+triangle c0 c9 c10 L nudge 8 2
+triangle c0 c10 c11 L nudge 8 2
+triangle c0 c11 c1 L nudge 8 2
+
+solid puff_mud_3
+corner c0 0.04 0 0
+corner c1 0 0.56 0
+corner c2 0 0.4 0.25
+corner c3 0 0.22 0.49
+corner c4 0 -0.06 0.44
+corner c5 0 -0.32 0.37
+corner c6 0 -0.42 0.12
+corner c7 0 -0.45 -0.13
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.5
+corner c10 0 0.18 -0.4
+corner c11 0 0.4 -0.26
+triangle c0 c1 c2 M nudge 6 -2
+triangle c0 c2 c3 M nudge 6 -2
+triangle c0 c3 c4 M nudge 6 -2
+triangle c0 c4 c5 M nudge 6 -2
+triangle c0 c5 c6 M nudge 6 -2
+triangle c0 c6 c7 M nudge 6 -2
+triangle c0 c7 c8 M nudge 6 -2
+triangle c0 c8 c9 M nudge 6 -2
+triangle c0 c9 c10 M nudge 6 -2
+triangle c0 c10 c11 M nudge 6 -2
+triangle c0 c11 c1 M nudge 6 -2
+
+solid puff_blood_0
+corner c0 0.04 0 0
+corner c1 0 0.41 0
+corner c2 0 0.47 0.3
+corner c3 0 0.22 0.47
+corner c4 0 -0.06 0.44
+corner c5 0 -0.31 0.36
+corner c6 0 -0.52 0.15
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.3 -0.35
+corner c9 0 -0.06 -0.45
+corner c10 0 0.2 -0.45
+corner c11 0 0.34 -0.22
+triangle c0 c1 c2 u nudge 16 -14
+triangle c0 c2 c3 u nudge 16 -14
+triangle c0 c3 c4 u nudge 16 -14
+triangle c0 c4 c5 u nudge 16 -14
+triangle c0 c5 c6 u nudge 16 -14
+triangle c0 c6 c7 u nudge 16 -14
+triangle c0 c7 c8 u nudge 16 -14
+triangle c0 c8 c9 u nudge 16 -14
+triangle c0 c9 c10 u nudge 16 -14
+triangle c0 c10 c11 u nudge 16 -14
+triangle c0 c11 c1 u nudge 16 -14
+
+solid puff_blood_1
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.41 0.26
+corner c3 0 0.2 0.44
+corner c4 0 -0.07 0.48
+corner c5 0 -0.35 0.41
+corner c6 0 -0.47 0.14
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.47
+corner c10 0 0.17 -0.37
+corner c11 0 0.35 -0.23
+triangle c0 c1 c2 u nudge 15 -9
+triangle c0 c2 c3 u nudge 15 -9
+triangle c0 c3 c4 u nudge 15 -9
+triangle c0 c4 c5 u nudge 15 -9
+triangle c0 c5 c6 u nudge 15 -9
+triangle c0 c6 c7 u nudge 15 -9
+triangle c0 c7 c8 u nudge 15 -9
+triangle c0 c8 c9 u nudge 15 -9
+triangle c0 c9 c10 u nudge 15 -9
+triangle c0 c10 c11 u nudge 15 -9
+triangle c0 c11 c1 u nudge 15 -9
+
+solid puff_blood_2
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.34 0.22
+corner c3 0 0.23 0.51
+corner c4 0 -0.07 0.5
+corner c5 0 -0.29 0.33
+corner c6 0 -0.54 0.16
+corner c7 0 -0.51 -0.15
+corner c8 0 -0.36 -0.42
+corner c9 0 -0.07 -0.46
+corner c10 0 0.21 -0.45
+corner c11 0 0.39 -0.25
+triangle c0 c1 c2 u nudge 14 -4
+triangle c0 c2 c3 u nudge 14 -4
+triangle c0 c3 c4 u nudge 14 -4
+triangle c0 c4 c5 u nudge 14 -4
+triangle c0 c5 c6 u nudge 14 -4
+triangle c0 c6 c7 u nudge 14 -4
+triangle c0 c7 c8 u nudge 14 -4
+triangle c0 c8 c9 u nudge 14 -4
+triangle c0 c9 c10 u nudge 14 -4
+triangle c0 c10 c11 u nudge 14 -4
+triangle c0 c11 c1 u nudge 14 -4
+
+solid puff_blood_3
+corner c0 0.04 0 0
+corner c1 0 0.56 0
+corner c2 0 0.4 0.25
+corner c3 0 0.22 0.49
+corner c4 0 -0.06 0.44
+corner c5 0 -0.32 0.37
+corner c6 0 -0.42 0.12
+corner c7 0 -0.45 -0.13
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.5
+corner c10 0 0.18 -0.4
+corner c11 0 0.4 -0.26
+triangle c0 c1 c2 u nudge 12 2
+triangle c0 c2 c3 u nudge 12 2
+triangle c0 c3 c4 u nudge 12 2
+triangle c0 c4 c5 u nudge 12 2
+triangle c0 c5 c6 u nudge 12 2
+triangle c0 c6 c7 u nudge 12 2
+triangle c0 c7 c8 u nudge 12 2
+triangle c0 c8 c9 u nudge 12 2
+triangle c0 c9 c10 u nudge 12 2
+triangle c0 c10 c11 u nudge 12 2
+triangle c0 c11 c1 u nudge 12 2
+
+solid puff_smoke_0
+corner c0 0.04 0 0
+corner c1 0 0.41 0
+corner c2 0 0.47 0.3
+corner c3 0 0.22 0.47
+corner c4 0 -0.06 0.44
+corner c5 0 -0.31 0.36
+corner c6 0 -0.52 0.15
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.3 -0.35
+corner c9 0 -0.06 -0.45
+corner c10 0 0.2 -0.45
+corner c11 0 0.34 -0.22
+triangle c0 c1 c2 K nudge 0 -8
+triangle c0 c2 c3 K nudge 0 -8
+triangle c0 c3 c4 K nudge 0 -8
+triangle c0 c4 c5 K nudge 0 -8
+triangle c0 c5 c6 K nudge 0 -8
+triangle c0 c6 c7 K nudge 0 -8
+triangle c0 c7 c8 K nudge 0 -8
+triangle c0 c8 c9 K nudge 0 -8
+triangle c0 c9 c10 K nudge 0 -8
+triangle c0 c10 c11 K nudge 0 -8
+triangle c0 c11 c1 K nudge 0 -8
+
+solid puff_smoke_1
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.41 0.26
+corner c3 0 0.2 0.44
+corner c4 0 -0.07 0.48
+corner c5 0 -0.35 0.41
+corner c6 0 -0.47 0.14
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.47
+corner c10 0 0.17 -0.37
+corner c11 0 0.35 -0.23
+triangle c0 c1 c2 K nudge 0 -3
+triangle c0 c2 c3 K nudge 0 -3
+triangle c0 c3 c4 K nudge 0 -3
+triangle c0 c4 c5 K nudge 0 -3
+triangle c0 c5 c6 K nudge 0 -3
+triangle c0 c6 c7 K nudge 0 -3
+triangle c0 c7 c8 K nudge 0 -3
+triangle c0 c8 c9 K nudge 0 -3
+triangle c0 c9 c10 K nudge 0 -3
+triangle c0 c10 c11 K nudge 0 -3
+triangle c0 c11 c1 K nudge 0 -3
+
+solid puff_smoke_2
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.34 0.22
+corner c3 0 0.23 0.51
+corner c4 0 -0.07 0.5
+corner c5 0 -0.29 0.33
+corner c6 0 -0.54 0.16
+corner c7 0 -0.51 -0.15
+corner c8 0 -0.36 -0.42
+corner c9 0 -0.07 -0.46
+corner c10 0 0.21 -0.45
+corner c11 0 0.39 -0.25
+triangle c0 c1 c2 K nudge 4 3
+triangle c0 c2 c3 K nudge 4 3
+triangle c0 c3 c4 K nudge 4 3
+triangle c0 c4 c5 K nudge 4 3
+triangle c0 c5 c6 K nudge 4 3
+triangle c0 c6 c7 K nudge 4 3
+triangle c0 c7 c8 K nudge 4 3
+triangle c0 c8 c9 K nudge 4 3
+triangle c0 c9 c10 K nudge 4 3
+triangle c0 c10 c11 K nudge 4 3
+triangle c0 c11 c1 K nudge 4 3
+
+solid puff_smoke_3
+corner c0 0.04 0 0
+corner c1 0 0.56 0
+corner c2 0 0.4 0.25
+corner c3 0 0.22 0.49
+corner c4 0 -0.06 0.44
+corner c5 0 -0.32 0.37
+corner c6 0 -0.42 0.12
+corner c7 0 -0.45 -0.13
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.5
+corner c10 0 0.18 -0.4
+corner c11 0 0.4 -0.26
+triangle c0 c1 c2 L nudge 0 -2
+triangle c0 c2 c3 L nudge 0 -2
+triangle c0 c3 c4 L nudge 0 -2
+triangle c0 c4 c5 L nudge 0 -2
+triangle c0 c5 c6 L nudge 0 -2
+triangle c0 c6 c7 L nudge 0 -2
+triangle c0 c7 c8 L nudge 0 -2
+triangle c0 c8 c9 L nudge 0 -2
+triangle c0 c9 c10 L nudge 0 -2
+triangle c0 c10 c11 L nudge 0 -2
+triangle c0 c11 c1 L nudge 0 -2
+
+solid puff_ink_0
+corner c0 0.04 0 0
+corner c1 0 0.41 0
+corner c2 0 0.47 0.3
+corner c3 0 0.22 0.47
+corner c4 0 -0.06 0.44
+corner c5 0 -0.31 0.36
+corner c6 0 -0.52 0.15
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.3 -0.35
+corner c9 0 -0.06 -0.45
+corner c10 0 0.2 -0.45
+corner c11 0 0.34 -0.22
+triangle c0 c1 c2 9 nudge 0 4
+triangle c0 c2 c3 9 nudge 0 4
+triangle c0 c3 c4 9 nudge 0 4
+triangle c0 c4 c5 9 nudge 0 4
+triangle c0 c5 c6 9 nudge 0 4
+triangle c0 c6 c7 9 nudge 0 4
+triangle c0 c7 c8 9 nudge 0 4
+triangle c0 c8 c9 9 nudge 0 4
+triangle c0 c9 c10 9 nudge 0 4
+triangle c0 c10 c11 9 nudge 0 4
+triangle c0 c11 c1 9 nudge 0 4
+
+solid puff_ink_1
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.41 0.26
+corner c3 0 0.2 0.44
+corner c4 0 -0.07 0.48
+corner c5 0 -0.35 0.41
+corner c6 0 -0.47 0.14
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.47
+corner c10 0 0.17 -0.37
+corner c11 0 0.35 -0.23
+triangle c0 c1 c2 9
+triangle c0 c2 c3 9
+triangle c0 c3 c4 9
+triangle c0 c4 c5 9
+triangle c0 c5 c6 9
+triangle c0 c6 c7 9
+triangle c0 c7 c8 9
+triangle c0 c8 c9 9
+triangle c0 c9 c10 9
+triangle c0 c10 c11 9
+triangle c0 c11 c1 9
+
+solid puff_ink_2
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.34 0.22
+corner c3 0 0.23 0.51
+corner c4 0 -0.07 0.5
+corner c5 0 -0.29 0.33
+corner c6 0 -0.54 0.16
+corner c7 0 -0.51 -0.15
+corner c8 0 -0.36 -0.42
+corner c9 0 -0.07 -0.46
+corner c10 0 0.21 -0.45
+corner c11 0 0.39 -0.25
+triangle c0 c1 c2 9 nudge 0 -2
+triangle c0 c2 c3 9 nudge 0 -2
+triangle c0 c3 c4 9 nudge 0 -2
+triangle c0 c4 c5 9 nudge 0 -2
+triangle c0 c5 c6 9 nudge 0 -2
+triangle c0 c6 c7 9 nudge 0 -2
+triangle c0 c7 c8 9 nudge 0 -2
+triangle c0 c8 c9 9 nudge 0 -2
+triangle c0 c9 c10 9 nudge 0 -2
+triangle c0 c10 c11 9 nudge 0 -2
+triangle c0 c11 c1 9 nudge 0 -2
+
+solid puff_ink_3
+corner c0 0.04 0 0
+corner c1 0 0.56 0
+corner c2 0 0.4 0.25
+corner c3 0 0.22 0.49
+corner c4 0 -0.06 0.44
+corner c5 0 -0.32 0.37
+corner c6 0 -0.42 0.12
+corner c7 0 -0.45 -0.13
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.5
+corner c10 0 0.18 -0.4
+corner c11 0 0.4 -0.26
+triangle c0 c1 c2 9 nudge 0 -4
+triangle c0 c2 c3 9 nudge 0 -4
+triangle c0 c3 c4 9 nudge 0 -4
+triangle c0 c4 c5 9 nudge 0 -4
+triangle c0 c5 c6 9 nudge 0 -4
+triangle c0 c6 c7 9 nudge 0 -4
+triangle c0 c7 c8 9 nudge 0 -4
+triangle c0 c8 c9 9 nudge 0 -4
+triangle c0 c9 c10 9 nudge 0 -4
+triangle c0 c10 c11 9 nudge 0 -4
+triangle c0 c11 c1 9 nudge 0 -4
+
+solid puff_foam_0
+corner c0 0.04 0 0
+corner c1 0 0.41 0
+corner c2 0 0.47 0.3
+corner c3 0 0.22 0.47
+corner c4 0 -0.06 0.44
+corner c5 0 -0.31 0.36
+corner c6 0 -0.52 0.15
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.3 -0.35
+corner c9 0 -0.06 -0.45
+corner c10 0 0.2 -0.45
+corner c11 0 0.34 -0.22
+triangle c0 c1 c2 7
+triangle c0 c2 c3 7
+triangle c0 c3 c4 7
+triangle c0 c4 c5 7
+triangle c0 c5 c6 7
+triangle c0 c6 c7 7
+triangle c0 c7 c8 7
+triangle c0 c8 c9 7
+triangle c0 c9 c10 7
+triangle c0 c10 c11 7
+triangle c0 c11 c1 7
+
+solid puff_foam_1
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.41 0.26
+corner c3 0 0.2 0.44
+corner c4 0 -0.07 0.48
+corner c5 0 -0.35 0.41
+corner c6 0 -0.47 0.14
+corner c7 0 -0.5 -0.15
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.47
+corner c10 0 0.17 -0.37
+corner c11 0 0.35 -0.23
+triangle c0 c1 c2 7 nudge 0 4
+triangle c0 c2 c3 7 nudge 0 4
+triangle c0 c3 c4 7 nudge 0 4
+triangle c0 c4 c5 7 nudge 0 4
+triangle c0 c5 c6 7 nudge 0 4
+triangle c0 c6 c7 7 nudge 0 4
+triangle c0 c7 c8 7 nudge 0 4
+triangle c0 c8 c9 7 nudge 0 4
+triangle c0 c9 c10 7 nudge 0 4
+triangle c0 c10 c11 7 nudge 0 4
+triangle c0 c11 c1 7 nudge 0 4
+
+solid puff_foam_2
+corner c0 0.04 0 0
+corner c1 0 0.42 0
+corner c2 0 0.34 0.22
+corner c3 0 0.23 0.51
+corner c4 0 -0.07 0.5
+corner c5 0 -0.29 0.33
+corner c6 0 -0.54 0.16
+corner c7 0 -0.51 -0.15
+corner c8 0 -0.36 -0.42
+corner c9 0 -0.07 -0.46
+corner c10 0 0.21 -0.45
+corner c11 0 0.39 -0.25
+triangle c0 c1 c2 8 nudge 0 -4
+triangle c0 c2 c3 8 nudge 0 -4
+triangle c0 c3 c4 8 nudge 0 -4
+triangle c0 c4 c5 8 nudge 0 -4
+triangle c0 c5 c6 8 nudge 0 -4
+triangle c0 c6 c7 8 nudge 0 -4
+triangle c0 c7 c8 8 nudge 0 -4
+triangle c0 c8 c9 8 nudge 0 -4
+triangle c0 c9 c10 8 nudge 0 -4
+triangle c0 c10 c11 8 nudge 0 -4
+triangle c0 c11 c1 8 nudge 0 -4
+
+solid puff_foam_3
+corner c0 0.04 0 0
+corner c1 0 0.56 0
+corner c2 0 0.4 0.25
+corner c3 0 0.22 0.49
+corner c4 0 -0.06 0.44
+corner c5 0 -0.32 0.37
+corner c6 0 -0.42 0.12
+corner c7 0 -0.45 -0.13
+corner c8 0 -0.27 -0.31
+corner c9 0 -0.07 -0.5
+corner c10 0 0.18 -0.4
+corner c11 0 0.4 -0.26
+triangle c0 c1 c2 8
+triangle c0 c2 c3 8
+triangle c0 c3 c4 8
+triangle c0 c4 c5 8
+triangle c0 c5 c6 8
+triangle c0 c6 c7 8
+triangle c0 c7 c8 8
+triangle c0 c8 c9 8
+triangle c0 c9 c10 8
+triangle c0 c10 c11 8
+triangle c0 c11 c1 8
 
 solid moon
 corner c0 0 0 0

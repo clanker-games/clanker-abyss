@@ -57,6 +57,7 @@ mod send_off;
 mod shore;
 mod sites;
 mod squid;
+mod stirs;
 mod supply_balance;
 mod supply_gauges;
 mod supply_hands;

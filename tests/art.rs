@@ -87,7 +87,7 @@ fn every_part_of_every_figure_is_in_the_assets() {
                 bend: 0.5,
                 seen: None,
                 arms: None,
-                dry: None,
+                ..Motion::default()
             };
             beasts::draw(
                 d,

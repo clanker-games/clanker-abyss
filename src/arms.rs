@@ -527,7 +527,7 @@ impl Blast {
                 continue;
             }
             let wide = size * (0.011 + 0.007 * (bubble % 4) as f32);
-            d.solid("bubble", at).scale(wide * (share * 6.0).min(1.0) * (1.0 - share * share)).no_shadow().tag("blast", id);
+            d.solid("bubble", at).scale(wide * (share * 6.0).min(1.0) * (1.0 - share * share)).glass(water::BUBBLE).no_shadow().tag("blast", id);
         }
     }
 }

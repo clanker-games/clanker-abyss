@@ -131,7 +131,7 @@ fn the_waves_throw_the_suns_light_and_the_moons_near_the_surface() {
     let reef = vec3(3050.0, 4330.0, -30.0);
     let (noon, dusk, night) = (DAY / 4, DAY * 66 / 100, DAY * 8 / 10);
     let day = at(reef, noon);
-    assert_eq!(strong(day), [128, 115]);
+    assert_eq!(strong(day), [128, 133]);
     assert_eq!(day.unwrap().tick, noon);
     let less = strong(at(reef, dusk));
     let moon = strong(at(reef, night));

@@ -2402,13 +2402,6 @@ def squid_club():
     return s
 
 
-def ink():
-    s = Solid("ink", "A ball of a cloud of ink, 1 to each side; the game heaps and swells them.")
-    s.ball((0, 0, 0), (0.97, 1.01, 0.92), lambda span, side: "9" if (span + side) % 2 else ("K", (0, -9)), sides=9, levels=4)
-    s.rough(0.07, seed=16)
-    return s
-
-
 # What a maw leaves that the giant squid comes for.
 
 
@@ -2534,6 +2527,5 @@ SOLIDS = [
     squid_cord(),
     squid_club(),
     bait(),
-    ink(),
 ]
 SOLIDS = [part for solid in SOLIDS for part in (with_mirror(solid) if solid.name in SIDED else [solid])]

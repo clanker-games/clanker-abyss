@@ -8,10 +8,9 @@ use std::sync::OnceLock;
 use engine::prelude::*;
 
 use crate::seabed::{EAST, SOUTH, Stands, Zone, floor_height, mixed, roof, spots_near};
-use crate::surface::SMOKE;
+use crate::puffs::{self, Stuff};
 use crate::pieces;
 use crate::water::{self, Hides};
-use crate::ways::{heading_tilt, pointing};
 
 /// The squares shoals live in, one or none to each.
 const SQUARE: f32 = 300.0;
@@ -161,14 +160,9 @@ pub fn draw_smoke(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hid
             if size < 0.6 || at.z > -6.0 {
                 continue;
             }
-            // Flat to the eye, and turning slowly in its own plane.
-            let (heading, tilt) = heading_tilt(eye - at);
-            let roll = Turn3::about(vec3(1.0, 0.0, 0.0), t * 2.0 + (own % 6) as f32);
-            d.solid(SMOKE[own as usize % SMOKE.len()], at)
-                .orient(pointing(heading, tilt) * roll)
-                .scale(size * 1.3)
-                .no_shadow()
-                .tag("smoke", id);
+            // Thick at the mouth, and thinner the more it has spread.
+            let cover = 0.95 - 0.45 * t;
+            puffs::cloud(d, Stuff::Smoke, at, eye, (size * 1.7, cover), own, tick, ("smoke", id));
             if t < 0.35 {
                 let at = mouth + vec3(sin * t * 26.0, cos * t * 26.0, t * high * 3.4);
                 let size = 1.6 * (1.0 - t * 2.6);

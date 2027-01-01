@@ -96,7 +96,7 @@ At night the reef looked like dry land: brown sand, clear as air for 200 units, 
 
 - **Blue.** What no lamp lights sinks into `color`, a blue, and not into the deep's near black. `moonlit` in `draw_scene` is how much of the dark at the eye is the night's, so it goes over into the deep's by 420 units down.
 - **Murk from the eye on**, `from`, and none of the deep's `clear` water. How far one sees is as it was.
-- **The moon's net and shafts**, 0.3 and 0.26 strong where the sun's are 0.5 and 0.45. So an eye near the surface has the engine's waves at night too, at the graphics card's cost of a day's frame, 0.8 to 1.1 ms on an RTX 3070. A screenshot by the processor takes the 60 to 70 ms more that a day's does.
+- **The moon's net and shafts**, 0.3 and 0.3 strong where the sun's are 0.5 and 0.52. Shafts are 38 units wide: at 18 a level look through the shallows met so many that nearly all of the water was at the most, and the gaps showed as dark stains. So an eye near the surface has the engine's waves at night too, at the graphics card's cost of a day's frame, 0.8 to 1.1 ms on an RTX 3070. A screenshot by the processor takes the 60 to 70 ms more that a day's does.
 
 From over the water one sees 330 units into it at night, `seen`, and more of the waves' facets. The moon stands in the west and its path of glints runs from it, some 150 to 250 solids that stay in place and come and go. From under the water it is a patch of the same.
 

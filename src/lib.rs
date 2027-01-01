@@ -54,6 +54,7 @@ pub mod passage;
 pub mod patches;
 pub mod pieces;
 pub mod pins;
+pub mod puffs;
 pub mod rig;
 pub mod rim;
 pub mod save;
@@ -63,6 +64,7 @@ pub mod shoals;
 pub mod shore;
 pub mod sites;
 pub mod squid;
+pub mod stirs;
 pub mod sub;
 pub mod supply;
 pub mod surface;
@@ -94,6 +96,7 @@ use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
 use passage::{Close, Eyes};
 use jetski::Wakes;
+use stirs::Stirs;
 use leviathans::Does;
 use shore::Went;
 use vessels::doors::Slides;
@@ -304,6 +307,9 @@ pub struct World {
     /// Whose eye is too near them for their own figure to be drawn: only drawn.
     #[serde(skip)]
     pub(crate) close: Decor<Close>,
+    /// Silt, blood, bodies and what else a step leaves behind it: only drawn.
+    #[serde(skip)]
+    pub(crate) stirs: Decor<Stirs>,
 }
 
 /// The game's own actions, by name. New ones go at the end of
@@ -949,7 +955,13 @@ impl World {
         let hides = hidden.unseen;
         self.mining.draw(d, eye, reach, self.tick, hidden);
         self.draw_finds(d, eye, reach, hides);
-        self.life.draw(d, eye, reach, self.tick, hides);
+        self.life.draw(d, eye, reach, self.tick, hides, &self.hurts());
+        self.stirs.show(d, |stirs, d| {
+            for body in stirs.bodies(self.tick) {
+                body.draw(d, eye, reach, self.tick, hides);
+            }
+            stirs.draw(d, eye, reach, self.tick, hides);
+        });
         let which = if water::over_water(eye, self.tick) { Which::Wet } else { Which::All };
         self.draw_crabs(d, eye, which, hides);
         self.arms.draw(d, eye, reach, self.tick);
@@ -1372,6 +1384,7 @@ impl Game for World {
             wakes: Decor::new(),
             eyes: Decor::new(),
             close: Decor::new(),
+            stirs: Decor::new(),
         };
         // Any start with ` night` after it is that one at night.
         let start = start.strip_suffix(" night").map_or(start.as_str(), |start| {
@@ -1517,6 +1530,7 @@ impl Game for World {
         self.close.step(self.tick, Close::default, |close| {
             close.follow(|member| self.off_themself(member, self.view(self.crew.get(member).seat?.into()).0));
         });
+        self.stirs.step(self.tick, Stirs::default, |stirs| stirs.follow(self));
     }
 
     /// Seat 0's view.

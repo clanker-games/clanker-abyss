@@ -142,8 +142,8 @@ shadow_reach = 420.0      # units each way of a place a little ahead that shadow
 shadow_steps = 1          # steps down its ramp a pixel in shadow moves; 0 for no shadows, which saves about a quarter of a frame
 net = 0.5                 # how bright the net of light the waves throw on the floor is, of 1; 0 for none
 net_size = 13.0           # units across a mesh of it
-shafts = 0.45             # how bright a shaft of sun in the water is, of 1; 0 for none
-shafts_size = 18.0        # units across one
+shafts = 0.52             # how bright a shaft of sun in the water is, of 1; 0 for none
+shafts_size = 38.0        # units across one; thin ones fill the shallows and leave dark stains between
 light_deep = 240.0        # units under the surface where both are gone
 light_far = 460.0         # units from the eye where the net is gone and the shafts end
 
@@ -185,7 +185,7 @@ far = [5, 28, 66]         # the water far off
 from = 0.0                # units from the eye where its murk starts
 seen = 330.0              # units one sees down into it from over the water; 600 by day
 net = 0.3                 # how bright the moon's net of light on the floor is, of 1
-shafts = 0.26             # and its shafts in the water
+shafts = 0.3              # and its shafts in the water
 sparks = 1.0              # how bright small life lights about what moves in dark water; 0 for none
 
 [lamps]                   # what lights the floor and the walls near it where it is dark
@@ -233,6 +233,7 @@ arc = { reach = 110.0, strength = 0.9 }
 spark = { reach = 80.0, strength = 0.6 }        # where a lance or a spear strikes
 beam = { reach = 50.0, strength = 0.7 }         # where a cutter cuts
 weld = { reach = 50.0, strength = 0.8 }
+hit = { reach = 34.0, strength = 1.3 }          # the flash on a creature that is hit
 ember = { reach = 50.0, strength = 0.9 }        # what a cinder spits
 beacon = { reach = 50.0, strength = 0.6 }       # decoys and the buoys of pods
 rocket = { reach = 160.0, strength = 1.0 }      # what comes down from orbit

@@ -90,6 +90,10 @@ pub struct Motion {
     pub arms: Option<Arms>,
     /// The step of the game, to draw only what of it is out of the water.
     pub dry: Option<u32>,
+    /// Whether it is dead, so that nothing of it gives light, and how much of it is
+    /// gone, from 0 to 1, in the murk it sinks through.
+    pub dead: bool,
+    pub gone: f32,
 }
 
 /// A whale shark's links behind its neck: each its solid, what is painted on it, and
@@ -198,6 +202,8 @@ pub fn draw(
         size,
         seen: motion.seen,
         dry: motion.dry,
+        dead: motion.dead,
+        gone: motion.gone,
         kind,
         id,
     };
@@ -364,6 +370,8 @@ pub(crate) struct Rig<'a> {
     seen: Option<(Vec3, f32)>,
     /// The step of the game, where only what of it is out of the water is drawn.
     dry: Option<u32>,
+    dead: bool,
+    gone: f32,
     kind: &'static str,
     id: u32,
 }
@@ -387,20 +395,22 @@ impl Rig<'_> {
             return;
         }
         // The warden is so long that its links fade one by one.
-        let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
+        let shine = if self.dead { 0.0 } else { self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach)) };
         let solid = pieces::solid(self.d, name, at, shine)
             .orient(self.turn * turn)
             .scale(self.size * scale);
-        let solid = if shadow { solid } else { solid.no_shadow() };
+        let solid = if self.gone > 0.0 { solid.glass(1.0 - self.gone) } else { solid };
+        let solid = if shadow && self.gone <= 0.0 { solid } else { solid.no_shadow() };
         solid.tag(self.kind, self.id);
     }
 
     /// A part that is all light, as strong as `share` of its whole.
     pub(crate) fn lit(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, share: f32) {
         let at = self.at + self.turn.apply(place * self.size);
-        if self.wet(at) {
+        if self.wet(at) || self.gone > 0.0 {
             return;
         }
+        let share = if self.dead { 0.0 } else { share };
         let shine = self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach));
         pieces::solid(self.d, name, at, shine * share).orient(self.turn * turn).scale(self.size * scale).no_shadow().tag(self.kind, self.id);
     }
