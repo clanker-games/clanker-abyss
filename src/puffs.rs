@@ -166,8 +166,11 @@ pub fn cloud(
         // Each turns its own way, slowly, in its own plane.
         let way = if own.is_multiple_of(2) { 1.0 } else { -1.0 };
         let roll = (own % 628) as f32 / 100.0 + way * (tick % 3770) as f32 * (TAU / 3770.0);
-        // A little nearer than the one behind it, or the two would be laid in no order.
-        let place = at + face.apply(vec3(wide * 0.04 * n as f32, 0.0, 0.0));
+        // A little nearer than the one behind it, or the two would be laid in no order, and
+        // off its middle, or the edges would be rings round one place.
+        let (sin, cos) = trig::sin_cos((own / 7 % 628) as f32 / 100.0);
+        let off = wide * (1.0 - size) * 0.3;
+        let place = at + face.apply(vec3(wide * 0.04 * n as f32, cos * off, sin * off));
         d.solid(discs[disc as usize], place)
             .orient(face * Turn3::about(vec3(1.0, 0.0, 0.0), roll))
             .scale(wide * size)

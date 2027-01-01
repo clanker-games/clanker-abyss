@@ -1229,6 +1229,15 @@ impl Life {
                 motion.hurt = hurt.left(tick);
             }
             beasts::draw(d, beast, pos, turn, size, &motion, tag);
+            if let Some(hurt) = hurts.iter().find(|hurt| hurt.id == creature.id) {
+                // And a pale burst where the blow fell, for by day it is as bright already.
+                let left = hurt.left(tick);
+                let wide = hurt.wide.min(18.0) * (1.9 - 0.9 * left);
+                let at = creature.pos + unit(eye - creature.pos) * (hurt.wide * 0.9 + 2.0);
+                for (size, salt) in [(1.0, 0), (0.6, 1)] {
+                    puffs::cloud(d, Stuff::Foam, at, eye, (wide * size, left), creature.id + salt, tick, ("hit", creature.id));
+                }
+            }
             if creature.kind == Kind::WhaleShark {
                 for (n, &(x, y, z)) in (0_u32..).zip(&calm::PILOTS) {
                     let phase = |slow: u32| trig::sin((tick.wrapping_add(n * 137) % slow) as f32 / slow as f32 * TAU);
@@ -1283,11 +1292,11 @@ fn draw_ink(d: &mut DrawList, clouds: &[(Vec3, u32)], eye: Vec3, reach: f32, tic
         for n in 0..INK {
             let draw = |salt: u32| (crate::seabed::mixed(n as i32, id as i32, 900 + salt) % 1000) as f32 / 500.0 - 1.0;
             let off = vec3(draw(0), draw(1), draw(2) * 0.7) * (INK_OUT * grown * (1.0 + age * 0.0006));
-            let size = INK_WIDE * (0.55 + 0.45 * draw(3).abs()) * grown * thins;
+            let size = INK_WIDE * (0.55 + 0.45 * draw(3).abs()) * grown;
             if size < 0.3 {
                 continue;
             }
-            puffs::cloud(d, Stuff::Ink, at + off, eye, (size * 2.4, 1.0), n * 17 + id as u32, tick, ("ink", id as u32));
+            puffs::cloud(d, Stuff::Ink, at + off, eye, (size * (2.4 + 0.7 * (1.0 - thins)), thins), n * 17 + id as u32, tick, ("ink", id as u32));
         }
     }
 }

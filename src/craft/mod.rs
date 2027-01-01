@@ -765,6 +765,22 @@ impl Crafts {
             || self.works.holds(at, radius)
     }
 
+    /// The level way, 1 long, off the hull that is nearest a place on it: to the side of the
+    /// large sub, and from the middle of a base.
+    pub fn off_hull(&self, at: Vec3) -> Vec3 {
+        let subs = self.list.iter().filter(|craft| craft.kind == CraftKind::Grampus).map(|craft| {
+            let side = if craft.frame().to_local(at).y < 0.0 { -1.0 } else { 1.0 };
+            (craft.pos, vec3(-trig::sin(craft.heading), trig::cos(craft.heading), 0.0) * side)
+        });
+        let bases = self.bases.iter().map(|base| {
+            let off = (at - base.frame.pos).ground();
+            let far = off.length();
+            (base.frame.pos, if far > 0.1 { (off * (1.0 / far)).at_height(0.0) } else { vec3(1.0, 0.0, 0.0) })
+        });
+        let nearest = subs.chain(bases).min_by(|(a, _), (b, _)| (*a - at).length().total_cmp(&(*b - at).length()));
+        nearest.map_or(vec3(1.0, 0.0, 0.0), |(_, way)| way)
+    }
+
     /// Whether a ball is in what a creature goes round: a base, or the large
     /// sub. What is smaller it bites, and swims over.
     pub fn walls(&self, at: Vec3, radius: f32, tick: u32) -> bool {

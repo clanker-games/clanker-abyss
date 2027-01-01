@@ -90,10 +90,8 @@ pub struct Motion {
     pub arms: Option<Arms>,
     /// The step of the game, to draw only what of it is out of the water.
     pub dry: Option<u32>,
-    /// Whether it is dead, so that nothing of it gives light, and how much of it is
-    /// gone, from 0 to 1, in the murk it sinks through.
+    /// Whether it is dead, so that nothing of it gives light.
     pub dead: bool,
-    pub gone: f32,
     /// How much of a hit it still shows, from 0 to 1: it is bright by it.
     pub hurt: f32,
 }
@@ -205,7 +203,6 @@ pub fn draw(
         seen: motion.seen,
         dry: motion.dry,
         dead: motion.dead,
-        gone: motion.gone,
         hurt: motion.hurt,
         kind,
         id,
@@ -377,7 +374,6 @@ pub(crate) struct Rig<'a> {
     /// The step of the game, where only what of it is out of the water is drawn.
     dry: Option<u32>,
     dead: bool,
-    gone: f32,
     hurt: f32,
     kind: &'static str,
     id: u32,
@@ -403,20 +399,18 @@ impl Rig<'_> {
         }
         // The warden is so long that its links fade one by one.
         let shine = if self.dead { 0.0 } else { self.seen.map_or(1.0, |(eye, reach)| water::shine(at, eye, reach)) };
-        // The engine takes no light from what is seen through.
-        let solid = if self.gone > 0.0 { self.d.solid(name, at).glass(1.0 - self.gone) } else { pieces::solid(self.d, name, at, shine) };
-        let solid = solid.orient(self.turn * turn).scale(self.size * scale);
+        let solid = pieces::solid(self.d, name, at, shine).orient(self.turn * turn).scale(self.size * scale);
         // A hit lights the whole of it up, in its own colors, which shows in the dark too.
-        let bright = self.hurt > 0.0 && self.gone <= 0.0 && pieces::light(name).is_none();
+        let bright = self.hurt > 0.0 && pieces::light(name).is_none();
         let solid = if bright { solid.shine((self.hurt * FLASH).min(1.0)) } else { solid };
-        let solid = if shadow && self.gone <= 0.0 { solid } else { solid.no_shadow() };
+        let solid = if shadow { solid } else { solid.no_shadow() };
         solid.tag(self.kind, self.id);
     }
 
     /// A part that is all light, as strong as `share` of its whole.
     pub(crate) fn lit(&mut self, name: &'static str, place: Vec3, turn: Turn3, scale: f32, share: f32) {
         let at = self.at + self.turn.apply(place * self.size);
-        if self.wet(at) || self.gone > 0.0 {
+        if self.wet(at) {
             return;
         }
         let share = if self.dead { 0.0 } else { share };

@@ -2,9 +2,11 @@
 //! flinch, the blood, the body that sinks, silt and bubbles; and that none of it is in
 //! the state.
 
+use abyss::arms::Burst;
 use abyss::craft::CraftKind;
 use abyss::crew::At;
 use abyss::life::Kind;
+use abyss::seabed::floor_height;
 use abyss::ways::facing;
 use abyss::{Tuning, World};
 use engine::prelude::*;
@@ -119,46 +121,88 @@ fn bodies(world: &World) -> Vec<u32> {
     d.commands().iter().filter_map(|command| command.tag.filter(|tag| tag.kind == "body").map(|tag| tag.id)).collect()
 }
 
-/// However large, one is all but gone when it goes, and does not come back.
+/// However large, nothing of one is left over the floor when it goes, and it is seen
+/// through at no time, which would show its inside.
 #[test]
-fn a_body_thins_out_before_it_goes() {
-    for kind in [Kind::Snapper, Kind::GreatShark, Kind::Squid] {
+fn a_body_is_in_the_floor_before_it_goes() {
+    for kind in [Kind::Snapper, Kind::Emberwing, Kind::GreatShark, Kind::Squid] {
         let (mut world, id) = with_one(kind);
         kill(&mut world, id);
-        let (mut world, mut least, mut seen) = (played(world, "wait:2"), 1.0_f32, 0);
-        for _ in 0..340 {
-            world = played(world, "wait:5");
-            let Some(hides) = parts(&world, |tag| tag.kind == "body").map(|(_, _, glass)| glass.unwrap_or(1.0)).reduce(f32::max) else {
+        let (mut world, mut over, mut seen) = (played(world, "wait:2"), f32::MAX, 0);
+        loop {
+            world = played(world, "wait:2");
+            let mut d = DrawList::new();
+            world.draw(&mut d);
+            let mut highest = f32::MIN;
+            for command in d.commands().iter().filter(|command| command.tag.is_some_and(|tag| tag.kind == "body")) {
+                if let Op::Solid { pos, dress, .. } = &command.op {
+                    assert_eq!(dress.glass, None, "{kind:?}");
+                    highest = highest.max(pos.z - floor_height(pos.x, pos.y));
+                }
+            }
+            if highest == f32::MIN {
                 break;
-            };
-            assert!(hides <= least + 0.01, "{kind:?} comes back, from {least} to {hides}");
-            (least, seen) = (hides, seen + 1);
+            }
+            (over, seen) = (highest, seen + 1);
+            assert!(seen < 1500, "{kind:?} never goes");
         }
-        assert!(seen > 60 && shown(&world, "body") == 0, "{kind:?} was there for {seen} looks");
-        assert!(least < 0.15, "{kind:?} went with {least} of it left");
+        assert!(seen > 200 && over < 0.5, "{kind:?} went after {seen} looks with a part {over} over the floor");
     }
+}
+
+/// One that a burst under it throws up stays in the water.
+#[test]
+fn a_body_does_not_fly() {
+    let (mut world, _) = with_one(Kind::Snapper);
+    let id = world.life.creatures[0].id;
+    world.life.creatures[0].pos.z = -12.0;
+    let burst = Burst { reach: 80.0, damage: 9, edge: 9, thrown: 0.0, heard: 0.0 };
+    world.blast(world.life.creatures[0].pos - vec3(0.0, 0.0, 16.0), &burst, None, &mut Vec::new());
+    // As if it had burst in the step to come.
+    world.arms.blasts.last_mut().expect("a blast").born += 1;
+    let mut world = world;
+    for _ in 0..60 {
+        world = played(world, "wait:1");
+        let mut d = DrawList::new();
+        world.draw(&mut d);
+        for command in d.commands().iter().filter(|command| command.tag.is_some_and(|tag| (tag.kind, tag.id) == ("body", id))) {
+            if let Op::Solid { pos, .. } = command.op {
+                assert!(pos.z < 0.0, "a part of it is over the water, at {pos:?}");
+            }
+        }
+    }
+    assert!(!bodies(&world).is_empty());
 }
 
 /// Her guns kill round her: what sinks on the large sub slides off her and is not seen
 /// to fall through her rooms.
 #[test]
-fn a_body_goes_through_no_hull() {
-    let mut world = started("grampus");
-    world.life.creatures.clear();
-    let over = world.crafts.list.iter().find(|craft| craft.kind == CraftKind::Grampus).expect("she is there").pos;
-    let World { life, ids, tuning, .. } = &mut world;
-    let id = life.loose(ids, &tuning.life, Kind::Shark, over + vec3(60.0, 0.0, 75.0));
-    let mut world = played(world, "wait:1");
-    kill(&mut world, id);
-    world = played(world, "wait:2");
-    assert!(shown(&world, "body") > 0, "it is seen over her");
-    for _ in 0..60 {
-        world = played(world, "wait:10");
+fn a_body_goes_through_no_hull_and_stays_on_none() {
+    for (start, along) in [("grampus", 60.0), ("squid", 60.0), ("squid", 0.0), ("squid", -60.0)] {
+        let mut world = started(start);
+        world.life.creatures.clear();
+        let her = world.crafts.list.iter().find(|craft| craft.kind == CraftKind::Grampus).expect("she is there");
+        let (over, ahead) = (her.pos, facing(her.heading, 0.0));
+        let World { life, ids, tuning, .. } = &mut world;
+        let id = life.loose(ids, &tuning.life, Kind::Shark, over + ahead * along + vec3(0.0, 0.0, 65.0));
+        let mut world = played(world, "wait:1");
+        kill(&mut world, id);
+        world = played(world, "wait:2");
+        for _ in 0..60 {
+            world = played(world, "wait:10");
+            let mut d = DrawList::new();
+            world.draw(&mut d);
+            for command in d.commands().iter().filter(|command| command.tag.is_some_and(|tag| tag.kind == "body")) {
+                if let Op::Solid { pos, .. } = command.op {
+                    assert_eq!(world.crafts.within(pos), None, "{start} {along}: a part of it is in a room, at {pos:?}");
+                }
+            }
+        }
         let mut d = DrawList::new();
-        world.draw(&mut d);
+        world.draw_from(&mut d, (over + vec3(0.0, 200.0, 60.0), over));
         for command in d.commands().iter().filter(|command| command.tag.is_some_and(|tag| tag.kind == "body")) {
             if let Op::Solid { pos, .. } = command.op {
-                assert_eq!(world.crafts.within(pos), None, "a part of it is in a room, at {pos:?}");
+                assert!(pos.z < over.z + 30.0, "{start} {along}: it is still on her, at {pos:?}");
             }
         }
     }
@@ -180,7 +224,10 @@ fn one_who_drowns_does_not_bleed() {
 #[test]
 fn one_who_wades_in_makes_no_splash() {
     let mut world = started("dive");
-    (world.crew.divers[0].at, world.crew.divers[0].pos.z) = (At::Ashore, -20.0);
+    (world.crew.divers[0].at, world.crew.divers[0].pos.z) = (At::Ashore, -4.0);
+    let mut world = played(world, "wait:1");
+    assert_eq!(world.crew.divers[0].at, At::Ashore, "it wades");
+    (world.crew.divers[0].pos.z, world.crew.divers[0].vel) = (-20.0, Vec3::ZERO);
     let world = played(world, "wait:3");
     assert_eq!(world.crew.divers[0].at, At::Water, "it is too deep to stand");
     assert!(parts(&world, |tag| tag.kind == "puff").all(|(name, ..)| !name.contains("foam")));

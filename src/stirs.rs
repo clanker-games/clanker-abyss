@@ -33,10 +33,12 @@ const BODIES: usize = 12;
 /// The steps one that was hit shows it.
 const FLINCH: u32 = 12;
 
-/// The steps a body sinks for at the most, how long it lies, and those it then goes in.
-const SINKS: u32 = 1100;
+/// The steps a body lies for, and those it then goes in. How far from the crew one is out
+/// of sight, and the steps one may lie on a hull.
 const LIES: u32 = 420;
 const GOES: u32 = 110;
+const OUT_OF_SIGHT: f32 = 950.0;
+const HELD: u32 = 240;
 
 /// How fast one slides along what it came down on, units a second.
 const SLIDES: f32 = 24.0;
@@ -55,6 +57,8 @@ pub struct Hurt {
     pub id: u32,
     pub born: u32,
     pub hard: f32,
+    /// How wide it is.
+    pub wide: f32,
 }
 
 impl Hurt {
@@ -73,9 +77,12 @@ pub(crate) struct Body {
     /// How far it has rolled over, and the way it rolls.
     roll: f32,
     side: f32,
-    /// The step it came to rest in, or the one from which it thins out in open water.
+    /// The step it came to rest in, or the one from which it goes where a hull holds it.
     rests: Option<u32>,
     fades: Option<u32>,
+    /// The way it slides off a hull, and the steps one has held it.
+    off: Vec3,
+    held: u32,
     wide: f32,
 }
 
@@ -90,8 +97,7 @@ impl Body {
         }
     }
 
-    /// The share of it that is gone: into the floor it lies on, or in the murk it
-    /// sinks through.
+    /// The share of it that is gone, for the most part into the floor it lies on.
     pub fn going(&self, tick: u32) -> f32 {
         let past = |from: u32| smooth(tick.saturating_sub(from) as f32 / GOES as f32);
         self.fades.map(past).or_else(|| self.rests.map(|rested| past(rested + LIES))).unwrap_or(0.0)
@@ -107,15 +113,17 @@ impl Body {
             return;
         }
         let (mut pos, turn, motion) = one.drawn(eye, reach, tick);
-        let (mut motion, going) = (Motion { bite: 0.45, dead: true, ..motion }, self.going(tick));
-        if self.fades.is_none() {
-            // What stands up out of a large one, an arm or a fin, thins out as it goes.
+        let (motion, going) = (Motion { bite: 0.45, dead: true, ..motion }, self.going(tick));
+        // What stands up out of a large one, an arm or a fin, is drawn down after it: nothing
+        // is made thin as glass, which would show its inside.
+        let shrinks = if self.fades.is_none() {
             pos.z -= going * (self.wide * 1.5 + 4.0);
-            motion.gone = smooth((going - 0.5) * 2.0);
+            smooth((going - 0.45) / 0.55)
         } else {
-            motion.gone = going;
-        }
+            going
+        };
         let (beast, size) = one.kind.beast();
+        let size = size * (1.0 - shrinks).max(0.02);
         beasts::draw(d, beast, pos, turn * Turn3::about(vec3(1.0, 0.0, 0.0), self.roll), size, &motion, ("body", one.id));
     }
 
@@ -127,7 +135,10 @@ impl Body {
         let age = tick.saturating_sub(self.born) as f32;
         // The long are the slower.
         let (sinks, rolls) = if wide > 12.0 { (17.0, 260.0) } else { (13.0, 130.0) };
-        self.roll = self.side * 2.75 * smooth(age / rolls);
+        // The flat ones lie flat on their backs, and nearer the floor than they are wide.
+        let flat = matches!(one.kind, Kind::Emberwing | Kind::Skate | Kind::Drifter);
+        let lies = wide * if flat { 0.12 } else { 0.45 };
+        self.roll = self.side * if flat { TAU * 0.5 } else { 2.75 } * smooth(age / rolls);
         if let Some(grip) = &mut one.grip {
             (grip.share, grip.reach, grip.flash) = (grip.share * 0.93, grip.reach * 0.95, grip.flash * 0.95);
             let flare = if self.rests.is_some() { 0.0 } else { 0.35 };
@@ -143,9 +154,6 @@ impl Body {
             }
             return false;
         }
-        if self.fades.is_none() && age >= (SINKS - GOES) as f32 {
-            self.fades = Some(tick);
-        }
         one.vel = one.vel * 0.965;
         one.tilt += (0.16 - one.tilt) * 0.012;
         one.bend += (self.side * 0.35 - one.bend) * 0.02;
@@ -153,35 +161,53 @@ impl Body {
         one.beat = one.beat.wrapping_add((6.0 * (1.0 - age / 110.0).max(0.0)) as u32);
         let fall = vec3(0.0, 0.0, sinks * smooth(age / 90.0) * DT);
         // It lies half in the sand, and goes through no hull.
-        let hull = |at: Vec3| world.crafts.walls(at, wide * 0.6, tick);
-        let free = |at: Vec3| at.z >= floor(at) + wide * 0.45 && !seabed::solid(at, wide * 0.3) && !hull(at);
-        let to = one.pos + one.vel * DT - fall;
+        // Nor do its ends, as far as they can be kept out of one.
+        let end = facing(one.heading, one.tilt) * (one.kind.long() * 0.6).min(30.0);
+        let hull = |at: Vec3| {
+            world.crafts.walls(at, wide * 0.6, tick) || [at + end, at - end].into_iter().any(|at| world.crafts.walls(at, wide * 0.25, tick))
+        };
+        let free = |at: Vec3| at.z >= floor(at) + lies && !seabed::solid(at, lies * 0.66) && !hull(at);
+        let mut to = one.pos + one.vel * DT - fall;
+        // One thrown up by a blast stays in the water.
+        let top = one.kind.top().max(one.pos.z);
+        if to.z > top {
+            (to.z, one.vel.z) = (top, 0.0);
+        }
         if free(to) {
             one.pos = to;
             return false;
         }
-        // It slides down the side of what it met, and off the top of a hull.
-        let held = hull(to);
-        one.vel = vec3(0.0, 0.0, 0.0);
-        let slides = |fall: Vec3| {
-            (0..8)
-                .map(|n| one.pos + Vec2::from_angle(crate::ways::wrapped(n as f32 * TAU / 8.0)).at_height(0.0) * (SLIDES * DT) - fall)
-                .filter(|&at| free(at))
-                .min_by(|&a, &b| floor(a).total_cmp(&floor(b)))
-        };
-        let straight = Some(one.pos - fall).filter(|&at| free(at));
-        if let Some(at) = straight.or_else(|| slides(fall)).or_else(|| slides(vec3(0.0, 0.0, 0.0)).filter(|_| held)) {
-            one.pos = at;
-        } else if self.fades.is_none() {
-            // A hull moves on, so nothing lies on one.
-            if held {
-                self.fades = Some(tick);
-            } else {
-                self.rests = Some(tick);
-                return true;
-            }
+        one.vel = Vec3::ZERO;
+        let straight = one.pos - fall;
+        if free(straight) {
+            one.pos = straight;
+            return false;
         }
-        false
+        if hull(to) || hull(straight) {
+            // Off a hull it goes one way, down if it can. A hull moves on, so nothing lies on one.
+            if self.held == 0 {
+                self.off = world.crafts.off_hull(one.pos) * (SLIDES * DT);
+            }
+            self.held += 1;
+            match [self.off - fall, self.off].map(|way| one.pos + way).into_iter().find(|&at| free(at)) {
+                Some(at) if self.held < HELD => one.pos = at,
+                _ => self.fades = self.fades.or(Some(tick)),
+            }
+            return false;
+        }
+        // It slides down the side of what it met, to where the floor is lowest.
+        let slides = (0..8)
+            .map(|n| one.pos + Vec2::from_angle(crate::ways::wrapped(n as f32 * TAU / 8.0)).at_height(0.0) * (SLIDES * DT) - fall)
+            .filter(|&at| free(at))
+            .min_by(|&a, &b| floor(a).total_cmp(&floor(b)));
+        if let Some(at) = slides {
+            one.pos = at;
+            return false;
+        }
+        if self.fades.is_none() {
+            self.rests = Some(tick);
+        }
+        self.rests.is_some()
     }
 }
 
@@ -286,7 +312,7 @@ impl Stirs {
             if now.hp < was.hp {
                 let hard = (0.55 + (was.hp - now.hp) as f32 * 0.12).min(1.0);
                 self.hurts.retain(|hurt| hurt.id != now.id);
-                self.hurts.push(Hurt { id: now.id, born: tick, hard });
+                self.hurts.push(Hurt { id: now.id, born: tick, hard, wide });
                 for n in 0..2 + (was.hp - now.hp).min(3) as u32 {
                     let out = way(tick + now.id, n);
                     self.puff(Puff {
@@ -368,12 +394,14 @@ impl Stirs {
                 cover: 0.8,
             });
         }
-        self.bodies.push(Body { creature, born: tick, roll: 0.0, side, rests: None, fades: None, wide });
+        self.bodies.push(Body { creature, born: tick, roll: 0.0, side, rests: None, fades: None, off: Vec3::ZERO, held: 0, wide });
     }
 
     fn follow_bodies(&mut self, world: &World) {
         let tick = world.tick;
-        self.bodies.retain(|body| body.lies(tick));
+        let eyes: Vec<Vec3> = world.crew.here().iter().map(|&member| world.body(member)).collect();
+        let in_sight = |at: Vec3| eyes.iter().any(|&eye| (eye - at).length() < OUT_OF_SIGHT);
+        self.bodies.retain(|body| body.lies(tick) && in_sight(body.creature.pos));
         let (mut landed, mut trails) = (Vec::new(), Vec::new());
         for body in &mut self.bodies {
             if body.step(world) {
