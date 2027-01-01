@@ -2,7 +2,7 @@
 //! set on it, where it is read, and what its picture gives away.
 
 use abyss::boat::{self, DECK};
-use abyss::chart::{self, FOOT_LONG, MAP, OnChart, PICTURE, UNITS, in_sea, kind_row, names, on_map, picture};
+use abyss::chart::{self, FOOT_LONG, MAP, OnChart, PICTURE, UNITS, in_sea, kind_row, names, on_map};
 use abyss::craft::station::Post;
 use abyss::craft::{CraftKind, Does, grampus, look};
 use abyss::crew::{At, Prompt};
@@ -10,11 +10,12 @@ use abyss::hud::{BAR, hints, name_buttons, shown_len};
 use abyss::pins::{MOST, PinKind};
 use abyss::heights::ATOLL;
 use abyss::save::Kept;
-use abyss::seabed::{BLUE_HOLE, CAY, EAST, SOUTH, START_BOAT, Zone, all_spots, floor_height};
+use abyss::seabed::{BLUE_HOLE, CAY, EAST, SOUTH, START_BOAT, Zone, all_spots, floor_height, ground_height};
 use abyss::vessels::VesselEvent;
 use abyss::vessels::hands::Page;
 use abyss::{Event, FIRE, MINE, Tuning, USE, World};
 use engine::parts::check_gpu;
+use engine::assets::Assets;
 use engine::prelude::*;
 
 const TRENCH: Vec2 = vec2(3072.0, 900.0);
@@ -622,16 +623,19 @@ fn the_hands_at_the_chart_do_nothing_else() {
 /// run.
 #[test]
 fn the_picture_hides_what_is_under_rock() {
-    let picture = picture();
+    let (mut plain, mut d) = (DrawList::new(), DrawList::new());
+    plain.sprite("chart", Vec2::ZERO);
+    abyss::letters::set(&plain, &mut d);
+    let picture = rasterize_at(&d, &Assets::default(), (PICTURE.0 as u32, PICTURE.1 as u32), Overlay::Off);
     let near = |at: Vec2| {
         let pixel = at * (1.0 / UNITS);
-        let color = picture[pixel.y as usize * PICTURE.0 + pixel.x as usize];
-        // The band it is, whatever light falls on it.
-        let far = |band: Color, light: f32| {
-            let part = |a: u8, b: u8| (f32::from(a) * light - f32::from(b)).abs();
+        let color = picture.pixel(pixel.x as u32, pixel.y as u32);
+        // The band it is, whatever light falls on it: white or dark laid thinly over it.
+        let far = |band: Color, over: f32, share: f32| {
+            let part = |a: u8, b: u8| (f32::from(a) + (over - f32::from(a)) * share - f32::from(b)).abs();
             part(band.r, color.r) + part(band.g, color.g) + part(band.b, color.b)
         };
-        let least = |band: Color| [0.86, 1.0, 1.12].into_iter().map(|light| far(band, light)).fold(f32::MAX, f32::min);
+        let least = |band: Color| [(0.0, 0.0), (190.0, 0.11), (16.0, 0.17)].into_iter().map(|(over, share)| far(band, over, share)).fold(f32::MAX, f32::min);
         (0..chart::DEPTHS.len()).min_by(|a, b| least(chart::DEPTHS[*a].1).total_cmp(&least(chart::DEPTHS[*b].1))).expect("a band")
     };
     let band = |depth: f32| chart::DEPTHS.iter().position(|(to, _)| depth <= *to as f32 * 8.0).unwrap_or(chart::DEPTHS.len() - 1);
@@ -646,6 +650,50 @@ fn the_picture_hides_what_is_under_rock() {
         checked += 1;
     }
     assert!(checked > 10, "{checked}");
+}
+
+/// What stands out of the sea is land on the chart, the smallest rock too.
+#[test]
+fn every_islet_is_drawn_as_land() {
+    let (mut plain, mut d) = (DrawList::new(), DrawList::new());
+    plain.sprite("chart", Vec2::ZERO);
+    abyss::letters::set(&plain, &mut d);
+    let (wide, high) = (PICTURE.0 * 4, PICTURE.1 * 4);
+    let picture = rasterize_at(&d.scaled(16).unwrap(), &Assets::default(), (wide as u32, high as u32), Overlay::Off);
+    // Sand and rock are warm or gray, and all water, deep or shallow, is blue or green.
+    let land = |x: usize, y: usize| {
+        let color = picture.pixel(x as u32, y as u32);
+        color.r > 90 && i32::from(color.g) < i32::from(color.r) + 30
+    };
+    let dry: Vec<bool> = (0..wide * high).map(|n| ground_height((n % wide) as f32 * UNITS / 4.0, (n / wide) as f32 * UNITS / 4.0) >= 0.0).collect();
+    let (mut seen, mut pieces) = (vec![false; dry.len()], 0);
+    for start in 0..dry.len() {
+        let (mut left, mut piece) = (vec![start], Vec::new());
+        while let Some(n) = left.pop() {
+            if dry[n] && !std::mem::replace(&mut seen[n], true) {
+                piece.push(n);
+                let (x, y) = (n % wide, n / wide);
+                left.extend([(x > 0).then(|| n - 1), (x + 1 < wide).then_some(n + 1), (y > 0).then(|| n - wide), (y + 1 < high).then_some(n + wide)].into_iter().flatten());
+            }
+        }
+        // One of less than a pixel of the chart is not looked for.
+        if piece.len() >= 16 {
+            pieces += 1;
+            let as_land = piece.iter().filter(|n| land(**n % wide, **n / wide)).count();
+            assert!(as_land * 5 > piece.len(), "{as_land} of {} at {:?}", piece.len(), (start % wide / 4, start / wide / 4));
+        }
+    }
+    assert!(pieces > 12, "{pieces}");
+}
+
+/// The chart with all of the sea seen is no heavy page: a few hundred shapes, and all of
+/// them as sharp as the window.
+#[test]
+fn a_chart_with_all_of_it_seen_is_light() {
+    let mut d = DrawList::new();
+    chart::draw_ground(&mut d, MAP.pos(), ("chart", 0));
+    assert!((100..600).contains(&d.commands().len()), "{} shapes", d.commands().len());
+    assert!(d.scaled(12).is_some());
 }
 
 /// Whoever stands near the boat's chart table and looks roughly at it reads it by

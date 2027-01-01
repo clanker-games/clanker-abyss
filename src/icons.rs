@@ -23,21 +23,29 @@ fn icons() -> &'static [Vec<Shape>] {
             if line.is_empty() {
                 all.push(Vec::new());
             } else if let Some(icon) = all.last_mut() {
-                icon.extend(shape(line));
+                icon.extend(shape(line).map(|(color, places)| (color, places.iter().map(|at| *at * (1.0 / STEPS) + vec2(EDGE, EDGE)).collect())));
             }
         }
         all
     })
 }
 
-fn shape(line: &str) -> Option<Shape> {
+/// A line of a file of shapes: a color, with how much it covers where that is not all, and
+/// the places round it in the steps of the file.
+pub(crate) fn shape(line: &str) -> Option<Shape> {
     let (color, places) = line.split_once(' ')?;
     let place = |place: &str| {
         let (x, y) = place.split_once(',')?;
-        Some(vec2(x.parse().ok()?, y.parse().ok()?) * (1.0 / STEPS) + vec2(EDGE, EDGE))
+        Some(vec2(x.parse().ok()?, y.parse().ok()?))
     };
-    let color = Color::hex(u32::from_str_radix(color, 16).ok()?);
+    let bits = u32::from_str_radix(color, 16).ok()?;
+    let color = if color.len() == 8 { Color::hex(bits >> 8).with_alpha(bits as u8) } else { Color::hex(bits) };
     Some((color, places.split(' ').filter_map(place).collect()))
+}
+
+/// The colors of an icon, from its largest shape on.
+pub fn colors(icon: usize) -> Vec<Color> {
+    icons().get(icon).map(|shapes| shapes.iter().map(|shape| shape.0).collect()).unwrap_or_default()
 }
 
 /// How many icons there are.

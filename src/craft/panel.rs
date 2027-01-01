@@ -368,9 +368,7 @@ fn draw_map(d: &mut DrawList, map: Rect, hull: &Hull, deck: &Deck, chosen: Optio
         }
         d.rect_outline(Rect::new(low.x, low.y, wide, deep), DIM).tag("hud", 0);
         if wide >= 26.0 {
-            let fits = |long: &usize| crate::letters::width(&room.title[..*long]) <= wide - 5.0;
-            let long = (0..=room.title.len()).rev().find(fits).unwrap_or(0);
-            say(d, vec2(low.x + 3.0, low.y + 3.0), &room.title[..long], INK);
+            say(d, vec2(low.x + 3.0, low.y + 3.0), crate::letters::fitting(room.title, wide - 5.0), INK);
         }
     }
     for (index, door) in deck.doors.iter().enumerate() {

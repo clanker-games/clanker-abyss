@@ -49,6 +49,8 @@ class Pen:
 
     def __init__(self):
         self.shapes = []
+        # The colors of strips that run on under the next.
+        self.beam = set()
 
     def add(self, color, shape):
         self.shapes.append((color, shape.buffer(0)))
@@ -501,8 +503,12 @@ def glow(p, color, x, y, wide, long, spread):
     steps = int(long * 2)
     for k in range(steps):
         half = wide / 2 + spread * (k + 0.5) / steps
-        fade = round(255 - 150 * k / steps)
-        p.box(color + f"{fade:02x}", x + k / 2, y - half, 0.5, half * 2)
+        fade = 1 - 150 / 255 * k / steps
+        # Over the dark edge beforehand, and on under the next strip: a seam in the middle of a
+        # pixel then shows a strip and not the edge.
+        tone = "#" + "".join(f"{round(int(color[i:i + 2], 16) * fade + int(INK[i:i + 2], 16) * (1 - fade)):02x}" for i in (1, 3, 5))
+        p.beam.add(tone)
+        p.box(tone, x + k / 2, y - half, min(1, long - k / 2), half * 2)
 
 
 def hand_lamp(p):
@@ -1219,7 +1225,6 @@ def hull_ring(p):
     p.disc(STEEL[0], 7, 7, 7)
     p.disc(STEEL[1], 6.7, 6.7, 6.6)
     p.disc(SLATE[0], 7, 7, 5.2)
-    p.disc((0, 0, 0, 0), 7, 7, 3.8)
     for k in range(4):
         a = math.radians(45 + 90 * k)
         p.disc(GOLD[1], 7 + 5.9 * math.cos(a), 7 + 5.9 * math.sin(a), 1.2)
@@ -1426,7 +1431,7 @@ def drawn(draw):
     # Only what shows is written: each shape without what is over it.
     shown, over = [], Polygon()
     for color, shape in reversed(shapes):
-        left = shape.difference(over.buffer(-0.12))
+        left = shape.difference(over.buffer(-0.5 if color in pen.beam else -0.12))
         over = over.union(shape)
         shown.append((color, left))
     for color, shape in [(INK, edge)] + shown[::-1]:

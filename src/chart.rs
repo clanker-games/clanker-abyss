@@ -2,8 +2,8 @@
 //! GRAMPUS's command room: the whole crater from above, shown where the crew
 //! has been, with where everyone is, and the page on which they set pins.
 //!
-//! The picture of the ground is an asset, `assets/chart.png`, written from the
-//! shape of the sea by `examples/seabed.rs` with [`picture`]. What the crew has
+//! The ground is flat shapes, `src/chart.txt`, which `examples/seabed.rs` writes from
+//! the shape of the sea with [`drawing`]; `src/contours.rs` works them out. What the crew has
 //! seen of it is [`Explored`], a bit for each square of 64 units, kept in the
 //! save. The page is an [`Open`](crate::vessels::hands::Open) of
 //! [`Page::Chart`](crate::vessels::hands::Page), worked by [`World::work_chart`]
@@ -20,12 +20,12 @@ use crate::crew::{At, COLORS};
 use crate::heights::{self, ATOLL, BARGES, BLUE_HOLE, EAST, Over, SOUTH, Zone};
 use crate::letters::width;
 use crate::pins::{self, PinKind};
-use crate::seabed::{self, assets, floor_height};
+use crate::seabed::{self, floor_height};
 use crate::supply::pages::pointer;
 use crate::supply::screens::Hands;
 use crate::vessels::VesselEvent;
 use crate::vessels::hands::Page;
-use crate::{Event, FIRE, MINE, World, finds};
+use crate::{Event, FIRE, MINE, World, contours, finds};
 
 /// The picture's width and height, in pixels, and the units of the sea a pixel is.
 pub const PICTURE: (usize, usize) = (432, 288);
@@ -48,20 +48,10 @@ pub const DEPTHS: [(u32, Color); 10] = [
 const SAND: Color = Color::hex(0xd6_c3_8c);
 const ROCK: Color = Color::hex(0x83_8b_9c);
 
-/// The color of ground at a height over the water, in units.
-pub fn color_at(height: f64) -> Color {
-    if height >= 0.0 {
-        return if height <= 24.0 { SAND } else { ROCK };
-    }
-    let color = DEPTHS.iter().find(|(to, _)| -height <= f64::from(*to) * 8.0);
-    color.map_or(DEPTHS[DEPTHS.len() - 1].1, |(_, color)| *color)
-}
-
-/// The picture of the whole sea from above, north at the top, row by row: what
-/// `assets/chart.png` holds. It is of the ground's top, so no tunnel shows but
-/// where it is open, and is lit from the north-west. Worked as the heights are,
-/// in `f64`, so it is the same on every machine.
-pub fn picture() -> Vec<Color> {
+/// The whole sea from above, north at the top, as `src/chart.txt` holds it. It is of the
+/// ground's top, so no tunnel shows but where it is open, and is lit from the north-west.
+/// Worked as the heights are, in `f64`, so it is the same on every machine.
+pub fn drawing() -> String {
     let side = heights::COLUMNS as usize + 1;
     let tops: Vec<f64> = (0..side * (heights::ROWS as usize + 1))
         .map(|at| match heights::corner((at % side) as i32, (at / side) as i32) {
@@ -69,36 +59,23 @@ pub fn picture() -> Vec<Color> {
             (floor, _) => f64::from(floor),
         })
         .collect();
-    // The middle of a pixel, straight between the corners round it.
-    let height = |x: usize, y: usize| {
-        let wide = f64::from(heights::COLUMNS) / PICTURE.0 as f64;
-        let (gx, gy) = ((x as f64 + 0.5) * wide, (y as f64 + 0.5) * wide);
-        let (i, j) = (gx as usize, gy as usize);
-        let (fx, fy) = (gx - i as f64, gy - j as f64);
-        let at = |i: usize, j: usize| tops[j * side + i];
-        let row = |j: usize| at(i, j) + (at(i + 1, j) - at(i, j)) * fx;
-        row(j) + (row(j + 1) - row(j)) * fy
-    };
-    let (across, down) = PICTURE;
-    let all: Vec<f64> = (0..across * down).map(|at| height(at % across, at / across)).collect();
-    let of = |x: usize, y: usize| all[y.min(down - 1) * across + x.min(across - 1)];
-    (0..across * down)
-        .map(|at| {
-            let (x, y) = (at % across, at / across);
-            let color = color_at(all[at]);
-            // Under 0 it falls away to the south-east, from the light.
-            let rise = of(x + 1, y + 1) - of(x.saturating_sub(1), y.saturating_sub(1));
-            let light = if rise > 8.0 {
-                1.12
-            } else if rise < -8.0 {
-                0.86
-            } else {
-                1.0
-            };
-            let lit = |part: u8| (f64::from(part) * light + 0.5).min(255.0) as u8;
-            Color::rgb(lit(color.r), lit(color.g), lit(color.b))
+    // A corner of a pixel, straight between the corners of the heights round it.
+    let size = (PICTURE.0 + 1, PICTURE.1 + 1);
+    let all: Vec<f32> = (0..size.0 * size.1)
+        .map(|n| {
+            let wide = f64::from(heights::COLUMNS) / PICTURE.0 as f64;
+            let (gx, gy) = ((n % size.0) as f64 * wide, (n / size.0) as f64 * wide);
+            let (i, j) = ((gx as usize).min(side - 2), (gy as usize).min(heights::ROWS as usize - 1));
+            let (fx, fy) = (gx - i as f64, gy - j as f64);
+            let at = |i: usize, j: usize| tops[j * side + i];
+            let row = |j: usize| at(i, j) + (at(i + 1, j) - at(i, j)) * fx;
+            (row(j) + (row(j + 1) - row(j)) * fy) as f32
         })
-        .collect()
+        .collect();
+    let deep = DEPTHS[..DEPTHS.len() - 1].iter().map(|(to, _)| *to as f32 * -8.0);
+    let levels: Vec<f32> = [24.0, 0.0].into_iter().chain(deep).collect();
+    let colors: Vec<Color> = [ROCK, SAND].into_iter().chain(DEPTHS.iter().map(|(_, color)| *color)).collect();
+    contours::drawing(size, &all, &levels, &colors)
 }
 
 // ---- What the crew has seen of it ----
@@ -742,36 +719,12 @@ impl World {
     }
 }
 
-/// The picture of the ground with its top-left at a place, as boxes of one color each: a
-/// window draws those at its own size, and a picture only enlarged.
-pub(crate) fn draw_ground(d: &mut DrawList, at: Vec2, tag: (&'static str, u32)) {
-    static BOXES: OnceLock<Vec<(Rect, Color)>> = OnceLock::new();
-    for (rect, color) in BOXES.get_or_init(boxes) {
-        d.rect(Rect::new(at.x + rect.x, at.y + rect.y, rect.w, rect.h), *color).tag(tag.0, tag.1);
+/// The ground with its top-left at a place.
+pub fn draw_ground(d: &mut DrawList, at: Vec2, tag: (&'static str, u32)) {
+    for (places, color) in contours::shapes() {
+        let places: Vec<Vec2> = places.iter().map(|place| at + *place).collect();
+        d.polygon(&places, *color).tag(tag.0, tag.1);
     }
-}
-
-/// The picture cut into boxes, each as wide as it can be and then as high.
-fn boxes() -> Vec<(Rect, Color)> {
-    let Some(sprite) = assets().sprite("chart") else { return Vec::new() };
-    let (wide, high) = (PICTURE.0 as u32, PICTURE.1 as u32);
-    let of = |x: u32, y: u32| sprite.pixel(0, x, y);
-    let mut done = vec![false; PICTURE.0 * PICTURE.1];
-    let mut boxes = Vec::new();
-    for (y, x) in (0..high).flat_map(|y| (0..wide).map(move |x| (y, x))) {
-        if done[(y * wide + x) as usize] {
-            continue;
-        }
-        let color = of(x, y);
-        let free = |done: &[bool], x: u32, y: u32| of(x, y) == color && !done[(y * wide + x) as usize];
-        let right = (x..wide).find(|x| !free(&done, *x, y)).unwrap_or(wide);
-        let low = (y..high).find(|y| !(x..right).all(|x| free(&done, x, *y))).unwrap_or(high);
-        for y in y..low {
-            done[(y * wide + x) as usize..(y * wide + right) as usize].fill(true);
-        }
-        boxes.push((Rect::new(x as f32, y as f32, (right - x) as f32, (low - y) as f32), color));
-    }
-    boxes
 }
 
 fn color_of(member: u8) -> Color {

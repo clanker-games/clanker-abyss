@@ -232,14 +232,15 @@ pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats, shown: PackKeys) {
     let (holds, room) = (kit.pack.bulk(), stats.pack);
     let color = if holds >= room { GOLD } else { INK };
     // One column of buttons, the names in line after it.
-    let names = x + crate::letters::room("{fire}").max(crate::letters::room("{tablet}")) + 4.0;
-    let mut key = |y: f32, mark: &str| keys::before(p.0, vec2(names - 4.0, y), mark, true, ("gauge", 0));
+    let both = crate::letters::room("{mine}").max(crate::letters::room("{fire}"));
+    let names = x + both.max(crate::letters::room("{tablet}")) + 4.0;
+    let mut key = |y: f32, wide: f32, mark: &str| keys::under(p.0, vec2(names - 4.0, y), wide, mark, true, ("gauge", 0));
     if shown.pack {
-        key(y + 7.0, "{tablet}");
+        key(y + 7.0, crate::letters::room("{tablet}"), "{tablet}");
     }
     if shown.hands {
-        key(y + 30.0, "{mine}");
-        key(y + 42.0, "{fire}");
+        key(y + 30.0, both, "{mine}");
+        key(y + 42.0, both, "{fire}");
     }
     let (title, color_of) = if holds >= room { ("FULL", GOLD) } else { ("PACK", DIM) };
     p.text(if shown.pack { names } else { x }, y + 7.0, title, color_of);

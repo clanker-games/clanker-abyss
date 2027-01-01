@@ -10,7 +10,7 @@ use abyss::seabed::{floor_files, floor_height};
 use abyss::surface::surface_mesh;
 use abyss::wreck::wreck_mesh;
 use abyss::{Event, Tuning, World};
-use engine::assets::{Assets, check_folder};
+use engine::assets::check_folder;
 use engine::parts::check_gpu;
 use engine::prelude::*;
 use engine::seen;
@@ -43,6 +43,8 @@ fn the_sea_s_files_are_what_its_shape_gives() {
         ("rim.mesh", include_str!("../assets/rim.mesh"), abyss::rim::rim_mesh()),
         ("surface.mesh", include_str!("../assets/surface.mesh"), surface_mesh()),
         ("ship.mesh", include_str!("../assets/ship.mesh"), wreck_mesh()),
+        ("../src/chart.txt", include_str!("../src/chart.txt"), abyss::chart::drawing()),
+        ("../src/lanes.txt", include_str!("../src/lanes.txt"), abyss::shoals::lanes_file()),
     ] {
         assert!(
             file.replace("\r\n", "\n") == text,
@@ -50,17 +52,6 @@ fn the_sea_s_files_are_what_its_shape_gives() {
              run `cargo run -q --release --example seabed`"
         );
     }
-}
-
-/// The picture of the chart is what the shape of the sea gives, to the pixel.
-#[test]
-fn the_chart_s_picture_is_what_the_sea_s_shape_gives() {
-    let assets = Assets::load(World::ASSETS).expect("the assets load");
-    let sprite = assets.sprite("chart").expect("the chart");
-    let picture = abyss::chart::picture();
-    let (side, down) = abyss::chart::PICTURE;
-    let wrong = (0..side * down).filter(|n| sprite.pixel(0, (n % side) as u32, (n / side) as u32) != picture[*n]).count();
-    assert_eq!(wrong, 0, "run `cargo run -q --release --example seabed`");
 }
 
 #[test]

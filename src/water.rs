@@ -532,7 +532,7 @@ pub fn draw_scene(
         tuning.soft.corners(scene, mix(CORNER, Color::BLACK, 0.7 * (1.0 - day)), tuning.soft.corner);
         surface::draw_dark(d, eye, sky.water);
         seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
-        shoals::draw(d, eye, SEEN_BELOW, tick, hidden.scares, hidden.stands);
+        shoals::draw(d, eye, SEEN_BELOW, tick, hidden.scares, (hidden.unseen, hidden.stands));
         things(d, Side::Under, SEEN_BELOW);
         d.end_scene();
         let mut scene = d
@@ -593,7 +593,7 @@ pub fn draw_scene(
     night::draw_moon_under(d, eye, tick, night * (1.0 + eye.z / look.full).clamp(0.0, 1.0), hidden.unseen);
     things(d, Side::Under, look.full);
     things(d, Side::Over, look.full);
-    shoals::draw(d, eye, look.full, tick, hidden.scares, hidden.stands);
+    shoals::draw(d, eye, look.full, tick, hidden.scares, (hidden.unseen, hidden.stands));
     draw_specks(d, eye, tick, gloom, hidden.stands);
     d.end_scene();
 }

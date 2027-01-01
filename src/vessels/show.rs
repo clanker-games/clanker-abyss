@@ -613,13 +613,16 @@ fn strip(d: &mut DrawList, lines: &[(String, Color)], foot: f32) {
     let high = lines.len() as f32 * 12.0 + 6.0;
     let top = foot - high;
     d.round_rect(Rect::new(8.0, top, wide + 14.0, high), 5.0, BACK).tag("hud", 0);
+    // The buttons of them in one column, all as wide.
+    let marks = lines.iter().filter_map(|(line, _)| line.starts_with('{').then(|| line.split_once("} ")).flatten());
+    let column = marks.map(|(mark, _)| crate::letters::room(&format!("{mark}}}"))).fold(0.0, f32::max);
     for (at, (line, color)) in lines.iter().enumerate() {
         let at = vec2(15.0, top + 5.0 + at as f32 * 12.0);
         // Those with one button to begin with have what it does in line.
         match line.split_once("} ").filter(|(mark, rest)| mark.starts_with('{') && !rest.contains('{')) {
             Some((mark, does)) => {
-                let names = at + vec2(crate::letters::room("{fire}") + 4.0, 0.0);
-                keys::before(d, names - vec2(4.0, 0.0), &format!("{mark}}}"), *color != DIM, ("hud", 0));
+                let names = at + vec2(column + 4.0, 0.0);
+                keys::under(d, names - vec2(4.0, 0.0), column, &format!("{mark}}}"), *color != DIM, ("hud", 0));
                 d.text(names, does, *color).tag("hud", 0);
             }
             None => keys::line(d, at, line, *color, ("hud", 0)),

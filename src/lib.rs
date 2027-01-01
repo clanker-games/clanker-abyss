@@ -22,6 +22,7 @@ pub mod boat;
 pub mod calm;
 pub mod chart;
 pub mod compass;
+mod contours;
 pub mod crabs;
 pub mod craft;
 pub mod crew;
@@ -1349,14 +1350,6 @@ impl Game for World {
         AssetFile {
             name: "sounds.toml",
             bytes: include_bytes!("../assets/sounds.toml"),
-        },
-        AssetFile {
-            name: "chart.sprites",
-            bytes: include_bytes!("../assets/chart.sprites"),
-        },
-        AssetFile {
-            name: "chart.png",
-            bytes: include_bytes!("../assets/chart.png"),
         },
     ];
 

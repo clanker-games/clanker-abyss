@@ -72,3 +72,18 @@ fn words_are_as_wide_as_they_are_said_to_be() {
     let key = width("{use}");
     assert!((width("a {use} b") - width("a ") - key - width(" b")).abs() < 0.01);
 }
+
+/// Every shape of an icon is read, in its own color. None of them is see-through: of two
+/// side by side whose seam is in the middle of a pixel, the dark edge under them would show.
+#[test]
+fn icons_have_the_colors_of_their_file() {
+    let text = include_str!("../src/icons.txt").replace("\r\n", "\n");
+    let icons: Vec<&str> = text.split("\n\n").skip(1).collect();
+    assert_eq!(icons.len(), abyss::icons::count());
+    for (icon, lines) in icons.iter().enumerate() {
+        let colors: Vec<String> = lines.lines().map(|line| format!("#{}", line.split(' ').next().unwrap())).collect();
+        let read: Vec<String> = abyss::icons::colors(icon).iter().map(|color| color.to_string()).collect();
+        assert_eq!(read, colors, "icon {icon}");
+        assert!(colors.iter().all(|color| color.len() == 7), "icon {icon} has a see-through shape");
+    }
+}

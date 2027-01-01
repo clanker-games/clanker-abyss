@@ -2,16 +2,15 @@
 //! tunnels, `assets/trim.mesh`, the cut corners of the floor's patches,
 //! `assets/surface.mesh`, the waves and the land over them, `assets/rim.mesh`, what
 //! stands on that land and behind it,
-//! `assets/ship.mesh`, and `assets/chart.png`, the picture of the chart. Run it after any change to the shape of
-//! the sea: `cargo run -q --release --example seabed`.
+//! `assets/ship.mesh`, and in `src/` `chart.txt`, the ground of the chart, and `lanes.txt`,
+//! where the fish swim. Run it after any change to the shape of the sea: `cargo run -q --release --example seabed`.
 
 use std::path::Path;
 
 fn main() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
-    // What stands on the floor is worked from the heights in the file, and the assets
-    // load only with a picture of the right size: where either is of another shape of
-    // the sea, that comes first.
+    // What stands on the floor is worked from the heights in the file: where it is of
+    // another shape of the sea, that comes first.
     let bare = abyss::seabed::bare_land();
     let heights = |text: &str| -> Vec<String> {
         text.lines().skip_while(|line| !line.starts_with("heights")).take_while(|line| *line != "keys").map(String::from).collect()
@@ -20,9 +19,6 @@ fn main() {
     if std::fs::read_to_string(&land).is_ok_and(|text| heights(&text) != heights(&bare)) {
         write(&land, bare.as_bytes());
     }
-    let (across, down) = abyss::chart::PICTURE;
-    let picture = engine::rgba_png_bytes(across as u32, down as u32, &abyss::chart::picture());
-    write(&folder.join("chart.png"), &picture);
     abyss::seabed::write_anew();
     let floor = abyss::seabed::floor_files();
     for (name, text) in [
@@ -34,6 +30,8 @@ fn main() {
         ("rim.mesh", abyss::rim::rim_mesh()),
         ("surface.mesh", abyss::surface::surface_mesh()),
         ("ship.mesh", abyss::wreck::wreck_mesh()),
+        ("../src/chart.txt", abyss::chart::drawing()),
+        ("../src/lanes.txt", abyss::shoals::lanes_file()),
     ] {
         let path = folder.join(name);
         write(&path, text.as_bytes());

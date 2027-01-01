@@ -229,6 +229,14 @@ fn gauge(d: &mut DrawList, at: Vec2, wide: f32, share: f32, color: Color) {
     bar(d, Rect::new(at.x, at.y + 0.5, wide, 6.0), share, color, ("hud", 0));
 }
 
+/// A bar that stands on no panel, and so has a back of its own: what is not filled of it
+/// shows over sand as over the deep.
+fn bare_gauge(d: &mut DrawList, at: Vec2, wide: f32, share: f32, tag: (&'static str, u32)) {
+    let rect = Rect::new(at.x, at.y + 0.5, wide, 6.0);
+    d.round_rect(Rect::new(rect.x - 1.5, rect.y - 1.5, rect.w + 3.0, rect.h + 3.0), 4.5, Color::rgba(4, 14, 24, 215)).tag(tag.0, tag.1);
+    bar(d, rect, share, AMBER, tag);
+}
+
 /// The line of what the buttons do, on a plate no wider than it is.
 pub(crate) fn draw_hints(hints: &[Hint], d: &mut DrawList) {
     if hints.is_empty() {
@@ -316,7 +324,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         }
         if cutting {
             let share = node.cut as f32 / (tuning.laser.shard_steps.max(1) * 10) as f32;
-            gauge(d, vec2(at.x - 14.0, at.y + 17.0), 28.0, share, AMBER);
+            bare_gauge(d, vec2(at.x - 14.0, at.y + 17.0), 28.0, share, ("target", node.spot));
         }
     }
 
@@ -400,7 +408,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         if diver.at == At::Water {
             let frees = if holder.kind == Kind::Coiler { tuning.life.grip.coil_frees } else { tuning.life.grip.frees };
             let share = holder.grip.as_ref().map_or(0.0, |grip| grip.hurt as f32 / frees.max(1) as f32);
-            gauge(d, vec2(middle.x - 40.0, plate.y + 19.0), 80.0, share.min(1.0), AMBER);
+            bare_gauge(d, vec2(middle.x - 40.0, plate.y + 19.0), 80.0, share, ("held", holder.id));
         }
     }
 

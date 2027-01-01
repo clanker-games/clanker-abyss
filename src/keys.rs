@@ -187,29 +187,31 @@ impl World {
 }
 
 /// How a button's name stands in the middle of its key, and one that does nothing yet.
-const ON_KEY: Look = Look { align: Align::Middle, color: INK, lit: AMBER, dim: Color::hex(0x12_30_42), edge: Color::rgba(0, 0, 0, 0), letters: Some(OF_BUTTONS), ..LOOK };
-const WAITS: Look = Look { color: DIM, lit: DIM, dim: LIP, ..ON_KEY };
+const ON_KEY: Look = Look { align: Align::Middle, color: INK, lit: AMBER, dim: Color::hex(0x8f_b8_c4), edge: Color::rgba(0, 0, 0, 0), letters: Some(OF_BUTTONS), ..LOOK };
+const WAITS: Look = Look { color: DIM, lit: DIM, dim: Color::hex(0x58_8a_9a), ..ON_KEY };
 /// The key under a name, and its lower lip.
 const KEY: Color = Color::rgba(66, 112, 134, 240);
 const LIP: Color = Color::rgba(10, 30, 44, 240);
 
-/// A button as a key with its name on it, whose room is at the left of `at`, the top of
-/// the words beside it. One that a pad has nothing for has no key, or
-/// it would be an empty one there.
-pub(crate) fn key(d: &mut DrawList, at: Vec2, mark: &str, color: Color, tag: (&'static str, u32)) {
-    let at = Rect::new(at.x + 1.0, at.y - 2.25, room(mark) - 2.0, 11.5);
-    let named = World::ACTIONS.iter().find(|action| mark.strip_prefix('{').and_then(|mark| mark.strip_suffix('}')) == Some(action.name));
-    if named.is_none_or(|action| action.pad.is_some()) {
-        d.round_rect(at, 3.0, LIP).tag(tag.0, tag.1);
-        d.round_rect(Rect::new(at.x, at.y, at.w, at.h - 0.75), 3.0, KEY).tag(tag.0, tag.1);
-    }
+/// A button as a key with its name on it, in a room `wide` whose left is at `at`, the top of
+/// the words beside it.
+pub(crate) fn key(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, color: Color, tag: (&'static str, u32)) {
+    // Rows of them stand 12 apart.
+    let cap = Rect::new(at.x + 1.0, at.y - 1.75, wide - 2.0, 10.75);
+    d.round_rect(cap, 3.0, LIP).tag(tag.0, tag.1);
+    d.round_rect(Rect::new(cap.x, cap.y, cap.w, cap.h - 0.75), 3.0, KEY).tag(tag.0, tag.1);
     let look = if color == DIM { &WAITS } else { &ON_KEY };
-    d.button(vec2(at.center().x, at.y + 2.25), mark, look).tag(tag.0, tag.1);
+    d.button(vec2(cap.center().x, at.y), mark, look).tag(tag.0, tag.1);
 }
 
 /// A button whose right is at `at`, the top of the words it stands before.
 pub(crate) fn before(d: &mut DrawList, at: Vec2, mark: &str, ready: bool, tag: (&'static str, u32)) {
-    key(d, vec2(at.x - room(mark), at.y), mark, if ready { INK } else { DIM }, tag);
+    under(d, at, room(mark), mark, ready, tag);
+}
+
+/// The same in a column of buttons, all of them as `wide`.
+pub(crate) fn under(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, ready: bool, tag: (&'static str, u32)) {
+    key(d, vec2(at.x - wide, at.y), wide, mark, if ready { INK } else { DIM }, tag);
 }
 
 /// A line of the screen with its buttons drawn as buttons, `{fire} TORPEDOES 3`: as wide

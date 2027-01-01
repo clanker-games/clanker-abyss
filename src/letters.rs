@@ -47,6 +47,12 @@ pub fn width_at(text: &str, scale: u32) -> f32 {
     pieces(text).map(|piece| if is_mark(piece) { room(piece) } else { face.width(piece, size) }).sum()
 }
 
+/// As much of the start of a text as there is room for.
+pub(crate) fn fitting(text: &str, wide: f32) -> &str {
+    let ends = text.char_indices().map(|(at, _)| at).chain([text.len()]);
+    ends.map(|end| &text[..end]).take_while(|part| width(part) <= wide).last().unwrap_or("").trim_end()
+}
+
 fn is_mark(piece: &str) -> bool {
     piece.starts_with('{') && piece.ends_with('}')
 }
@@ -128,7 +134,7 @@ fn write(d: &mut DrawList, pos: Vec2, text: &str, color: Color, scale: u32, tag:
     for piece in pieces(text) {
         if is_mark(piece) {
             let wide = room(piece);
-            crate::keys::key(d, vec2(at.x, pos.y), piece, color, tag);
+            crate::keys::key(d, vec2(at.x, pos.y), wide, piece, color, tag);
             at.x += wide;
         } else {
             for points in outlines(face, at, piece, size) {

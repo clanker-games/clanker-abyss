@@ -20,7 +20,7 @@ use super::screens::{
     request_card, bench_title, under, widgets, Comes, PARTS, comes, part_card, part_columns,
 };
 use crate::keys;
-use crate::letters::width;
+use crate::letters::{fitting, width};
 
 const INK: Color = Color::hex(0xe6_f4_f1);
 const DIM: Color = Color::hex(0x86_a9_b5);
@@ -269,9 +269,10 @@ fn draw_widget(p: &mut Pencil, view: &View, screen: &Screen, page: Page, w: &Wid
             }
             p.good(rect.x + 2.0, rect.y, good);
             let count = screen.basket.count(good);
-            let name: String = good.title().chars().take(11).collect();
-            p.text(rect.x + 22.0, line, &name, INK);
-            p.ends(rect.right() - 4.0, line, &format!("x{count}"), GOLD);
+            let count = format!("x{count}");
+            let name = fitting(good.title(), rect.w - 32.0 - width(&count));
+            p.text(rect.x + 22.0, line, name, INK);
+            p.ends(rect.right() - 4.0, line, &count, GOLD);
         }
         Press::Launch => {
             let (cost, _) = supply.cost(&screen.basket, view.tuning);
@@ -669,8 +670,7 @@ fn workshop(p: &mut Pencil, view: &View) {
     for (place, job) in view.supply.jobs.iter().take(12).enumerate() {
         let y = y + 14.0 + place as f32 * 20.0;
         p.good(x, y, job.good);
-        let name: String = job.good.title().chars().take(14).collect();
-        p.text(x + 22.0, y + 2.0, &name, INK);
+        p.text(x + 22.0, y + 2.0, fitting(job.good.title(), 116.0), INK);
         let done = 1.0 - job.left as f32 / job.steps as f32;
         p.bar(Rect::new(x + 22.0, y + 12.0, 116.0, 2.0), done, 0.0, GOOD);
     }
