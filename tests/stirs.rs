@@ -160,7 +160,6 @@ fn a_body_does_not_fly() {
     world.blast(world.life.creatures[0].pos - vec3(0.0, 0.0, 16.0), &burst, None, &mut Vec::new());
     // As if it had burst in the step to come.
     world.arms.blasts.last_mut().expect("a blast").born += 1;
-    let mut world = world;
     for _ in 0..60 {
         world = played(world, "wait:1");
         let mut d = DrawList::new();
