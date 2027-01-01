@@ -7,6 +7,8 @@ the hips. An upper arm is 2.7 long, a thigh 3.2; a forearm ends at the grip,
 2.9 on; a shin ends at the ankle, 3.0 on, with a foot under it.
 """
 
+import math
+
 from colors import *
 from mesh import Solid, TAU, cut_rect, shifted
 
@@ -31,7 +33,225 @@ SUITS = [
 ]
 
 
+# The SHORTY diver, closer made: about twice the corners of the plainer parts.
+
+
+def oval(t, front, back, wide, sides, x=0.0, low=None, square=1.0):
+    """A ring about z at the height `t`, a flat of it dead ahead: how far it
+    goes ahead, behind and to each side of `x`. Under 1, `square` fills its
+    corners. `low`, if given, is the height of each corner by its angle off the
+    front, in degrees."""
+    ring = []
+    for k in range(sides):
+        angle = TAU * (k + 0.5) / sides
+        c, s = math.cos(angle), math.sin(angle)
+        c, s = math.copysign(abs(c) ** square, c), math.copysign(abs(s) ** square, s)
+        off = abs((math.degrees(angle) + 180) % 360 - 180)
+        ring.append((x + c * (front if c > 0 else back), s * wide, t if low is None else low(off)))
+    return ring
+
+
+def shorty_body():
+    main, light, joint = SUITS[0][1:4]
+    s = Solid("diver_body_0", "A diver's trunk in the SHORTY suit, its origin at the hips.")
+    rings = [
+        oval(-0.95, 0.55, 0.62, 0.8, 10),
+        oval(-0.3, 1.0, 1.12, 1.45, 10, square=0.9),
+        oval(0.5, 1.0, 1.0, 1.45, 10, square=0.9),
+        oval(1.55, 0.9, 0.84, 1.26, 10, square=0.9),
+        oval(2.95, 1.1, 1.05, 1.62, 10, square=0.85),
+        oval(3.95, 1.27, 1.14, 1.88, 10, square=0.8),
+        oval(4.7, 1.0, 1.02, 1.66, 10, square=0.85),
+        oval(5.12, 0.68, 0.74, 0.8, 10),
+        oval(5.42, 0.64, 0.66, 0.68, 10),
+    ]
+    # Darker down the flanks, from the arm to the belt, and at the collar.
+    s.loft(rings, lambda span, side: joint if span == 7 or (span in (2, 3, 4) and side in (1, 2, 6, 7)) else main, (None, False))
+    # The belt and its buckle.
+    s.loft([oval(-0.1, 1.18, 1.22, 1.66, 10, square=0.82), oval(0.5, 1.17, 1.2, 1.6, 10, square=0.82)], BLACK)
+    with s.at(1.2, 0, 0.2):
+        s.loft([[(-0.15, y, z) for y, z in cut_rect(0.46, 0.36, 0.1)], [(0.16, y * 0.86, z * 0.82) for y, z in cut_rect(0.46, 0.36, 0.1)]], STEEL_LIGHT, (False, None))
+    # The zip, which lies on the chest.
+    spine = [(1.9, 0.86), (2.95, 1.03), (3.95, 1.2), (4.55, 1.05)]
+    s.loft([[(x, -0.19, z), (x + 0.13, -0.13, z), (x + 0.13, 0.13, z), (x, 0.19, z)] for z, x in spine], "7", closed=False)
+    return s
+
+
+def shorty_arm():
+    main, light, joint = SUITS[0][1:4]
+    s = Solid("diver_arm_0", "An upper arm of the SHORTY suit, from the shoulder.")
+    rings = [(-2.9, 0.53, 0.52), (-2.45, 0.5, 0.49), (-1.2, 0.73, 0.66, 0.03, 0), (-0.32, 0.8, 0.71), (0.55, 0.32, 0.28)]
+    s.lathe(rings, 8, lambda span, _side: joint if span == 0 else main, axis="z", phase=TAU / 16)
+    return s
+
+
+def shorty_fore(skin):
+    s = Solid(f"diver_fore_0_{skin}", "A forearm of the SHORTY suit with its hand, from the elbow; the grip is at (0, 0, -2.9).")
+    tone = SKINS[skin]
+    # An elbow, the muscle under it, and a wrist that is wider than thick.
+    s.lathe([(-2.4, 0.33, 0.28), (-1.5, 0.45, 0.41), (-0.55, 0.59, 0.55, 0.03, 0), (0.38, 0.38, 0.38)], 8, tone, axis="z", phase=TAU / 16, ends=(False, None))
+    # The watch.
+    s.lathe([(-2.0, 0.48, 0.45), (-1.6, 0.52, 0.49)], 8, NEOPRENE, axis="z", phase=TAU / 16)
+    with s.at(0, 0, -1.8):
+        s.lathe([(-0.72, 0.33, 0.33), (-0.38, 0.4, 0.4)], 8, "5", axis="y", phase=TAU / 16, ends=("6", False))
+    # The palm, its thumb ahead. One hand serves both sides, so it bends to
+    # neither.
+    palm = [(-2.3, 0.3, 0.24, 0.0), (-2.62, 0.42, 0.3, 0.03), (-3.05, 0.47, 0.31, 0.03)]
+    s.loft([[(x0 + x, y, z) for x, y in cut_rect(w, h, 0.13)] for z, w, h, x0 in palm], tone, (False, False))
+    for k, tip in enumerate((-3.52, -3.66, -3.68, -3.6)):
+        x = -0.31 + 0.227 * k
+        slant = 0.02 * (k - 1.5)
+        shade = shifted(tone, 0, (-2, 1, -1, 2)[k])
+        rings = []
+        for z, a, b, dx in ((-3.0, 0.108, 0.27, 0), (-3.34, 0.112, 0.25, slant), (tip, 0.088, 0.15, slant * 1.2)):
+            rings.append([(x + dx - a, -b, z), (x + dx + a, -b, z), (x + dx + a, b, z), (x + dx - a, b, z)])
+        s.loft(rings, shade, (False, None))
+    s.tube([(0.3, 0, -2.42), (0.6, 0, -2.78), (0.66, 0, -3.24)], [0.2, 0.19, 0.11], 4, tone, (False, None), phase=TAU / 8)
+    return s
+
+
+def shorty_thigh():
+    main, light, joint = SUITS[0][1:4]
+    s = Solid("diver_thigh_0", "A thigh of the SHORTY suit, from the hip.")
+    rings = [(-3.32, 0.67, 0.65), (-2.9, 0.63, 0.61), (-0.85, 0.89, 0.8), (0.1, 0.66, 0.58), (0.5, 0.26, 0.24)]
+    s.lathe(rings, 8, lambda span, _side: joint if span == 0 else main, axis="z", phase=TAU / 16)
+    return s
+
+
+def shorty_shin(skin):
+    main, light, joint = SUITS[0][1:4]
+    s = Solid(f"diver_shin_0_{skin}", "A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3).")
+    # A knee, a calf behind, a thin ankle.
+    s.lathe([(-2.75, 0.38, 0.36), (-1.9, 0.52, 0.49, -0.06, 0), (-0.95, 0.7, 0.64, -0.12, 0), (-0.05, 0.63, 0.59, 0.03, 0), (0.48, 0.38, 0.38)], 8, SKINS[skin], axis="z", phase=TAU / 16, ends=(False, None))
+
+    # The boot: a sole, the foot over it, and a cuff round the ankle.
+    def foot(z, heel, toe, wide, slim):
+        mid = (heel + toe) / 2
+        return [(toe, -slim * 0.5, z), (toe, slim * 0.5, z), (toe - 0.5, wide, z), (mid - 0.35, wide * 0.84, z), (heel, slim * 0.62, z), (heel, -slim * 0.62, z), (mid - 0.35, -wide * 0.84, z), (toe - 0.5, -wide, z)]
+
+    def up(z, toe_z, ring):
+        """The foot falls from the ankle to the toe."""
+        return [(x, y, toe_z if x > 0.7 else z) for x, y, _ in ring]
+
+    sole = foot(-3.75, -0.68, 1.58, 0.56, 0.52)
+    welt = foot(-3.52, -0.7, 1.62, 0.6, 0.54)
+    top = up(-3.1, -3.3, foot(0, -0.6, 1.3, 0.54, 0.46))
+    cuff = [(x * 1.0, y, z) for x, y, z in ((0.5, -0.2, -2.72), (0.5, 0.2, -2.72), (0.22, 0.43, -2.62), (-0.2, 0.43, -2.56), (-0.5, 0.2, -2.52), (-0.5, -0.2, -2.52), (-0.2, -0.43, -2.56), (0.22, -0.43, -2.62))]
+    s.loft([sole, welt, top, cuff], lambda span, _side: STEEL_DARK if span == 0 else joint, (BLACK, None))
+    return s
+
+
+def shorty_head(skin):
+    """A face behind a mask that goes round it, hair with a parting, and the
+    regulator with its hose."""
+    main, light, joint = SUITS[0][1:4]
+    s = Solid(f"diver_head_0_{skin}", "A diver's head in the SHORTY suit's mask, from the neck.")
+    tone = SKINS[skin]
+    hair = [("a", (-16, -20)), ("q", (-8, -8)), BLACK, BLACK][skin]
+    s.lathe([(-0.35, 0.6, 0.6), (0.7, 0.54, 0.5)], 8, tone, axis="z", phase=TAU / 16, ends=(False, False))
+    # The jaw, the cheeks and the brow.
+    s.loft([oval(0.42, 0.55, 0.45, 0.42, 10, x=0.25), oval(0.78, 0.98, 0.85, 0.78, 10), oval(1.5, 1.04, 1.05, 0.97, 10), oval(2.4, 0.94, 0.78, 0.74, 10)], tone, (None, False))
+    for side in (-1, 1):
+        # An ear.
+        s.loft([[(0.1, side * 0.9, 1.15), (0.14, side * 0.9, 1.72), (-0.22, side * 0.9, 1.74), (-0.16, side * 0.9, 1.2)], [(0.04, side * 1.1, 1.28), (0.04, side * 1.14, 1.64), (-0.24, side * 1.17, 1.66), (-0.14, side * 1.12, 1.3)]], tone, (False, None))
+
+    # Hair, its edge high over the brow, down before the ears and low behind.
+    # Broad locks run from the crown down to the strap.
+    def around(half):
+        return half + [(x, -y, z) for x, y, z in reversed(half)]
+
+    under = around([(0.82, 0.3, 2.44), (0.55, 0.68, 2.3), (0.0, 0.88, 1.72), (-0.52, 0.72, 1.1), (-0.86, 0.28, 0.84)])
+    edge = around([(1.02, 0.34, 2.42), (0.66, 0.8, 2.3), (0.02, 1.02, 1.72), (-0.62, 0.84, 1.1), (-1.0, 0.33, 0.84)])
+    brow = around([(0.9, 0.33, 2.76), (0.56, 0.76, 2.72), (-0.06, 1.0, 2.36), (-0.72, 0.8, 2.3), (-1.08, 0.33, 2.2)])
+    # The fringe is higher on one side.
+    brow[0], brow[1] = (0.92, 0.36, 2.84), (0.55, 0.8, 2.77)
+    locks = (0, 2, -1, 1, -1, 0, -1, 1, -2, 1)
+    s.loft([under, edge, brow], lambda span, side: shifted(hair, 0, locks[side] if span else -4), (False, False))
+    fore, rear, rear2, fore2, top = (0.4, 0.46, 3.02), (-0.52, 0.48, 2.9), (-0.52, -0.42, 2.88), (0.4, -0.36, 2.96), (-0.06, 0.06, 3.14)
+    a, b, c, d, e, e2, d2, c2, b2, a2 = brow
+    crown = [(a, b, fore), (b, c, fore), (c, rear, fore), (c, d, rear), (d, e, rear), (e, e2, rear2), (e, rear2, rear), (e2, d2, rear2), (d2, c2, rear2), (c2, fore2, rear2), (c2, b2, fore2), (b2, a2, fore2), (a2, a, fore), (a2, fore, fore2)]
+    crown += [(fore, rear, top), (rear, rear2, top), (rear2, fore2, top), (fore2, fore, top)]
+    for lock in crown:
+        s.flat(*lock, hair)
+    # The strap, a buckle at each end of it.
+    s.loft([oval(1.72, 1.2, 1.26, 1.14, 10), oval(2.1, 1.2, 1.28, 1.16, 10)], BLACK)
+
+    # The mask: a skirt on the face, a frame that bends round it, and two panes.
+    half = [(0.62, 2.5), (0.95, 2.26), (0.98, 1.82), (0.76, 1.47), (0.38, 1.4), (0.17, 1.68)]
+    shape = [(0.0, 2.52)] + half + [(0.0, 1.7)] + [(-y, z) for y, z in reversed(half)]
+
+    def face(front, size, bend):
+        mid = 1.94
+        return [(front - bend * abs(y * size), y * size, mid + (z - mid) * size) for y, z in shape]
+
+    frame = ("s", None)
+    s.loft([face(0.92, 0.95, 0.66), face(1.18, 1.02, 0.6), face(1.54, 0.95, 0.24), face(1.49, 0.82, 0.24)], lambda span, _side: BLACK if span == 0 else frame, (False, False))
+    rim = face(1.49, 0.82, 0.24)
+    # Each pane meets the frame all the way round, and the other at the fold.
+    s.fan(rim[:8], "6")
+    s.fan([rim[0]] + rim[:6:-1], "6")
+    # The light on one of them.
+    glint = [(1.5 - 0.24 * y, y, z) for y, z in ((0.2, 1.72), (0.4, 1.53), (0.66, 2.3), (0.44, 2.4))]
+    s.quad(*glint, "7")
+    # The nose.
+    nose = [[(1.12, -0.25, 1.36), (1.12, 0.25, 1.36), (1.3, 0.12, 1.86), (1.3, -0.12, 1.86)], [(1.6, -0.16, 1.42), (1.6, 0.16, 1.42), (1.53, 0.08, 1.7), (1.53, -0.08, 1.7)]]
+    s.loft(nose, shifted("s", 0, -16), (False, None))
+    # The regulator, its vent under it, and the hose over the right shoulder,
+    # which goes in under the yoke; the bottle has the rest of it.
+    with s.at(0, 0, 0.93):
+        s.lathe([(0.95, 0.4, 0.32), (1.5, 0.47, 0.38), (1.64, 0.28, 0.22)], 8, lambda span, _side: STEEL if span == 0 else STEEL_LIGHT, phase=TAU / 16, ends=(False, STEEL_DARK))
+    s.box((1.22, 0, 0.56), (0.42, 0.86, 0.26), BLACK, taper=(0.9, 0.6))
+    s.tube([(1.3, 0.36, 0.95), (1.1, 0.98, 1.0), (0.35, 1.38, 0.8), (-0.55, 1.2, 0.3), (-0.72, 0.8, -0.5)], 0.18, 4, BLACK, (False, False))
+    return s
+
+
+def shorty_tank():
+    s = Solid("diver_tank_0", "One small bottle of air. Its origin is at the hips; it rides the back.")
+    x = -1.9
+    rings = [(1.1, 0.52), (1.4, 0.82), (4.0, 0.82), (4.4, 0.6), (4.75, 0.28)]
+    s.lathe([(z, r, r, x, 0) for z, r in rings], 8, lambda span, _side: HAZARD if span < 2 else STEEL_LIGHT, axis="z", phase=TAU / 16)
+    # The band that holds it, its valve, and the hose from that to the yoke.
+    s.lathe([(3.0, 0.9, 0.9, x, 0), (3.35, 0.9, 0.9, x, 0)], 8, BLACK, axis="z", phase=TAU / 16)
+    s.box((x, 0, 4.9), (0.56, 0.56, 0.4), STEEL_DARK, taper=(0.8, 0.8))
+    s.tube([(x, 0.1, 4.9), (-1.62, 0.66, 4.98), (-0.75, 0.84, 4.5)], 0.18, 4, BLACK, (False, False))
+    s.box((-0.97, 0, 2.4), (0.6, 1.9, 2.6), BLACK, taper=(1.0, 0.8))
+    return s
+
+
+def shorty_fin():
+    s = Solid("diver_fin_0", "A short fin. Its origin is at the ankle and it runs along +x, ahead of the foot.")
+    key, edge = ("5", None), "6"
+
+    # The pocket.
+    def ring(x, wide, low, high, cut):
+        mid, tall = (low + high) / 2, (high - low) / 2
+        return [(x, y, mid + z) for y, z in cut_rect(wide, tall, min(cut, tall * 0.9))]
+
+    s.loft([ring(-0.25, 0.64, -0.74, 0.05, 0.24), ring(0.75, 0.73, -0.75, 0.12, 0.28), ring(2.2, 0.66, -0.66, -0.2, 0.14)], lambda _span, side: edge if side in (1, 2, 3) else shifted(edge, 0, -4), (None, None))
+
+    # The blade: a stout rail down each side of a web that falls to its middle.
+    def blade(xs, wide, low, high, web):
+        half = [(xs[0], wide, low), (xs[0], wide, high), (xs[1], wide - 0.17, high), (xs[2], wide - 0.24, web)]
+        return [(xs[3], 0.0, low + 0.02)] + half + [(xs[3], 0.0, web - 0.07)] + [(x, -y, z) for x, y, z in reversed(half)]
+
+    s.loft(
+        [blade((1.7,) * 4, 0.56, -0.58, -0.3, -0.44), blade((3.3,) * 4, 0.8, -0.58, -0.3, -0.44), blade((4.45, 4.5, 4.9, 4.6), 1.0, -0.6, -0.42, -0.48)],
+        lambda _span, side: edge if side in (2, 7) else shifted(key, 0, -5) if side in (0, 9) else key,
+        (False, key),
+    )
+    return s
+
+
+def shorty_lamp():
+    s = Solid("diver_lamp_0", "A small lamp on the shoulder. Its origin is on top of the shoulder.")
+    s.box((-0.05, 0, -0.02), (0.8, 0.56, 0.66), STEEL, taper=(0.6, 0.6))
+    s.lathe([(-0.7, 0.28, 0.28, 0, 0.5), (0.15, 0.38, 0.38, 0, 0.5), (0.4, 0.52, 0.52, 0, 0.5), (0.68, 0.52, 0.52, 0, 0.5), (0.58, 0.38, 0.38, 0, 0.5)], 8, lambda span, _side: STEEL_DARK if span in (2, 3) else IRON, phase=TAU / 16, ends=(None, LAMP))
+    return s
+
+
 def body(tier):
+    if tier == 0:
+        return shorty_body()
     title, main, light, joint, bulk = SUITS[tier]
     s = Solid(f"diver_body_{tier}", f"A diver's trunk in the {title} suit, its origin at the hips.")
     b = bulk
@@ -67,14 +287,27 @@ def body(tier):
 
 def band(name, note, color):
     s = Solid(name, note)
-    # A yoke over both shoulders, wide enough for any suit's chest.
+    # A yoke over both shoulders, wide enough for any suit's chest: two pads,
+    # lower at their outer edge, and a bar behind the neck.
     for side in (-1, 1):
-        s.box((0, side * 1.85, 5.0), (2.3, 1.5, 0.7), color("r"), top=color("s"), taper=(0.75, 0.7))
-    s.quad((-1.9, -1.0, 4.9), (-1.9, 1.0, 4.9), (-1.9, 0.7, 2.6), (-1.9, -0.7, 2.6), color("r"))
+
+        def pad(z, x, near, far, cut, fall=0.0):
+            mid, wide = (near + far) / 2, (far - near) / 2
+            return [(a, side * (mid + c), z - (fall if c > 0 else 0.0)) for a, c in cut_rect(x, wide, cut)]
+
+        s.loft(
+            [pad(4.66, 1.16, 1.06, 2.73, 0.34, 0.2), pad(4.98, 1.1, 1.08, 2.68, 0.34, 0.08), pad(5.35, 0.74, 1.24, 2.3, 0.28)],
+            lambda span, _side: color("r"),
+            (None, color("s")),
+        )
+    s.box((-0.95, 0, 4.95), (0.34, 2.5, 0.42), color("r"), top=color("s"), taper=(0.6, 1.0))
+    s.quad((-1.9, -0.7, 4.0), (-1.9, 0.7, 4.0), (-1.9, 0.6, 2.6), (-1.9, -0.6, 2.6), color("r"))
     return s
 
 
 def arm(tier):
+    if tier == 0:
+        return shorty_arm()
     title, main, light, joint, bulk = SUITS[tier]
     s = Solid(f"diver_arm_{tier}", f"An upper arm of the {title} suit, from the shoulder.")
     r = 0.62 * bulk
@@ -85,6 +318,8 @@ def arm(tier):
 
 
 def fore(tier, skin=None):
+    if tier == 0:
+        return shorty_fore(skin)
     title, main, light, joint, bulk = SUITS[tier]
     ending = f"_{skin}" if skin is not None else ""
     s = Solid(f"diver_fore_{tier}{ending}", f"A forearm of the {title} suit with its hand, from the elbow; the grip is at (0, 0, -2.9).")
@@ -109,6 +344,8 @@ def fore(tier, skin=None):
 
 
 def thigh(tier):
+    if tier == 0:
+        return shorty_thigh()
     title, main, light, joint, bulk = SUITS[tier]
     s = Solid(f"diver_thigh_{tier}", f"A thigh of the {title} suit, from the hip.")
     r = 0.82 * bulk
@@ -119,6 +356,8 @@ def thigh(tier):
 
 
 def shin(tier, skin=None):
+    if tier == 0:
+        return shorty_shin(skin)
     title, main, light, joint, bulk = SUITS[tier]
     ending = f"_{skin}" if skin is not None else ""
     s = Solid(f"diver_shin_{tier}{ending}", f"A shin of the {title} suit with its foot, from the knee; the ankle is at (0, 0, -3).")
@@ -136,6 +375,8 @@ def shin(tier, skin=None):
 
 def head(tier, skin):
     """Suits 0 and 1 show the face: one a skin."""
+    if tier == 0:
+        return shorty_head(skin)
     title, main, light, joint, bulk = SUITS[tier]
     s = Solid(f"diver_head_{tier}_{skin}", f"A diver's head in the {title} suit's hood and mask, from the neck.")
     tone = SKINS[skin]
@@ -181,6 +422,8 @@ def helmet(tier):
 
 
 def tank(tier):
+    if tier == 0:
+        return shorty_tank()
     s = Solid(f"diver_tank_{tier}", ["One small bottle of air.", "One tall bottle.", "Two bottles.", "Two wide bottles and a manifold.", "A rebreather's shell with its lamps."][tier] + " Its origin is at the hips; it rides the back.")
 
     def bottle(y, r, low, high, key, x):
@@ -207,6 +450,8 @@ def tank(tier):
 
 
 def fin(tier):
+    if tier == 0:
+        return shorty_fin()
     s = Solid(f"diver_fin_{tier}", ["A short fin.", "A long fin with ribs.", "A split fin that glows at its edge."][tier] + " Its origin is at the ankle and it runs along +x, ahead of the foot.")
     long, wide = [(4.4, 1.0), (6.2, 1.15), (6.8, 1.35)][tier]
     key, edge = [(("5", None), "6"), (HAZARD, "r"), (BLACK, SCREEN)][tier]
@@ -224,6 +469,8 @@ def fin(tier):
 
 
 def lamp(tier):
+    if tier == 0:
+        return shorty_lamp()
     s = Solid(f"diver_lamp_{tier}", ["A small lamp on the shoulder.", "A brighter lamp.", "A pair of lamps in one housing."][tier] + " Its origin is on top of the shoulder.")
     if tier == 0:
         s.box((-0.05, 0, 0.0), (0.7, 0.5, 0.7), STEEL)

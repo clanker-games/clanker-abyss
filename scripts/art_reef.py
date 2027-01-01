@@ -177,19 +177,72 @@ def coral_bush(name, note, colors, seed):
     return s
 
 
+def bulb(s, foot, way, size, sides, key, phase=0.0):
+    """A round tip: two rings, the upper turned half a side on the lower, a
+    point at its top and a small flat underside, along `way` from `foot`.
+    Gives its top, which is where a stem that comes in by the foot can end."""
+    way = unit(way)
+    across = unit(cross(way, (0.0, 0.0, 1.0) if abs(way[2]) < 0.9 else (1.0, 0.0, 0.0)))
+    up = cross(way, across)
+
+    def spot(along, out, angle):
+        c, n = size * out * math.cos(angle), size * out * math.sin(angle)
+        return tuple(foot[k] + way[k] * size * along + across[k] * c + up[k] * n for k in range(3))
+
+    low = [spot(0.2, 0.74, phase + TAU * k / sides) for k in range(sides)]
+    high = [spot(1.08, 1.04, phase + TAU * (k + 0.5) / sides) for k in range(sides)]
+    top = spot(1.95, 0.0, 0.0)
+    under, over = shifted(key, 0, -3), shifted(key, 0, 3)
+    s.fan(low[::-1], under)
+    for k in range(sides):
+        after = (k + 1) % sides
+        s.flat(low[k], low[after], high[k], under)
+        s.flat(low[after], high[after], high[k], key)
+        s.flat(high[k], high[after], top, over)
+    return top
+
+
 def anemone(name, note, base, arm, tip):
+    """A round column with a rolled lip, and arms that curl out over it, each
+    with a round tip. Four arms in the middle lean, five round them bend, and
+    at the rim are six that curl, by turns over and down, and out and up. All swing a little
+    to one side. They share one root inside, and each ends inside its tip."""
     s = Solid(name, note)
-    s.lathe([(-1, 2.8, 2.8), (2.4, 2.4, 2.4), (3.4, 3.0, 3.0)], 8, base, axis="z", ends=(None, arm))
+    s.lathe(
+        [(-1, 2.95, 2.95), (2.2, 2.42, 2.42), (2.95, 3.0, 3.0), (3.5, 2.7, 2.7)],
+        8,
+        lambda span, _side: shifted(base, 0, 4) if span == 2 else base,
+        axis="z",
+        ends=(False, shifted(arm, 0, -4)),
+    )
+    dice = random.Random(5)
+
+    def curled(a, swing, places, thick, size, sides):
+        """An arm by way of (out, up) places, swinging round by `swing` in all.
+        The last place is where its tip begins."""
+        path = []
+        for n, (out, up) in enumerate(places):
+            b = a - swing * (1 - ((n + 1) / len(places)) ** 1.5)
+            path.append((math.cos(b) * out, math.sin(b) * out, up))
+        end, before = path.pop(), path[-1]
+        top = bulb(s, end, tuple(end[n] - before[n] for n in range(3)), size, sides, tip, phase=a)
+        tone = lambda span, _side: shifted(arm, 0, (-4, 0, 3, 6)[span + 4 - len(places)])
+        s.tube([(0.0, 0.0, -0.6), *path, top], [0.0, *thick, 0.0], 3, tone, ends=(False, False), phase=a)
+
     for k in range(15):
-        a = TAU * k * 0.382
-        r = 0.55 * math.sqrt(k + 0.5)
-        c, n = math.cos(a), math.sin(a)
-        root = (c * r * 1.2, n * r * 1.2, 3.2)
-        mid = (c * (r + 0.6) * 1.5, n * (r + 0.6) * 1.5, 6.2 - r * 0.5)
-        end = (c * (r + 0.8) * 2.0, n * (r + 0.8) * 2.0, 7.8 - r * 1.3)
-        s.quad((root[0] - n * 0.5, root[1] + c * 0.5, root[2]), (root[0] + n * 0.5, root[1] - c * 0.5, root[2]), (mid[0] + n * 0.45, mid[1] - c * 0.45, mid[2]), (mid[0] - n * 0.45, mid[1] + c * 0.45, mid[2]), arm)
-        s.gem(end, (0.65, 0.65, 0.8), tip)
-        s.flat((mid[0] - n * 0.45, mid[1] + c * 0.45, mid[2]), (mid[0] + n * 0.45, mid[1] - c * 0.45, mid[2]), end, arm)
+        up = dice.uniform(-0.2, 0.2)
+        if k < 4:
+            a, out = TAU * k / 4 + 1.43, 1.3 + 0.55 * (k % 2)
+            curled(a, 0.3, [(out * 0.62, 5.0), (out, 6.7 - 0.5 * (k % 2) + up)], [0.44], 0.68, 3)
+        elif k < 9:
+            a, out = TAU * k / 5 + 0.63, 3.0 + 0.5 * (k % 2)
+            curled(a, 0.5, [(out * 0.6, 4.9), (out * 0.95, 5.65 + up), (out * 1.18, 6.15 + up)], [0.48, 0.4], 0.72, 4)
+        elif k % 2:
+            a = TAU * k / 6 + dice.uniform(-0.1, 0.1)
+            curled(a, 0.6, [(2.5, 4.6), (4.1, 5.6 + up), (5.1, 5.2 + up), (5.4, 4.6 + up)], [0.48, 0.43, 0.35], 0.74, 4)
+        else:
+            a = TAU * k / 6 + dice.uniform(-0.1, 0.1)
+            curled(a, 0.6, [(2.6, 4.4), (4.2, 4.7 + up), (5.2, 5.2 + up), (5.5, 5.75 + up)], [0.48, 0.43, 0.35], 0.74, 4)
     return s
 
 
@@ -224,7 +277,9 @@ def kelp():
     s = Solid("kelp", "A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots.")
     s.placing = ((0.56, 0, 0, 0), (0, 0.56, 0, 0), (0, 0, 0.55, 0))
     path = [(0, 0, -2), (2.2, 0.8, 18), (-1.8, -0.8, 38), (1.8, 0.8, 58), (-0.8, 0, 76), (0, 0, 90)]
-    s.tube(path, [1.1, 1.0, 0.85, 0.7, 0.5, 0.0], 4, "f")
+    s.tube(path, [1.25, 1.05, 0.9, 0.75, 0.55, 0.0], 5, "f", ends=(False, None))
+    # How a blade goes, by turns: over and down, held out, hanging, lifting.
+    ways = [(7.5, 0.0, 1.0), (5.0, 5.0, 0.95), (6.5, -5.0, 1.02), (3.5, 8.0, 0.9), (8.5, 2.5, 0.98)]
     for k in range(18):
         z = 6 + k * 4.7
         t = next(n for n in range(5) if path[n + 1][2] >= z)
@@ -232,16 +287,32 @@ def kelp():
         f = (z - p[2]) / (q[2] - p[2])
         x, y = p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f
         a = k * 2.4
-        c, n = math.cos(a), math.sin(a)
-        long = 19 - abs(k - 7) * 0.7
-        wide = 3.6
-        mid = (x + c * long * 0.5, y + n * long * 0.5, z + 5.0)
-        tip = (x + c * long, y + n * long, z + 3.6 + (k % 3) * 1.4)
-        key = "h" if k % 2 else "g"
-        s.quad((x, y, z), (mid[0] - n * wide, mid[1] + c * wide, mid[2]), tip, (mid[0] + n * wide, mid[1] - c * wide, mid[2]), "i" if k > 12 else key)
-        if k % 2 == 0:
-            s.gem((x + c * 1.3, y + n * 1.3, z + 0.6), (1.1, 1.1, 1.5), ("c", (16, 0)))
+        crown = max(k - 13, 0)
+        rise, end, far = ways[k * 3 % 5]
+        long = (20.0 - abs(k - 7) * 0.45) * far - crown * 1.3
+        key = "i" if k > 12 else "h" if k % 2 else "g"
+        ribbon(s, (x, y, z), a, long, 3.3 - crown * 0.2, rise - crown * 0.5, end - crown * 0.8, key, -1 if k % 2 else 1)
+        if k % 5 in (0, 2) and k < 17:
+            c, n = math.cos(a), math.sin(a)
+            bulb(s, (x + c * 0.7, y + n * 0.7, z - 1.3), (c * 0.5, n * 0.5, 1.0), 1.5, 4, ("c", (16, 0)))
     return s
+
+
+def ribbon(s, root, a, long, wide, rise, end, key, hand):
+    """A long ruffled blade off a stem: it lifts by `rise`, ends at `end` and
+    curls to one `hand`. Each edge goes up and down in waves, and is up where
+    the other is down. One face thick."""
+    c, n = math.cos(a), math.sin(a)
+    steps = [(0.14, -0.55, 0.4), (0.27, 0.9, -0.7), (0.42, -1.05, -0.8), (0.56, 0.95, 0.9), (0.70, -0.8, 0.9), (0.82, 0.55, -0.7), (0.92, -0.28, -0.3)]
+    points = [root]
+    for t, side, wave in [*steps, (1.0, 0.0, 0.0)]:
+        out = long * t
+        across = side * wide + hand * long * 0.34 * (t * t - t * 0.4)
+        up = 3.6 * rise * t * (1 - t) + end * t * t + wave
+        points.append((root[0] + c * out - n * across, root[1] + n * out + c * across, root[2] + up))
+    for k in range(len(points) - 2):
+        p, q, r = points[k : k + 3] if k % 2 else (points[k + 1], points[k], points[k + 2])
+        s.flat(p, q, r, shifted(key, 0, (0, -2, 3, 4, 0, 2, 6)[k]))
 
 
 def kelp_plain():
@@ -274,6 +345,46 @@ def blades(name, note, keys, count, high, lean, wide, bend=0.35):
         mid = (x + c * out * bend, y + n * out * bend, h * 0.55)
         s.quad((x - n * wide, y + c * wide, -0.6), (x + n * wide, y - c * wide, -0.6), (mid[0] + n * wide * 0.9, mid[1] - c * wide * 0.9, mid[2]), (mid[0] - n * wide * 0.9, mid[1] + c * wide * 0.9, mid[2]), key)
         s.flat((mid[0] - n * wide * 0.9, mid[1] + c * wide * 0.9, mid[2]), (mid[0] + n * wide * 0.9, mid[1] - c * wide * 0.9, mid[2]), (x + c * out, y + n * out, h), shifted(key, 0, 5))
+    return s
+
+
+def grass(name, note, keys, inner, rim, young, high, lean, wide, hang, seed):
+    """A tuft of blades, each narrowing to a long point: `inner` ones stand and
+    lean out at the top, `rim` ones come over in an arc whose tip falls by `hang`
+    of its height, and `young` short ones grow round the foot. `seed` is one with which no blade
+    goes through another."""
+    s = Solid(name, note)
+    dice = random.Random(f"{name}{seed}")
+    # How high, how far out and how wide, each a part of the whole.
+    stands = [(0.0, 0.0, 0.8), (0.34, 0.08, 1.0), (0.7, 0.4, 0.74), (1.0, 1.0, 0.0)]
+    arches = [(0.0, 0.0, 0.8), (0.44 - hang, 0.09, 1.0), (0.76, 0.33, 0.84), (0.95 + hang / 2, 0.66, 0.5), (1.0 - hang, 1.0, 0.0)]
+    short = [(0.0, 0.0, 0.7), (0.55, 0.25, 0.75), (1.0, 1.0, 0.0)]
+    for k in range(inner + rim + young):
+        a = TAU * k * 0.382 + dice.uniform(-0.2, 0.2)
+        r = high * 0.02 + 0.25 + 0.27 * math.sqrt(k)
+        if k < inner:
+            parts, h, out = stands, 1.0 if k == 1 else dice.uniform(0.74, 0.95), dice.uniform(0.6, 1.0)
+        elif k < inner + rim:
+            parts, h, out = arches, dice.uniform(0.66, 0.88) - hang * 1.7, dice.uniform(0.88, 1.0)
+        else:
+            parts, h, out = short, dice.uniform(0.34, 0.46), dice.uniform(0.5, 0.65)
+        key = keys[k % len(keys)]
+        twist = dice.uniform(0.1, 0.5) * (1 if k % 2 else -1)
+        edges = []
+        for n, (up, far, w) in enumerate(parts):
+            b = a + twist * far
+            x = math.cos(a) * r + math.cos(b) * lean * out * far
+            y = math.sin(a) * r + math.sin(b) * lean * out * far
+            z = -0.6 + (h * high + 0.6) * up
+            across = (-math.sin(b) * wide * w, math.cos(b) * wide * w)
+            edges.append([(x + across[0], y + across[1], z), (x - across[0], y - across[1], z)])
+        for n in range(len(edges) - 1):
+            (p, q), (u, v) = edges[n], edges[n + 1]
+            shade = shifted(key, 0, 3 * n - 2)
+            if n == len(edges) - 2:
+                s.flat(p, q, u, shade)
+            else:
+                s.quad(p, q, v, u, shade)
     return s
 
 
@@ -1084,8 +1195,8 @@ SOLIDS = [
     whip("sea_whip", "Whips of coral, 30 tall, that sway.", PINK),
     kelp(),
     kelp_plain(),
-    blades("sea_grass", "A tuft of sea grass, 7 tall.", ["h", "i", "g"], 14, 7.5, 3.0, 0.42),
-    blades("sea_grass_tall", "Tall sea grass, 16 tall.", ["g", "h", ("h", (-14, 0))], 12, 16, 4.0, 0.5),
+    grass("sea_grass", "A tuft of sea grass, 7 tall.", ["h", "i", "g"], 6, 6, 4, 7.5, 2.95, 0.42, 0.1, 281),
+    grass("sea_grass_tall", "Tall sea grass, 16 tall.", ["g", "h", ("h", (-14, 0))], 5, 5, 4, 16, 3.9, 0.52, 0.0, 211),
     blades("weed_ribbon", "Broad ribbons of brown weed, 22 tall.", [("h", (-48, -8)), ("g", (-52, 0)), ("h", (-40, -2))], 8, 22, 6.0, 1.3),
     weed_red(),
     glow_weed(),

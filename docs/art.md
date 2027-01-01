@@ -264,7 +264,7 @@ Abyss Miner's divers and what they hold.
 | `diver_band_5` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In teal. |
 | `diver_band_6` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In green. |
 | `diver_band_7` | 3 x 5 x 3 | 3 | The yoke over a diver's shoulders, in a crew member's color. In white. |
-| `diver_arm_0` | 2 x 1 x 4 | -3 | An upper arm of the SHORTY suit, from the shoulder. |
+| `diver_arm_0` | 1 x 1 x 3 | -3 | An upper arm of the SHORTY suit, from the shoulder. |
 | `diver_arm_1` | 2 x 1 x 4 | -3 | An upper arm of the RIBBED suit, from the shoulder. |
 | `diver_arm_2` | 2 x 2 x 4 | -3 | An upper arm of the PLATED suit, from the shoulder. |
 | `diver_arm_3` | 2 x 2 x 4 | -3 | An upper arm of the THERMAL suit, from the shoulder. |
@@ -290,10 +290,10 @@ Abyss Miner's divers and what they hold.
 | `diver_shin_2` | 3 x 2 x 4 | -4 | A shin of the PLATED suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_3` | 3 x 2 x 4 | -4 | A shin of the THERMAL suit with its foot, from the knee; the ankle is at (0, 0, -3). |
 | `diver_shin_4` | 3 x 2 x 4 | -4 | A shin of the ABYSSAL suit with its foot, from the knee; the ankle is at (0, 0, -3). |
-| `diver_head_0_0` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
-| `diver_head_0_1` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
-| `diver_head_0_2` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
-| `diver_head_0_3` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's hood and mask, from the neck. |
+| `diver_head_0_0` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's mask, from the neck. |
+| `diver_head_0_1` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's mask, from the neck. |
+| `diver_head_0_2` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's mask, from the neck. |
+| `diver_head_0_3` | 3 x 3 x 4 | -1 | A diver's head in the SHORTY suit's mask, from the neck. |
 | `diver_head_1_0` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
 | `diver_head_1_1` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
 | `diver_head_1_2` | 3 x 3 x 4 | -1 | A diver's head in the RIBBED suit's hood and mask, from the neck. |
@@ -403,12 +403,12 @@ Abyss Miner's creatures.
 | `drifter_fore_l` | 4 x 10 x 1 | -0 | A drifter's front flipper for +y, for the other side. |
 | `drifter_hind` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, at (-6, 5, -0.8). |
 | `drifter_hind_l` | 3 x 5 x 1 | -0 | A drifter's hind flipper for +y, for the other side. |
-| `turtle` | 24 x 16 x 7 | -2 | A turtle of the reef: its shell, low and drawn out behind, its origin in the middle; its head joins at (9, 0, 0.2). |
+| `turtle` | 24 x 17 x 7 | -2 | A turtle of the reef: its shell, low and drawn out behind, its origin in the middle; its head joins at (9, 0, 0.2). |
 | `turtle_head` | 10 x 5 x 4 | -2 | A turtle's neck and head, from the shell at its origin; the game turns it. |
 | `turtle_fore` | 7 x 9 x 1 | -1 | A turtle's front flipper for +y, at (6, 6.4, -0.4), to its joint at (-1.5, 9, 0). |
 | `turtle_fore_l` | 7 x 9 x 1 | -1 | A turtle's front flipper for +y, for the other side. |
-| `turtle_tip` | 10 x 11 x 1 | -0 | The end of a turtle's front flipper for +y, from its joint. |
-| `turtle_tip_l` | 10 x 11 x 1 | -0 | The end of a turtle's front flipper for +y, for the other side. |
+| `turtle_tip` | 10 x 12 x 1 | -0 | The end of a turtle's front flipper for +y, from its joint. |
+| `turtle_tip_l` | 10 x 12 x 1 | -0 | The end of a turtle's front flipper for +y, for the other side. |
 | `turtle_hind` | 6 x 6 x 1 | -0 | A turtle's hind flipper for +y, at (-7.4, 4, -0.8). |
 | `turtle_hind_l` | 6 x 6 x 1 | -0 | A turtle's hind flipper for +y, for the other side. |
 | `whale_head` | 40 x 31 x 23 | -11 | A whale shark's head, 64 to 26 ahead of its origin at its first link: broad and flat, its mouth across the front. |
@@ -545,16 +545,16 @@ What stands on Abyss Miner's seabed.
 | `coral_bubble` | 13 x 13 x 9 | -2 | A mound of round coral. |
 | `coral_bush` | 11 x 11 x 9 | -1 | A bush of blunt coral. |
 | `coral_bush_v` | 11 x 11 x 9 | -1 | The bush in violet. |
-| `anemone` | 12 x 11 x 9 | -1 | An anemone with lit tips. |
-| `anemone_o` | 12 x 11 x 9 | -1 | An anemone in orange. |
+| `anemone` | 13 x 11 x 9 | -1 | An anemone with lit tips. |
+| `anemone_o` | 13 x 11 x 9 | -1 | An anemone in orange. |
 | `sponge_barrel` | 13 x 13 x 16 | -2 | A barrel sponge, 14 tall. |
 | `sponge_vase` | 9 x 9 x 21 | -2 | A tall sponge, 19 tall. |
 | `sponge` | 12 x 12 x 18 | -2 | A sponge, 12 wide and 16 high. |
 | `sea_whip` | 6 x 6 x 31 | -1 | Whips of coral, 30 tall, that sway. |
-| `kelp` | 18 x 19 x 52 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
+| `kelp` | 20 x 18 x 51 | -1 | A stalk of kelp, 50 tall: a stem, blades that lift off it by turns, and floats at their roots. |
 | `kelp_plain` | 19 x 19 x 51 | -1 | The stalk of kelp for far off. |
 | `sea_grass` | 7 x 7 x 8 | -1 | A tuft of sea grass, 7 tall. |
-| `sea_grass_tall` | 8 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
+| `sea_grass_tall` | 9 x 9 x 17 | -1 | Tall sea grass, 16 tall. |
 | `weed_ribbon` | 11 x 11 x 22 | -1 | Broad ribbons of brown weed, 22 tall. |
 | `weed_red` | 8 x 8 x 8 | -0 | A red weed: forked fronds, flat and broad at the tips. |
 | `glow_weed` | 8 x 8 x 18 | -1 | Bright blades of the trench with a lit bud at the tip of the tallest. |
@@ -664,7 +664,7 @@ What the second reef of Abyss Miner has of its own.
 | `sea_plume_r` | 11 x 10 x 28 | -1 | The plumes in rose. |
 | `glim_coral` | 11 x 11 x 13 | -1 | Short stalks with round lanterns that give a warm light, 10 high. |
 | `glim_coral_r` | 11 x 11 x 13 | -1 | The lanterns in rose. |
-| `kelp_amber` | 18 x 19 x 52 | -1 | The kelp of the east, amber, 50 tall. |
+| `kelp_amber` | 20 x 18 x 51 | -1 | The kelp of the east, amber, 50 tall. |
 | `lighthouse` | 26 x 25 x 98 | -6 | The old light on the atoll's isle, 92 tall without its top, its foot in the sand: a white tower with two red bands. Its door is to +x. |
 | `lighthouse_top` | 20 x 19 x 34 | 90 | What stands on the lighthouse, at its place: the gallery and its rail, and the lamp room with its cap. |
 | `lighthouse_lamp` | 7 x 7 x 10 | 98 | The lamp of the lighthouse, at its place on it. |

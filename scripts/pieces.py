@@ -13,8 +13,9 @@ import re
 
 from mesh import ASSETS, SRC
 
-# The most triangles of a piece.
-MOST = 32
+# The most triangles of a piece: 32 until the models were given about twice the
+# triangles, which would have doubled the solids a frame has to draw.
+MOST = 64
 
 # What is cut: the solids of these files whose names start so.
 CUT = [

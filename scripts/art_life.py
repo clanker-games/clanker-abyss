@@ -10,7 +10,7 @@ the more of it glows.
 import math
 
 from colors import AMBER, BLACK, LAMP, lit
-from mesh import Solid, TAU, shifted
+from mesh import Solid, TAU, cross, shifted, unit
 
 EYE = "7"
 
@@ -581,61 +581,200 @@ def flipper(name, note, long, wide):
 
 SHELL = [("a", (-14, -16)), ("p", (-10, -13)), ("p", (-6, -5)), ("q", (-8, -8))]
 HIDE = [("L", (-150, -8)), ("M", (-160, -8)), ("e", (0, 2))]
+HORN = ("d", (-6, -4))
+PLATES = 20
+# Where the dome stands on the rim: how far in, and how high.
+INNER, FOOT = 0.88, 1.3
 
 
-def oval(size, z, dx=0.0):
-    """The outline of a turtle's shell, broad ahead and drawn out behind: ten
-    corners from the nose round by starboard."""
-    out = []
-    for k in range(10):
-        c, n = math.cos(TAU * k / 10), math.sin(TAU * k / 10)
-        back = max(0.0, -c)
-        out.append(((10.0 if c > 0 else 11.4) * c * size + dx, 8.4 * n * size * (1 - 0.3 * back), z))
-    return out
+def rim(turn, size, z):
+    """A place on the outline of a turtle's shell, `turn` plates round from the
+    nose by starboard: broad ahead and drawn out behind."""
+    c, n = math.cos(TAU * turn / PLATES), math.sin(TAU * turn / PLATES)
+    # Over the neck it lifts a little.
+    lift = {0: 0.55, 1: 0.25}.get(int(min(turn % PLATES, -turn % PLATES)), 0.0) if z > 0 else 0.0
+    return ((10.0 if c > 0 else 11.4) * c * size, 8.4 * n * size * (1 - 0.3 * max(0.0, -c)), z + lift)
+
+
+def domed(x, y):
+    """A place on the dome of the shell, which stands on the rim's inner edge.
+    It starts no steeper than the rim, so that it casts no shadow there."""
+    off = math.hypot(x / (10.0 if x > 0 else 11.4), y / (8.4 * (1 - 0.3 * max(0.0, -x / 11.4 / INNER)))) / INNER
+    return (x, y, FOOT + 3.05 * max(0.0, 1 - off * off) ** 0.88)
+
+
+def scute(s, places, color, seam, rise=0.3, inset=0.36, peak=0.0):
+    """A horny plate of the shell: its corners in a groove, its top inside them
+    and over them, folded about its middle so that it goes with the dome."""
+    count = len(places)
+    mx, my = (sum(p[n] for p in places) / count for n in range(2))
+    top = []
+    for x, y, z in places:
+        far = math.hypot(x - mx, y - my)
+        # At the dome's foot the groove is narrow.
+        foot = domed(x, y)[2] < FOOT + 0.05
+        k = 1 - (0.24 if foot else inset) / far
+        px, py = mx + (x - mx) * k, my + (y - my) * k
+        top.append((px, py, max(domed(px, py)[2] + rise * (0.5 if foot else 0.6), z + 0.22)))
+    for k in range(count):
+        after = (k + 1) % count
+        s.quad(places[k], places[after], top[after], top[k], seam)
+    middle = (mx, my, domed(mx, my)[2] + rise + peak)
+    for k in range(count):
+        s.flat(top[k], top[(k + 1) % count], middle, color)
 
 
 def turtle():
     s = Solid("turtle", "A turtle of the reef: its shell, low and drawn out behind, its origin in the middle; its head joins at (9, 0, 0.2).")
     c = SHELL
+    foot = [rim(k - 0.5, INNER, FOOT) for k in range(PLATES)]
 
     def key(span, side):
-        if span == 0:
-            return HIDE[2] if side % 2 else ("d", (0, 4))
         if span == 1:
             return ("d", (-8, 2)) if side % 2 else ("d", (-10, -10))
         # Plates in turn, a light one between two dark.
-        return (c[0], c[2])[side % 2] if span == 2 else (c[2], c[1])[side % 2]
+        return (c[0], c[2])[side % 2]
 
-    s.loft([oval(0.6, -2.4), oval(0.98, -0.5), oval(1.0, 0.1), oval(0.72, 2.5, -0.2), oval(0.34, 3.9, -0.5)], key, ends=(HIDE[2], c[1]))
-    # A keel down the middle of the back, and seams beside it.
-    s.loft([[(6.4, 0.8, 2.7), (6.4, 0, 3.0), (6.4, -0.8, 2.7)], [(2.2, 1.3, 3.8), (2.2, 0, 4.6), (2.2, -1.3, 3.8)], [(-3.8, 1.2, 3.7), (-3.8, 0, 4.5), (-3.8, -1.2, 3.7)], [(-9.8, 0.4, 0.7), (-9.8, 0, 1.3), (-9.8, -0.4, 0.7)]], lambda span, side: c[3] if span == 1 else c[2], ends=(c[2], c[0]))
+    # Under, the breastplate of ten sides, and a skirt from it to the rim.
+    belly = [rim(2 * k + 1, 0.6, -2.4) for k in range(PLATES // 2)]
+    edge = [rim(k - 0.5, 0.98, -0.5) for k in range(PLATES)]
+    for k in range(PLATES // 2):
+        a, b = belly[k - 1], belly[k]
+        p, q, r = edge[2 * k], edge[2 * k + 1], edge[(2 * k + 2) % PLATES]
+        s.quad(a, b, q, p, HIDE[2])
+        s.flat(b, r, q, ("d", (0, 4)))
+    for k in range(4):
+        # Its plates lie square across it, in turn.
+        s.quad(belly[k], belly[9 - k], belly[8 - k], belly[k + 1], HIDE[2] if k % 2 else ("d", (0, 8)))
+    # The plates of the rim.
+    s.loft([edge, [rim(k - 0.5, 1.0, 0.1) for k in range(PLATES)], foot], lambda span, side: key(span + 1, side), ends=(False, False))
+
+    # The dome: five plates down the back, three on each side, a groove between.
+    def near(k, other):
+        """A corner of the dome's foot, `k` plates from the nose."""
+        return foot[(1 - k) % PLATES] if other else foot[k]
+
+    def on(x, y, other):
+        return domed(x, -y if other else y)
+
+    seams = [(5.0, 2.0), (1.2, 2.1), (-3.0, 2.0), (-6.9, 1.6)]
+    points = [(3.1, 3.4), (-0.9, 3.5), (-4.9, 2.7)]
+    for other in (False, True):
+        side = [
+            [near(2, other), near(3, other), near(4, other), on(*points[0], other), on(*seams[0], other)],
+            [near(4, other), near(5, other), near(6, other), on(*points[1], other), on(*seams[1], other), on(*points[0], other)],
+            [near(6, other), near(7, other), near(8, other), on(*seams[3], other), on(*points[2], other), on(*seams[2], other), on(*points[1], other)],
+        ]
+        for k, places in enumerate(side):
+            scute(s, places[::-1] if other else places, c[2] if k % 2 else c[1], c[0])
+    half = lambda other: [[near(1, other), near(2, other), on(*seams[0], other)]] + [
+        [on(*seams[k], other), on(*points[k], other), on(*seams[k + 1], other)] for k in range(3)
+    ] + [[on(*seams[3], other), near(8, other), near(9, other), near(10, other)]]
+    for k, (right, left) in enumerate(zip(half(False), half(True))):
+        scute(s, right + left[::-1], c[2] if k % 2 == 0 else c[3], c[0], peak=0.15)
+    # The tail.
     s.loft([[(-10.0, 0.9, 0.0), (-10.0, 0, 0.7), (-10.0, -0.9, 0.0), (-10.0, 0, -0.8)], [(-14.2, 0, -0.4)]], HIDE[1])
     return s
+
+
+def round_eye(s, face, size, lid, color, glint):
+    """An eye on a face of four corners: a lid round it, a dome in the lid, and
+    a glint high on its fore side."""
+    middle = tuple(sum(p[n] for p in face) / 4 for n in range(3))
+    along = unit(tuple(face[1][n] - face[0][n] for n in range(3)))
+    out = unit(cross(tuple(face[2][n] - face[0][n] for n in range(3)), tuple(face[3][n] - face[1][n] for n in range(3))))
+    if out[1] * middle[1] < 0:
+        out = tuple(-v for v in out)
+    up = cross(out, along)
+
+    def put(angle, r, rise):
+        a, b = math.cos(angle) * r, math.sin(angle) * r
+        return tuple(middle[n] + along[n] * a + up[n] * b + out[n] * rise for n in range(3))
+
+    rings = [[put(TAU * (k + 0.5) / 8, r * size, rise * size) for k in range(8)] for r, rise in ((1.35, -0.15), (1.0, 0.35))]
+    s.loft(rings + [[put(0, 0, 0.62 * size)]], lambda span, side: lid if span == 0 else color, ends=(False, False))
+    lift = 1 if up[2] > 0 else -1
+    s.flat(*[put(lift * angle, r * size, 0.62 * size) for angle, r in ((0.5, 0.62), (1.3, 0.62), (0.9, 0.2))][::lift], glint)
 
 
 def turtle_head():
     s = Solid("turtle_head", "A turtle's neck and head, from the shell at its origin; the game turns it.")
     dark, hide, pale = HIDE
 
-    def key(span, side):
-        return (dark if span == 2 else hide) if side in (1, 2) else hide if side in (0, 3) and span < 2 else pale
+    def round_(x, top, *half):
+        """Nine corners: starboard from the brow down, and port, the crown last."""
+        right = list(half)
+        return [(x, y, z) for y, z in right[::-1]] + [(x, 0, top)] + [(x, -y, z) for y, z in right]
 
-    s.loft([ring(-1.5, 2.4, 1.7, 0, 1.6), ring(2.2, 1.7, 1.4, 0.3, 1.2), ring(4.6, 2.1, 1.9, 0.6, 1.2), ring(7.2, 1.5, 1.4, 0.4, 0.9), [(8.9, 0, -0.1)]], key)
-    eyes(s, 5.8, 1.72, 1.05, 0.5, BLACK, pale)
-    s.flat((7.4, 0.9, 1.3), (7.4, -0.9, 1.3), (8.9, 0, 0.1), dark)
+    rings = [
+        round_(-1.5, 1.45, (1.3, 1.2), (2.35, 0.3), (2.1, -0.8), (1.0, -1.55)),
+        round_(1.6, 1.3, (0.95, 1.1), (1.75, 0.3), (1.55, -0.5), (0.75, -0.95)),
+        round_(3.3, 2.25, (1.2, 1.9), (2.0, 0.75), (1.85, -0.4), (0.9, -1.0)),
+        round_(5.2, 2.6, (1.3, 2.2), (2.2, 0.85), (1.9, -0.4), (0.85, -0.85)),
+        round_(7.0, 2.15, (1.0, 1.75), (1.6, 0.65), (1.4, -0.35), (0.6, -0.5)),
+        round_(8.3, 1.2, (0.5, 0.95), (0.8, 0.35), (0.7, -0.3), (0.3, -0.35)),
+        [(8.9, 0, -0.5)],
+    ]
+
+    def key(span, side):
+        # 0 the jaw, 1 the cheek, 2 the temple, 3 and 4 the crown, and back.
+        side = min(side, 7 - side) if side < 8 else -1
+        if side == 3:
+            return (hide, hide, dark, dark, dark, HORN)[span]
+        if side == 2:
+            return (hide, hide, hide, pale, pale, HORN)[span]
+        if side == 1:
+            return (pale, pale, pale, pale, HORN, HORN)[span]
+        return pale
+
+    s.loft(rings, key)
+    for face in ((rings[3][2], rings[4][2], rings[4][3], rings[3][3]), (rings[3][6], rings[4][6], rings[4][5], rings[3][5])):
+        round_eye(s, face, 0.5, dark, BLACK, "8")
+    # The under jaw, shorter than the beak over it.
+    jaw = [(4.3, 1.5, -0.45, 0.8, -0.8), (6.7, 1.2, -0.35, 0.55, -0.95)]
+    s.loft([[(x, wide, z), (x, -wide, z), (x, -flat, low), (x, flat, low)] for x, wide, z, flat, low in jaw] + [[(8.3, 0, -0.5)]], ("d", (0, 8)))
     return s
 
 
-def blade(name, note, chords, lights=()):
-    """A flipper for +y with some thickness, dark over and pale under: `chords`
-    are how far out, where its fore and its hind edge are, and how thick."""
+def blade(name, note, chords, plug=None):
+    """A flipper for +y, dark over and pale under: `chords` are how far out,
+    where its fore and its hind edge are, and how thick. Over, a dark fore edge,
+    two rows of broad scales, light and dark by turns as the rim's plates are,
+    and a pale hind edge. `plug` is how far a blunt end goes back into the part
+    it joins, so that no gap opens however it turns."""
     s = Solid(name, note)
     dark, hide, pale = HIDE
-    rings = [[(fore, y, z), (fore - 0.1, y, -z), (hind, y, -z * 0.4), (hind, y, z * 0.4)] if fore != hind else [(fore, y, 0)] for y, fore, hind, z in chords]
-    s.loft(rings, lambda span, side: (dark if span % 2 else hide) if side == 3 else hide if side == 0 else pale, ends=(hide, hide))
-    # Scales along the fore edge.
-    for y, x, size in lights:
-        s.gem((x, y, 0.42), (size, size * 0.8, 0.22), pale)
+    rings = []
+    for n, (y, fore, hind, z) in enumerate(chords):
+        if fore == hind:
+            rings.append([(fore, y, 0)])
+            continue
+        wide = fore - hind
+        # The scales' middle corners lie farther out, but at the ends.
+        out = 0.0 if n == 0 or n == len(chords) - 1 else 0.5
+        rings.append([(fore - wide * 0.2, y, z), (fore, y, -z * 0.15), (fore - wide * 0.34, y, -z * 0.9), (hind, y, -z * 0.45), (hind, y, z * 0.3), (fore - wide * 0.6, y + out, z * 0.85)])
+    if plug:
+        y, fore, hind, _ = chords[0]
+        rings.insert(0, [((fore + hind) / 2, y - plug, 0)])
+    light, web = shifted(hide, 0, 5), shifted(hide, 0, -5)
+
+    def key(span, side):
+        # The plug has the colors of the scales before it, which it goes into.
+        span -= 1 if plug else 0
+        if side == 0:
+            return dark
+        if side == 5:
+            return dark if span % 2 else light
+        if side == 3 and span < 0:
+            return dark
+        if side == 4:
+            return web if span % 2 else dark
+        return pale
+
+    s.loft(rings, key, ends=(hide, False))
+    if len(rings[-1]) > 1:
+        # Its end is dark over and pale under too, where the next part turns on it.
+        s.fan(rings[-1][4:] + rings[-1][:4], lambda span, side: dark if side < 3 else pale)
     return s
 
 
@@ -1222,9 +1361,9 @@ SOLIDS = [
     flipper("drifter_hind", "A drifter's hind flipper for +y, at (-6, 5, -0.8).", 5.0, 2.8),
     turtle(),
     turtle_head(),
-    blade("turtle_fore", "A turtle's front flipper for +y, at (6, 6.4, -0.4), to its joint at (-1.5, 9, 0).", [(0, 2.4, -2.4, 0.7), (4.5, 2.6, -3.0, 0.6), (9, 0.9, -4.2, 0.45)], ((3.0, 1.5, 0.6), (6.4, 0.9, 0.5))),
-    blade("turtle_tip", "The end of a turtle's front flipper for +y, from its joint.", [(0, 2.4, -2.7, 0.45), (4.6, 0.2, -4.3, 0.35), (9.0, -4.0, -6.0, 0.2), (11.4, -7.4, -7.4, 0)], ((2.6, 0.2, 0.45),)),
-    blade("turtle_hind", "A turtle's hind flipper for +y, at (-7.4, 4, -0.8).", [(0, 1.3, -1.5, 0.45), (3.4, 0.5, -3.0, 0.35), (6.2, -2.6, -4.6, 0.2)]),
+    blade("turtle_fore", "A turtle's front flipper for +y, at (6, 6.4, -0.4), to its joint at (-1.5, 9, 0).", [(0, 2.4, -2.4, 0.7), (2.4, 2.85, -2.6, 0.66), (4.8, 2.6, -3.05, 0.6), (7.0, 1.8, -3.6, 0.53), (9.0, 0.9, -4.2, 0.46)]),
+    blade("turtle_tip", "The end of a turtle's front flipper for +y, from its joint.", [(0, 2.4, -2.7, 0.46), (2.3, 1.3, -3.4, 0.44), (4.6, 0.1, -4.25, 0.37), (6.9, -1.75, -5.15, 0.29), (9.2, -4.3, -6.3, 0.2), (11.4, -7.5, -7.5, 0)], plug=1.0),
+    blade("turtle_hind", "A turtle's hind flipper for +y, at (-7.4, 4, -0.8).", [(0, 1.3, -1.5, 0.45), (2.2, 1.25, -2.5, 0.4), (4.4, -0.2, -3.9, 0.32), (6.2, -2.9, -4.7, 0.2)]),
     *giant_head(),
     *giant_shoulder(),
     *giant_link("whale_link_0", "A whale shark's first link, 30 long, with its great back fin.", [(1, 15.4, 13.3, 11.9), (-14, 14.8, 13.0, 11.6), (-29, 12.6, 11.2, 10.4), (-33, 10.8, 9.6, 8.8)], (3, 3), (3.0, 2.8), first_sail),
