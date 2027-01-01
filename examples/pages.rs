@@ -43,6 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let assets = Assets::load(World::ASSETS).map_err(|errors| errors.to_string())?;
     let shot = |name: &str, supply: &Supply, kit: &Kit, place: &Place| {
+        let mut plain = DrawList::new();
         let mut list = DrawList::new();
         list.clear(Color::hex(0x2a_8a_a8));
         let view = View {
@@ -51,7 +52,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             place,
             tuning: &tuning,
         };
-        pages::draw(&view, 130, &mut list);
+        pages::draw(&view, 130, &mut plain);
+        abyss::letters::set(&plain, &mut list);
         abyss::hud::name_buttons(&mut list, Device::Keyboard);
         let frame = rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off);
         frame.write_png(folder.join(format!("{name}.png")), 2)
@@ -188,13 +190,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             spare: 0.0,
             strain: stats.strain(depth, &tuning.gear),
         };
+        let mut plain = DrawList::new();
         let mut list = DrawList::new();
         list.clear(Color::hex(0x1f_7f_a0));
-        gauges::draw(&mut list, &supply, &kit, &vitals, &tuning, 5);
+        gauges::draw(&mut plain, &supply, &kit, &vitals, &tuning, 5);
         let eye = vec3(500.0, 600.0, -20.0);
         let facing = vec3(0.0, -1.0, 0.0);
         let camera = Camera3::look(eye, eye + facing);
-        gauges::draw_drop_marks(&mut list, &supply, (&camera, eye, facing), abyss::CANVAS_SIZE, 900, &tuning.drop);
+        gauges::draw_drop_marks(&mut plain, &supply, (&camera, eye, facing), abyss::CANVAS_SIZE, 900, &tuning.drop);
+        abyss::letters::set(&plain, &mut list);
         abyss::hud::name_buttons(&mut list, Device::Keyboard);
         rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off).write_png(folder.join(format!("{name}.png")), 2)?;
     }
@@ -202,9 +206,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     asked.credits = 123_456;
     for (name, id) in [("diver-goods", RequestId::NewArm), ("diver-hunt", RequestId::PutOutFires)] {
         asked.requests.open = vec![Open { id, slain: 0 }];
+        let mut plain = DrawList::new();
         let mut list = DrawList::new();
         list.clear(Color::hex(0x1f_7f_a0));
-        gauges::draw_contract(&mut list, &asked, &kit);
+        gauges::draw_contract(&mut plain, &asked, &kit);
+        abyss::letters::set(&plain, &mut list);
         rasterize_at(&list, &assets, abyss::CANVAS_SIZE, Overlay::Off).write_png(folder.join(format!("{name}.png")), 2)?;
     }
     println!("out/pages: {} pictures", std::fs::read_dir(folder)?.count());

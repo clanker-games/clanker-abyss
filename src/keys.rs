@@ -14,7 +14,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::craft::CraftKind;
 use crate::crew::{At, Diver};
-use crate::hud::{DIM, shown_len};
+use crate::hud::{AMBER, DIM, INK};
+use crate::letters::{OF_BUTTONS, pieces, room, width};
 use crate::{BUILD, FIRE, LAMP, VIEW, World, sub};
 
 /// The steps without a press or a turn of the head after which the bar is whole again.
@@ -185,37 +186,44 @@ impl World {
     }
 }
 
-/// How a button stands before the words it is for, and one that does nothing yet.
-const BEFORE: Look = Look { align: Align::Right, ..LOOK };
-const WAITS: Look = Look { color: DIM, lit: DIM, ..BEFORE };
+/// How a button's name stands in the middle of its key, and one that does nothing yet.
+const ON_KEY: Look = Look { align: Align::Middle, color: INK, lit: AMBER, dim: Color::hex(0x12_30_42), edge: Color::rgba(0, 0, 0, 0), letters: Some(OF_BUTTONS), ..LOOK };
+const WAITS: Look = Look { color: DIM, lit: DIM, dim: LIP, ..ON_KEY };
+/// The key under a name, and its lower lip.
+const KEY: Color = Color::rgba(66, 112, 134, 240);
+const LIP: Color = Color::rgba(10, 30, 44, 240);
 
-/// The room of a button before its words, in pixels: as wide on every device.
-pub(crate) fn room(mark: &str) -> f32 {
-    shown_len(mark) as f32 * 8.0
+/// A button as a key with its name on it, whose room is at the left of `at`, the top of
+/// the words beside it. One that a pad has nothing for has no key, or
+/// it would be an empty one there.
+pub(crate) fn key(d: &mut DrawList, at: Vec2, mark: &str, color: Color, tag: (&'static str, u32)) {
+    let at = Rect::new(at.x + 1.0, at.y - 2.25, room(mark) - 2.0, 11.5);
+    let named = World::ACTIONS.iter().find(|action| mark.strip_prefix('{').and_then(|mark| mark.strip_suffix('}')) == Some(action.name));
+    if named.is_none_or(|action| action.pad.is_some()) {
+        d.round_rect(at, 3.0, LIP).tag(tag.0, tag.1);
+        d.round_rect(Rect::new(at.x, at.y, at.w, at.h - 0.75), 3.0, KEY).tag(tag.0, tag.1);
+    }
+    let look = if color == DIM { &WAITS } else { &ON_KEY };
+    d.button(vec2(at.center().x, at.y + 2.25), mark, look).tag(tag.0, tag.1);
 }
 
-/// A button whose right is at `at`.
+/// A button whose right is at `at`, the top of the words it stands before.
 pub(crate) fn before(d: &mut DrawList, at: Vec2, mark: &str, ready: bool, tag: (&'static str, u32)) {
-    d.button(at, mark, if ready { &BEFORE } else { &WAITS }).tag(tag.0, tag.1);
+    key(d, vec2(at.x - room(mark), at.y), mark, if ready { INK } else { DIM }, tag);
 }
 
 /// A line of the screen with its buttons drawn as buttons, `{fire} TORPEDOES 3`: as wide
-/// as [`shown_len`] has it. In a dim line they are dim too.
+/// as [`width`] has it. In a dim line they are dim too.
 pub(crate) fn line(d: &mut DrawList, at: Vec2, text: &str, color: Color, tag: (&'static str, u32)) {
-    let (mut x, mut rest) = (at.x, text);
-    while !rest.is_empty() {
-        let mark = rest.starts_with('{').then(|| rest.find('}')).flatten();
-        let next = || rest.char_indices().skip(1).find(|(_, letter)| *letter == '{').map_or(rest.len(), |(at, _)| at);
-        let end = mark.map_or_else(next, |close| close + 1);
-        let (part, after) = rest.split_at(end);
-        let wide = room(part);
-        if mark.is_some() {
-            before(d, vec2(x + wide, at.y), part, color != DIM, tag);
+    let mut x = at.x;
+    for piece in pieces(text) {
+        let wide = width(piece);
+        if piece.starts_with('{') {
+            before(d, vec2(x + wide, at.y), piece, color != DIM, tag);
         } else {
-            d.text(vec2(x, at.y), part, color).tag(tag.0, tag.1);
+            d.text(vec2(x, at.y), piece, color).tag(tag.0, tag.1);
         }
         x += wide;
-        rest = after;
     }
 }
 

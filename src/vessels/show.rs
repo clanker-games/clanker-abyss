@@ -444,7 +444,7 @@ impl World {
                 d.rect(Rect::centered(at, 3.0, 3.0), GOOD).tag("way", id);
                 let said = format!("{name} {}M", (far / 8.0) as i32);
                 // On a dark back: on a hull or bright water it cannot be read.
-                let wide = said.len() as f32 * 8.0 + 6.0;
+                let wide = crate::letters::width(&said) + 6.0;
                 d.round_rect(Rect::new(at.x + 7.0, at.y - 7.0, wide, 13.0), 3.0, hud::BACK).tag("way", id);
                 d.text(vec2(at.x + 10.0, at.y - 4.0), said, GOOD).tag("way", id);
             }
@@ -609,16 +609,16 @@ fn power_and_depth(craft: &Craft, stats: &Stats) -> Vec<(String, Color)> {
 
 /// Lines in the lower left corner, over the bar of what the buttons do.
 fn strip(d: &mut DrawList, lines: &[(String, Color)], foot: f32) {
-    let wide = lines.iter().map(|(line, _)| crate::hud::shown_len(line)).max().unwrap_or(0) as f32;
+    let wide = lines.iter().map(|(line, _)| crate::letters::width(line)).fold(0.0, f32::max);
     let high = lines.len() as f32 * 12.0 + 6.0;
     let top = foot - high;
-    d.rect(Rect::new(6.0, top, wide * 8.0 + 12.0, high), BACK).tag("hud", 0);
+    d.round_rect(Rect::new(8.0, top, wide + 14.0, high), 5.0, BACK).tag("hud", 0);
     for (at, (line, color)) in lines.iter().enumerate() {
-        let at = vec2(12.0, top + 5.0 + at as f32 * 12.0);
+        let at = vec2(15.0, top + 5.0 + at as f32 * 12.0);
         // Those with one button to begin with have what it does in line.
         match line.split_once("} ").filter(|(mark, rest)| mark.starts_with('{') && !rest.contains('{')) {
             Some((mark, does)) => {
-                let names = at + vec2(keys::room("{fire}") + 4.0, 0.0);
+                let names = at + vec2(crate::letters::room("{fire}") + 4.0, 0.0);
                 keys::before(d, names - vec2(4.0, 0.0), &format!("{mark}}}"), *color != DIM, ("hud", 0));
                 d.text(names, does, *color).tag("hud", 0);
             }

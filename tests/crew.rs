@@ -821,7 +821,7 @@ fn nobody_stands_in_their_own_way_in_the_wheelhouse() {
     let mut world = two_aboard(to, -1.5);
     both(&mut world, Input::NONE);
     let mut list = DrawList::new();
-    world.draw_seat(0, &mut list);
+    world.draw_lines(0, &mut list);
     let told = list.commands().iter().any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains("read the chart")));
     assert!(told, "nothing says how to read it");
 }

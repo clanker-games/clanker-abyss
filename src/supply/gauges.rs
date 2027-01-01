@@ -15,7 +15,8 @@ use super::goods::Good;
 use super::requests::prey_title;
 use super::rig::Ready;
 use super::{Kit, Supply, SupplyTuning};
-use crate::keys;
+use crate::letters::{room, width};
+use crate::{hud, keys};
 
 /// The units of a metre: all that a player reads is in metres.
 pub const METRE: f32 = 8.0;
@@ -26,8 +27,8 @@ const GOLD: Color = Color::hex(0xff_c8_5a);
 const GOOD: Color = Color::hex(0x7f_e3_a0);
 const BAD: Color = Color::hex(0xff_5f_4d);
 const AIR: Color = Color::hex(0x6f_dd_f0);
-const BACK: Color = Color::rgba(6, 18, 30, 168);
-const WELL: Color = Color::rgba(2, 8, 14, 200);
+const BACK: Color = hud::BACK;
+const EDGE: Color = Color::rgba(2, 8, 14, 210);
 
 /// The steps of a spare lung whose bar is full.
 const SPARE: f32 = 1800.0;
@@ -115,13 +116,11 @@ struct Pencil<'a>(&'a mut DrawList);
 
 impl Pencil<'_> {
     fn text(&mut self, x: f32, y: f32, text: &str, color: Color) {
-        // A dark copy under it, to read over bright water.
-        self.0.text(vec2(x + 1.0, y + 1.0), text, WELL).tag("gauge", 0);
         self.0.text(vec2(x, y), text, color).tag("gauge", 0);
     }
 
     fn ends(&mut self, right: f32, y: f32, text: &str, color: Color) {
-        self.text(right - text.len() as f32 * 8.0, y, text, color);
+        self.text(right - width(text), y, text, color);
     }
 
     fn panel(&mut self, rect: Rect) {
@@ -129,12 +128,7 @@ impl Pencil<'_> {
     }
 
     fn bar(&mut self, rect: Rect, share: f32, color: Color) {
-        self.0.round_rect(rect, 2.0, WELL).tag("gauge", 0);
-        let wide = ((rect.w - 2.0) * share.clamp(0.0, 1.0)).round();
-        if wide >= 1.0 {
-            let part = Rect::new(rect.x + 1.0, rect.y + 1.0, wide, rect.h - 2.0);
-            self.0.rect(part, color).tag("gauge", 0);
-        }
+        hud::bar(self.0, rect, share, color, ("gauge", 0));
     }
 
     fn good(&mut self, x: f32, y: f32, good: Good) {
@@ -164,7 +158,7 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
         ("SPARE", GOLD)
     } else if cold && tick % 120 < 60 { ("COLD", GOLD) } else { ("AIR", DIM) };
     p.text(x + 7.0, y + 7.0, name, color);
-    let bar = Rect::new(x + 66.0, y + 6.0, 74.0, 10.0);
+    let bar = Rect::new(x + 56.0, y + 7.0, 88.0, 7.0);
     p.bar(bar, share, if low { BAD } else { AIR });
     match left {
         Some(air) if !low || blink => {
@@ -178,7 +172,7 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
     let hurt = health < 0.35;
     p.text(x + 7.0, y + 23.0, "HEALTH", DIM);
     let color = if hurt { BAD } else { GOOD };
-    p.bar(Rect::new(x + 66.0, y + 22.0, 74.0, 10.0), health, color);
+    p.bar(Rect::new(x + 56.0, y + 23.0, 88.0, 7.0), health, color);
     if !hurt || blink {
         p.ends(x + 172.0, y + 23.0, &format!("{:.0}", vitals.health.max(0.0).ceil()), color);
     }
@@ -190,7 +184,7 @@ pub fn draw_vitals(d: &mut DrawList, vitals: &Vitals, stats: &Stats, tick: u32) 
         _ => INK,
     };
     p.text(x + 7.0, y + 39.0, "DEPTH", DIM);
-    p.bar(Rect::new(x + 66.0, y + 38.0, 74.0, 10.0), deep, color);
+    p.bar(Rect::new(x + 56.0, y + 39.0, 88.0, 7.0), deep, color);
     p.ends(x + 172.0, y + 39.0, &format!("{:.0}m", vitals.depth.max(0.0) / METRE), color);
 }
 
@@ -205,7 +199,7 @@ pub fn draw_fitted(d: &mut DrawList, ready: &[Ready], key: impl Fn(Good) -> Opti
     let (mut x, y) = (8.0, FITTED_Y);
     for fitted in ready {
         if let Some(mark) = key(fitted.good) {
-            let wide = keys::room(mark) + 7.0;
+            let wide = room(mark) + 7.0;
             p.panel(Rect::new(x + 18.0, y + 4.0, wide + 4.0, 15.0));
             keys::before(p.0, vec2(x + 18.0 + wide, y + 8.0), mark, fitted.share >= 1.0, ("gauge", 0));
         }
@@ -218,7 +212,7 @@ pub fn draw_fitted(d: &mut DrawList, ready: &[Ready], key: impl Fn(Good) -> Opti
         }
         p.good(x + 3.0, y + 2.0, fitted.good);
         p.bar(Rect::new(x + 2.0, y + 18.0, 18.0, 4.0), fitted.share, if fitted.share >= 1.0 { GOOD } else { AIR });
-        x += key(fitted.good).map_or(25.0, |mark| keys::room(mark) + 32.0);
+        x += key(fitted.good).map_or(25.0, |mark| room(mark) + 32.0);
     }
 }
 
@@ -238,7 +232,7 @@ pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats, shown: PackKeys) {
     let (holds, room) = (kit.pack.bulk(), stats.pack);
     let color = if holds >= room { GOLD } else { INK };
     // One column of buttons, the names in line after it.
-    let names = x + keys::room("{fire}") + 4.0;
+    let names = x + crate::letters::room("{fire}").max(crate::letters::room("{tablet}")) + 4.0;
     let mut key = |y: f32, mark: &str| keys::before(p.0, vec2(names - 4.0, y), mark, true, ("gauge", 0));
     if shown.pack {
         key(y + 7.0, "{tablet}");
@@ -251,7 +245,7 @@ pub fn draw_pack(d: &mut DrawList, kit: &Kit, stats: &Stats, shown: PackKeys) {
     p.text(if shown.pack { names } else { x }, y + 7.0, title, color_of);
     p.ends(right - 7.0, y + 7.0, &format!("{holds}/{room}"), color);
     let share = holds as f32 / room.max(1) as f32;
-    p.bar(Rect::new(x, y + 18.0, 136.0, 7.0), share, if holds >= room { GOLD } else { AIR });
+    p.bar(Rect::new(x, y + 19.0, 136.0, 5.0), share, if holds >= room { GOLD } else { AIR });
     for (place, slot) in [Slot::Tool, Slot::Weapon].into_iter().enumerate() {
         let y = y + 28.0 + place as f32 * 12.0;
         let worn = kit.worn.at(slot);
@@ -339,15 +333,15 @@ pub fn draw_notes(d: &mut DrawList, kit: &Kit) {
         match note.good {
             Some(good) => {
                 let text = format!("+{} {}", note.count, note.text);
-                let x = 626.0 - text.len() as f32 * 8.0;
-                p.0.rect(Rect::new(x - 24.0, y - 1.0, 655.0 - x, 17.0), BACK);
+                let x = 626.0 - width(&text);
+                p.0.round_rect(Rect::new(x - 24.0, y - 1.0, 656.0 - x, 17.0), 5.0, BACK).tag("gauge", 0);
                 p.good(x - 20.0, y, good);
                 p.text(x, y + 4.0, &text, color);
             }
             None => {
                 // A word is read, so it stands on a back whatever is behind it.
-                let wide = note.text.chars().count() as f32 * 8.0;
-                p.0.rect(Rect::new(626.0 - wide - 5.0, y - 1.0, wide + 10.0, 17.0), BACK);
+                let wide = width(&note.text);
+                p.0.round_rect(Rect::new(626.0 - wide - 6.0, y - 1.0, wide + 12.0, 17.0), 5.0, BACK).tag("gauge", 0);
                 p.ends(626.0, y + 4.0, &note.text, color);
             }
         }
@@ -360,7 +354,7 @@ pub fn draw_notes(d: &mut DrawList, kit: &Kit) {
 pub fn mark_at(camera: &Camera3, at: Vec3, eye: Vec3, facing: Vec3, canvas: (u32, u32)) -> (Vec2, bool) {
     let (wide, high) = (canvas.0 as f32, canvas.1 as f32);
     // Its top is low enough that a pod's words, over its mark, are clear of the compass.
-    let within = Rect::new(16.0, 72.0, wide - 32.0, high - 148.0);
+    let within = Rect::new(16.0, 76.0, wide - 32.0, high - 152.0);
     let shown = camera.project(at, canvas);
     if let Some(on) = shown.filter(|on| within.contains(*on)) {
         return (on, true);
@@ -416,8 +410,9 @@ pub fn draw_drop_marks(
             color,
         )
         .tag("drop_mark", drop.id);
-        let x = tip.x - text.len() as f32 * 4.0;
-        p.text(x, tip.y - 21.0, &text, color);
+        let wide = width(&text);
+        p.0.round_rect(Rect::new(tip.x - wide / 2.0 - 4.0, tip.y - 24.0, wide + 8.0, 12.0), 4.0, EDGE).tag("drop_mark", drop.id);
+        p.text(tip.x - wide / 2.0, tip.y - 21.0, &text, color);
     }
 }
 

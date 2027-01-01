@@ -1,30 +1,61 @@
 //! The small life that harms nobody and is in no state: shoals of fish, each
-//! kind in its zones, and the smoke of the vents. All of it is worked from
-//! where the eye is and the game's count of steps, and nothing reads it.
+//! kind in its zones, and the smoke of the vents. Nothing reads any of it.
+//!
+//! A shoal is strung out along a lane, a closed line through open water that is worked
+//! once from the shape of the sea and keeps clear of the floor, the rocks and the roofs.
+//! Where each fish is on it comes from the count of steps alone. What swims among them
+//! then pushes them aside ([`parted`]): a fish near a shark, a diver or a hull is moved
+//! out of its way, more the nearer it is, so the shoal opens before it and closes behind.
+//! What frightens them leaves the place it was empty for a while, and that needs to be
+//! remembered: [`Alarms`], a `Decor` of the `World`, in no save and no hash.
 
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
 
 use engine::prelude::*;
 
-use crate::seabed::{EAST, SOUTH, Stands, Zone, floor_height, mixed, roof, spots_near};
-use crate::puffs::{self, Stuff};
+use crate::craft::{Craft, CraftKind};
+use crate::crew::At;
+use crate::life::{Kind, Way};
 use crate::pieces;
+use crate::puffs::{self, Stuff};
+use crate::seabed::{EAST, MARGIN, SOUTH, Spot, Stands, Zone, floor_height, mixed, rocks_near, roof, solid_among, spots_near};
 use crate::water::{self, Hides};
+use crate::ways::{facing, heading_tilt, pointing, smooth, unit};
+use crate::World;
 
 /// The squares shoals live in, one or none to each.
 const SQUARE: f32 = 300.0;
 /// How many of them from west to east, and from north to south.
 const SQUARES: (i32, i32) = ((EAST / SQUARE) as i32, (SOUTH / SQUARE) as i32);
 
-/// A shoal: its place and the rest of it, by its square.
+/// How a kind of fish keeps together.
+struct Habit {
+    /// The gap from one to the next along the lane, and how wide and high the shoal is
+    /// for each fish of it, by the square root of how many they are.
+    gap: f32,
+    wide: f32,
+    high: f32,
+    /// How fast it goes, in units a second.
+    speed: f32,
+}
+
+const fn habit(fish: &str) -> Habit {
+    match fish.as_bytes() {
+        b"minnow" => Habit { gap: 2.1, wide: 2.3, high: 1.5, speed: 21.0 },
+        b"fish_dart" => Habit { gap: 4.4, wide: 1.9, high: 1.0, speed: 30.0 },
+        b"fish_disc" => Habit { gap: 3.4, wide: 3.0, high: 2.3, speed: 13.0 },
+        b"fish_puff" => Habit { gap: 20.0, wide: 6.0, high: 3.0, speed: 7.0 },
+        b"fish_lamp" => Habit { gap: 7.0, wide: 5.0, high: 3.0, speed: 9.0 },
+        _ => Habit { gap: 3.2, wide: 2.8, high: 1.9, speed: 16.0 },
+    }
+}
+
+/// A shoal: its lane and the rest of it, by its square.
 struct Shoal {
-    middle: Vec3,
+    lane: Lane,
     fish: &'static str,
     count: u32,
-    /// How wide its round is, and how many steps it takes.
-    wide: f32,
-    slow: u32,
     size: f32,
     salt: u32,
 }
@@ -33,94 +64,464 @@ struct Shoal {
 /// that have one, of 100.
 const fn kinds(zone: Zone) -> (&'static [&'static str], u32, u32) {
     match zone {
-        Zone::Reef => (&["fish_disc", "fish_dart", "fish_blush", "minnow", "fish_puff"], 13, 100),
-        Zone::Lantern => (&["fish_blush", "minnow", "fish_blush", "fish_disc", "fish_dart"], 15, 100),
-        Zone::Flats => (&["minnow", "fish_dart", "minnow"], 12, 62),
-        Zone::Kelp => (&["fish_disc", "minnow", "fish_blush"], 11, 80),
-        Zone::Graveyard => (&["minnow", "fish_puff"], 8, 55),
-        Zone::BlueHole => (&["fish_dart"], 14, 100),
-        Zone::Wall => (&["fish_dart", "minnow"], 12, 50),
-        Zone::Hollows | Zone::Trench => (&["fish_lamp"], 6, 60),
-        Zone::Vents => (&["fish_lamp"], 5, 34),
+        Zone::Reef => (&["fish_disc", "fish_dart", "fish_blush", "minnow", "fish_puff"], 20, 100),
+        Zone::Lantern => (&["fish_blush", "minnow", "fish_blush", "fish_disc", "fish_dart"], 22, 100),
+        Zone::Flats => (&["minnow", "fish_dart", "minnow"], 20, 62),
+        Zone::Kelp => (&["fish_disc", "minnow", "fish_blush"], 18, 80),
+        Zone::Graveyard => (&["minnow", "fish_puff"], 15, 55),
+        Zone::BlueHole => (&["fish_dart"], 22, 100),
+        Zone::Wall => (&["fish_dart", "minnow"], 20, 50),
+        Zone::Hollows | Zone::Trench => (&["fish_lamp"], 7, 60),
+        Zone::Vents => (&["fish_lamp"], 6, 34),
     }
 }
 
-fn shoals() -> &'static [Vec<Shoal>] {
-    static SHOALS: OnceLock<Vec<Vec<Shoal>>> = OnceLock::new();
-    SHOALS.get_or_init(|| {
-        (0..SQUARES.0 * SQUARES.1)
-            .map(|n| {
-                let (i, j) = (n % SQUARES.0, n / SQUARES.0);
-                let on_reef = Zone::at(vec2(i as f32 + 0.5, j as f32 + 0.5) * SQUARE).is_reef();
-                // The reef is thick with fish: three shoals where others have one.
-                (0..if on_reef { 3 } else { 1 })
-                    .filter_map(|part| {
-                        let draw = |salt: u32| mixed(i, j, 600 + salt + part * 20);
-                        let share = |salt: u32| (draw(salt) % 1000) as f32 / 1000.0;
-                        let at = vec2(i as f32 + share(1), j as f32 + share(2)) * SQUARE;
-                        let (names, most, kept) = kinds(Zone::at(at));
-                        let floor = floor_height(at.x, at.y);
-                        let top = roof(at.x, at.y).map_or(-9.0, |(under, _)| under - 8.0);
-                        if draw(3) % 100 >= kept || top - floor < 22.0 {
-                            return None;
-                        }
-                        let over = (12.0 + share(4) * 46.0).min((top - floor) * 0.6);
-                        let fish = names[draw(5) as usize % names.len()];
-                        // A puffer goes about nearly alone.
-                        let alone = fish == "fish_puff";
-                        Some(Shoal {
-                            middle: at.at_height(floor + over),
-                            fish,
-                            count: if alone { 2 } else { most / 2 + draw(6) % most },
-                            wide: 16.0 + share(7) * 26.0,
-                            slow: if alone { 2200 } else { 900 + draw(8) % 700 },
-                            size: 0.75 + share(9) * 0.4,
-                            salt: draw(10),
-                        })
-                    })
-                    .collect()
+/// How many places a lane is worked from, and how many pieces it is measured in.
+const STOPS: usize = 20;
+const PIECES: usize = STOPS * 4;
+
+/// How near the rocks a lane comes, and the floor, with what grows on it, and the highest
+/// it goes.
+const CLEAR: f32 = 9.0;
+const OVER: f32 = 14.0;
+const HIGHEST: f32 = -13.0;
+
+/// A closed line through open water.
+#[derive(Clone, Debug)]
+pub struct Lane {
+    stops: [Vec3; STOPS],
+    /// How far along it each piece begins, and at last how long it is.
+    far: [f32; PIECES + 1],
+}
+
+impl Lane {
+    /// The line that goes round `middle`, `wide` units from it, drawn in until none of
+    /// it is in anything; or none, where there is no room for one.
+    fn round(middle: Vec3, wide: f32, salt: u32) -> Option<Lane> {
+        let rocks = rocks_near(middle.ground(), wide * 1.3);
+        (0..8).find_map(|less| Lane::tried(&rocks, middle, wide * (1.0 - 0.14 * (less / 2) as f32), salt.wrapping_add(less)))
+    }
+
+    fn tried(rocks: &[&Spot], middle: Vec3, wide: f32, salt: u32) -> Option<Lane> {
+        let own = |bits: u32| (mixed(salt as i32, bits as i32, 660) % 1000) as f32 / 1000.0;
+        let (sin, cos) = trig::sin_cos(own(0) * TAU);
+        let (flat, bulge, turn) = (0.62 + own(1) * 0.3, 0.06 + own(2) * 0.1, own(3) * TAU);
+        let back = if own(4) < 0.5 { 1.0 } else { -1.0 };
+        let mut stops = [middle; STOPS];
+        for (n, stop) in stops.iter_mut().enumerate() {
+            let angle = n as f32 / STOPS as f32 * TAU * back;
+            let (up, along) = trig::sin_cos(angle);
+            // Not a plain oval: it swings out and in, and rises and sinks.
+            let (wave, _) = trig::sin_cos(crate::ways::wrapped(angle * 3.0 + turn));
+            let (rise, _) = trig::sin_cos(crate::ways::wrapped(angle * 2.0 + turn));
+            let (x, y) = (along * wide * (1.0 + wave * bulge), up * wide * flat * (1.0 + wave * bulge));
+            let at = vec2(middle.x + x * cos - y * sin, middle.y + x * sin + y * cos);
+            *stop = at.at_height(open_at(rocks, at, middle.z + rise * 7.0)?);
+        }
+        // Over what stands between two stops it is lifted at both.
+        for _ in 0..8 {
+            let lane = Lane { stops, far: [0.0; PIECES + 1] };
+            let mut struck = [false; STOPS];
+            for n in 0..STOPS * 9 {
+                let (at, next) = (lane.by_stop(n as f32 / 9.0), lane.by_stop((n + 1) as f32 / 9.0));
+                let way = unit((next - at).ground().at_height(0.0));
+                let aside = vec3(-way.y, way.x, 0.0) * 6.0;
+                if [at, at + aside, at - aside].iter().any(|at| shut(rocks, *at, CLEAR * 0.7)) {
+                    struck[n / 9] = true;
+                    struck[(n / 9 + 1) % STOPS] = true;
+                }
+            }
+            if !struck.contains(&true) {
+                return Some(lane.measured());
+            }
+            for (stop, _) in stops.iter_mut().zip(struck).filter(|(_, struck)| *struck) {
+                stop.z = open_at(rocks, stop.ground(), stop.z + 5.0)?;
+            }
+        }
+        None
+    }
+
+    /// The place `at` stops along it, a smooth line through them all.
+    fn by_stop(&self, at: f32) -> Vec3 {
+        let whole = at.floor();
+        let (n, t) = (whole as usize, at - whole);
+        let [a, b, c, d] = [STOPS - 1, 0, 1, 2].map(|off| self.stops[(n + off) % STOPS]);
+        (b * 2.0 + (c - a) * t + (a * 2.0 - b * 5.0 + c * 4.0 - d) * (t * t) + (b * 3.0 - a - c * 3.0 + d) * (t * t * t)) * 0.5
+    }
+
+    fn measured(mut self) -> Lane {
+        let (mut from, mut far) = (self.by_stop(0.0), 0.0);
+        for n in 1..=PIECES {
+            let to = self.by_stop(n as f32 * STOPS as f32 / PIECES as f32);
+            far += (to - from).length();
+            self.far[n] = far;
+            from = to;
+        }
+        self
+    }
+
+    pub fn long(&self) -> f32 {
+        self.far[PIECES]
+    }
+
+    /// The place so many units along it, round and round.
+    pub fn at(&self, along: f32) -> Vec3 {
+        let along = along.rem_euclid(self.long());
+        let n = self.far.partition_point(|far| *far <= along).clamp(1, PIECES) - 1;
+        let share = (along - self.far[n]) / (self.far[n + 1] - self.far[n]).max(1e-3);
+        let at = self.by_stop((n as f32 + share.min(1.0)) * STOPS as f32 / PIECES as f32);
+        vec3(at.x, at.y, at.z.min(HIGHEST + 3.0))
+    }
+}
+
+/// Whether a ball is in something, of these rocks or the rest, or past the sea's margin.
+fn shut(rocks: &[&Spot], at: Vec3, radius: f32) -> bool {
+    let out = at.x < MARGIN || at.y < MARGIN || at.x > EAST - MARGIN || at.y > SOUTH - MARGIN;
+    out || solid_among(rocks, at, radius)
+}
+
+/// The height nearest to `z` at which there is open water over a place, if any.
+fn open_at(rocks: &[&Spot], at: Vec2, z: f32) -> Option<f32> {
+    let top = roof(at.x, at.y).map_or(HIGHEST, |(under, _)| (under - CLEAR).min(HIGHEST));
+    let low = floor_height(at.x, at.y) + OVER;
+    let mut z = z.max(low);
+    while z <= top {
+        if !shut(rocks, at.at_height(z), CLEAR) {
+            return Some(z);
+        }
+        z += 5.0;
+    }
+    None
+}
+
+/// The shoals by their squares, each worked when it is first come near.
+fn squares() -> &'static [OnceLock<Vec<Shoal>>] {
+    static SHOALS: OnceLock<Vec<OnceLock<Vec<Shoal>>>> = OnceLock::new();
+    SHOALS.get_or_init(|| (0..SQUARES.0 * SQUARES.1).map(|_| OnceLock::new()).collect())
+}
+
+fn shoals_of(square: usize) -> &'static [Shoal] {
+    squares()[square].get_or_init(|| {
+        let (i, j) = (square as i32 % SQUARES.0, square as i32 / SQUARES.0);
+        let on_reef = Zone::at(vec2(i as f32 + 0.5, j as f32 + 0.5) * SQUARE).is_reef();
+        // The reef is thick with fish: three shoals where others have one.
+        (0..if on_reef { 3 } else { 1 })
+            .filter_map(|part| {
+                let draw = |salt: u32| mixed(i, j, 600 + salt + part * 20);
+                let share = |salt: u32| (draw(salt) % 1000) as f32 / 1000.0;
+                let at = vec2(i as f32 + share(1), j as f32 + share(2)) * SQUARE;
+                let (names, most, kept) = kinds(Zone::at(at));
+                let floor = floor_height(at.x, at.y);
+                let top = roof(at.x, at.y).map_or(-9.0, |(under, _)| under - 8.0);
+                if draw(3) % 100 >= kept || top - floor < 22.0 {
+                    return None;
+                }
+                let over = (18.0 + share(4) * 44.0).min((top - floor) * 0.6);
+                let fish = names[draw(5) as usize % names.len()];
+                // A puffer goes about nearly alone, and the smallest are the most.
+                let (alone, small) = (fish == "fish_puff", fish == "minnow");
+                let most = if small { most * 2 } else { most };
+                let salt = draw(10);
+                Some(Shoal {
+                    lane: Lane::round(at.at_height(floor + over), if alone { 50.0 } else { 80.0 + share(7) * 50.0 }, salt)?,
+                    fish,
+                    count: if alone { 2 } else { most * 3 / 4 + draw(6) % most },
+                    size: 0.75 + share(9) * 0.4,
+                    salt,
+                })
             })
             .collect()
     })
 }
 
-/// The shoals within sight, each fish on its round; a shoal gives way to an
-/// eye that comes at it.
-pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
+impl Shoal {
+    /// How long it is from its first fish to its last.
+    fn long(&self) -> f32 {
+        habit(self.fish).gap * self.count as f32
+    }
+
+    /// The steps it takes to go round its lane once.
+    fn round(&self) -> u32 {
+        ((self.lane.long() / habit(self.fish).speed * 60.0) as u32).max(1)
+    }
+
+    /// How far along its lane its first fish is at a step.
+    fn head(&self, tick: u32) -> f32 {
+        // Whole rounds of it, so that a game left on for days keeps its fish.
+        let round = self.round();
+        ((tick % round + self.salt % round) % round) as f32 / round as f32 * self.lane.long()
+    }
+}
+
+/// Where the middle of each shoal of a part of the sea is at a step, with its fish.
+pub fn middles(near: Vec2, reach: f32, tick: u32) -> Vec<(Vec3, &'static str)> {
+    squares_near(near, reach).flat_map(shoals_of).map(|shoal| (shoal.lane.at(shoal.head(tick) - shoal.long() * 0.5), shoal.fish)).collect()
+}
+
+/// The lanes of the shoals of a part of the sea, each with its fish and how many they are.
+pub fn lanes(near: Vec2, reach: f32) -> Vec<(&'static Lane, &'static str, u32)> {
+    squares_near(near, reach).flat_map(shoals_of).map(|shoal| (&shoal.lane, shoal.fish, shoal.count)).collect()
+}
+
+fn squares_near(near: Vec2, reach: f32) -> impl Iterator<Item = usize> {
     let square = |v: f32, most: i32| ((v / SQUARE).floor() as i32).clamp(0, most - 1);
-    for j in square(eye.y - reach, SQUARES.1)..=square(eye.y + reach, SQUARES.1) {
-        for i in square(eye.x - reach, SQUARES.0)..=square(eye.x + reach, SQUARES.0) {
-            for shoal in &shoals()[(j * SQUARES.0 + i) as usize] {
-                let away = shoal.middle - eye;
-                let far = away.length();
-                if far > reach + shoal.wide || hides(shoal.middle, shoal.wide * 1.25 + 80.0) {
-                    continue;
-                }
-                let give = (70.0 - far).max(0.0) * 0.8 / far.max(1.0);
-                let middle = shoal.middle + vec3(away.x * give, away.y * give, 0.0);
-                for fish in 0..shoal.count {
-                    let own = mixed(fish as i32, shoal.salt as i32, 640);
-                    let start = fish * shoal.slow / shoal.count / 2 + own % 60;
-                    let angle = ((tick + start + shoal.salt % 5000) % shoal.slow) as f32 / shoal.slow as f32 * TAU;
-                    let (sin, cos) = trig::sin_cos(angle);
-                    let (bob, _) = trig::sin_cos(angle * 3.0 + (own % 7) as f32);
-                    let out = shoal.wide * (0.75 + (own % 50) as f32 / 100.0);
-                    let at = middle
-                        + vec3(cos * out, sin * out * 0.7, bob * 2.5 + (own % 13) as f32 - 6.0);
-                    let floor = floor_height(at.x, at.y) + 4.0;
-                    let at = vec3(at.x, at.y, at.z.max(floor).min(-6.0));
-                    if hides(at, 12.0) {
-                        continue;
+    let (west, east) = (square(near.x - reach, SQUARES.0), square(near.x + reach, SQUARES.0));
+    (square(near.y - reach, SQUARES.1)..=square(near.y + reach, SQUARES.1))
+        .flat_map(move |j| (west..=east).map(move |i| (j * SQUARES.0 + i) as usize))
+}
+
+/// Something fish give way to: where it is, how it moves in a step, how far off they
+/// begin to, and how much it is so, 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Scare {
+    pub at: Vec3,
+    pub vel: Vec3,
+    /// The way it goes, or went when it was there, of length 1, or none.
+    pub on: Vec3,
+    pub reach: f32,
+    pub much: f32,
+    /// Whether it is one they flee, and so turn from in haste.
+    pub dread: bool,
+}
+
+/// A scare at a place, that goes at a speed in units a second.
+pub fn scare(at: Vec3, vel: Vec3, reach: f32, dread: bool) -> Scare {
+    // One that hardly moves goes no way, and there is no sudden turn from the one to the other.
+    let on = unit(vel) * smooth(vel.length() / 12.0);
+    Scare { at, vel: vel * DT, on, reach, much: 1.0, dread }
+}
+
+/// Where a fish that would be at `at` is for what it gives way to. What is on the rim of
+/// a scare stays, and what is in its middle is half its reach out, so nothing ever jumps
+/// as the one comes at the other. `own` is the fish's own, so no two go the same way.
+pub fn parted(at: Vec3, scares: &[Scare], ahead: f32, own: Vec3) -> Vec3 {
+    scares.iter().fold(at, |at, scare| {
+        let off = at - scare.at - scare.vel * ahead;
+        let far = off.length();
+        if far >= scare.reach {
+            return at;
+        }
+        let much = scare.much * (1.0 - far / scare.reach) * (1.0 - far / scare.reach) * 0.5 * scare.reach;
+        // Nearly all of it is aside: what comes straight at them would push them along, and
+        // they would be thrown from before it to behind it as it came by.
+        let off = off - scare.on * off.dot(scare.on) * 0.85 + own * (0.1 * scare.reach);
+        at + unit(off) * much
+    })
+}
+
+/// The steps the place of something they dread stays empty for, and those between two
+/// places of it that are remembered.
+const SHUNNED: u32 = 110;
+const BETWEEN: u32 = 9;
+
+/// The steps till what has come is given way to in full, and till one that is gone is not.
+const COMES: f32 = 24.0;
+const GOES: f32 = 50.0;
+
+/// How near one of the crew something is for it to matter to any fish they see.
+const MATTERS: f32 = 900.0;
+
+/// What scares the fish, as it was over the last steps.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Alarms {
+    list: Vec<Alarm>,
+    tick: u32,
+}
+
+/// What an alarm is of: its kind, its id and the part of it.
+type Of = (u8, u32, u8);
+
+#[derive(Clone, Debug)]
+struct Alarm {
+    of: Of,
+    now: Scare,
+    /// Where it was, which way it went, and when.
+    was: Vec<(Vec3, Vec3, u32)>,
+}
+
+impl Alarms {
+    /// One step: what there is now, and what there was fades.
+    pub fn follow(&mut self, world: &World) {
+        let tick = world.tick;
+        self.tick = tick;
+        let there = present(world);
+        for alarm in &mut self.list {
+            alarm.was.retain(|(_, _, when)| tick.saturating_sub(*when) < SHUNNED);
+            // One that is put elsewhere is another.
+            let same = |(of, scare): &&(Of, Scare)| *of == alarm.of && (scare.at - alarm.now.at).length() < 10.0 + 3.0 * scare.vel.length();
+            match there.iter().find(same) {
+                Some((_, scare)) => {
+                    let much = (alarm.now.much + 1.0 / COMES).min(scare.much);
+                    alarm.now = Scare { much, ..*scare };
+                    if scare.dread && tick.is_multiple_of(BETWEEN) {
+                        alarm.was.push((scare.at, scare.on, tick));
                     }
-                    let (wag, _) = trig::sin_cos(((tick + own % 64) % 24) as f32 / 24.0 * TAU);
-                    let solid = pieces::solid(d, shoal.fish, at, water::shine(at, eye, reach))
-                        .scale(shoal.size)
-                        .turn(trig::atan2(cos * 0.7, -sin) + wag * 0.16);
-                    // One far off is a speck, and so is its shadow.
-                    let solid = if (at - eye).length() > CASTS { solid.no_shadow() } else { solid };
-                    solid.tag("fish", shoal.salt);
+                }
+                None => {
+                    alarm.now.much -= 1.0 / GOES;
+                    alarm.now.vel = Vec3::ZERO;
+                    alarm.of.0 = GONE;
                 }
             }
+        }
+        self.list.retain(|alarm| alarm.now.much > 0.0 || !alarm.was.is_empty());
+        for (of, scare) in there {
+            if !self.list.iter().any(|alarm| alarm.of == of) {
+                self.list.push(Alarm { of, now: Scare { much: 1.0 / COMES, ..scare }, was: Vec::new() });
+            }
+        }
+    }
+
+    /// All the fish give way to, the places it was in first.
+    fn scares(&self) -> Vec<Scare> {
+        let was = self.list.iter().flat_map(|alarm| {
+            alarm.was.iter().map(|&(at, on, when)| {
+                let age = self.tick.saturating_sub(when) as f32;
+                // A place counts only as what was there leaves it, and then less and less.
+                let much = smooth(age / 20.0) * smooth((SHUNNED as f32 - age) / 80.0);
+                Scare { at, vel: Vec3::ZERO, on, much, ..alarm.now }
+            })
+        });
+        let now = self.list.iter().filter(|alarm| alarm.now.much > 0.0).map(|alarm| alarm.now);
+        was.chain(now).collect()
+    }
+}
+
+/// What is gone fades under this kind, and what comes in its place is not taken for it.
+const GONE: u8 = 255;
+
+/// What scares fish in a world as it is.
+fn present(world: &World) -> Vec<(Of, Scare)> {
+    let who: Vec<Vec3> = world.crew.here().iter().map(|&member| world.body(member)).collect();
+    let near = |at: Vec3| who.iter().any(|one| (*one - at).length() < MATTERS);
+    let mut list = Vec::new();
+    for one in world.life.creatures.iter().filter(|one| near(one.pos)) {
+        let radius = world.tuning.life.breed(one.kind).radius;
+        // What drifts or lies on the floor is only gone round, and so are the gentle.
+        let dread = one.kind.hunts() && one.kind != Kind::Clamper;
+        let reach = match one.kind.way() {
+            Way::Drift | Way::Spring => radius + 10.0,
+            _ if !dread => radius * 1.5 + 16.0,
+            _ => 44.0 + radius * 2.4,
+        };
+        for (part, (at, _)) in one.balls(radius).enumerate() {
+            let scare = scare(at, one.vel, reach, dread);
+            list.push(((0, one.id, part as u8), scare));
+        }
+    }
+    for diver in world.crew.divers.iter().filter(|diver| diver.at == At::Water) {
+        let scare = scare(diver.pos, diver.vel, 46.0, false);
+        list.push(((1, u32::from(diver.member), 0), scare));
+    }
+    for craft in world.crafts.list.iter().filter(|craft| craft.kind != CraftKind::Rig && near(craft.pos)) {
+        for (part, scare) in hull(craft).enumerate() {
+            list.push(((2, craft.id, part as u8), scare));
+        }
+    }
+    for shot in world.arms.torpedoes.iter().filter(|shot| shot.shot.tracks() && near(shot.pos)) {
+        let scare = scare(shot.pos, shot.way * world.tuning.torpedo.speed, 40.0, true);
+        list.push(((3, shot.id, 0), scare));
+    }
+    for blast in world.arms.blasts.iter().filter(|blast| near(blast.pos)) {
+        let scare = scare(blast.pos, Vec3::ZERO, 60.0 + blast.reach * 1.3, true);
+        let whole = (blast.pos.x * 7.0 + blast.pos.y) as i32;
+        list.push(((4, blast.born, (whole & 0xff) as u8), scare));
+    }
+    list
+}
+
+const DT: f32 = 1.0 / 60.0;
+
+/// The balls of a hull that fish go round.
+fn hull(craft: &Craft) -> impl Iterator<Item = Scare> + '_ {
+    let bound = craft.kind.bound();
+    let (balls, reach) = match craft.kind {
+        CraftKind::Grampus => (5, 78.0),
+        CraftKind::Tender | CraftKind::Marlin => (3, 62.0),
+        _ => (1, bound + 34.0),
+    };
+    let way = facing(craft.heading, 0.0);
+    (0..balls).map(move |n| {
+        let along = if balls == 1 { 0.0 } else { (n as f32 / (balls - 1) as f32 - 0.5) * 1.5 * bound };
+        scare(craft.pos + way * along, craft.vel, reach, false)
+    })
+}
+
+impl World {
+    /// What the fish give way to now, for a picture.
+    pub fn scares(&self) -> Vec<Scare> {
+        let mut list = None;
+        self.alarms.show(&mut list, |alarms, list| *list = Some(alarms.scares()));
+        // A world that was only just loaded has no steps behind it.
+        list.unwrap_or_else(|| present(self).into_iter().map(|(_, scare)| scare).collect())
+    }
+}
+
+/// How near the eye itself fish come: a picture is never full of one.
+const BY_EYE: f32 = 26.0;
+
+/// How many steps on a fish looks for the way it faces.
+const AHEAD: f32 = 4.0;
+
+/// The shoals within sight, each fish in its place along the lane of its shoal and out of
+/// the way of `scares`.
+pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, scares: &[Scare], hides: Hides) {
+    // One square of those to come is worked in a frame, or a row of them would be in one.
+    if let Some(soon) = squares_near(eye.ground(), reach + SQUARE).find(|square| squares()[*square].get().is_none()) {
+        shoals_of(soon);
+    }
+    for shoal in squares_near(eye.ground(), reach + 60.0).flat_map(shoals_of) {
+        let (lane, habit) = (&shoal.lane, habit(shoal.fish));
+        let (long, head) = (shoal.long(), shoal.head(tick));
+        let (middle, thick) = (lane.at(head - long * 0.5), (shoal.count as f32).sqrt());
+        let about = long * 0.5 + habit.wide * thick + 8.0;
+        if (middle - eye).length() > reach + about || hides(middle, about + 60.0) {
+            continue;
+        }
+        let near: Vec<Scare> = (scares.iter().copied())
+            .chain([scare(eye, Vec3::ZERO, BY_EYE, false)])
+            .filter(|scare| (scare.at - middle).length() < scare.reach + about + 60.0)
+            .collect();
+        for fish in 0..shoal.count {
+            let own = mixed(fish as i32, shoal.salt as i32, 640);
+            let part = |by: u32| (own / by % 97) as f32 / 48.0 - 1.0;
+            let (side, high) = (part(1), part(97));
+            let back = (fish as f32 + 0.45 * part(9409)) / shoal.count as f32;
+            // Thick in the middle of it and thin at both ends.
+            let (bulge, _) = trig::sin_cos((0.12 + 0.8 * back.clamp(0.0, 1.0)) * TAU * 0.5);
+            let place = |ahead: f32| {
+                let on = head + ahead * habit.speed * DT - back * long;
+                let (at, next) = (lane.at(on), lane.at(on + 3.0));
+                let way = unit((next - at).ground().at_height(0.0));
+                let aside = vec3(-way.y, way.x, 0.0);
+                // Each drifts a little in its place.
+                let wanders = |slow: u32, by: u32| {
+                    trig::sin_cos((((tick + own % (slow * 7)) % slow) as f32 + ahead) / slow as f32 * TAU + by as f32).0
+                };
+                let out = (side + 0.3 * wanders(260 + own % 90, 0)) * bulge * thick * habit.wide * shoal.size;
+                let up = (high + 0.3 * wanders(310 + own % 70, 2)) * bulge * thick * habit.high * shoal.size;
+                at + aside * out + vec3(0.0, 0.0, up)
+            };
+            let (now, then) = (place(0.0), place(AHEAD));
+            let bias = vec3(part(31), part(53), part(71) * 0.6);
+            let (pushed, to) = (parted(now, &near, 0.0, bias), parted(then, &near, AHEAD, bias));
+            let mut at = pushed;
+            at.z = at.z.max(floor_height(at.x, at.y) + 4.0).min(-6.0);
+            let off = (at - eye).length();
+            if off > reach || hides(at, 12.0) {
+                continue;
+            }
+            // It faces along with the rest, and the way it is pushed.
+            let along = lane.at(head - back * long + 3.0) - lane.at(head - back * long - 1.0);
+            let (heading, tilt) = heading_tilt(along + ((to - then) - (pushed - now)) * 1.5);
+            let hurry = ((at - now).length() / 20.0).min(1.0);
+            let (wag, _) = trig::sin_cos(((tick + own % 64) % 20) as f32 / 20.0 * TAU);
+            let solid = pieces::solid(d, shoal.fish, at, water::shine(at, eye, reach))
+                .scale(shoal.size * (0.88 + 0.24 * (own % 11) as f32 / 10.0))
+                .orient(pointing(heading + wag * (0.13 + 0.14 * hurry), tilt.clamp(-0.6, 0.6)));
+            // One far off is a speck, and so is its shadow.
+            let solid = if off > CASTS { solid.no_shadow() } else { solid };
+            solid.tag("fish", shoal.salt);
         }
     }
 }

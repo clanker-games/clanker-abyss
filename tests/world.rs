@@ -228,14 +228,14 @@ fn the_screen_names_what_the_buttons_do_where_the_diver_is() {
     // The words in the row of a button, right after it.
     let beside = |start: &str, mark: &str| -> Option<String> {
         let mut list = DrawList::new();
-        started(start).draw_seat(0, &mut list);
+        started(start).draw_lines(0, &mut list);
         let mut commands = list.commands().iter();
         let at = commands.find_map(|command| match &command.op {
             Op::Button { pos, text, .. } if text == mark => Some(*pos),
             _ => None,
         })?;
         (list.commands().iter()).find_map(|command| match &command.op {
-            Op::Text { pos, text, .. } if pos.y == at.y && (3.0..6.0).contains(&(pos.x - at.x)) => Some(text.clone()),
+            Op::Text { pos, text, .. } if pos.y == at.y && (3.0..6.0).contains(&(pos.x - at.x - abyss::letters::room(mark) / 2.0)) => Some(text.clone()),
             _ => None,
         })
     };

@@ -448,7 +448,7 @@ fn she_is_not_let_down_on_a_shoal() {
         // One on deck is told why, by the davit and nowhere else.
         let told = |world: &World| {
             let mut list = DrawList::new();
-            world.draw_seat(0, &mut list);
+            world.draw_lines(0, &mut list);
             list.commands().iter().any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains("NO WATER UNDER HER")))
         };
         assert!(told(&world), "nothing says why at {at:?}");

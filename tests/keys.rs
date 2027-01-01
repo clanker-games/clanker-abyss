@@ -2,7 +2,8 @@
 //! who knows the moves, and whole again for one who stops; and nothing over anything else.
 
 use abyss::crew::At;
-use abyss::hud::{BAR, hints, name_buttons};
+use abyss::letters::{room, width};
+use abyss::hud::{BAR, hints};
 use abyss::keys::{Habit, IDLE, Learned};
 use abyss::save::Kept;
 use abyss::supply::goods::Good;
@@ -42,7 +43,7 @@ fn line(world: &World) -> String {
 /// one is told to do next is a sentence, and may name a button too.
 fn said(world: &World, seat: u32) -> Vec<String> {
     let mut d = DrawList::new();
-    world.draw_seat(seat, &mut d);
+    world.draw_lines(seat, &mut d);
     let told = |command: &&engine::Command| command.tag.as_ref().is_none_or(|tag| tag.kind != "lesson");
     (d.commands().iter().filter(told))
         .filter_map(|command| match &command.op {
@@ -115,25 +116,22 @@ fn what_is_carried_has_its_button_beside_it() {
 #[test]
 fn no_words_of_the_screen_lie_on_others_or_leave_it() {
     for (name, world) in scenes() {
-        for device in [Device::Keyboard, Device::Pad] {
-            let mut d = DrawList::new();
-            world.draw_seat(0, &mut d);
-            name_buttons(&mut d, device);
-            let hud = |kind: &str| ["hud", "gauge", "throw", "heal", "held"].contains(&kind);
-            let mut lines: Vec<(Rect, String)> = Vec::new();
-            for command in d.commands().iter().filter(|command| command.tag.as_ref().is_some_and(|tag| hud(tag.kind))) {
-                let Op::Text { pos, text, .. } = &command.op else { continue };
-                let shown = text.trim_end();
-                let blank = shown.len() - shown.trim_start().len();
-                let rect = Rect::new(pos.x + blank as f32 * 8.0, pos.y, (shown.chars().count() - blank) as f32 * 8.0, 7.0);
-                assert!(canvas_rect(CANVAS_SIZE).contains_rect(rect), "{name}, {device:?}: {text:?} at {pos:?}");
-                // A dark copy lies a pixel off.
-                let copy = |other: &(Rect, String)| other.1.trim() == shown.trim() && (other.0.pos() - rect.pos()).length() < 3.0;
-                if let Some((_, other)) = lines.iter().find(|other| other.0.overlaps(rect) && !copy(other)) {
-                    panic!("{name}, {device:?}: {text:?} lies on {other:?}");
-                }
-                lines.push((rect, text.clone()));
+        let mut d = DrawList::new();
+        world.draw_lines(0, &mut d);
+        let hud = |kind: &str| ["hud", "gauge", "throw", "heal", "held"].contains(&kind);
+        let mut lines: Vec<(Rect, String)> = Vec::new();
+        for command in d.commands().iter().filter(|command| command.tag.as_ref().is_some_and(|tag| hud(tag.kind))) {
+            // A key is as wide as its longest name on any device.
+            let (rect, text) = match &command.op {
+                Op::Text { pos, text, .. } => (Rect::new(pos.x, pos.y, width(text), 7.0), text),
+                Op::Button { pos, text, .. } => (Rect::new(pos.x - room(text) / 2.0, pos.y, room(text), 7.0), text),
+                _ => continue,
+            };
+            assert!(canvas_rect(CANVAS_SIZE).contains_rect(rect), "{name}: {text:?} at {rect:?}");
+            if let Some((_, other)) = lines.iter().find(|other| other.0.overlaps(rect)) {
+                panic!("{name}: {text:?} lies on {other:?}");
             }
+            lines.push((rect, text.clone()));
         }
     }
 }

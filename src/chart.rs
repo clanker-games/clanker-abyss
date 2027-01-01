@@ -18,8 +18,9 @@ use serde::{Deserialize, Serialize};
 use crate::craft::{Aboard, CraftKind};
 use crate::crew::{At, COLORS};
 use crate::heights::{self, ATOLL, BARGES, BLUE_HOLE, EAST, Over, SOUTH, Zone};
+use crate::letters::width;
 use crate::pins::{self, PinKind};
-use crate::seabed::{self, floor_height};
+use crate::seabed::{self, assets, floor_height};
 use crate::supply::pages::pointer;
 use crate::supply::screens::Hands;
 use crate::vessels::VesselEvent;
@@ -424,7 +425,7 @@ pub fn names(seen: &Explored) -> Vec<(Zone, [(&'static str, Rect); 2])> {
             let title = Zone::title_at(heart);
             let (first, last) = title.rsplit_once(' ').unwrap_or((title, ""));
             let line = |text: &'static str, down: f32| {
-                let wide = text.len() as f32 * 8.0;
+                let wide = width(text);
                 (text, Rect::new((MAP.x + middle.x - wide / 2.0).round(), MAP.y + middle.y + down, wide, 8.0))
             };
             (zone, [line(first, -9.0), line(last, 0.0)])
@@ -548,7 +549,7 @@ impl World {
         }
         d.text(vec2(14.0, 13.0), "CHART", INK).tag("chart", 0);
         let share = format!("{}% OF THE SEA CHARTED", (self.explored.share() * 100.0) as i32);
-        d.text(vec2(HEAD.right() - 8.0 - share.len() as f32 * 8.0, 13.0), share, DIM).tag("chart", 0);
+        d.text(vec2(HEAD.right() - 8.0 - width(&share), 13.0), share, DIM).tag("chart", 0);
         self.draw_map(member, d);
         self.draw_side(member, d);
         let (said, warns) = self.chart_foot(member);
@@ -706,13 +707,13 @@ impl World {
             // One with a long name goes by it alone, without her kind before it.
             let name = self.name_of(craft.id);
             let short = name.split_once(' ').map_or(name.as_str(), |(_, own)| own);
-            let name = if name.len() as f32 * 8.0 > SIDE_BAR.w - 16.0 { short.to_string() } else { name };
+            let name = if width(&name) > SIDE_BAR.w - 16.0 { short.to_string() } else { name };
             lines.push((name, place, color));
         }
         // Who is where on one line, or on two where a name is long.
         let (mut line, mut left_out) = (0, 0);
         for (name, place, color) in lines {
-            let two = (name.len() + place.len() + 1) as f32 * 8.0 > SIDE_BAR.w - 16.0;
+            let two = width(&name) + width(place) + 8.0 > SIDE_BAR.w - 16.0;
             if line + 1 + usize::from(two) > LINES {
                 left_out += 1;
                 continue;
@@ -720,7 +721,7 @@ impl World {
             let y = LIST + line as f32 * LINE;
             d.text(vec2(x, y), name, color).tag("chart", 0);
             line += 1 + usize::from(two);
-            d.text(vec2(SIDE_BAR.right() - 8.0 - place.len() as f32 * 8.0, y + if two { LINE } else { 0.0 }), place, DIM).tag("chart", 0);
+            d.text(vec2(SIDE_BAR.right() - 8.0 - width(place), y + if two { LINE } else { 0.0 }), place, DIM).tag("chart", 0);
         }
         if left_out > 0 {
             d.text(vec2(SIDE_BAR.right() - 64.0, 122.0), format!("+{left_out} MORE"), DIM).tag("chart", 0);
@@ -735,10 +736,42 @@ impl World {
             if place % 2 == 1 && to != u32::MAX {
                 let said = to.to_string();
                 d.rect(Rect::new(left + wide - 1.0, 275.0, 1.0, 13.0), DIM).tag("chart", 0);
-                d.text(vec2((left + wide - said.len() as f32 * 4.0).round(), 291.0), said, DIM).tag("chart", 0);
+                d.text(vec2(left + wide - width(&said) / 2.0, 291.0), said, DIM).tag("chart", 0);
             }
         }
     }
+}
+
+/// The picture of the ground with its top-left at a place, as boxes of one color each: a
+/// window draws those at its own size, and a picture only enlarged.
+pub(crate) fn draw_ground(d: &mut DrawList, at: Vec2, tag: (&'static str, u32)) {
+    static BOXES: OnceLock<Vec<(Rect, Color)>> = OnceLock::new();
+    for (rect, color) in BOXES.get_or_init(boxes) {
+        d.rect(Rect::new(at.x + rect.x, at.y + rect.y, rect.w, rect.h), *color).tag(tag.0, tag.1);
+    }
+}
+
+/// The picture cut into boxes, each as wide as it can be and then as high.
+fn boxes() -> Vec<(Rect, Color)> {
+    let Some(sprite) = assets().sprite("chart") else { return Vec::new() };
+    let (wide, high) = (PICTURE.0 as u32, PICTURE.1 as u32);
+    let of = |x: u32, y: u32| sprite.pixel(0, x, y);
+    let mut done = vec![false; PICTURE.0 * PICTURE.1];
+    let mut boxes = Vec::new();
+    for (y, x) in (0..high).flat_map(|y| (0..wide).map(move |x| (y, x))) {
+        if done[(y * wide + x) as usize] {
+            continue;
+        }
+        let color = of(x, y);
+        let free = |done: &[bool], x: u32, y: u32| of(x, y) == color && !done[(y * wide + x) as usize];
+        let right = (x..wide).find(|x| !free(&done, *x, y)).unwrap_or(wide);
+        let low = (y..high).find(|y| !(x..right).all(|x| free(&done, x, *y))).unwrap_or(high);
+        for y in y..low {
+            done[(y * wide + x) as usize..(y * wide + right) as usize].fill(true);
+        }
+        boxes.push((Rect::new(x as f32, y as f32, (right - x) as f32, (low - y) as f32), color));
+    }
+    boxes
 }
 
 fn color_of(member: u8) -> Color {

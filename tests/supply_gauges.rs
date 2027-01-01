@@ -84,7 +84,7 @@ fn every_word_of_the_gauges_is_on_the_canvas_whatever_the_crew_has() {
         let mut lines: Vec<(Rect, String)> = Vec::new();
         for command in list.commands() {
             if let Op::Text { pos, text, .. } = &command.op {
-                let rect = Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0);
+                let rect = Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0);
                 let canvas = canvas_rect(CANVAS_SIZE);
                 assert!(canvas.contains_rect(rect), "\"{text}\" at {pos:?}");
                 // The dark copies of a line and of a button's name lie a pixel off.

@@ -479,7 +479,7 @@ fn one_who_dives_from_her_sees_where_she_waits() {
     (diver.heading, diver.tilt) = (ski.heading, 0.0);
     let marked = |world: &World| {
         let mut d = DrawList::new();
-        world.draw_seat(0, &mut d);
+        world.draw_lines(0, &mut d);
         d.tagged("way").any(|command| matches!(&command.op, Op::Text { text, .. } if text.contains("JETSKI")))
     };
     assert!(marked(&world));

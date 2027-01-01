@@ -105,12 +105,12 @@ type Placed = (usize, Rect, Color);
 /// What is drawn with a tag: each plate, and each text by the box of its letters.
 fn plates_and_words(world: &World, kind: &str) -> (Vec<Placed>, Vec<Placed>) {
     let mut d = DrawList::new();
-    world.draw_seat(0, &mut d);
+    world.draw_lines(0, &mut d);
     let (mut plates, mut words) = (Vec::new(), Vec::new());
     for (n, command) in d.commands().iter().enumerate().filter(|(_, c)| c.tag.is_some_and(|tag| tag.kind == kind)) {
         match &command.op {
             Op::RoundRect { rect, color, .. } => plates.push((n, *rect, *color)),
-            Op::Text { pos, text, color, .. } => words.push((n, Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0), *color)),
+            Op::Text { pos, text, color, .. } => words.push((n, Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0), *color)),
             _ => {}
         }
     }

@@ -37,11 +37,13 @@ pub mod heights;
 pub mod hud;
 pub mod hulls;
 pub mod hunt;
+pub mod icons;
 pub mod jetski;
 pub mod lamps;
 pub mod keys;
 pub mod landmarks;
 pub mod lessons;
+pub mod letters;
 pub mod leviathans;
 pub mod life;
 pub mod marlin;
@@ -96,6 +98,7 @@ use mining::{Cutter, LaserTuning, Mining};
 use motion::Motions;
 use passage::{Close, Eyes};
 use jetski::Wakes;
+use shoals::Alarms;
 use stirs::Stirs;
 use leviathans::Does;
 use shore::Went;
@@ -310,6 +313,9 @@ pub struct World {
     /// Silt, blood, bodies and what else a step leaves behind it: only drawn.
     #[serde(skip)]
     pub(crate) stirs: Decor<Stirs>,
+    /// What frightens the fish, and where it was: only drawn.
+    #[serde(skip)]
+    pub(crate) alarms: Decor<Alarms>,
 }
 
 /// The game's own actions, by name. New ones go at the end of
@@ -327,6 +333,27 @@ pub const MARK: Act = Act::of(World::ACTIONS, "mark");
 pub const BOOST: Act = Act::of(World::ACTIONS, "boost");
 
 impl World {
+    /// What a seat reads over the scene, as plain text, sprites and boxes: a test reads the
+    /// words here, and [`letters::set`] puts them on the frame in the game's letters.
+    pub fn draw_lines(&self, seat: u32, d: &mut DrawList) {
+        let Some(diver) = self.crew.seated(seat) else { return };
+        let (eye, camera) = self.view(seat);
+        let camera = self.shaken(camera);
+        marks::draw(self, diver.member, &camera, d);
+        pins::draw_signs(self, diver.member, &camera, d);
+        hud::draw(self, diver.member, &camera, eye, d);
+        lessons::draw(self, diver.member, &camera, d);
+        self.draw_vessel_lines(diver.member, &camera, eye, d);
+        self.draw_panel(diver.member, d);
+        let view = supply::screens::View {
+            supply: &self.supply,
+            kit: &diver.kit,
+            place: &self.supply_place(diver.member),
+            tuning: &self.tuning.supply,
+        };
+        supply::pages::draw(&view, self.tick, d);
+    }
+
     /// The cutter in a diver's hand, or the laser of the sub they pilot. None
     /// for one who has neither to hand: on a deck, or at the boat's wheel.
     pub fn cutter(&self, member: u8) -> Option<Cutter> {
@@ -1092,7 +1119,7 @@ impl World {
             (sight.as_ref()).is_some_and(|(frame, sight)| !sight.sees(frame.to_local(at), round))
         };
         let hides = |at: Vec3, round: f32| unseen(at, round) || self.crafts.hides(at);
-        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), hulls: &self.crafts.hulls(self.tick), bases: &self.crafts.bases, rooms: self.crafts.within(eye).is_some() };
+        let hidden = water::Hidden { unseen: &unseen, stands: &hides, folds: sight.is_none(), hulls: &self.crafts.hulls(self.tick), bases: &self.crafts.bases, rooms: self.crafts.within(eye).is_some(), scares: &self.scares() };
         // The rest of the sea is before the eye only, but crafts and divers are few and
         // some are long.
         let cone = water::Cone::of(&camera);
@@ -1145,6 +1172,9 @@ impl Game for World {
 
     /// The window draws the scenes on the GPU, at its own size (the engine's A192).
     const GPU_SCENE: bool = true;
+    /// What is over the scene is drawn at the window's own size, so its letters are sharp.
+    /// All of it comes through [`letters::set`], which puts nothing there that cannot be.
+    const WINDOW_DRAW_MAX: (u32, u32) = (1920, 1080);
     /// Soft shadows, dark corners and thrown light, `[water.soft]` (its A227).
     const SOFT_LIGHT: bool = true;
 
@@ -1321,20 +1351,12 @@ impl Game for World {
             bytes: include_bytes!("../assets/sounds.toml"),
         },
         AssetFile {
-            name: "icons.sprites",
-            bytes: include_bytes!("../assets/icons.sprites"),
-        },
-        AssetFile {
             name: "chart.sprites",
             bytes: include_bytes!("../assets/chart.sprites"),
         },
         AssetFile {
             name: "chart.png",
             bytes: include_bytes!("../assets/chart.png"),
-        },
-        AssetFile {
-            name: "icons.png",
-            bytes: include_bytes!("../assets/icons.png"),
         },
     ];
 
@@ -1385,6 +1407,7 @@ impl Game for World {
             eyes: Decor::new(),
             close: Decor::new(),
             stirs: Decor::new(),
+            alarms: Decor::new(),
         };
         // Any start with ` night` after it is that one at night.
         let start = start.strip_suffix(" night").map_or(start.as_str(), |start| {
@@ -1531,6 +1554,7 @@ impl Game for World {
             close.follow(|member| self.off_themself(member, self.view(self.crew.get(member).seat?.into()).0));
         });
         self.stirs.step(self.tick, Stirs::default, |stirs| stirs.follow(self));
+        self.alarms.step(self.tick, Alarms::default, |alarms| alarms.follow(self));
     }
 
     /// Seat 0's view.
@@ -1564,20 +1588,10 @@ impl Game for World {
         water::finish(d, eye, self.tick, round);
         if let Some(diver) = self.crew.seated(seat) {
             passage::draw_dark(d, self.dark(diver.member));
-            marks::draw(self, diver.member, &camera, d);
-            pins::draw_signs(self, diver.member, &camera, d);
-            hud::draw(self, diver.member, &camera, eye, d);
-            lessons::draw(self, diver.member, &camera, d);
-            self.draw_vessel_lines(diver.member, &camera, eye, d);
-            self.draw_panel(diver.member, d);
-            let view = supply::screens::View {
-                supply: &self.supply,
-                kit: &diver.kit,
-                place: &self.supply_place(diver.member),
-                tuning: &self.tuning.supply,
-            };
-            supply::pages::draw(&view, self.tick, d);
         }
+        let mut lines = DrawList::new();
+        self.draw_lines(seat, &mut lines);
+        letters::set(&lines, d);
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {

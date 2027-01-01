@@ -188,7 +188,7 @@ pub fn draw(world: &World, member: u8, d: &mut DrawList) {
         }
     }
 
-    d.round_rect(STRIP, 4.0, BACK).tag(TAG, 0);
+    d.round_rect(STRIP, 6.0, BACK).tag(TAG, 0);
     draw_ahead(d);
     draw_points(d, &seen);
     draw_crew(d, &crew, &seen);
@@ -268,10 +268,7 @@ fn center(x: i32, y: f32) -> Vec2 {
 /// none of them.
 fn draw_ahead(d: &mut DrawList) {
     let middle = MIDDLE as f32 + 0.5;
-    d.rect(Rect::new(middle - 5.5, 0.0, 11.0, 4.0), BACK).tag(TAG, AHEAD);
-    for (row, wide) in [(1.0, 7.0), (2.0, 5.0), (3.0, 3.0), (4.0, 1.0)] {
-        d.rect(Rect::new(middle - wide / 2.0, row, wide, 1.0), INK).tag(TAG, AHEAD);
-    }
+    d.triangle(vec2(middle - 4.0, 0.5), vec2(middle + 4.0, 0.5), vec2(middle, 5.5), INK).tag(TAG, AHEAD);
     d.rect(Rect::new(middle - 3.5, 31.0, 7.0, 1.0), INK).tag(TAG, AHEAD);
 }
 
@@ -287,7 +284,7 @@ fn draw_points(d: &mut DrawList, seen: &impl Fn(i32) -> i32) {
         let at = (MIDDLE + x) as f32;
         if tick % 6 == 0 {
             let (letter, color) = [("E", INK), ("S", INK), ("W", INK), ("N", AMBER)][(tick / 6) as usize];
-            d.text(vec2(at - 4.0, 6.0), letter, faded(color)).tag(TAG, 1 + (tick / 6) as u32);
+            d.text(vec2(at - crate::letters::width(letter) / 2.0, 6.0), letter, faded(color)).tag(TAG, 1 + (tick / 6) as u32);
         } else {
             let high = if tick % 3 == 0 { 5.0 } else { 3.0 };
             d.rect(Rect::new(at, 14.0 - high, 1.0, high), faded(INK)).tag(TAG, 0);
@@ -360,10 +357,10 @@ fn draw_base(d: &mut DrawList, at: Vec2, id: u32) {
 
 /// How wide the plate of some words is.
 fn wide(said: &str) -> f32 {
-    said.len() as f32 * 8.0 + 6.0
+    crate::letters::width(said) + 8.0
 }
 
 fn draw_words(d: &mut DrawList, left: f32, said: &str, color: Color, id: u32) {
-    d.round_rect(Rect::new(left, WORDS_Y, wide(said), WORDS_HIGH), 3.0, WORDS_ON).tag(TAG, id);
-    d.text(vec2(left + 3.0, WORDS_Y + 2.0), said, color).tag(TAG, id);
+    d.round_rect(Rect::new(left, WORDS_Y, wide(said), WORDS_HIGH), 4.0, WORDS_ON).tag(TAG, id);
+    d.text(vec2(left + 4.0, WORDS_Y + 2.5), said, color).tag(TAG, id);
 }

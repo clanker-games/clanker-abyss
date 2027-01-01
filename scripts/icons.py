@@ -1,30 +1,28 @@
-"""Writes assets/icons.png and assets/icons.sprites: a picture of every good.
+"""Writes src/icons.txt: a picture of every good, as flat shapes.
 
-Run it from the game's folder: `python scripts/icons.py`. It needs Pillow. Each
-icon is a few flat shapes on a square 14 units a side, drawn once for each of its
-two sizes: 16 pixels, for a row of a list, and 32, for the good a page shows. A
-unit is a pixel of the small one, inside its dark edge: a shape that starts and
-ends on whole units is sharp there, and one thinner than a unit is mud. What only
-the large one has room for is drawn `if p.fine`.
+Run it from the game's folder: `python scripts/icons.py`. It needs Shapely. Each
+icon is a few flat shapes on a square 14 units a side, with a dark edge round all
+of it. The game draws the shapes at any size (`src/icons.rs`), so a window of any
+size has them sharp: a unit is a pixel of the canvas in a row of a list, and two
+for the good a page shows. Broad tones first, and the light from the upper left.
 
-The light is from the upper left: `lit` brightens the edges toward it and darkens
-those away, so an icon need only have its broad tones the right way round.
-
-A frame's place is its good's place in `Good`, so a new good's icon goes in the
-same place of ICONS here, and a test counts them. Another holds that no two small
-ones are near the same, and that none is lost on a page.
+An icon's place is its good's place in `Good`, so a new good's icon goes in the
+same place of ICONS here, and a test counts them. Another holds that no two are
+near the same when small, and that none is lost on a page.
 """
 
 import math
 import os
 
-from PIL import Image, ImageDraw, ImageFilter
+from shapely import LineString, Point, Polygon, affinity, box, union_all
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "assets")
-# The side of the square an icon is drawn on, and the dots a unit is drawn with.
+OUT = os.path.join(HERE, "..", "src")
+# The side of the square an icon is drawn on, how wide the dark edge round it is, and
+# the steps of a unit that a place is written in.
 SIDE = 14
-DOTS = 16
+EDGE = 0.9
+STEPS = 32
 
 # Each a color in shade, as it is, and in light.
 INK = "#0a1620"
@@ -49,40 +47,49 @@ LEMON = ("#9a9416", "#ece434", "#ffffb8")
 class Pen:
     """What an icon is drawn with, in units of the small one's pixels."""
 
-    def __init__(self, fine):
-        self.fine = fine
-        self.image = Image.new("RGBA", (SIDE * DOTS, SIDE * DOTS), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.image)
+    def __init__(self):
+        self.shapes = []
+
+    def add(self, color, shape):
+        self.shapes.append((color, shape.buffer(0)))
+
+    def cut(self, shape):
+        """Take a shape out of all that is drawn so far."""
+        self.shapes = [(color, drawn.difference(shape)) for color, drawn in self.shapes]
 
     def poly(self, color, *points):
-        self.d.polygon([(x * DOTS, y * DOTS) for x, y in points], fill=color)
+        self.add(color, Polygon(points))
 
     def box(self, color, x, y, w, h, r=0):
-        on = (x * DOTS, y * DOTS, (x + w) * DOTS - 1, (y + h) * DOTS - 1)
-        self.d.rounded_rectangle(on, r * DOTS, fill=color)
+        r = min(r, w / 2, h / 2)
+        self.add(color, box(x + r, y + r, x + w - r, y + h - r).buffer(r, quad_segs=4) if r else box(x, y, x + w, y + h))
 
-    def around(self, x, y, r, ry=None):
-        ry = r if ry is None else ry
-        return ((x - r) * DOTS, (y - ry) * DOTS, (x + r) * DOTS - 1, (y + ry) * DOTS - 1)
+    def oval(self, x, y, r, ry=None):
+        whole = Point(0, 0).buffer(1, quad_segs=6)
+        return affinity.translate(affinity.scale(whole, r, r if ry is None else ry), x, y)
 
     def disc(self, color, x, y, r, ry=None):
-        self.d.ellipse(self.around(x, y, r, ry), fill=color)
+        self.add(color, self.oval(x, y, r, ry))
 
     def ring(self, color, x, y, r, width):
-        self.d.ellipse(self.around(x, y, r), outline=color, width=round(width * DOTS))
+        self.add(color, self.oval(x, y, r).difference(self.oval(x, y, r - width)))
+
+    def along(self, x, y, r, a, b, ry=None):
+        """Places round an oval from the angle a to b, in degrees, clockwise."""
+        b = b if b > a else b + 360
+        count = max(2, math.ceil((b - a) / 12))
+        turns = [math.radians(a + (b - a) * n / count) for n in range(count + 1)]
+        return [(x + r * math.cos(turn), y + (r if ry is None else ry) * math.sin(turn)) for turn in turns]
 
     def arc(self, color, x, y, r, a, b, width):
-        self.d.arc(self.around(x, y, r), a, b, fill=color, width=round(width * DOTS))
+        self.add(color, Polygon(self.along(x, y, r, a, b) + self.along(x, y, r - width, a, b)[::-1]))
 
     def pie(self, color, x, y, r, a, b, ry=None):
-        self.d.pieslice(self.around(x, y, r, ry), a, b, fill=color)
+        self.add(color, Polygon([(x, y)] + self.along(x, y, r, a, b, ry)))
 
     def line(self, color, width, *points):
         """A line with round ends."""
-        dots = [(x * DOTS, y * DOTS) for x, y in points]
-        self.d.line(dots, fill=color, width=round(width * DOTS), joint="curve")
-        for x, y in points:
-            self.disc(color, x, y, width / 2)
+        self.add(color, LineString(points).buffer(width / 2, quad_segs=3))
 
 
 # What is gathered.
@@ -96,8 +103,7 @@ def shard(p, tones, at, wide, high, lean=0.0):
     p.poly(tones[1], (x, y), (x - wide, foot), (left, waist), top)
     middle = (x + lean * 0.7 - wide * 0.1, waist + wide * 0.3)
     p.poly(tones[2], (left, waist), top, middle)
-    if p.fine:
-        p.poly(tones[2], (left, waist), middle, (x - wide * 0.55, y - wide * 0.4), (x - wide, foot))
+    p.poly(tones[2], (left, waist), middle, (x - wide * 0.55, y - wide * 0.4), (x - wide, foot))
 
 
 def bed(p, top=11.0):
@@ -111,9 +117,8 @@ def scrap(p):
     p.poly(COPPER[0], (0, 11), (11, 6), (14, 8), (14, 10), (3, 14), (0, 13))
     p.poly(COPPER[1], (0, 9.4), (10.5, 5), (14, 7), (3, 11.8))
     p.poly(COPPER[0], (3, 11.8), (14, 7), (14, 10), (3, 14))
-    if p.fine:
-        for x, y in ((5, 12.1), (8.5, 10.6), (12, 9.1)):
-            p.disc(INK, x, y, 0.6)
+    for x, y in ((5, 12.1), (8.5, 10.6), (12, 9.1)):
+        p.disc(INK, x, y, 0.6)
     x, y = 5.5, 5
     for k in range(8):
         a = math.tau * (k + 0.5) / 8
@@ -179,8 +184,7 @@ def garnet(p):
             tone = 0 if k in (0, 1, 7) else 2 if k in (3, 4, 5) else 1
             p.poly(GARNET[tone], corner(k, 1), corner(k + 1, 1), corner(k + 1, 0.5), corner(k, 0.5))
         p.poly(GARNET[1], *(corner(k, 0.52) for k in range(8)))
-        if p.fine:
-            p.poly("#ffc4c8", corner(4, 0.5), corner(5, 0.5), corner(4.5, 0.1))
+        p.poly("#ffc4c8", corner(4, 0.5), corner(5, 0.5), corner(4.5, 0.1))
 
 
 def jade(p):
@@ -212,7 +216,7 @@ def plate(p):
         p.poly(SLATE[1], (7, y + 7), (14, y + 3.5), (14, y + 5.5), (7, y + 9))
         p.poly(STEEL[1 if y else 2], (7, y), (14, y + 3.5), (7, y + 7), (0, y + 3.5))
     for x, y in ((2, 3), (11, 3), (6.5, 1), (6.5, 5)):
-        p.box(STEEL[0], x, y, 1, 1, 0.5 if p.fine else 0)
+        p.box(STEEL[0], x, y, 1, 1, 0.5)
 
 
 def wire(p):
@@ -221,7 +225,7 @@ def wire(p):
     p.box(COPPER[0], 3, 2, 8, 10)
     for x in (3, 6, 9):
         p.box(COPPER[1], x, 2, 2, 10)
-        p.box(COPPER[2], x, 3, 1 if p.fine else 2, 2)
+        p.box(COPPER[2], x, 3, 1, 2)
     for x in (0, 11):
         p.box(CREAM[0], x, 0, 3, 14, 1)
         p.box(CREAM[1], x, 0, 2, 13, 1)
@@ -460,7 +464,7 @@ def rebreather(p):
     p.box(INK, 6, 1, 2, 1)
     p.poly(STEEL[0], (3, 5), (11, 5), (13, 8), (13, 14), (1, 14), (1, 8))
     p.poly(STEEL[1], (3, 5), (10, 5), (11, 8), (11, 13), (1, 13), (1, 8))
-    p.box(SLATE[0], 6.5 if p.fine else 6, 5, 1 if p.fine else 2, 9)
+    p.box(SLATE[0], 6.5, 5, 1, 9)
     for x in (3, 9):
         p.box(TEAL[1], x, 7, 2, 5, 0.5)
         p.box("#ffffff", x, 7, 1, 2)
@@ -486,7 +490,7 @@ def jet_fins(p):
     for x in (3, 11):
         blade(p, RED, x)
         p.poly(TEAL[1], (x - 1, 8), (x + 1, 8), (x + 1.6, 12), (x, 14), (x - 1.6, 12))
-        p.box("#ffffff", x - 0.5 if p.fine else x - 1, 8, 1 if p.fine else 2, 3)
+        p.box("#ffffff", x - 0.5, 8, 1, 3)
         p.box(STEEL[0], x - 2, 3, 4, 5, 1)
         p.box(STEEL[2], x - 2, 3, 3, 4, 1)
         p.box(SLATE[1], x - 2, 0, 4, 3, 1.2)
@@ -812,10 +816,9 @@ def sonar(p):
     p.disc(INK, 7, 7, 6)
     p.ring(GREEN[1], 7, 7, 6, 1)
     p.pie(GREEN[2], 7, 7, 5, 270, 335)
-    if p.fine:
-        p.ring(GREEN[1], 7, 7, 3, 0.6)
-    p.box(GOLD[2], 3, 8, 2, 2, 1 if p.fine else 0)
-    p.box(WHITE, 6, 6, 2, 2, 1 if p.fine else 0)
+    p.ring(GREEN[1], 7, 7, 3, 0.6)
+    p.box(GOLD[2], 3, 8, 2, 2, 1)
+    p.box(WHITE, 6, 6, 2, 2, 1)
 
 
 def bay(p):
@@ -830,23 +833,15 @@ def bay(p):
 def silent(p):
     # No sound: what makes it, crossed out.
     p.poly(WHITE, (1.6, 5), (3.6, 5), (7, 1.8), (7, 12.2), (3.6, 9), (1.6, 9))
-    if p.fine:
-        p.line(GOLD[1], 1.3, (8.9, 5), (12, 9))
-        p.line(GOLD[1], 1.3, (12, 5), (8.9, 9))
-    else:
-        for k in range(5):
-            p.box(GOLD[2], 8 + k, 5 + k, 1, 1)
-            p.box(GOLD[2], 8 + k, 9 - k, 1, 1)
-
-
+    p.line(GOLD[1], 1.3, (8.9, 5), (12, 9))
+    p.line(GOLD[1], 1.3, (12, 5), (8.9, 9))
 def decoys(p):
     # A thing that calls, to both sides.
     p.disc(WHITE, 7, 7, 1.9)
-    if p.fine:
-        for r in (3.9, 6.2):
-            p.arc(GOLD[2], 7, 7, r, -48, 48, 1.2)
-            p.arc(GOLD[2], 7, 7, r, 132, 228, 1.2)
-        return
+    for r in (3.9, 6.2):
+        p.arc(GOLD[2], 7, 7, r, -48, 48, 1.2)
+        p.arc(GOLD[2], 7, 7, r, 132, 228, 1.2)
+    return
     for x, y, high in ((3, 5, 4), (4, 4, 1), (4, 9, 1), (1, 3, 8), (2, 2, 1), (2, 11, 1)):
         p.box(GOLD[2], x, y, 1, high)
         p.box(GOLD[2], 13 - x, y, 1, high)
@@ -867,8 +862,8 @@ def screws(p):
 def bank(p):
     for x in (2, 6, 10):
         p.box(WHITE, x, 2, 2, 1)
-        p.box(GOLD[1], x - 0.5 if p.fine else x - 1, 3, 3, 9)
-        p.box(GOLD[2], x - 0.5 if p.fine else x - 1, 3, 1, 9)
+        p.box(GOLD[1], x - 0.5, 3, 3, 9)
+        p.box(GOLD[2], x - 0.5, 3, 1, 9)
 
 
 def reactor(p):
@@ -904,9 +899,8 @@ def foundation(p):
     p.poly(GOLD[1], (0, 4), (7, 7.5), (7, 10.5), (0, 7))
     p.poly(GOLD[0], (7, 7.5), (14, 4), (14, 7), (7, 10.5))
     p.poly(CREAM[1], (7, 0.5), (14, 4), (7, 7.5), (0, 4))
-    if p.fine:
-        p.line(CREAM[0], 0.3, (3.5, 2.25), (10.5, 5.75))
-        p.line(CREAM[0], 0.3, (10.5, 2.25), (3.5, 5.75))
+    p.line(CREAM[0], 0.3, (3.5, 2.25), (10.5, 5.75))
+    p.line(CREAM[0], 0.3, (10.5, 2.25), (3.5, 5.75))
 
 
 def room(p):
@@ -918,7 +912,7 @@ def room(p):
     p.box(CREAM[1], 0, 2, 14, 7)
     p.box(CREAM[0], 13, 2, 1, 7)
     p.box(GOLD[1], 0, 8, 14, 2)
-    for x in (1, 7.5 if p.fine else 8):
+    for x in (1, 7.5):
         p.box(PANE[0], x, 3, 5, 4)
         p.box(PANE[1], x, 3, 4, 3)
         p.box(PANE[2], x, 3, 2, 1)
@@ -971,7 +965,7 @@ def power_cells(p):
     p.box(CREAM[1], 12, 5, 2, 4)
     p.box(CREAM[0], 0, 2, 13, 10, 1.4)
     p.box(CREAM[1], 0, 2, 12, 9, 1.4)
-    p.box(INK, 1.5 if p.fine else 1, 3.5 if p.fine else 3, 10 if p.fine else 11, 7 if p.fine else 8)
+    p.box(INK, 1.5, 3.5, 10, 7)
     for x in (2, 5, 8):
         p.box(GREEN[1], x, 4, 2, 6)
         p.box(GREEN[2], x, 4, 2, 2)
@@ -992,10 +986,10 @@ def hatch(p):
     p.disc(CREAM[0], 7, 7, 7)
     p.disc(CREAM[1], 6.7, 6.7, 6.6)
     p.disc(SLATE[0], 7, 7, 5.6)
-    wide = 1.4 if p.fine else 2
+    wide = 1.4
     p.box(GOLD[1], 7 - wide / 2, 3, wide, 8)
     p.box(GOLD[1], 3, 7 - wide / 2, 8, wide)
-    p.ring(GOLD[1], 7, 7, 4.9, 1.2 if p.fine else 1)
+    p.ring(GOLD[1], 7, 7, 4.9, 1.2)
     p.disc(RED[1], 7, 7, 1.4)
 
 
@@ -1005,7 +999,7 @@ def window(p):
     p.box(PANE[0], 2, 3, 10, 7)
     p.poly(PANE[1], (2, 3), (12, 3), (2, 10))
     p.poly(PANE[2], (2, 3), (6, 3), (2, 7))
-    p.box(CREAM[1], 6.5 if p.fine else 6, 2, 1 if p.fine else 2, 9)
+    p.box(CREAM[1], 6.5, 2, 1, 9)
     p.box(CREAM[1], 1, 6, 12, 1)
     p.box(GOLD[1], 0, 11, 14, 2, 0.4)
 
@@ -1013,12 +1007,12 @@ def window(p):
 def locker(p):
     p.box(GOLD[1], 1, 12, 12, 2)
     p.box(INK, 1, 0, 12, 12)
-    for x in (1, 7.5 if p.fine else 8):
-        wide = 5.5 if p.fine else 5
+    for x in (1, 7.5):
+        wide = 5.5
         p.box(CREAM[1], x, 0, wide, 12)
         p.box(CREAM[2], x, 0, 1, 12)
         for y in (2, 4):
-            p.box(SLATE[1], x + 1.4 if p.fine else x + 1, y, 3, 1)
+            p.box(SLATE[1], x + 1.4, y, 3, 1)
     p.box(COPPER[1], 5, 7, 1, 3)
     p.box(COPPER[1], 8, 7, 1, 3)
 
@@ -1159,8 +1153,8 @@ def magnet(p):
     p.pie(RED[1], 7, 7, 7, 180, 360)
     p.box(RED[1], 0, 7, 5, 4)
     p.box(RED[1], 9, 7, 5, 4)
-    p.d.ellipse(p.around(7, 7, 2.2), fill=(0, 0, 0, 0))
-    p.d.rectangle((5 * DOTS, 7 * DOTS, 9 * DOTS - 1, 14 * DOTS), fill=(0, 0, 0, 0))
+    p.cut(p.oval(7, 7, 2.2))
+    p.cut(box(5, 7, 9, 14))
     p.box(STEEL[2], 0, 11, 5, 3)
     p.box(STEEL[2], 9, 11, 5, 3)
 
@@ -1246,7 +1240,7 @@ def great_drive(p):
 
 def lock(p):
     # Smaller than a good: a page may have twenty.
-    p.arc(STEEL[1], 7, 5.5, 3, 180, 360, 1.4 if p.fine else 1)
+    p.arc(STEEL[1], 7, 5.5, 3, 180, 360, 1.4)
     p.box(STEEL[1], 4, 5, 1, 3)
     p.box(STEEL[1], 9, 5, 1, 3)
     p.box(GOLD[0], 2, 6, 10, 7, 1)
@@ -1407,63 +1401,48 @@ ICONS = [
 ]
 
 
-def lit(icon):
-    """The icon with its edges toward the light brighter, and those away darker."""
-    w, h = icon.size
-    here = icon.load()
-    out = icon.copy()
-    dots = out.load()
-
-    def bare(x, y):
-        return not (0 <= x < w and 0 <= y < h) or here[x, y][3] < 110
-    for x in range(w):
-        for y in range(h):
-            r, g, b, a = here[x, y]
-            toward = bare(x - 1, y) or bare(x, y - 1)
-            away = bare(x + 1, y) or bare(x, y + 1)
-            if a < 110 or toward == away:
+def outlines(shape):
+    """The closed lines of a shape, a hole joined to what it is in by a line there and back."""
+    parts = [part for part in getattr(shape, "geoms", [shape]) if part.geom_type == "Polygon" and part.area > 0.03]
+    for part in parts:
+        line = list(part.exterior.coords)[:-1]
+        for hole in part.interiors:
+            ring = list(hole.coords)[:-1]
+            if Polygon(ring).area < 0.05:
                 continue
-            to, share = (255, 0.24) if toward else (0, 0.18)
-            dots[x, y] = tuple(round(c + (to - c) * share) for c in (r, g, b)) + (a,)
-    return out
+            pairs = ((math.dist(a, b), i, j) for i, a in enumerate(line) for j, b in enumerate(ring))
+            _, i, j = min(pairs)
+            line = line[: i + 1] + ring[j:] + ring[: j + 1] + line[i:]
+        yield line
 
 
-def drawn(draw, side):
-    """An icon `side` pixels wide, with a dark edge one pixel round it."""
-    pen = Pen(side > 16)
+def drawn(draw):
+    """The lines of an icon: a color, and the places round one shape of it."""
+    pen = Pen()
     draw(pen)
-    inner = side - 2
-    icon = lit(pen.image.resize((inner, inner), Image.BOX))
-    whole = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    whole.paste(icon, (1, 1))
-    edge = whole.getchannel("A").filter(ImageFilter.MaxFilter(3))
-    edge = edge.point(lambda a: min(230, a))
-    under = Image.new("RGBA", (side, side), INK)
-    under.putalpha(edge)
-    return Image.alpha_composite(under, whole)
+    square = box(0, 0, SIDE, SIDE)
+    shapes = [(color, shape.intersection(square)) for color, shape in pen.shapes]
+    edge = union_all([shape for _, shape in shapes]).buffer(EDGE, quad_segs=2)
+    # Only what shows is written: each shape without what is over it.
+    shown, over = [], Polygon()
+    for color, shape in reversed(shapes):
+        left = shape.difference(over.buffer(-0.12))
+        over = over.union(shape)
+        shown.append((color, left))
+    for color, shape in [(INK, edge)] + shown[::-1]:
+        for line in outlines(shape.simplify(0.02)):
+            places = " ".join(f"{round(x * STEPS)},{round(y * STEPS)}" for x, y in line)
+            yield f"{color[1:]} {places}"
 
 
 def main():
-    count = len(ICONS)
-    sheet = Image.new("RGBA", (32 * count, 48), (0, 0, 0, 0))
-    for place, draw in enumerate(ICONS):
-        sheet.paste(drawn(draw, 16), (16 * place, 0))
-        sheet.paste(drawn(draw, 32), (32 * place, 16))
-    sheet.save(os.path.join(OUT, "icons.png"), optimize=True)
-    lines = [
-        "# The goods' icons, written by scripts/icons.py: change that, not this. A",
-        "# frame is a good's place in `Good`; the last three are signs.",
-        "",
-        "sprite icon",
-        f"png icons.png 0 0 16 16 {count}",
-        "",
-        "sprite icon_big",
-        f"png icons.png 0 16 32 32 {count}",
-        "",
-    ]
-    with open(os.path.join(OUT, "icons.sprites"), "w", newline="\n") as file:
-        file.write("\n".join(lines))
-    print(f"{count} icons")
+    lines = ["# The goods' icons, written by scripts/icons.py: change that, not this."]
+    for draw in ICONS:
+        lines.append("")
+        lines.extend(drawn(draw))
+    with open(os.path.join(OUT, "icons.txt"), "w", newline="\n") as file:
+        file.write("\n".join(lines) + "\n")
+    print(f"{len(ICONS)} icons, {len(lines)} lines")
 
 
 if __name__ == "__main__":

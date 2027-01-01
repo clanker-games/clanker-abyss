@@ -381,11 +381,7 @@ fn a_player_carried_off_from_the_terminal_loses_the_page() {
 
 #[test]
 fn every_good_has_an_icon() {
-    let assets = Assets::load(World::ASSETS).unwrap();
-    for name in ["icon", "icon_big"] {
-        let sprite = assets.sprite(name).unwrap();
-        assert_eq!(sprite.frame_count(), ICONS, "{name}: run scripts/icons.py");
-    }
+    assert_eq!(abyss::icons::count(), ICONS, "run scripts/icons.py");
     assert_eq!(ICONS, GOODS.len() + 3);
 }
 
@@ -393,15 +389,16 @@ fn every_good_has_an_icon() {
 /// pixels as red, green and blue.
 fn small_icons(on: [f32; 3]) -> Vec<Vec<[f32; 3]>> {
     let assets = Assets::load(World::ASSETS).unwrap();
-    let sprite = assets.sprite("icon").unwrap();
-    let laid = |frame: usize, x: u32, y: u32| {
-        let color = sprite.pixel(frame, x, y);
-        let share = f32::from(color.a) / 255.0;
-        let over = [color.r, color.g, color.b];
-        std::array::from_fn(|k| on[k] + (f32::from(over[k]) - on[k]) * share)
-    };
+    let [r, g, b] = on.map(|part| part as u8);
     (0..ICONS)
-        .map(|frame| (0..256).map(|dot| laid(frame, dot % 16, dot / 16)).collect())
+        .map(|icon| {
+            let mut d = DrawList::new();
+            d.clear(Color::rgb(r, g, b));
+            abyss::icons::draw(&mut d, icon, Vec2::ZERO, 16.0, ("icon", 0));
+            let frame = rasterize_at(&d, &assets, (32, 32), Overlay::Off);
+            let dot = |at: usize| -> [f32; 3] { std::array::from_fn(|part| f32::from(frame.rgb()[at * 3 + part])) };
+            (0..256).map(|n| dot(n / 16 * 32 + n % 16)).collect()
+        })
         .collect()
 }
 
@@ -462,10 +459,10 @@ fn every_page_draws_with_no_text_off_the_canvas() {
         for command in list.commands() {
             if let Op::Text { pos, text, .. } = &command.op {
                 count += 1;
-                let right = pos.x + text.len() as f32 * 8.0;
+                let right = pos.x + abyss::letters::width(text);
                 assert!(pos.x >= 4.0 && right <= 638.0, "\"{text}\" from {} to {right}", pos.x);
                 // Nor on another line of the requests.
-                let rect = Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0);
+                let rect = Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0);
                 let over = lines.iter().find(|(other, _)| other.overlaps(rect));
                 assert!(!player.kit.screen.requests || over.is_none(), "\"{text}\" lies on {over:?}");
                 lines.push((rect, text.clone()));
@@ -506,7 +503,7 @@ fn nothing_of_a_card_lies_over_its_edge() {
         let first = if screen.requests { request_card(0) } else { contract_card(0) };
         for command in list.commands() {
             let (what, on) = match &command.op {
-                Op::Text { pos, text, .. } => (text.to_string(), Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0)),
+                Op::Text { pos, text, .. } => (text.to_string(), Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0)),
                 Op::Sprite { pos, .. } => ("an icon".to_string(), Rect::new(pos.x, pos.y, 16.0, 16.0)),
                 _ => continue,
             };
@@ -558,7 +555,7 @@ fn no_icon_lies_over_another_or_over_a_word() {
                     icons.push((Rect::new(pos.x, pos.y, 16.0, 16.0), icon_name(*frame as usize)));
                 }
                 Op::Text { pos, text, .. } => {
-                    words.push((Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0), text));
+                    words.push((Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0), text));
                 }
                 _ => {}
             }

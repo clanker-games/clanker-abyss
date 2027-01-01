@@ -501,7 +501,7 @@ pub fn widgets(screen: &Screen, view: &View) -> Vec<Widget> {
     let mut x = HEAD.x + 4.0;
     // A suit bay's tab shows only where there is one.
     for tab in Page::ALL.into_iter().filter(|tab| *tab != Page::Parts && (*tab != Page::Rig || view.place.suits)) {
-        let wide = tab.title().len() as f32 * 8.0 + 16.0;
+        let wide = crate::letters::width(tab.title()) + 16.0;
         put(Rect::new(x, HEAD.y + 4.0, wide, 16.0), Press::Page(tab), tab.here(view.place));
         x += wide + 4.0;
     }

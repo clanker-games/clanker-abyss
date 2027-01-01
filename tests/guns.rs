@@ -43,7 +43,7 @@ fn near(a: Vec3, b: Vec3) -> bool {
 
 fn said(world: &World, seat: u32) -> Vec<String> {
     let mut d = DrawList::new();
-    world.draw_seat(seat, &mut d);
+    world.draw_lines(seat, &mut d);
     let texts = d.commands().iter().filter_map(|command| match &command.op {
         Op::Text { text, .. } | Op::Button { text, .. } => Some(text.clone()),
         _ => None,

@@ -155,7 +155,7 @@ impl Panel {
             let here = self.row as usize == slot;
             let held = fits.slots.get(slot).copied().flatten();
             if here {
-                d.rect(Rect::new(left - 4.0, y - 2.0, 300.0, 12.0), ROW).tag("hud", 0);
+                d.round_rect(Rect::new(left - 4.0, y - 2.0, 300.0, 12.0), 3.0, ROW).tag("hud", 0);
             }
             say(d, vec2(left, y), sort.title(), if here { INK } else { DIM });
             let offered = choices(fits, slot, have);
@@ -183,7 +183,7 @@ impl Panel {
             let y = 76.0 + (count + part) as f32 * 13.0;
             let here = self.row as usize == count + part;
             if here {
-                d.rect(Rect::new(left - 4.0, y - 2.0, 300.0, 12.0), ROW).tag("hud", 0);
+                d.round_rect(Rect::new(left - 4.0, y - 2.0, 300.0, 12.0), 3.0, ROW).tag("hud", 0);
             }
             say(d, vec2(left, y), title, if here { INK } else { DIM });
             let shown = [look.paint.title(), look.trim.title(), first, second][part];
@@ -283,7 +283,7 @@ impl Panel {
             let y = 70.0 + (row - first) as f32 * 13.0;
             let here = self.row as usize == row;
             if here {
-                d.rect(Rect::new(x - 4.0, y - 2.0, 180.0, 12.0), ROW).tag("hud", 0);
+                d.round_rect(Rect::new(x - 4.0, y - 2.0, 180.0, 12.0), 3.0, ROW).tag("hud", 0);
             }
             let ink = if here { INK } else { DIM };
             let (title, state, good) = match row {
@@ -305,12 +305,11 @@ impl Panel {
 
 /// A panel's sheet over the scene: its title, whose it is, and the buttons.
 fn frame(d: &mut DrawList, title: &str, name: &str) {
-    d.rect(Rect::new(44.0, 34.0, 552.0, 292.0), BACK).tag("hud", 0);
-    d.rect_outline(Rect::new(44.0, 34.0, 552.0, 292.0), DIM).tag("hud", 0);
-    d.rect(Rect::new(44.0, 34.0, 552.0, 20.0), ROW).tag("hud", 0);
-    d.text_scaled(vec2(54.0, 37.0), title, 2, INK).tag("hud", 0);
-    let wide = name.len() as f32 * 8.0;
-    say(d, vec2(586.0 - wide, 40.0), name, AMBER);
+    d.round_rect(Rect::new(44.0, 30.0, 552.0, 300.0), 6.0, BACK).tag("hud", 0);
+    d.round_rect(Rect::new(48.0, 34.0, 544.0, 22.0), 4.0, ROW).tag("hud", 0);
+    d.text_scaled(vec2(56.0, 38.0), title, 2, INK).tag("hud", 0);
+    let wide = crate::letters::width(name);
+    say(d, vec2(584.0 - wide, 41.0), name, AMBER);
     say(d, vec2(60.0, 312.0), "ARROWS CHOOSE   {a} DO IT   {b} LEAVE", DIM);
 }
 
@@ -369,9 +368,9 @@ fn draw_map(d: &mut DrawList, map: Rect, hull: &Hull, deck: &Deck, chosen: Optio
         }
         d.rect_outline(Rect::new(low.x, low.y, wide, deep), DIM).tag("hud", 0);
         if wide >= 26.0 {
-            let fits = ((wide - 4.0) / 8.0) as usize;
-            let title: String = room.title.chars().take(fits).collect();
-            say(d, vec2(low.x + 3.0, low.y + 3.0), &title, INK);
+            let fits = |long: &usize| crate::letters::width(&room.title[..*long]) <= wide - 5.0;
+            let long = (0..=room.title.len()).rev().find(fits).unwrap_or(0);
+            say(d, vec2(low.x + 3.0, low.y + 3.0), &room.title[..long], INK);
         }
     }
     for (index, door) in deck.doors.iter().enumerate() {

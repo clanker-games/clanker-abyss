@@ -85,7 +85,7 @@ fn the_line_under_the_middle_says_up_or_down() {
     for up in [true, false] {
         let world = by_ladder(1, up, Vec2::ZERO);
         let mut list = DrawList::new();
-        world.draw_seat(0, &mut list);
+        world.draw_lines(0, &mut list);
         let said: Vec<String> = (list.commands().iter())
             .filter_map(|command| match &command.op {
                 engine::Op::Text { text, .. } | engine::Op::Button { text, .. } => Some(text.trim().to_string()),

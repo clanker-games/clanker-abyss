@@ -78,7 +78,7 @@ fn points(world: &mut World, member: u8, at: Vec2) {
 
 fn seen(world: &World, seat: u32) -> DrawList {
     let mut d = DrawList::new();
-    world.draw_seat(seat, &mut d);
+    world.draw_lines(seat, &mut d);
     d
 }
 
@@ -491,7 +491,7 @@ fn texts(world: &World, device: Device) -> Vec<(String, Rect)> {
     let mut d = seen(world, 0);
     name_buttons(&mut d, device);
     let of = |command: &Command| match (&command.op, command.tag) {
-        (Op::Text { text, pos, .. }, Some(tag)) if tag.kind == "chart" => Some((text.clone(), Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0))),
+        (Op::Text { text, pos, .. }, Some(tag)) if tag.kind == "chart" => Some((text.clone(), Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0))),
         _ => None,
     };
     d.commands().iter().filter_map(of).collect()

@@ -22,7 +22,7 @@ fn after(start: &str, script: &str) -> World {
 /// Every text of a seat's frame as a device's player reads it, by its tag.
 fn texts(world: &World, seat: u32, device: Device) -> Vec<(String, String)> {
     let mut d = DrawList::new();
-    world.draw_seat(seat, &mut d);
+    world.draw_lines(seat, &mut d);
     name_buttons(&mut d, device);
     (d.commands().iter())
         .filter_map(|command| match &command.op {

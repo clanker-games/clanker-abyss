@@ -16,6 +16,7 @@ use crate::supply::turn::HEAL_HOLD;
 use crate::ways::{facing, wrapped};
 use crate::water;
 use crate::craft::fit::Fitting;
+use crate::letters::{self, width};
 use crate::{CANVAS_SIZE, World, compass, keys, shore, thrown};
 
 pub(crate) const INK: Color = Color::hex(0xcf_f6_ee);
@@ -23,7 +24,9 @@ pub(crate) const DIM: Color = Color::hex(0x7f_b8_c0);
 pub(crate) const WARN: Color = Color::hex(0xff_5a_4a);
 pub(crate) const AMBER: Color = Color::hex(0xff_c8_5a);
 pub(crate) const GOOD: Color = Color::hex(0x6a_e0_a0);
-pub const BACK: Color = Color::rgba(4, 14, 24, 150);
+pub const BACK: Color = Color::rgba(6, 20, 33, 172);
+/// What a bar is filled in.
+pub(crate) const WELL: Color = Color::rgba(190, 226, 234, 46);
 
 /// How far off an ore glints through the water, near the surface, and how far round the
 /// middle of the picture the hunters' marks stand.
@@ -32,7 +35,8 @@ const RING: f32 = 64.0;
 /// The steps of air left in a tank at which its diver breathes from a spare lung.
 const ON_SPARE: u32 = 4;
 
-/// The line of what the buttons do, along the bottom.
+/// The line of what the buttons do, along the bottom: as many as fit in it are what it
+/// would have in the engine's own letters, which are wider than the game's.
 pub const BAR: HintBar = HintBar {
     actions: World::ACTIONS,
     // What a diver has long known goes first where a line is too long.
@@ -155,10 +159,10 @@ fn draw_throw(world: &World, member: u8, d: &mut DrawList) {
         return;
     };
     let said = format!("{{decoy}} {} x{count}", what.title());
-    let long = shown_len(&said) as f32 * 8.0;
+    let long = width(&said);
     // An echo mask that is ready has the button first.
     let picks = thrown::may_pick(world.crew.get(member)) && !world.listens(member);
-    let next = if picks { keys::room("{ping}") + 17.0 } else { 0.0 };
+    let next = if picks { letters::room("{ping}") + 17.0 } else { 0.0 };
     let wide = long + 34.0 + next;
     let (x, y) = (478.0 - wide, 320.0);
     d.round_rect(Rect::new(x, y, wide, 22.0), 5.0, BACK).tag("throw", 0);
@@ -179,7 +183,7 @@ fn draw_heal(world: &World, member: u8, d: &mut DrawList) {
         return;
     }
     let said = "hold {use} medgel";
-    d.round_rect(Rect::new(189.0, 306.0, shown_len(said) as f32 * 8.0 + 10.0, 15.0), 4.0, BACK).tag("heal", 0);
+    d.round_rect(Rect::new(189.0, 306.0, width(said) + 10.0, 15.0), 5.0, BACK).tag("heal", 0);
     keys::line(d, vec2(194.0, 310.0), said, GOOD, ("heal", 0));
 }
 
@@ -209,16 +213,45 @@ fn on_canvas(at: Vec2) -> bool {
     at.x >= 0.0 && at.y >= 0.0 && at.x < CANVAS_SIZE.0 as f32 && at.y < CANVAS_SIZE.1 as f32
 }
 
-/// A bar of a gauge: its frame, and its share filled.
-fn gauge(d: &mut DrawList, at: Vec2, wide: f32, share: f32, color: Color) {
-    d.rect(Rect::new(at.x, at.y, wide, 7.0), BACK).tag("hud", 0);
-    let filled = ((wide - 2.0) * share.clamp(0.0, 1.0)).round();
-    if filled > 0.0 {
-        d.rect(Rect::new(at.x + 1.0, at.y + 1.0, filled, 5.0), color)
-            .tag("hud", 0);
+/// A bar with its ends round, and its share filled.
+pub(crate) fn bar(d: &mut DrawList, rect: Rect, share: f32, color: Color, tag: (&'static str, u32)) {
+    let round = rect.h / 2.0;
+    d.round_rect(rect, round, WELL).tag(tag.0, tag.1);
+    let share = share.clamp(0.0, 1.0);
+    if share > 0.0 {
+        // Never less than a dot: what is nearly out is not out.
+        d.round_rect(Rect::new(rect.x, rect.y, (rect.w * share).max(rect.h), rect.h), round, color).tag(tag.0, tag.1);
     }
-    d.rect_outline(Rect::new(at.x, at.y, wide, 7.0), DIM).tag("hud", 0);
 }
+
+/// A bar in a row of words, whose top is at a place.
+fn gauge(d: &mut DrawList, at: Vec2, wide: f32, share: f32, color: Color) {
+    bar(d, Rect::new(at.x, at.y + 0.5, wide, 6.0), share, color, ("hud", 0));
+}
+
+/// The line of what the buttons do, on a plate no wider than it is.
+pub(crate) fn draw_hints(hints: &[Hint], d: &mut DrawList) {
+    if hints.is_empty() {
+        return;
+    }
+    let wide = |hint: &Hint| hint.key.map_or(0.0, |key| width(key) + 5.0) + width(&hint.text);
+    let all: f32 = hints.iter().map(|hint| wide(hint) + GAP).sum();
+    // Under the sheet of a page, which ends at 348.
+    d.round_rect(Rect::new(8.0, 347.5, all - GAP + 12.0, 12.0), 5.0, BACK).tag("hud", 0);
+    let mut x = 14.0;
+    for hint in hints {
+        let mut at = vec2(x, 350.0);
+        if let Some(key) = hint.key {
+            keys::line(d, at, key, AMBER, ("hud", 0));
+            at.x += width(key) + 5.0;
+        }
+        keys::line(d, at, &hint.text, INK, ("hud", 0));
+        x += wide(hint) + GAP;
+    }
+}
+
+/// From one hint to the next.
+const GAP: f32 = 13.0;
 
 /// Everything over the scene, for the diver a seat plays.
 pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut DrawList) {
@@ -273,7 +306,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             .tag("target", node.spot);
         let label = format!("{} x{}", node.ore().title(), node.left);
         // On a dark back: over ore that shines, or that a lamp lights, it cannot be read.
-        d.round_rect(Rect::new(at.x - 18.0, at.y - 28.0, label.len() as f32 * 8.0 + 7.0, 13.0), 3.0, BACK)
+        d.round_rect(Rect::new(at.x - 18.0, at.y - 28.0, width(&label) + 8.0, 13.0), 4.0, BACK)
             .tag("target", node.spot);
         d.text(vec2(at.x - 14.0, at.y - 25.0), &label, color)
             .tag("target", node.spot);
@@ -328,17 +361,17 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         if let Some(at) = camera.project(over, CANVAS_SIZE).filter(|at| on_canvas(*at) && far >= 1.5) {
             let color = COLORS[usize::from(mate.member) - 1];
             let said = if mate.out > 0 { "HELP".to_string() } else { format!("{}m", far as i32) };
-            let wide = said.len() as f32 * 8.0 + 6.0;
+            let wide = width(&said) + 8.0;
             let plate = compass::over_or_under(Rect::new(at.x - wide * 0.5, at.y - 18.0, wide, 13.0), at.y + 2.0);
-            d.round_rect(plate, 3.0, BACK).tag("mate", u32::from(mate.member));
+            d.round_rect(plate, 4.0, BACK).tag("mate", u32::from(mate.member));
             d.triangle(at + vec2(-3.0, -5.0), at + vec2(3.0, -5.0), at, color)
                 .tag("mate", u32::from(mate.member));
-            d.text(vec2(at.x - said.len() as f32 * 4.0, plate.y + 3.0), said, color)
+            d.text(vec2(plate.x + 4.0, plate.y + 3.0), said, color)
                 .tag("mate", u32::from(mate.member));
         }
     }
     if diver.kit.screen.is_open() || diver.panel.is_some() {
-        BAR.draw(&hints(world, member), d);
+        draw_hints(&hints(world, member), d);
         return;
     }
     compass::draw(world, member, d);
@@ -360,7 +393,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             _ if world.on_marlin(member) => "IT HAS HER: SHOOT IT LOOSE",
             _ => "IT HAS THE HULL: STRIKE IT OR SHOCK IT",
         };
-        let wide = shown_len(words) as f32 * 8.0 + 14.0;
+        let wide = width(words) + 14.0;
         let plate = Rect::new(middle.x - wide * 0.5, 64.0, wide, 15.0);
         d.round_rect(plate, 4.0, BACK).tag("held", holder.id);
         keys::line(d, vec2(plate.x + 7.0, plate.y + 4.0), words, WARN, ("held", holder.id));
@@ -440,7 +473,7 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
             gauge(d, vec2(x + 54.0, y + 7.0), 82.0, hull, color);
             let mut row = |y: f32, name: &str, count: String, color: Color| {
                 keys::row(d, vec2(x, y), name, DIM, true, ("hud", 0));
-                d.text(vec2(x + 136.0 - count.len() as f32 * 8.0, y), count, color).tag("hud", 0);
+                d.text(vec2(x + 136.0 - width(&count), y), count, color).tag("hud", 0);
             };
             if rides.is_some() {
                 let speed = format!("{:.0} M/S", craft.vel.length() / 8.0);
@@ -472,11 +505,11 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, eye: Vec3, d: &mut Draw
         Under::Word(said, color) => (said, color),
     });
     if let Some((text, color)) = said {
-        let wide = shown_len(&text) as f32 * 8.0;
-        d.rect(Rect::new(middle.x - wide / 2.0 - 4.0, 300.0, wide + 8.0, 12.0), BACK)
+        let wide = width(&text);
+        d.round_rect(Rect::new(middle.x - wide / 2.0 - 6.0, 298.0, wide + 12.0, 15.0), 5.0, BACK)
             .tag("hud", 0);
         keys::line(d, vec2(middle.x - wide / 2.0, 302.0), &text, color, ("hud", 0));
     }
 
-    BAR.draw(&hints(world, member), d);
+    draw_hints(&hints(world, member), d);
 }

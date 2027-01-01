@@ -20,6 +20,7 @@ use super::screens::{
     request_card, bench_title, under, widgets, Comes, PARTS, comes, part_card, part_columns,
 };
 use crate::keys;
+use crate::letters::width;
 
 const INK: Color = Color::hex(0xe6_f4_f1);
 const DIM: Color = Color::hex(0x86_a9_b5);
@@ -45,6 +46,9 @@ const COIN: usize = GOODS.len() + 2;
 /// How many icons the sheet has.
 pub const ICONS: usize = GOODS.len() + 3;
 
+/// From one line of words to the next.
+const LINE: f32 = 11.0;
+
 /// A pencil on the list: everything it draws is the hud's.
 struct Pencil<'a> {
     d: &'a mut DrawList,
@@ -57,11 +61,11 @@ impl Pencil<'_> {
 
     /// Text that ends at `right`.
     fn ends(&mut self, right: f32, y: f32, text: &str, color: Color) {
-        self.text(right - text.len() as f32 * 8.0, y, text, color);
+        self.text(right - width(text), y, text, color);
     }
 
     fn middle(&mut self, rect: Rect, text: &str, color: Color) {
-        let x = (rect.center().x - text.len() as f32 * 4.0).round();
+        let x = rect.center().x - width(text) / 2.0;
         self.text(x, (rect.center().y - 4.0).round(), text, color);
     }
 
@@ -82,24 +86,25 @@ impl Pencil<'_> {
 
     /// A thin bar with a share filled, and more of it that could be.
     fn bar(&mut self, rect: Rect, share: f32, ready: f32, color: Color) {
-        self.d.rect(rect, CARD_OFF).tag("page", 0);
+        let round = rect.h / 2.0;
+        self.d.round_rect(rect, round, crate::hud::WELL).tag("page", 0);
         for (share, color) in [(ready, GOLD), (share, color)] {
             let wide = (rect.w * share.clamp(0.0, 1.0)).round();
             if wide > 0.0 {
                 let part = Rect::new(rect.x, rect.y, wide, rect.h);
-                self.d.rect(part, color).tag("page", 0);
+                self.d.round_rect(part, round, color).tag("page", 0);
             }
         }
     }
 
-    /// Text in lines of at most `wide` glyphs, broken at spaces: how many.
+    /// Text in lines as long as `wide` of the widest letters, broken at spaces: how many.
     fn wrapped(&mut self, x: f32, y: f32, wide: usize, text: &str, color: Color) -> usize {
         let mut lines = vec![String::new()];
         for word in text.split(' ') {
             let last = lines.last_mut().expect("there is always a line");
             if last.is_empty() {
                 last.push_str(word);
-            } else if last.len() + 1 + word.len() <= wide {
+            } else if width(last) + width(word) + 4.0 <= wide as f32 * 8.0 {
                 last.push(' ');
                 last.push_str(word);
             } else {
@@ -107,7 +112,7 @@ impl Pencil<'_> {
             }
         }
         for (place, line) in lines.iter().enumerate() {
-            self.text(x, y + place as f32 * 10.0, line, color);
+            self.text(x, y + place as f32 * LINE, line, color);
         }
         lines.len()
     }
@@ -419,7 +424,7 @@ fn contracts(p: &mut Pencil, view: &View, screen: &Screen) {
             p.icon(right - 14.0, on.y + 3.0, TICK);
         }
         let lines = p.wrapped(x, on.y + 19.0, 23, contract.note, DIM);
-        let mut y = on.y + 23.0 + lines as f32 * 10.0;
+        let mut y = on.y + 23.0 + lines as f32 * LINE;
         for &(good, wants) in contract.wants {
             let given = if met { wants } else { supply.contracts.given(id, good) };
             let ready = given + supply.stores.count(good).min(wants - given);
@@ -501,7 +506,7 @@ fn request(p: &mut Pencil, view: &View, id: RequestId, slain: u32) {
     let (x, right) = (on.x + 8.0, on.right() - 8.0);
     p.text(x, on.y + 7.0, request.title, INK);
     let lines = p.wrapped(x, on.y + 19.0, 23, request.note, DIM);
-    let mut y = on.y + 23.0 + lines as f32 * 10.0;
+    let mut y = on.y + 23.0 + lines as f32 * LINE;
     for &(good, wants) in request.goods() {
         let ready = supply.stores.count(good).min(wants);
         p.good(x, y, good);
@@ -518,7 +523,7 @@ fn request(p: &mut Pencil, view: &View, id: RequestId, slain: u32) {
         let bar = Rect::new(x + 20.0, y + 12.0, right - x - 20.0, 2.0);
         p.bar(bar, slain as f32 / count as f32, 0.0, GOOD);
         let lines = p.wrapped(x + 20.0, y + 20.0, 21, haunt(kind), DIM);
-        y += 23.0 + lines as f32 * 10.0;
+        y += 23.0 + lines as f32 * LINE;
         // It is met where it is done: there is nothing to press.
         p.text(x, request_buttons(request.sort as usize).0.y + 5.0, "PAID WHEN DONE", DIM);
     }
@@ -543,7 +548,7 @@ fn to_find(p: &mut Pencil, gather: &[(Good, u32)], wants: &[(Good, u32)], x: f32
         return;
     }
     p.text(x, *y + 4.0, "TO FIND", DIM);
-    let wide = |count: u32| count.to_string().len() as f32 * 8.0 + 23.0;
+    let wide = |count: u32| width(&count.to_string()) + 23.0;
     let all: f32 = gather.iter().map(|(_, count)| wide(*count)).sum();
     if all > right - x - 58.0 {
         *y += 14.0;
@@ -782,11 +787,11 @@ fn foot(p: &mut Pencil, view: &View, over: Option<&Widget>) {
             _ => "Pick gear to wear it, and goods to move them.",
         };
         // Beside what the page has just said, not under it.
-        let said = screen.said.as_ref().map_or(0, |said| said.text.len() + 3);
+        let said = screen.said.as_ref().map_or(0, |said| (width(&said.text) / 8.0) as usize + 4);
         p.wrapped(x, y + 2.0, 76 - said, text, DIM);
     }
     if let Some(said) = &screen.said {
-        let wide = said.text.len() as f32 * 8.0 + 14.0;
+        let wide = width(&said.text) + 14.0;
         let rect = Rect::new(FOOT.right() - wide - 5.0, FOOT.y + 5.0, wide, 16.0);
         p.panel(rect, 4.0, if said.good { GOOD } else { BAD });
         p.middle(rect, &said.text, Color::hex(0x0c_18_22));
@@ -825,7 +830,7 @@ fn third_line(p: &mut Pencil, view: &View, press: Option<Press>, good: Good, x: 
             let have = stock.count(part);
             let text = format!("{} {have}/{count}", part.title());
             p.text(x, y, &text, if have >= count { GOOD } else if all { GOLD } else { BAD });
-            x += (text.len() + 2) as f32 * 8.0;
+            x += width(&text) + 14.0;
         }
         if recipe.count > 1 {
             p.text(x, y, &format!("makes {}", recipe.count), DIM);

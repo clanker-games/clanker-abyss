@@ -161,9 +161,9 @@ pub fn draw(world: &World, member: u8, camera: &Camera3, d: &mut DrawList) {
         };
         let far = ((mark.at - body).length() / 8.0) as i32;
         let said = format!("{what} {far}m");
-        let long = said.len() as f32 * 8.0 + 6.0;
+        let long = crate::letters::width(&said) + 8.0;
         let plate = over_or_under(Rect::new(at.x - long * 0.5, at.y - wide - 14.0, long, 13.0), at.y + wide + 3.0);
-        d.round_rect(plate, 3.0, WORDS_ON).tag("mark", tag);
-        d.text(vec2(at.x - said.len() as f32 * 4.0, plate.y + 3.0), said, color).tag("mark", tag);
+        d.round_rect(plate, 4.0, WORDS_ON).tag("mark", tag);
+        d.text(vec2(plate.x + 4.0, plate.y + 3.0), said, color).tag("mark", tag);
     }
 }

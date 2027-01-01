@@ -47,7 +47,7 @@ fn turned(world: &mut World, heading: f32, tilt: f32) {
 
 fn seen(world: &World) -> DrawList {
     let mut d = DrawList::new();
-    world.draw_seat(0, &mut d);
+    world.draw_lines(0, &mut d);
     d
 }
 
@@ -62,7 +62,7 @@ fn bounds(op: &Op) -> Option<Rect> {
     };
     Some(match op {
         Op::Rect { rect, .. } | Op::RectOutline { rect, .. } | Op::RoundRect { rect, .. } => *rect,
-        Op::Text { pos, text, .. } => Rect::new(pos.x, pos.y, text.len() as f32 * 8.0, 8.0),
+        Op::Text { pos, text, .. } => Rect::new(pos.x, pos.y, abyss::letters::width(text), 8.0),
         Op::Triangle { a, b, c, .. } => round(&[*a, *b, *c]),
         Op::Polygon { points, .. } | Op::Stroke { points, .. } => round(points),
         Op::Ellipse { center, radii, .. } => Rect::centered(*center, radii.x * 2.0, radii.y * 2.0),
@@ -92,7 +92,7 @@ fn shown(world: &World) -> Shown {
     for command in seen(world).tagged(TAG) {
         let id = command.tag.expect("a tag").id;
         match &command.op {
-            Op::Text { pos, text, .. } if id < BOAT => shown.letters.push(((pos.x + 4.0) as i32, text.clone())),
+            Op::Text { pos, text, .. } if id < BOAT => shown.letters.push(((pos.x + abyss::letters::width(text) / 2.0).round() as i32, text.clone())),
             Op::Text { text, .. } => shown.words[(id - WORDS) as usize] = Some(text.clone()),
             Op::Triangle { .. } if (CREW..BASES).contains(&id) => {
                 let at = bounds(&command.op).expect("a box").center();
