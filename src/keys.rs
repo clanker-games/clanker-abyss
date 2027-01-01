@@ -8,7 +8,7 @@
 //! diver has done each often enough to know it, [`Learned`], and again whenever they
 //! have done nothing at all for [`IDLE`] steps: so who forgot has only to stop.
 
-use engine::buttons::{Align, LOOK, Look};
+use engine::buttons::{Align, LOOK, Look, PLATE, Plate};
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -186,22 +186,25 @@ impl World {
     }
 }
 
-/// How a button's name stands in the middle of its key, and one that does nothing yet.
-const ON_KEY: Look = Look { align: Align::Middle, color: INK, lit: AMBER, dim: Color::hex(0x8f_b8_c4), edge: Color::rgba(0, 0, 0, 0), letters: Some(OF_BUTTONS), ..LOOK };
+/// How a button's name is written on its key, and one that does nothing yet.
+const ON_KEY: Look = Look { color: INK, lit: AMBER, dim: Color::hex(0x8f_b8_c4), edge: Color::rgba(0, 0, 0, 0), letters: Some(OF_BUTTONS), ..LOOK };
 const WAITS: Look = Look { color: DIM, lit: DIM, dim: Color::hex(0x58_8a_9a), ..ON_KEY };
 /// The key under a name, and its lower lip.
 const KEY: Color = Color::rgba(66, 112, 134, 240);
 const LIP: Color = Color::rgba(10, 30, 44, 240);
 
 /// A button as a key with its name on it, in a room `wide` whose left is at `at`, the top of
-/// the words beside it.
-pub(crate) fn key(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, color: Color, tag: (&'static str, u32)) {
+/// the words beside it. The engine draws the key (its A231), since it alone knows the name
+/// the player has: a longer one than the room was made for, `Space`, is written smaller and
+/// has a wider key, to the left where `first` says nothing stands there and else to both
+/// sides, and one that is bound to nothing has no key.
+pub(crate) fn key(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, color: Color, first: bool, tag: (&'static str, u32)) {
     // Rows of them stand 12 apart.
-    let cap = Rect::new(at.x + 1.0, at.y - 1.75, wide - 2.0, 10.75);
-    d.round_rect(cap, 3.0, LIP).tag(tag.0, tag.1);
-    d.round_rect(Rect::new(cap.x, cap.y, cap.w, cap.h - 0.75), 3.0, KEY).tag(tag.0, tag.1);
-    let look = if color == DIM { &WAITS } else { &ON_KEY };
-    d.button(vec2(cap.center().x, at.y), mark, look).tag(tag.0, tag.1);
+    let least = wide - 2.0;
+    let plate = Plate { face: KEY, lip: LIP, pad: 2.5, least, most: least + if first { 8.0 } else { 4.0 }, ..PLATE };
+    let (align, x) = if first { (Align::Right, at.x + wide - 1.0) } else { (Align::Middle, at.x + wide / 2.0) };
+    let look = Look { align, plate: Some(plate), ..if color == DIM { WAITS } else { ON_KEY } };
+    d.button(vec2(x, at.y), mark, &look).tag(tag.0, tag.1);
 }
 
 /// A button whose right is at `at`, the top of the words it stands before.
@@ -211,7 +214,7 @@ pub(crate) fn before(d: &mut DrawList, at: Vec2, mark: &str, ready: bool, tag: (
 
 /// The same in a column of buttons, all of them as `wide`.
 pub(crate) fn under(d: &mut DrawList, at: Vec2, wide: f32, mark: &str, ready: bool, tag: (&'static str, u32)) {
-    key(d, vec2(at.x - wide, at.y), wide, mark, if ready { INK } else { DIM }, tag);
+    key(d, vec2(at.x - wide, at.y), wide, mark, if ready { INK } else { DIM }, true, tag);
 }
 
 /// A line of the screen with its buttons drawn as buttons, `{fire} TORPEDOES 3`: as wide
@@ -221,7 +224,7 @@ pub(crate) fn line(d: &mut DrawList, at: Vec2, text: &str, color: Color, tag: (&
     for piece in pieces(text) {
         let wide = width(piece);
         if piece.starts_with('{') {
-            before(d, vec2(x + wide, at.y), piece, color != DIM, tag);
+            key(d, vec2(x, at.y), wide, piece, color, x == at.x, tag);
         } else {
             d.text(vec2(x, at.y), piece, color).tag(tag.0, tag.1);
         }

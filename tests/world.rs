@@ -226,7 +226,7 @@ fn the_screen_names_what_the_buttons_do_where_the_diver_is() {
             _ => None,
         })?;
         (list.commands().iter()).find_map(|command| match &command.op {
-            Op::Text { pos, text, .. } if pos.y == at.y && (3.0..6.0).contains(&(pos.x - at.x - abyss::letters::room(mark) / 2.0)) => Some(text.clone()),
+            Op::Text { pos, text, .. } if pos.y == at.y && (3.0..6.0).contains(&(pos.x - at.x - 1.0)) => Some(text.clone()),
             _ => None,
         })
     };

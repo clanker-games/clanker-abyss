@@ -9,6 +9,7 @@ use abyss::save::Kept;
 use abyss::supply::goods::Good;
 use abyss::{CANVAS_SIZE, Tuning, World};
 use engine::Op;
+use engine::buttons::{self, Align};
 use engine::prelude::*;
 
 const STARTS: [&str; 32] = [
@@ -124,7 +125,10 @@ fn no_words_of_the_screen_lie_on_others_or_leave_it() {
             // A key is as wide as its longest name on any device.
             let (rect, text) = match &command.op {
                 Op::Text { pos, text, .. } => (Rect::new(pos.x, pos.y, width(text), 7.0), text),
-                Op::Button { pos, text, .. } => (Rect::new(pos.x - room(text) / 2.0, pos.y, room(text), 7.0), text),
+                Op::Button { pos, text, look } => {
+                    let left = if look.align == Align::Right { room(text) - 1.0 } else { room(text) / 2.0 };
+                    (Rect::new(pos.x - left, pos.y, room(text), 7.0), text)
+                }
                 _ => continue,
             };
             assert!(canvas_rect(CANVAS_SIZE).contains_rect(rect), "{name}: {text:?} at {rect:?}");
@@ -207,4 +211,63 @@ fn a_save_keeps_what_is_known_and_one_from_before_opens() {
     assert_eq!(back(kept.clone()).crew.get(1).learned, Learned::all());
     kept["crew"][0].as_object_mut().expect("a diver").remove("learned");
     assert_eq!(back(kept).crew.get(1).learned, Learned::default());
+}
+
+/// A key on the screen, drawn for names as a player has them: round the name, or none.
+fn cap(button: &Op, names: &buttons::Names) -> Option<Rect> {
+    let Op::Button { pos, text, look } = button else { panic!("{button:?} is no button") };
+    let mut d = DrawList::new();
+    d.button(*pos, text, look);
+    d.name_marks(names);
+    d.commands().iter().find_map(|command| match command.op {
+        Op::RoundRect { rect, .. } => Some(rect),
+        _ => None,
+    })
+}
+
+/// One who bound a key with a long name sees it on a key as wide as that, beside what it
+/// does and on none of the words after it, and one who bound nothing sees no empty key.
+#[test]
+fn a_button_bound_anew_has_a_key_as_wide_as_its_name_and_covers_no_words() {
+    let all = |name: Option<&str>| {
+        let mut names = buttons::Names::begin(World::ACTIONS, Device::Keyboard);
+        for action in World::ACTIONS {
+            names.set_action(action, name);
+        }
+        names
+    };
+    let (long, none) = (all(Some("Space")), all(None));
+    let begins = buttons::Names::begin(World::ACTIONS, Device::Keyboard);
+    let (mut seen, mut wider) = (0, 0);
+    for (name, world) in scenes() {
+        let mut d = DrawList::new();
+        world.draw_lines(0, &mut d);
+        let words: Vec<(Rect, &String)> = (d.commands().iter())
+            .filter_map(|command| match &command.op {
+                Op::Text { pos, text, .. } => Some((Rect::new(pos.x, pos.y, width(text), 7.0), text)),
+                _ => None,
+            })
+            .collect();
+        for command in d.commands() {
+            let Op::Button { text, look, .. } = &command.op else { continue };
+            let Some(was) = cap(&command.op, &begins) else { panic!("{name}: {text} has no key") };
+            // In a column of them it is as wide as the widest.
+            assert!(was.w > room(text) - 2.01, "{name}: {text} is {} wide", was.w);
+            // The three the engine names itself are not bound here.
+            if ["{a}", "{b}", "{start}"].contains(&text.as_str()) {
+                continue;
+            }
+            assert_eq!(cap(&command.op, &none), None, "{name}: {text}");
+            let key = cap(&command.op, &long).expect("a key for Space");
+            (seen, wider) = (seen + 1, wider + u32::from(key.w > was.w));
+            assert!(key.w < was.w.max(20.0) + 9.0 && canvas_rect(CANVAS_SIZE).contains_rect(key), "{name}: {text} at {key:?}");
+            if look.align == Align::Right {
+                assert!((key.x + key.w - was.x - was.w).abs() < 0.01, "{name}: {text} grew to the right");
+                if let Some((_, other)) = words.iter().find(|(rect, _)| rect.overlaps(key)) {
+                    panic!("{name}: the key of {text} lies on {other:?}");
+                }
+            }
+        }
+    }
+    assert!(seen > 40 && wider > 20, "{seen} buttons, {wider} of them wider");
 }

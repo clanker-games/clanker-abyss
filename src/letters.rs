@@ -134,7 +134,7 @@ fn write(d: &mut DrawList, pos: Vec2, text: &str, color: Color, scale: u32, tag:
     for piece in pieces(text) {
         if is_mark(piece) {
             let wide = room(piece);
-            crate::keys::key(d, vec2(at.x, pos.y), wide, piece, color, tag);
+            crate::keys::key(d, vec2(at.x, pos.y), wide, piece, color, at.x == pos.x, tag);
             at.x += wide;
         } else {
             for points in outlines(face, at, piece, size) {
