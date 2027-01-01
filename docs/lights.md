@@ -10,8 +10,8 @@ Units are the scene's, 8 to a metre. "Before" is the game at 2f6fe28, where a la
 
 `src/lamps.rs`. `World::lamps` is the list for one eye, worked from the state and in none, and `World::light` puts it in the scene. An eye in the air has two scenes, over the water and under it, and the TENDER's floods are in both, for a lamp lights its own scene alone.
 
-- **By day and down to 170 units there are none**, but for flares and blasts: otherwise the frame is drawn as it was, to the byte. From there they grow, and are whole at 450 units, `water::gloom`, by how dark it is where the lamp is and not where the eye is.
-- **An eye in rooms gets none.** A lamp has no shadow, so it shines through walls. Rooms keep the look they had, to the byte, by numbers of their own, `[water.rooms]`. "In rooms" is one question, `crafts.within`, for the dark and the lamps both.
+- **By day and down to 170 units there are none**, but for flares and blasts: otherwise a frame has no lamp in it. From there they grow, and are whole at 450 units, `water::gloom`, by how dark it is where the lamp is and not where the eye is.
+- **An eye in rooms gets none.** A lamp has no shadow, so it shines through walls. Rooms keep the look they had by numbers of their own, `[water.rooms]`, and have the soft light of v0.12 by theirs, `corner_rooms`, `reach_rooms` and `bounce_rooms` of `[water.soft]`. "In rooms" is one question, `crafts.within`, for the dark and the lamps both.
 - **What a lamp reaches still pushes the murk back**, `World::lamp`: how far a diver sees is that and not the light on things.
 - What newly gives light takes the place it is drawn at from the function that draws it, or the light comes apart from what sways.
 

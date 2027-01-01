@@ -479,3 +479,57 @@ fn the_deeper_or_the_darker_the_stronger_the_halo_and_the_grade_never_jumps() {
         last = now;
     }
 }
+
+/// The corners' color and reach, and the shadows' spread, of a scene.
+type Soft = (Option<(Color, f32)>, Option<f32>);
+
+/// Those of each scene of a list.
+fn soft(d: &DrawList) -> Vec<Soft> {
+    let scenes = d.commands().iter().filter_map(|command| match &command.op {
+        Op::Scene { mood, shadows, .. } => Some((mood.corners.map(|corners| (corners.color, corners.reach)), shadows.as_ref().map(|shadows| shadows.spread))),
+        _ => None,
+    });
+    scenes.collect()
+}
+
+/// A corner is the darker place, however dark it is round it: by day, at night, in the
+/// deep, over the water and in rooms, no pixel is lighter for it. What is
+/// thrown in the sea is light, and is left out here; what walls throw in rooms is not.
+#[test]
+fn a_corner_lightens_nothing_in_the_dark() {
+    for start in ["dive", "dive night", "dusk", "deep", "trench", "deck", "deck night", "base", "grampus", "float", "suits"] {
+        let mut world = played(staged(start), "wait:20");
+        world.tuning.water.soft.bounce = 0.0;
+        let with = rasterize_at(&seen(&world), assets(), World::CANVAS_SIZE, Overlay::Off);
+        assert!(soft(&seen(&world)).iter().any(|(corners, _)| corners.is_some()), "{start}");
+        let soft = &mut world.tuning.water.soft;
+        (soft.corner, soft.corner_over, soft.corner_rooms, soft.bounce_rooms) = (0, 0, 0, 0.0);
+        let without = rasterize_at(&seen(&world), assets(), World::CANVAS_SIZE, Overlay::Off);
+        let light = |color: Color| 2 * i32::from(color.r) + 5 * i32::from(color.g) + i32::from(color.b);
+        let (mut darker, mut most) = (0, 0);
+        for (x, y) in (0..World::CANVAS_SIZE.0).flat_map(|x| (0..World::CANVAS_SIZE.1).map(move |y| (x, y))) {
+            let more = light(with.pixel(x, y)) - light(without.pixel(x, y));
+            darker += i32::from(more < -16);
+            most = most.max(more);
+        }
+        assert!(darker > 300, "{start}: {darker} pixels have a corner's dark");
+        assert!(most <= 8, "{start}: a pixel is {most} eighths of a level lighter");
+    }
+}
+
+/// With all of its numbers at 0 a scene has no word of soft light, and in rooms it is
+/// the rooms' own.
+#[test]
+fn soft_light_is_its_numbers_and_the_rooms_have_their_own() {
+    let mut world = staged("base");
+    let own = world.tuning.water.soft.clone();
+    assert!(soft(&seen(&world)).iter().flat_map(|(corners, _)| corners).all(|(color, reach)| (color.a, *reach) == (own.corner_rooms, own.reach_rooms)));
+    let sea = soft(&seen(&staged("dive night")));
+    assert!(sea.iter().flat_map(|(corners, _)| corners).all(|(_, reach)| *reach == own.reach));
+    world = staged("walker");
+    assert_eq!(soft(&seen(&world)).last().map(|(_, spread)| *spread), Some(Some(own.spread)));
+    let soft = &mut world.tuning.water.soft;
+    (soft.spread, soft.corner, soft.corner_over, soft.corner_rooms) = (0.0, 0, 0, 0);
+    (soft.bounce, soft.bounce_rooms) = (0.0, 0.0);
+    assert!(self::soft(&seen(&world)).iter().all(|(corners, spread)| corners.is_none() && spread.is_none_or(|spread| spread == 0.0)));
+}

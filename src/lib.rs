@@ -1065,7 +1065,7 @@ impl World {
     fn draw_sea(&self, d: &mut DrawList, eye: Vec3, camera: Camera3, lamp: f32, own: Option<u8>) {
         // In a room with no way to see out, only the room.
         if self.blind(eye) {
-            water::draw_dry(d, camera, &|d| {
+            water::draw_dry(d, camera, &self.tuning.water, &|d| {
                 self.draw_vessels(d, eye, 0.0);
                 self.draw_welds(d, eye, INDOORS, own);
                 self.draw_crafts(d, Part::Under, eye, INDOORS, own, &|_, _| false);
@@ -1133,6 +1133,8 @@ impl Game for World {
 
     /// The window draws the scenes on the GPU, at its own size (the engine's A192).
     const GPU_SCENE: bool = true;
+    /// Soft shadows, dark corners and thrown light, `[water.soft]` (its A227).
+    const SOFT_LIGHT: bool = true;
 
     /// Four divers at once, by rollback over iroh. A friend may join a match
     /// that runs, and a world may be shared by twice as many.

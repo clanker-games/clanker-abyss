@@ -147,6 +147,16 @@ shafts_size = 18.0        # units across one
 light_deep = 240.0        # units under the surface where both are gone
 light_far = 460.0         # units from the eye where the net is gone and the shafts end
 
+[water.soft]              # soft light, the engine's A227; all at 0 is the light without it
+spread = 0.06             # units a shadow's edge goes to each side for each unit it falls
+corner = 150              # how dark the most closed in corner is in the sea, of 255
+corner_over = 110         # the same over the water
+corner_rooms = 80         # and for an eye in rooms
+reach = 14.0              # units from a corner that what closes it in stands within; a diver is 14 tall
+reach_rooms = 8.0         # the same in rooms
+bounce = 0.35             # how much of its light a thing throws on what is by it
+bounce_rooms = 0.2        # the same in rooms, whose pale walls throw more
+
 [water.dark]              # how dark the deep and the night are, for an eye in the sea
 most = 0.9                # the share of the dark that shows with no lamp
 lift = 0.12               # what of it a lamp of 260 units takes off all that is in sight

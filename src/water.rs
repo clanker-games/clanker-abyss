@@ -6,7 +6,7 @@
 //! steps; only the bubbles are in the state, and
 //! nothing reads them.
 
-use engine::Lens;
+use engine::{AddedScene, Lens};
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -49,6 +49,9 @@ pub struct WaterTuning {
     pub light_deep: f32,
     #[serde(default = "since::light_far")]
     pub light_far: f32,
+    /// Soft shadows, dark corners and light that is thrown on.
+    #[serde(default = "since::soft")]
+    pub soft: SoftTuning,
     /// How dark it is where no day comes down, in the sea and for an eye in rooms.
     #[serde(default = "since::dark")]
     pub dark: DarkTuning,
@@ -61,7 +64,7 @@ pub struct WaterTuning {
 
 /// Today's numbers for what a shared world made before v0.3 or v0.4 lacks.
 mod since {
-    use super::{DarkTuning, NightTuning};
+    use super::{DarkTuning, NightTuning, SoftTuning};
     use crate::Tuning;
 
     macro_rules! today {
@@ -75,7 +78,55 @@ mod since {
     today!(dark: DarkTuning, rooms: DarkTuning);
     // v0.9, moonlight in the water.
     today!(moon: NightTuning);
+    // v0.12, soft light.
+    today!(soft: SoftTuning);
 }
+
+/// The engine's soft light (its A227). With all at 0 a frame is as it was without.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SoftTuning {
+    /// How far a shadow's edge goes to each side for each unit it falls.
+    pub spread: f32,
+    /// How dark the most closed in corner is, of 255, in the sea, over it and for an
+    /// eye in rooms, where a lamp on a wall would have a dark ring if it were strong.
+    pub corner: u8,
+    pub corner_over: u8,
+    pub corner_rooms: u8,
+    /// How near what closes a corner in stands, in units, and the same in rooms.
+    pub reach: f32,
+    pub reach_rooms: f32,
+    /// How much of its light a thing throws on what is by it.
+    pub bounce: f32,
+    /// The same in rooms, whose walls are pale: what they throw is more than so weak a
+    /// corner takes, and would make it the lighter place.
+    pub bounce_rooms: f32,
+}
+
+impl SoftTuning {
+    /// Puts the dark corners and the thrown light in a scene: toward `color`, `dark`
+    /// of 255 at the most.
+    fn corners(&self, scene: AddedScene<'_>, color: Color, dark: u8) {
+        Self::put(scene, color.with_alpha(dark), self.reach, self.bounce);
+    }
+
+    fn put(scene: AddedScene<'_>, color: Color, reach: f32, bounce: f32) {
+        if color.a > 0 || bounce > 0.0 {
+            scene.corners(color, reach).bounce(bounce);
+        }
+    }
+
+    /// The same for an eye in rooms.
+    fn rooms(&self, scene: AddedScene<'_>) {
+        Self::put(scene, CORNER_ROOMS.with_alpha(self.corner_rooms), self.reach_rooms, self.bounce_rooms);
+    }
+}
+
+/// What a corner sinks to that light does not get into: under the water, over it
+/// and for an eye in rooms.
+const CORNER: Color = Color::rgb(6, 34, 66);
+const CORNER_OVER: Color = Color::rgb(34, 34, 58);
+const CORNER_ROOMS: Color = Color::rgb(8, 14, 30);
 
 /// How dark it is where the gloom is whole.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -469,26 +520,29 @@ pub fn draw_scene(
         let (lit, shade) = tints(LIT, SHADE, 1.0 - day, &by_moon);
         let (lit_over, shade_over) = tints(LIT_OVER, SHADE_OVER, 1.0 - day, &tuning.rooms);
         surface::sky(d, camera, eye, &sky, light, (lit_over, shade_over), tick);
-        d.scene(camera)
+        let scene = d
+            .scene(camera)
             .light(light)
             .soft()
             .baked(STEPS)
             .tint(lit, shade)
             .haze(sky.water, 0.0, SEEN_BELOW + (tuning.moon.seen - SEEN_BELOW) * (1.0 - day));
+        tuning.soft.corners(scene, mix(CORNER, Color::BLACK, 0.7 * (1.0 - day)), tuning.soft.corner);
         surface::draw_dark(d, eye, sky.water);
         seabed::draw(d, eye, SEEN_BELOW, tick, hidden);
         shoals::draw(d, eye, SEEN_BELOW, tick, hidden.unseen);
         things(d, Side::Under, SEEN_BELOW);
         d.end_scene();
-        let scene = d
+        let mut scene = d
             .scene(camera)
             .light(light)
             .soft()
             .tint(lit_over, shade_over)
             .haze(mix(sky.sea, sky.horizon, 0.35), 300.0, 2600.0);
         if tuning.shadow_steps > 0 {
-            scene.shadows(tuning.shadow_reach.min(SHADES_OVER)).shadow_steps(tuning.shadow_steps);
+            scene = scene.shadows(tuning.shadow_reach.min(SHADES_OVER)).shadow_steps(tuning.shadow_steps).shadow_spread(tuning.soft.spread);
         }
+        tuning.soft.corners(scene, mix(CORNER_OVER, Color::BLACK, 0.7 * (1.0 - day)), tuning.soft.corner_over);
         surface::draw_over(d, &camera, eye, tick);
         things(d, Side::Over, 2600.0);
         d.end_scene();
@@ -523,8 +577,14 @@ pub fn draw_scene(
     if eye.z > -SUNLESS && !in_cave(eye) && !(hidden.stands)(eye, 0.0) {
         scene = scene.waves(waves(tick, day, tuning));
         if tuning.shadow_steps > 0 {
-            scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps);
+            scene = scene.shadows(tuning.shadow_reach).shadow_steps(tuning.shadow_steps).shadow_spread(tuning.soft.spread);
         }
+    }
+    if hidden.rooms {
+        tuning.soft.rooms(scene);
+    } else {
+        // A corner sinks with the dark round it, or it would be the lighter of the two.
+        tuning.soft.corners(scene, mix(CORNER, Color::BLACK, 0.7 * gloom), tuning.soft.corner);
     }
     seabed::draw(d, eye, look.full, tick, hidden);
     surface::draw_under(d, eye, look.full, tick, hidden.unseen);
@@ -537,9 +597,10 @@ pub fn draw_scene(
 }
 
 /// A frame's scene in a room with no window: only what `things` draws.
-pub fn draw_dry(d: &mut DrawList, camera: Camera3, things: &dyn Fn(&mut DrawList)) {
+pub fn draw_dry(d: &mut DrawList, camera: Camera3, tuning: &WaterTuning, things: &dyn Fn(&mut DrawList)) {
     d.clear(Color::rgb(10, 14, 24));
-    d.scene(camera).light(LIGHT).soft().tint(LIT, SHADE);
+    let scene = d.scene(camera).light(LIGHT).soft().tint(LIT, SHADE);
+    tuning.soft.rooms(scene);
     things(d);
     d.end_scene();
 }

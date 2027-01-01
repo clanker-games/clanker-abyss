@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 ## Interface
+- The light is softer and deeper: shadows blur the farther they fall, it is dark under ledges, at the foot of coral and in the corners of rooms, and bright things throw a little of their color on what is by them.
 
 ## Fixes
 
