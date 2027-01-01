@@ -1226,6 +1226,7 @@ impl Life {
                 motion.bend = (motion.bend + shakes * 0.8).clamp(-1.0, 1.0);
                 motion.bite = (motion.bite + left * 0.7).min(1.0);
                 size *= 1.0 + 0.06 * left;
+                motion.hurt = hurt.left(tick);
             }
             beasts::draw(d, beast, pos, turn, size, &motion, tag);
             if creature.kind == Kind::WhaleShark {
@@ -1286,7 +1287,7 @@ fn draw_ink(d: &mut DrawList, clouds: &[(Vec3, u32)], eye: Vec3, reach: f32, tic
             if size < 0.3 {
                 continue;
             }
-            puffs::cloud(d, Stuff::Ink, at + off, eye, (size * 1.5, 1.0), n * 17 + id as u32, tick, ("ink", id as u32));
+            puffs::cloud(d, Stuff::Ink, at + off, eye, (size * 2.4, 1.0), n * 17 + id as u32, tick, ("ink", id as u32));
         }
     }
 }

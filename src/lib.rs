@@ -957,10 +957,10 @@ impl World {
         self.draw_finds(d, eye, reach, hides);
         self.life.draw(d, eye, reach, self.tick, hides, &self.hurts());
         self.stirs.show(d, |stirs, d| {
-            for body in stirs.bodies(self.tick) {
+            for body in stirs.bodies(self.tick).filter(|body| self.crafts.within(body.creature.pos).is_none()) {
                 body.draw(d, eye, reach, self.tick, hides);
             }
-            stirs.draw(d, eye, reach, self.tick, hides);
+            stirs.draw(d, eye, reach, self.tick, &|at, wide| hides(at, wide) || self.crafts.within(at).is_some());
         });
         let which = if water::over_water(eye, self.tick) { Which::Wet } else { Which::All };
         self.draw_crabs(d, eye, which, hides);

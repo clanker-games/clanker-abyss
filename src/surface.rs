@@ -438,11 +438,11 @@ const CLOUDS: [&str; 3] = ["cloud_0", "cloud_1", "cloud_2"];
 /// A ragged disc 1 across in one color, turned to the eye as it is drawn, so that it has
 /// one tone and no facets of a stone: a layer of a puff, `puffs::cloud`.
 fn disc(index: i32, key: &str) -> Vec<([Corner; 3], String)> {
-    const POINTS: i32 = 11;
+    const POINTS: i32 = 17;
     let point = |n: i32| {
         let n = n % POINTS;
         let (sin, cos) = trig::sin_cos(n as f32 / POINTS as f32 * TAU);
-        let out = 40.0 + (mixed(n, index, 440) % 17) as f32;
+        let out = 43.0 + (mixed(n, index, 440) % 11) as f32;
         (0, (cos * out).round() as i32, (sin * out).round() as i32)
     };
     (0..POINTS)

@@ -50,7 +50,7 @@ const LEDGE: f32 = 4.0;
 const SINKS: f32 = 26.0;
 const HEAVY: f32 = 0.55;
 /// The speed of a fall into deep water that makes a splash.
-const SPLASH: f32 = 24.0;
+pub(crate) const SPLASH: f32 = 24.0;
 /// How far a hull that comes over a walker pushes them in a step.
 const PUSHED: f32 = 2.0;
 /// How near the camp one is by it: what they are hurt by mends as fast there as

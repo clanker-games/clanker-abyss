@@ -47,7 +47,7 @@ const SPEED: f32 = 46.0;
 const SPRING: f32 = 0.06;
 const DAMP: f32 = 0.27;
 /// The least health lost at once that shows: less is the deep's slow crush.
-const FELT: i32 = 3;
+pub(crate) const FELT: i32 = 3;
 /// How far from a diver, past its own size, what bit them may be.
 const BITER: f32 = 60.0;
 /// The steps a hand stays out to one it has revived, the share of the way it

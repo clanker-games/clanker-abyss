@@ -18,8 +18,10 @@ use crate::craft::CraftKind;
 use crate::beasts::{self, Motion};
 use crate::crew::At;
 use crate::life::{Creature, Kind, Mood};
+use crate::motion;
 use crate::puffs::{self, Puff, Stuff};
 use crate::seabed::{self, Zone, floor_height, mixed};
+use crate::shore;
 use crate::walker;
 use crate::water::Hides;
 use crate::ways::{facing, smooth, unit};
@@ -35,6 +37,9 @@ const FLINCH: u32 = 12;
 const SINKS: u32 = 1100;
 const LIES: u32 = 420;
 const GOES: u32 = 110;
+
+/// How fast one slides along what it came down on, units a second.
+const SLIDES: f32 = 24.0;
 
 /// The steps a match may tell of a kill late by, and how near its last place the blood of
 /// one is then: what dies by it in the same step leaves one pool, `sharks::APART`.
@@ -68,26 +73,28 @@ pub(crate) struct Body {
     /// How far it has rolled over, and the way it rolls.
     roll: f32,
     side: f32,
-    /// The step it came to rest in.
+    /// The step it came to rest in, or the one from which it thins out in open water.
     rests: Option<u32>,
+    fades: Option<u32>,
     wide: f32,
 }
 
 impl Body {
     /// Whether it is there at a step.
     fn lies(&self, tick: u32) -> bool {
-        match self.rests {
+        match (self.fades, self.rests) {
             _ if tick < self.born => false,
-            Some(rested) => tick.wrapping_sub(rested) < LIES + GOES,
-            None => tick.wrapping_sub(self.born) < SINKS,
+            (Some(from), _) => tick.saturating_sub(from) < GOES,
+            (None, Some(rested)) => tick.saturating_sub(rested) < LIES + GOES,
+            (None, None) => true,
         }
     }
 
     /// The share of it that is gone: into the floor it lies on, or in the murk it
     /// sinks through.
     pub fn going(&self, tick: u32) -> f32 {
-        let past = |from: u32, steps: u32| smooth(tick.wrapping_sub(from).saturating_sub(steps) as f32 / GOES as f32);
-        self.rests.map_or_else(|| past(self.born, SINKS - GOES), |rested| past(rested, LIES))
+        let past = |from: u32| smooth(tick.saturating_sub(from) as f32 / GOES as f32);
+        self.fades.map(past).or_else(|| self.rests.map(|rested| past(rested + LIES))).unwrap_or(0.0)
     }
 
     pub fn rested(&self) -> bool {
@@ -101,8 +108,10 @@ impl Body {
         }
         let (mut pos, turn, motion) = one.drawn(eye, reach, tick);
         let (mut motion, going) = (Motion { bite: 0.45, dead: true, ..motion }, self.going(tick));
-        if self.rests.is_some() {
+        if self.fades.is_none() {
+            // What stands up out of a large one, an arm or a fin, thins out as it goes.
             pos.z -= going * (self.wide * 1.5 + 4.0);
+            motion.gone = smooth((going - 0.5) * 2.0);
         } else {
             motion.gone = going;
         }
@@ -110,35 +119,68 @@ impl Body {
         beasts::draw(d, beast, pos, turn * Turn3::about(vec3(1.0, 0.0, 0.0), self.roll), size, &motion, ("body", one.id));
     }
 
-    /// One step: it loses its way, rolls over and sinks till it lies on something.
-    fn step(&mut self, tick: u32) -> bool {
-        let wide = self.wide;
+    /// One step: it loses its way, rolls over and sinks till it lies on the floor, and
+    /// says whether it came to lie in this step.
+    fn step(&mut self, world: &World) -> bool {
+        let (tick, wide) = (world.tick, self.wide);
         let one = &mut self.creature;
-        if self.rests.is_some() {
-            return false;
-        }
-        let age = tick.wrapping_sub(self.born) as f32;
+        let age = tick.saturating_sub(self.born) as f32;
         // The long are the slower.
         let (sinks, rolls) = if wide > 12.0 { (17.0, 260.0) } else { (13.0, 130.0) };
-        one.vel = one.vel * 0.965;
-        let fall = sinks * smooth(age / 90.0);
         self.roll = self.side * 2.75 * smooth(age / rolls);
-        one.tilt += (-0.22 - one.tilt) * 0.012;
+        if let Some(grip) = &mut one.grip {
+            (grip.share, grip.reach, grip.flash) = (grip.share * 0.93, grip.reach * 0.95, grip.flash * 0.95);
+            let flare = if self.rests.is_some() { 0.0 } else { 0.35 };
+            grip.flare += (flare - grip.flare) * 0.03;
+        }
+        let floor = |at: Vec3| floor_height(at.x, at.y);
+        if self.rests.is_some() {
+            // It settles along the floor, unless it lies on a rock.
+            if one.pos.z - floor(one.pos) < wide {
+                let ahead = facing(one.heading, 0.0) * (wide * 1.5);
+                let slope = trig::atan2(floor(one.pos - ahead) - floor(one.pos + ahead), wide * 3.0);
+                one.tilt += (slope.clamp(-0.6, 0.6) - one.tilt) * 0.06;
+            }
+            return false;
+        }
+        if self.fades.is_none() && age >= (SINKS - GOES) as f32 {
+            self.fades = Some(tick);
+        }
+        one.vel = one.vel * 0.965;
+        one.tilt += (0.16 - one.tilt) * 0.012;
         one.bend += (self.side * 0.35 - one.bend) * 0.02;
         // Its last strokes.
         one.beat = one.beat.wrapping_add((6.0 * (1.0 - age / 110.0).max(0.0)) as u32);
-        if let Some(grip) = &mut one.grip {
-            (grip.share, grip.reach, grip.flash) = (grip.share * 0.93, grip.reach * 0.95, grip.flash * 0.95);
-            grip.flare += (0.35 - grip.flare) * 0.02;
+        let fall = vec3(0.0, 0.0, sinks * smooth(age / 90.0) * DT);
+        // It lies half in the sand, and goes through no hull.
+        let hull = |at: Vec3| world.crafts.walls(at, wide * 0.6, tick);
+        let free = |at: Vec3| at.z >= floor(at) + wide * 0.45 && !seabed::solid(at, wide * 0.3) && !hull(at);
+        let to = one.pos + one.vel * DT - fall;
+        if free(to) {
+            one.pos = to;
+            return false;
         }
-        let to = one.pos + (one.vel - vec3(0.0, 0.0, fall)) * DT;
-        // It lies half in the sand, and slides off nothing.
-        let lies = wide * 0.45;
-        if to.z < floor_height(to.x, to.y) + lies || seabed::solid(to, wide * 0.3) {
-            self.rests = Some(tick);
-            return true;
+        // It slides down the side of what it met, and off the top of a hull.
+        let held = hull(to);
+        one.vel = vec3(0.0, 0.0, 0.0);
+        let slides = |fall: Vec3| {
+            (0..8)
+                .map(|n| one.pos + Vec2::from_angle(crate::ways::wrapped(n as f32 * TAU / 8.0)).at_height(0.0) * (SLIDES * DT) - fall)
+                .filter(|&at| free(at))
+                .min_by(|&a, &b| floor(a).total_cmp(&floor(b)))
+        };
+        let straight = Some(one.pos - fall).filter(|&at| free(at));
+        if let Some(at) = straight.or_else(|| slides(fall)).or_else(|| slides(vec3(0.0, 0.0, 0.0)).filter(|_| held)) {
+            one.pos = at;
+        } else if self.fades.is_none() {
+            // A hull moves on, so nothing lies on one.
+            if held {
+                self.fades = Some(tick);
+            } else {
+                self.rests = Some(tick);
+                return true;
+            }
         }
-        one.pos = to;
         false
     }
 }
@@ -154,7 +196,9 @@ pub(crate) struct Stirs {
     were: Vec<Creature>,
     /// The step they are as of.
     tick: u32,
-    divers: Vec<(u8, bool, i32)>,
+    divers: Vec<(u8, At, i32)>,
+    /// The number the next puff has, by which it keeps its shape.
+    next: u32,
 }
 
 /// A number from -1 to 1 that is as good as thrown, for show.
@@ -198,13 +242,15 @@ impl Stirs {
         self.bodies.iter().filter(move |body| body.lies(tick))
     }
 
-    fn puff(&mut self, puff: Puff) {
+    fn puff(&mut self, mut puff: Puff) {
         if puff.at.z > -2.0 {
             return;
         }
         if self.puffs.len() >= PUFFS {
             self.puffs.remove(0);
         }
+        puff.id = self.next;
+        self.next = self.next.wrapping_add(1);
         self.puffs.push(puff);
     }
 
@@ -227,12 +273,12 @@ impl Stirs {
         let all = &world.life.creatures;
         let fresh = breeds.shark_ways.blood.saturating_sub(LATE);
         let were = std::mem::take(&mut self.were);
+        let killed = self.killed(&were, world, fresh);
         for was in &were {
             let wide = breeds.breed(was.kind).radius;
             let Some(now) = all.iter().find(|one| one.id == was.id) else {
-                // Gone: killed, if its blood is in the water, or asleep out of sight.
-                let bled = |at: Vec3| world.life.blood.iter().any(|blood| blood.left >= fresh && (blood.at - at).length() < BLED);
-                if bled(was.pos) && !self.bodies.iter().any(|body| body.creature.id == was.id) {
+                // Gone: killed, or asleep out of sight.
+                if killed.contains(&was.id) && !self.bodies.iter().any(|body| body.creature.id == was.id) {
                     self.fell(was, wide, world);
                 }
                 continue;
@@ -244,6 +290,7 @@ impl Stirs {
                 for n in 0..2 + (was.hp - now.hp).min(3) as u32 {
                     let out = way(tick + now.id, n);
                     self.puff(Puff {
+                        id: 0,
                         stuff: bleeds(now.kind),
                         at: skin(now, wide, out, now.id + n),
                         vel: now.vel * 0.25 + out * 14.0,
@@ -272,6 +319,22 @@ impl Stirs {
         self.were.clone_from(all);
     }
 
+    /// Those of the step before that are gone and whose blood is in the water. What dies
+    /// beside another takes the other's pool away as it makes its own, so the blood of one
+    /// may be found by way of those who died with it.
+    fn killed(&self, were: &[Creature], world: &World, fresh: u32) -> Vec<u32> {
+        let mut gone: Vec<&Creature> =
+            were.iter().filter(|was| !world.life.creatures.iter().any(|one| one.id == was.id)).collect();
+        let mut pools: Vec<Vec3> = world.life.blood.iter().filter(|blood| blood.left >= fresh).map(|blood| blood.at).collect();
+        let mut killed = Vec::new();
+        while let Some(n) = gone.iter().position(|one| pools.iter().any(|&pool| (pool - one.pos).length() < BLED)) {
+            let one = gone.swap_remove(n);
+            pools.push(one.pos);
+            killed.push(one.id);
+        }
+        killed
+    }
+
     /// One was killed.
     fn fell(&mut self, was: &Creature, wide: f32, world: &World) {
         let tick = world.tick;
@@ -294,6 +357,7 @@ impl Stirs {
         for n in 0..7 {
             let out = way(tick + was.id, 20 + n);
             self.puff(Puff {
+                id: 0,
                 stuff: bleeds(was.kind),
                 at: skin(was, wide, out, n),
                 vel: creature.vel * 0.3 + out * 20.0,
@@ -304,7 +368,7 @@ impl Stirs {
                 cover: 0.8,
             });
         }
-        self.bodies.push(Body { creature, born: tick, roll: 0.0, side, rests: None, wide });
+        self.bodies.push(Body { creature, born: tick, roll: 0.0, side, rests: None, fades: None, wide });
     }
 
     fn follow_bodies(&mut self, world: &World) {
@@ -312,7 +376,7 @@ impl Stirs {
         self.bodies.retain(|body| body.lies(tick));
         let (mut landed, mut trails) = (Vec::new(), Vec::new());
         for body in &mut self.bodies {
-            if body.step(tick) {
+            if body.step(world) {
                 landed.push((body.creature.pos, body.wide));
             } else if !body.rested() && tick.wrapping_sub(body.born) < 420 && (tick + body.creature.id).is_multiple_of(14) {
                 trails.push((bleeds(body.creature.kind), body.creature.pos, body.wide));
@@ -324,6 +388,7 @@ impl Stirs {
         for (stuff, at, wide) in trails {
             let out = way(tick, 3);
             self.puff(Puff {
+                id: 0,
                 stuff,
                 at: at + out * (wide * 0.3),
                 vel: out * 4.0,
@@ -342,19 +407,27 @@ impl Stirs {
         for diver in world.crew.divers.iter().filter(|diver| diver.here()) {
             let wet = diver.at == At::Water;
             let was = were.iter().find(|(member, ..)| *member == diver.member).copied();
-            self.divers.push((diver.member, wet, diver.health));
+            self.divers.push((diver.member, diver.at, diver.health));
             if !wet {
                 continue;
             }
             let salt = u32::from(diver.member) * 41;
-            if let Some((_, was_wet, health)) = was {
-                if !was_wet && diver.pos.z > -14.0 {
+            if let Some((_, was_at, health)) = was {
+                // Who wades in or gets off a small craft makes no splash, only who falls.
+                let fell = match was_at {
+                    At::Water | At::Helm { .. } => false,
+                    At::Ashore => diver.vel.z < -shore::SPLASH,
+                    _ => true,
+                };
+                if fell && diver.pos.z > -14.0 {
                     self.splash(diver.pos, diver.vel);
                 }
-                if diver.health < health {
+                // A blow: not the slow crush of the deep, nor the want of air.
+                if health - diver.health >= motion::FELT && diver.air > 0 {
                     for n in 0..3 {
                         let out = way(tick + salt, n);
                         self.puff(Puff {
+                            id: 0,
                             stuff: Stuff::Blood,
                             at: diver.pos + out * 3.0,
                             vel: diver.vel * 0.3 + out * 9.0,
@@ -408,6 +481,7 @@ impl Stirs {
                     // What her screw leaves.
                     if fast > 25.0 && craft.pos.z < -8.0 && turn.is_multiple_of(6) {
                         self.puff(Puff {
+                            id: 0,
                             stuff: Stuff::Foam,
                             at: craft.pos - back * 21.0,
                             vel: craft.vel * 0.15 + way(tick, 1) * 4.0,
@@ -433,6 +507,7 @@ impl Stirs {
                 let heart = crate::mining::Node::whole(beam.node).heart();
                 let to = unit(beam.from - heart);
                 self.puff(Puff {
+                    id: 0,
                     stuff: Stuff::Mud,
                     at: heart + to * 4.0,
                     vel: to * 7.0 + way(tick, 2) * 6.0,
@@ -459,6 +534,7 @@ impl Stirs {
             for n in 0..if size < SMALL { 3 } else { 6 } {
                 let out = way(tick, 50 + n);
                 self.puff(Puff {
+                    id: 0,
                     stuff: Stuff::Smoke,
                     at: blast.pos + out * (size * 0.16),
                     vel: out * (size * 0.5),
@@ -485,6 +561,7 @@ impl Stirs {
                 continue;
             };
             self.puff(Puff {
+                id: 0,
                 stuff,
                 at: floor + vec3(0.0, 0.0, size * 0.45),
                 vel: (out * fast).at_height(fast * 0.18),
@@ -502,6 +579,7 @@ impl Stirs {
         let Some((stuff, floor)) = silt(over) else { return };
         let out = way(salt, 7);
         self.puff(Puff {
+            id: 0,
             stuff,
             at: floor + vec3(out.x * wide.0 * 1.5, out.y * wide.0 * 1.5, wide.0 * 0.6),
             vel: vel.ground().at_height(0.0) * 0.12 + vec3(out.x * 5.0, out.y * 5.0, 3.0 + wide.0 * 0.5),
@@ -520,6 +598,7 @@ impl Stirs {
         for n in 0..34 {
             let out = way(tick, 80 + n);
             self.puff(Puff {
+                id: 0,
                 stuff: Stuff::Bubble,
                 at: vec3(at.x + out.x * 4.0, at.y + out.y * 4.0, at.z.min(-3.0)),
                 vel: fall * (0.5 + 0.5 * out.z.abs()) + out * 16.0,
@@ -533,6 +612,7 @@ impl Stirs {
         for n in 0..7 {
             let out = way(tick, 120 + n);
             self.puff(Puff {
+                id: 0,
                 stuff: Stuff::Foam,
                 at: vec3(at.x + out.x * 3.0, at.y + out.y * 3.0, at.z.min(-3.0)),
                 vel: fall * (0.4 + 0.1 * n as f32) + out * 8.0,
@@ -549,9 +629,9 @@ impl Stirs {
     pub(crate) fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hides: Hides) {
         // Copies of a world share this, so one drawn at an earlier step than the last may
         // find some it has not let go yet.
-        for (id, puff) in self.puffs.iter().enumerate() {
+        for puff in &self.puffs {
             if puff.lies(tick) && puffs::seen(puff.at, puff.wide.1, eye, reach, hides) {
-                puff.draw(d, eye, reach, tick, id as u32);
+                puff.draw(d, eye, reach, tick);
             }
         }
     }

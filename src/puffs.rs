@@ -40,16 +40,19 @@ pub const FOAM: [&str; 4] = ["puff_foam_0", "puff_foam_1", "puff_foam_2", "puff_
 /// The discs by name, from the widest, which is the darkest so that a puff is round to
 /// the eye, to the one in its middle, and the color of each: a palette's key and a nudge of it.
 pub const DISCS: [([&str; 4], [&str; 4]); 6] = [
-    (SAND, ["a nudge 0 6", "b nudge 0 -2", "b nudge 0 14", "c nudge 0 6"]),
+    (SAND, ["c nudge 0 -14", "c nudge 0 -10", "c nudge 0 -5", "c"]),
     (MUD, ["K", "K nudge 4 6", "L nudge 8 2", "M nudge 6 -2"]),
-    (BLOOD, ["u nudge 16 -14", "u nudge 15 -9", "u nudge 14 -4", "u nudge 12 2"]),
+    (BLOOD, ["u nudge 15 5", "u nudge 15 3", "u nudge 14 1", "u nudge 12 -1"]),
     (SMOKE, ["K nudge 0 -8", "K nudge 0 -3", "K nudge 4 3", "L nudge 0 -2"]),
     (INK, ["9 nudge 0 4", "9", "9 nudge 0 -2", "9 nudge 0 -4"]),
     (FOAM, ["7", "7 nudge 0 4", "8 nudge 0 -4", "8"]),
 ];
 
 /// The layers of one: which disc, how wide it is, and its share of the cover.
-const ALL: [(u32, f32, f32); 4] = [(0, 1.0, 0.18), (1, 0.82, 0.28), (2, 0.62, 0.38), (3, 0.4, 0.46)];
+const ALL: [(u32, f32, f32); 7] =
+    [(0, 1.0, 0.06), (0, 0.9, 0.09), (1, 0.79, 0.12), (1, 0.68, 0.16), (2, 0.56, 0.2), (2, 0.44, 0.24), (3, 0.31, 0.28)];
+/// Ink's, which is to be seen through nowhere but at its rim.
+const DENSE: [(u32, f32, f32); 5] = [(0, 1.0, 0.25), (1, 0.9, 0.4), (1, 0.8, 0.55), (2, 0.69, 0.65), (3, 0.57, 0.75)];
 const FEW: [(u32, f32, f32); 2] = [(1, 0.92, 0.4), (3, 0.6, 0.55)];
 
 /// What hides less than this is not drawn.
@@ -71,6 +74,8 @@ impl Stuff {
 /// One let go at a step: where, how it goes, and how it swells and thins.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Puff {
+    /// Its own number, for its shape: `Stirs` gives it.
+    pub id: u32,
     pub stuff: Stuff,
     pub at: Vec3,
     /// Its speed as it is let go, which the water soon takes, and how fast it rises or
@@ -107,13 +112,14 @@ impl Puff {
         (at, wide, self.cover * smooth(age / 7.0) * (1.0 - t) * (1.0 - t * 0.4))
     }
 
-    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, id: u32) {
+    pub fn draw(&self, d: &mut DrawList, eye: Vec3, reach: f32, tick: u32) {
+        let id = self.id;
         let (at, wide, cover) = self.now(tick);
         if tick < self.born || at.z > -1.0 || (at - eye).length() > reach {
             return;
         }
         if self.stuff == Stuff::Bubble {
-            let wobble = trig::sin((tick.wrapping_sub(self.born) + id * 7 % 40) as f32 * 0.3);
+            let wobble = trig::sin((tick.wrapping_sub(self.born) + id % 40 * 7 % 40) as f32 * 0.3);
             d.solid("bubble", at + vec3(wobble * 0.6, 0.0, 0.0)).scale(wide).glass(water::BUBBLE).no_shadow().tag("bubble", id);
             return;
         }
@@ -137,7 +143,12 @@ pub fn cloud(
 ) {
     let far = (at - eye).length();
     // One that the eye is in would hide everything: it is gone before that.
-    let cover = cover * smooth((far - wide * 0.5) / (wide * 0.6 + 4.0));
+    // What lies on the floor goes sooner, for an eye that comes along behind meets it all.
+    let near = match stuff {
+        Stuff::Sand | Stuff::Mud => (far - wide) / (wide * 1.2 + 4.0),
+        _ => (far - wide * 0.5) / (wide * 0.6 + 4.0),
+    };
+    let cover = cover * smooth(near);
     if cover < LEAST || wide < 0.2 {
         return;
     }
@@ -145,15 +156,19 @@ pub fn cloud(
     let face = pointing(heading, tilt);
     let discs = stuff.discs();
     // Far off two do for the four.
-    let layers: &[(u32, f32, f32)] = if wide < far * 0.06 { &FEW } else { &ALL };
-    for &(n, size, share) in layers {
+    let layers: &[(u32, f32, f32)] = match stuff {
+        Stuff::Ink => &DENSE,
+        _ if wide < far * 0.06 => &FEW,
+        _ => &ALL,
+    };
+    for (n, &(disc, size, share)) in (0_u32..).zip(layers) {
         let own = mixed(salt as i32, n as i32, 731);
         // Each turns its own way, slowly, in its own plane.
         let way = if own.is_multiple_of(2) { 1.0 } else { -1.0 };
         let roll = (own % 628) as f32 / 100.0 + way * (tick % 3770) as f32 * (TAU / 3770.0);
         // A little nearer than the one behind it, or the two would be laid in no order.
-        let place = at + face.apply(vec3(wide * 0.06 * n as f32, 0.0, 0.0));
-        d.solid(discs[n as usize], place)
+        let place = at + face.apply(vec3(wide * 0.04 * n as f32, 0.0, 0.0));
+        d.solid(discs[disc as usize], place)
             .orient(face * Turn3::about(vec3(1.0, 0.0, 0.0), roll))
             .scale(wide * size)
             .glass((cover * share).min(1.0))

@@ -106,9 +106,6 @@ pub struct LampTuning {
     pub tree: Glow,
     #[serde(default = "glim")]
     pub glim: Glow,
-    /// The flash on what is hit.
-    #[serde(default = "hit")]
-    pub hit: Glow,
     pub vent: Glow,
     pub small_vent: Glow,
     pub ember_rock: Glow,
@@ -143,10 +140,6 @@ fn since_giants() -> Glow {
 }
 
 /// What the tunings of older worlds do not have: the lantern coral.
-fn hit() -> Glow {
-    crate::Tuning::default().lamps.hit
-}
-
 fn glim() -> Glow {
     Glow { reach: 40.0, strength: 0.55 }
 }
@@ -604,15 +597,6 @@ impl World {
             if matches!(flash.kind, Some(Good::RailSpear | Good::ShockLance)) {
                 let left = 1.0 - (tick.wrapping_sub(flash.born) as f32 / crate::supply::hands::FLASH_STEPS as f32).min(1.0);
                 lamps.glow(flash.to, PALE, tuning.spark, left, ("flash", id as u32));
-            }
-        }
-        // A hit: a flash on the side of it that is seen.
-        for hurt in self.hurts() {
-            if let Some(one) = self.life.creatures.iter().find(|one| one.id == hurt.id) {
-                let wide = self.tuning.life.breed(one.kind).radius;
-                let to = crate::ways::unit(lamps.eye - one.pos);
-                let glow = Glow { reach: tuning.hit.reach + wide * 2.0, ..tuning.hit };
-                lamps.burn(one.pos + to * (wide + 9.0), PALE, glow, hurt.left(tick), ("hit", one.id));
             }
         }
         lamps.sort = Sort::Works;
