@@ -17827,30 +17827,30 @@ triangle c40 c42 c43 g nudge 40 -6 paint
 triangle c40 c43 c41 g nudge 40 -6 paint
 triangle c42 c20 c23 g nudge 40 -6 paint
 triangle c42 c23 c43 g nudge 40 -6 paint
-triangle c23 c22 c44 h nudge 40 -6
-triangle c23 c44 c45 h nudge 40 -6
-triangle c22 c25 c46 h nudge 40 -6
-triangle c22 c46 c44 h nudge 40 -6
-triangle c25 c27 c47 h nudge 40 -6
-triangle c25 c47 c46 h nudge 40 -6
-triangle c27 c29 c48 h nudge 40 -6
-triangle c27 c48 c47 h nudge 40 -6
-triangle c29 c31 c49 h nudge 40 -6
-triangle c29 c49 c48 h nudge 40 -6
-triangle c31 c33 c50 h nudge 40 -6
-triangle c31 c50 c49 h nudge 40 -6
-triangle c33 c35 c51 h nudge 40 -6
-triangle c33 c51 c50 h nudge 40 -6
-triangle c35 c37 c52 h nudge 40 -6
-triangle c35 c52 c51 h nudge 40 -6
-triangle c37 c39 c53 h nudge 40 -6
-triangle c37 c53 c52 h nudge 40 -6
-triangle c39 c41 c54 h nudge 40 -6
-triangle c39 c54 c53 h nudge 40 -6
-triangle c41 c43 c55 h nudge 40 -6
-triangle c41 c55 c54 h nudge 40 -6
-triangle c43 c23 c45 h nudge 40 -6
-triangle c43 c45 c55 h nudge 40 -6
+triangle c23 c22 c44 h nudge 40 -6 paint
+triangle c23 c44 c45 h nudge 40 -6 paint
+triangle c22 c25 c46 h nudge 40 -6 paint
+triangle c22 c46 c44 h nudge 40 -6 paint
+triangle c25 c27 c47 h nudge 40 -6 paint
+triangle c25 c47 c46 h nudge 40 -6 paint
+triangle c27 c29 c48 h nudge 40 -6 paint
+triangle c27 c48 c47 h nudge 40 -6 paint
+triangle c29 c31 c49 h nudge 40 -6 paint
+triangle c29 c49 c48 h nudge 40 -6 paint
+triangle c31 c33 c50 h nudge 40 -6 paint
+triangle c31 c50 c49 h nudge 40 -6 paint
+triangle c33 c35 c51 h nudge 40 -6 paint
+triangle c33 c51 c50 h nudge 40 -6 paint
+triangle c35 c37 c52 h nudge 40 -6 paint
+triangle c35 c52 c51 h nudge 40 -6 paint
+triangle c37 c39 c53 h nudge 40 -6 paint
+triangle c37 c53 c52 h nudge 40 -6 paint
+triangle c39 c41 c54 h nudge 40 -6 paint
+triangle c39 c54 c53 h nudge 40 -6 paint
+triangle c41 c43 c55 h nudge 40 -6 paint
+triangle c41 c55 c54 h nudge 40 -6 paint
+triangle c43 c23 c45 h nudge 40 -6 paint
+triangle c43 c45 c55 h nudge 40 -6 paint
 triangle c45 c44 c56 g nudge 40 -6 paint
 triangle c45 c56 c57 g nudge 40 -6 paint
 triangle c44 c46 c58 g nudge 40 -6 paint
@@ -18507,30 +18507,30 @@ triangle c40 c42 c43 f nudge 40 -13 paint
 triangle c40 c43 c41 f nudge 40 -13 paint
 triangle c42 c20 c23 f nudge 40 -13 paint
 triangle c42 c23 c43 f nudge 40 -13 paint
-triangle c23 c22 c44 f nudge 40 -13
-triangle c23 c44 c45 f nudge 40 -13
-triangle c22 c25 c46 f nudge 40 -13
-triangle c22 c46 c44 f nudge 40 -13
-triangle c25 c27 c47 f nudge 40 -13
-triangle c25 c47 c46 f nudge 40 -13
-triangle c27 c29 c48 f nudge 40 -13
-triangle c27 c48 c47 f nudge 40 -13
-triangle c29 c31 c49 f nudge 40 -13
-triangle c29 c49 c48 f nudge 40 -13
-triangle c31 c33 c50 f nudge 40 -13
-triangle c31 c50 c49 f nudge 40 -13
-triangle c33 c35 c51 f nudge 40 -13
-triangle c33 c51 c50 f nudge 40 -13
-triangle c35 c37 c52 f nudge 40 -13
-triangle c35 c52 c51 f nudge 40 -13
-triangle c37 c39 c53 f nudge 40 -13
-triangle c37 c53 c52 f nudge 40 -13
-triangle c39 c41 c54 f nudge 40 -13
-triangle c39 c54 c53 f nudge 40 -13
-triangle c41 c43 c55 f nudge 40 -13
-triangle c41 c55 c54 f nudge 40 -13
-triangle c43 c23 c45 f nudge 40 -13
-triangle c43 c45 c55 f nudge 40 -13
+triangle c23 c22 c44 f nudge 40 -13 paint
+triangle c23 c44 c45 f nudge 40 -13 paint
+triangle c22 c25 c46 f nudge 40 -13 paint
+triangle c22 c46 c44 f nudge 40 -13 paint
+triangle c25 c27 c47 f nudge 40 -13 paint
+triangle c25 c47 c46 f nudge 40 -13 paint
+triangle c27 c29 c48 f nudge 40 -13 paint
+triangle c27 c48 c47 f nudge 40 -13 paint
+triangle c29 c31 c49 f nudge 40 -13 paint
+triangle c29 c49 c48 f nudge 40 -13 paint
+triangle c31 c33 c50 f nudge 40 -13 paint
+triangle c31 c50 c49 f nudge 40 -13 paint
+triangle c33 c35 c51 f nudge 40 -13 paint
+triangle c33 c51 c50 f nudge 40 -13 paint
+triangle c35 c37 c52 f nudge 40 -13 paint
+triangle c35 c52 c51 f nudge 40 -13 paint
+triangle c37 c39 c53 f nudge 40 -13 paint
+triangle c37 c53 c52 f nudge 40 -13 paint
+triangle c39 c41 c54 f nudge 40 -13 paint
+triangle c39 c54 c53 f nudge 40 -13 paint
+triangle c41 c43 c55 f nudge 40 -13 paint
+triangle c41 c55 c54 f nudge 40 -13 paint
+triangle c43 c23 c45 f nudge 40 -13 paint
+triangle c43 c45 c55 f nudge 40 -13 paint
 triangle c45 c44 c56 f nudge 40 -13 paint
 triangle c45 c56 c57 f nudge 40 -13 paint
 triangle c44 c46 c58 f nudge 40 -13 paint

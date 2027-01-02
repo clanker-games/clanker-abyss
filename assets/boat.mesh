@@ -5278,14 +5278,14 @@ triangle c114 c108 c111 O steel
 triangle c114 c111 c115 O steel
 triangle c111 c110 c113 O steel
 triangle c111 c113 c115 O steel
-triangle c116 c117 c118 v nudge 12 0 paint
-triangle c116 c118 c119 v nudge 12 0 paint
-triangle c116 c119 c120 v nudge 12 0 paint
-triangle c116 c120 c117 v nudge 12 0 paint
-triangle c117 c118 c121 v nudge 12 0 paint
-triangle c118 c119 c121 v nudge 12 0 paint
-triangle c119 c120 c121 v nudge 12 0 paint
-triangle c120 c117 c121 v nudge 12 0 paint
+triangle c116 c117 c118 v nudge 12 0
+triangle c116 c118 c119 v nudge 12 0
+triangle c116 c119 c120 v nudge 12 0
+triangle c116 c120 c117 v nudge 12 0
+triangle c117 c118 c121 v nudge 12 0
+triangle c118 c119 c121 v nudge 12 0
+triangle c119 c120 c121 v nudge 12 0
+triangle c120 c117 c121 v nudge 12 0
 triangle c122 c123 c124 O steel
 triangle c122 c124 c125 O steel
 triangle c123 c126 c127 O steel
@@ -5296,14 +5296,14 @@ triangle c128 c122 c125 O steel
 triangle c128 c125 c129 O steel
 triangle c125 c124 c127 O steel
 triangle c125 c127 c129 O steel
-triangle c130 c131 c132 v nudge 12 0 paint
-triangle c130 c132 c133 v nudge 12 0 paint
-triangle c130 c133 c134 v nudge 12 0 paint
-triangle c130 c134 c131 v nudge 12 0 paint
-triangle c131 c132 c135 v nudge 12 0 paint
-triangle c132 c133 c135 v nudge 12 0 paint
-triangle c133 c134 c135 v nudge 12 0 paint
-triangle c134 c131 c135 v nudge 12 0 paint
+triangle c130 c131 c132 v nudge 12 0
+triangle c130 c132 c133 v nudge 12 0
+triangle c130 c133 c134 v nudge 12 0
+triangle c130 c134 c131 v nudge 12 0
+triangle c131 c132 c135 v nudge 12 0
+triangle c132 c133 c135 v nudge 12 0
+triangle c133 c134 c135 v nudge 12 0
+triangle c134 c131 c135 v nudge 12 0
 triangle c136 c137 c138 b nudge -10 -8
 triangle c136 c138 c139 b nudge -10 -8
 triangle c137 c140 c141 b nudge -10 -8
@@ -5366,18 +5366,18 @@ triangle c178 c172 c175 c nudge -10 -6
 triangle c178 c175 c179 c nudge -10 -6
 triangle c175 c174 c177 c nudge -10 -6
 triangle c175 c177 c179 c nudge -10 -6
-triangle c180 c181 c182 8 paint
-triangle c180 c182 c183 8 paint
-triangle c181 c184 c185 8 paint
-triangle c181 c185 c182 8 paint
-triangle c184 c186 c187 8 paint
-triangle c184 c187 c185 8 paint
-triangle c186 c180 c183 8 paint
-triangle c186 c183 c187 8 paint
-triangle c180 c181 c184 8 paint
-triangle c180 c184 c186 8 paint
-triangle c183 c182 c185 8 paint
-triangle c183 c185 c187 8 paint
+triangle c180 c181 c182 8
+triangle c180 c182 c183 8
+triangle c181 c184 c185 8
+triangle c181 c185 c182 8
+triangle c184 c186 c187 8
+triangle c184 c187 c185 8
+triangle c186 c180 c183 8
+triangle c186 c183 c187 8
+triangle c180 c181 c184 8
+triangle c180 c184 c186 8
+triangle c183 c182 c185 8
+triangle c183 c185 c187 8
 triangle c188 c189 c190 6
 triangle c188 c190 c191 6
 triangle c189 c192 c193 6
@@ -5402,38 +5402,38 @@ triangle c196 c197 c200 5
 triangle c196 c200 c202 5
 triangle c199 c198 c201 5
 triangle c199 c201 c203 5
-triangle c204 c205 c206 5 nudge 18 -16 paint
-triangle c204 c206 c207 5 nudge 18 -16 paint
-triangle c205 c208 c209 5 nudge 18 -16 paint
-triangle c205 c209 c206 5 nudge 18 -16 paint
-triangle c208 c210 c211 5 nudge 18 -16 paint
-triangle c208 c211 c209 5 nudge 18 -16 paint
-triangle c210 c204 c207 5 nudge 18 -16 paint
-triangle c210 c207 c211 5 nudge 18 -16 paint
-triangle c204 c205 c208 5 nudge 18 -16 paint
-triangle c204 c208 c210 5 nudge 18 -16 paint
-triangle c207 c206 c209 5 nudge 18 -16 paint
-triangle c207 c209 c211 5 nudge 18 -16 paint
-triangle c212 c213 c214 8 nudge 0 -6 paint
-triangle c212 c214 c215 8 nudge 0 -6 paint
-triangle c213 c216 c217 8 nudge 0 -6 paint
-triangle c213 c217 c214 8 nudge 0 -6 paint
-triangle c216 c218 c219 8 nudge 0 -6 paint
-triangle c216 c219 c217 8 nudge 0 -6 paint
-triangle c218 c220 c221 8 nudge 0 -6 paint
-triangle c218 c221 c219 8 nudge 0 -6 paint
-triangle c220 c222 c223 8 nudge 0 -6 paint
-triangle c220 c223 c221 8 nudge 0 -6 paint
-triangle c222 c212 c215 8 nudge 0 -6 paint
-triangle c222 c215 c223 8 nudge 0 -6 paint
-triangle c212 c213 c216 8 nudge 0 -6 paint
-triangle c212 c216 c218 8 nudge 0 -6 paint
-triangle c212 c218 c220 8 nudge 0 -6 paint
-triangle c212 c220 c222 8 nudge 0 -6 paint
-triangle c215 c214 c217 8 nudge 0 -6 paint
-triangle c215 c217 c219 8 nudge 0 -6 paint
-triangle c215 c219 c221 8 nudge 0 -6 paint
-triangle c215 c221 c223 8 nudge 0 -6 paint
+triangle c204 c205 c206 5 nudge 18 -16
+triangle c204 c206 c207 5 nudge 18 -16
+triangle c205 c208 c209 5 nudge 18 -16
+triangle c205 c209 c206 5 nudge 18 -16
+triangle c208 c210 c211 5 nudge 18 -16
+triangle c208 c211 c209 5 nudge 18 -16
+triangle c210 c204 c207 5 nudge 18 -16
+triangle c210 c207 c211 5 nudge 18 -16
+triangle c204 c205 c208 5 nudge 18 -16
+triangle c204 c208 c210 5 nudge 18 -16
+triangle c207 c206 c209 5 nudge 18 -16
+triangle c207 c209 c211 5 nudge 18 -16
+triangle c212 c213 c214 8 nudge 0 -6
+triangle c212 c214 c215 8 nudge 0 -6
+triangle c213 c216 c217 8 nudge 0 -6
+triangle c213 c217 c214 8 nudge 0 -6
+triangle c216 c218 c219 8 nudge 0 -6
+triangle c216 c219 c217 8 nudge 0 -6
+triangle c218 c220 c221 8 nudge 0 -6
+triangle c218 c221 c219 8 nudge 0 -6
+triangle c220 c222 c223 8 nudge 0 -6
+triangle c220 c223 c221 8 nudge 0 -6
+triangle c222 c212 c215 8 nudge 0 -6
+triangle c222 c215 c223 8 nudge 0 -6
+triangle c212 c213 c216 8 nudge 0 -6
+triangle c212 c216 c218 8 nudge 0 -6
+triangle c212 c218 c220 8 nudge 0 -6
+triangle c212 c220 c222 8 nudge 0 -6
+triangle c215 c214 c217 8 nudge 0 -6
+triangle c215 c217 c219 8 nudge 0 -6
+triangle c215 c219 c221 8 nudge 0 -6
+triangle c215 c221 c223 8 nudge 0 -6
 triangle c224 c225 c226 L steel
 triangle c224 c226 c227 L steel
 triangle c225 c228 c229 L steel

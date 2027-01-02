@@ -19,7 +19,8 @@ DULL = ("rope", "life_ring", "bubble", "blast", "speck", "chute")
 # And what is soft, or alive: its steel alone is glossy, a hook or a rim.
 SOFT = (
     "in_bunk", "in_medbay_2", "nook_seat", "nook_plant", "nook_palm", "nook_tank", "hang_fern",
-    "hang_books", "hang_map", "hang_print", "hang_reef_print", "hang_jars", "marlin_bait", "marlin_drum",
+    "hang_books", "hang_map", "hang_print", "hang_reef_print", "hang_jars", "hang_board", "hang_masks",
+    "marlin_bait", "marlin_drum", "boat_desks", "rig_desks",
 )
 
 # Ore, but for the stone it stands in and the plates of the hulk.
@@ -27,14 +28,14 @@ ORE = ("shard_", "ore_", "crystal_")
 METAL_ORE = ("shard_hull", "shard_iron", "ore_iron")
 
 # A solid in one of the player's paints: `colors.py`'s TEAL is a glass's color.
-COAT = re.compile(r"_(paint|trim|band)_\d")
+COAT = re.compile(r"_(paint|trim|band|guard)_\d")
 
 # Colors of things that are not paint, as keys and nudges, and the shades near them:
-# wood, rust, the quilted suit, the wheelhouse's seat, a diver's hair, and the
-# weed on the rig.
+# wood, rust, the quilted suit, a diver's hair, the weed on the rig and chum.
 NOT_PAINT = [
     ("q", -22, -12), ("r", -14, -8), ("p", -14, 2), ("q", -18, 2),
-    ("v", 28, -4), ("v", 28, -9), ("w", 24, 0), ("h", 40, -8), ("q", -8, -9), ("g", 20, -4), ("f", 20, -4),
+    ("v", 28, -4), ("v", 28, -9), ("w", 24, 0), ("q", -8, -9), ("g", 20, -4), ("f", 20, -4),
+    ("v", -6, -14), ("v", 4, -4),
 ]
 
 
@@ -53,8 +54,8 @@ def gloss_of(file, name, key, nudge):
         return None
     if COAT.search(name):
         return "paint"
-    if key in "LMNO" and not nudged:
-        # The ribbed suit's joints and gloves are rubber.
+    if key in "LMNO" and hue == 0:
+        # Steel, and its shades. The ribbed suit's joints and gloves are rubber.
         return None if re.fullmatch(r"diver_(body|arm|fore|thigh|shin)_1", name) and key == "L" else "steel"
     if name.startswith(SOFT):
         return None

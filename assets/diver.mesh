@@ -1226,70 +1226,70 @@ triangle c103 c107 c109 O steel
 triangle c103 c109 c111 O steel
 triangle c103 c111 c113 O steel
 triangle c103 c113 c115 O steel
-triangle c116 c117 c118 O nudge 0 -5
-triangle c116 c118 c119 O nudge 0 -5
-triangle c117 c120 c121 O nudge 0 -5
-triangle c117 c121 c118 O nudge 0 -5
-triangle c120 c122 c121 O nudge 0 -5
-triangle c122 c123 c121 O nudge 0 -5
-triangle c122 c124 c123 O nudge 0 -5
-triangle c124 c125 c123 O nudge 0 -5
-triangle c124 c126 c127 O nudge 0 -5
-triangle c124 c127 c125 O nudge 0 -5
-triangle c126 c128 c129 O nudge 0 -5
-triangle c126 c129 c127 O nudge 0 -5
-triangle c128 c116 c129 O nudge 0 -5
-triangle c116 c119 c129 O nudge 0 -5
-triangle c119 c118 c130 O nudge 0 -5
-triangle c119 c130 c131 O nudge 0 -5
+triangle c116 c117 c118 O nudge 0 -5 steel
+triangle c116 c118 c119 O nudge 0 -5 steel
+triangle c117 c120 c121 O nudge 0 -5 steel
+triangle c117 c121 c118 O nudge 0 -5 steel
+triangle c120 c122 c121 O nudge 0 -5 steel
+triangle c122 c123 c121 O nudge 0 -5 steel
+triangle c122 c124 c123 O nudge 0 -5 steel
+triangle c124 c125 c123 O nudge 0 -5 steel
+triangle c124 c126 c127 O nudge 0 -5 steel
+triangle c124 c127 c125 O nudge 0 -5 steel
+triangle c126 c128 c129 O nudge 0 -5 steel
+triangle c126 c129 c127 O nudge 0 -5 steel
+triangle c128 c116 c129 O nudge 0 -5 steel
+triangle c116 c119 c129 O nudge 0 -5 steel
+triangle c119 c118 c130 O nudge 0 -5 steel
+triangle c119 c130 c131 O nudge 0 -5 steel
 triangle c118 c121 c132 O steel
 triangle c118 c132 c130 O steel
 triangle c121 c123 c132 O steel
 triangle c123 c133 c132 O steel
-triangle c123 c125 c133 O nudge 0 -5
-triangle c125 c134 c133 O nudge 0 -5
+triangle c123 c125 c133 O nudge 0 -5 steel
+triangle c125 c134 c133 O nudge 0 -5 steel
 triangle c125 c127 c135 O steel
 triangle c125 c135 c134 O steel
 triangle c127 c129 c136 O steel
 triangle c127 c136 c135 O steel
 triangle c129 c119 c136 O steel
 triangle c119 c131 c136 O steel
-triangle c131 c130 c137 O nudge 0 -5
-triangle c131 c137 c138 O nudge 0 -5
+triangle c131 c130 c137 O nudge 0 -5 steel
+triangle c131 c137 c138 O nudge 0 -5 steel
 triangle c130 c132 c139 O steel
 triangle c130 c139 c137 O steel
 triangle c132 c133 c139 O steel
 triangle c133 c140 c139 O steel
-triangle c133 c134 c140 O nudge 0 -5
-triangle c134 c141 c140 O nudge 0 -5
+triangle c133 c134 c140 O nudge 0 -5 steel
+triangle c134 c141 c140 O nudge 0 -5 steel
 triangle c134 c135 c141 O steel
 triangle c135 c142 c141 O steel
 triangle c135 c136 c143 O steel
 triangle c135 c143 c142 O steel
 triangle c136 c131 c138 O steel
 triangle c136 c138 c143 O steel
-triangle c138 c137 c144 O nudge 0 -5
-triangle c137 c145 c144 O nudge 0 -5
+triangle c138 c137 c144 O nudge 0 -5 steel
+triangle c137 c145 c144 O nudge 0 -5 steel
 triangle c137 c139 c145 O steel
 triangle c139 c146 c145 O steel
 triangle c139 c140 c147 O steel
 triangle c139 c147 c146 O steel
-triangle c140 c141 c148 O nudge 0 -5
-triangle c140 c148 c147 O nudge 0 -5
+triangle c140 c141 c148 O nudge 0 -5 steel
+triangle c140 c148 c147 O nudge 0 -5 steel
 triangle c141 c142 c148 O steel
 triangle c142 c149 c148 O steel
 triangle c142 c143 c150 O steel
 triangle c142 c150 c149 O steel
 triangle c143 c138 c144 O steel
 triangle c143 c144 c150 O steel
-triangle c116 c117 c120 O nudge 0 -5
-triangle c116 c120 c122 O nudge 0 -5
-triangle c116 c122 c124 O nudge 0 -5
-triangle c116 c124 c126 O nudge 0 -5
-triangle c116 c126 c128 O nudge 0 -5
+triangle c116 c117 c120 O nudge 0 -5 steel
+triangle c116 c120 c122 O nudge 0 -5 steel
+triangle c116 c122 c124 O nudge 0 -5 steel
+triangle c116 c124 c126 O nudge 0 -5 steel
+triangle c116 c126 c128 O nudge 0 -5 steel
 triangle c144 c145 c146 O steel
 triangle c144 c146 c147 O steel
-triangle c144 c147 c148 O nudge 0 -5
+triangle c144 c147 c148 O nudge 0 -5 steel
 triangle c144 c148 c149 O steel
 triangle c144 c149 c150 O steel
 triangle c151 c152 c153 N steel
@@ -2198,154 +2198,154 @@ corner c239 1.84 1.12 1.64
 corner c240 2.1 1.24 1.72
 corner c241 1.73 1.59 1.64
 corner c242 2.01 1.59 1.72
-triangle c0 c1 c2 L nudge 0 2
-triangle c1 c3 c2 L nudge 0 2
-triangle c1 c4 c3 L nudge 0 2
-triangle c4 c5 c3 L nudge 0 2
-triangle c4 c6 c7 L nudge 0 2
-triangle c4 c7 c5 L nudge 0 2
-triangle c6 c8 c9 L nudge 0 2
-triangle c6 c9 c7 L nudge 0 2
-triangle c8 c10 c11 L nudge 0 2
-triangle c8 c11 c9 L nudge 0 2
-triangle c10 c12 c11 L nudge 0 2
-triangle c12 c13 c11 L nudge 0 2
-triangle c12 c14 c13 L nudge 0 2
-triangle c14 c15 c13 L nudge 0 2
-triangle c14 c16 c17 L nudge 0 2
-triangle c14 c17 c15 L nudge 0 2
-triangle c16 c18 c19 L nudge 0 2
-triangle c16 c19 c17 L nudge 0 2
-triangle c18 c0 c2 L nudge 0 2
-triangle c18 c2 c19 L nudge 0 2
-triangle c2 c3 c20 L nudge 0 2
-triangle c2 c20 c21 L nudge 0 2
-triangle c3 c5 c22 L nudge 0 2
-triangle c3 c22 c20 L nudge 0 2
-triangle c5 c7 c22 L nudge 0 2
-triangle c7 c23 c22 L nudge 0 2
-triangle c7 c9 c23 L nudge 0 2
-triangle c9 c24 c23 L nudge 0 2
-triangle c9 c11 c25 L nudge 0 2
-triangle c9 c25 c24 L nudge 0 2
-triangle c11 c13 c26 L nudge 0 2
-triangle c11 c26 c25 L nudge 0 2
-triangle c13 c15 c27 L nudge 0 2
-triangle c13 c27 c26 L nudge 0 2
-triangle c15 c17 c27 L nudge 0 2
-triangle c17 c28 c27 L nudge 0 2
-triangle c17 c19 c28 L nudge 0 2
-triangle c19 c29 c28 L nudge 0 2
-triangle c19 c2 c21 L nudge 0 2
-triangle c19 c21 c29 L nudge 0 2
-triangle c21 c20 c30 L nudge 0 2
-triangle c20 c31 c30 L nudge 0 2
-triangle c20 c22 c31 L nudge 0 2
-triangle c22 c32 c31 L nudge 0 2
-triangle c22 c23 c33 L nudge 0 2
-triangle c22 c33 c32 L nudge 0 2
-triangle c23 c24 c34 L nudge 0 2
-triangle c23 c34 c33 L nudge 0 2
-triangle c24 c25 c35 L nudge 0 2
-triangle c24 c35 c34 L nudge 0 2
-triangle c25 c26 c35 L nudge 0 2
-triangle c26 c36 c35 L nudge 0 2
-triangle c26 c27 c36 L nudge 0 2
-triangle c27 c37 c36 L nudge 0 2
-triangle c27 c28 c38 L nudge 0 2
-triangle c27 c38 c37 L nudge 0 2
-triangle c28 c29 c39 L nudge 0 2
-triangle c28 c39 c38 L nudge 0 2
-triangle c29 c21 c30 L nudge 0 2
-triangle c29 c30 c39 L nudge 0 2
-triangle c30 c31 c40 L nudge 0 2
-triangle c31 c41 c40 L nudge 0 2
-triangle c31 c32 c41 L nudge 0 2
-triangle c32 c42 c41 L nudge 0 2
-triangle c32 c33 c43 L nudge 0 2
-triangle c32 c43 c42 L nudge 0 2
-triangle c33 c34 c44 L nudge 0 2
-triangle c33 c44 c43 L nudge 0 2
-triangle c34 c35 c45 L nudge 0 2
-triangle c34 c45 c44 L nudge 0 2
-triangle c35 c36 c45 L nudge 0 2
-triangle c36 c46 c45 L nudge 0 2
-triangle c36 c37 c46 L nudge 0 2
-triangle c37 c47 c46 L nudge 0 2
-triangle c37 c38 c48 L nudge 0 2
-triangle c37 c48 c47 L nudge 0 2
-triangle c38 c39 c49 L nudge 0 2
-triangle c38 c49 c48 L nudge 0 2
-triangle c39 c30 c40 L nudge 0 2
-triangle c39 c40 c49 L nudge 0 2
-triangle c40 c41 c50 L nudge 0 2
-triangle c41 c51 c50 L nudge 0 2
-triangle c41 c42 c51 L nudge 0 2
-triangle c42 c52 c51 L nudge 0 2
-triangle c42 c43 c53 L nudge 0 2
-triangle c42 c53 c52 L nudge 0 2
-triangle c43 c44 c54 L nudge 0 2
-triangle c43 c54 c53 L nudge 0 2
-triangle c44 c45 c55 L nudge 0 2
-triangle c44 c55 c54 L nudge 0 2
-triangle c45 c46 c55 L nudge 0 2
-triangle c46 c56 c55 L nudge 0 2
-triangle c46 c47 c56 L nudge 0 2
-triangle c47 c57 c56 L nudge 0 2
-triangle c47 c48 c58 L nudge 0 2
-triangle c47 c58 c57 L nudge 0 2
-triangle c48 c49 c59 L nudge 0 2
-triangle c48 c59 c58 L nudge 0 2
-triangle c49 c40 c50 L nudge 0 2
-triangle c49 c50 c59 L nudge 0 2
-triangle c50 c51 c60 L nudge 0 2
-triangle c50 c60 c61 L nudge 0 2
-triangle c51 c52 c62 L nudge 0 2
-triangle c51 c62 c60 L nudge 0 2
-triangle c52 c53 c62 L nudge 0 2
-triangle c53 c63 c62 L nudge 0 2
-triangle c53 c54 c63 L nudge 0 2
-triangle c54 c64 c63 L nudge 0 2
-triangle c54 c55 c65 L nudge 0 2
-triangle c54 c65 c64 L nudge 0 2
-triangle c55 c56 c66 L nudge 0 2
-triangle c55 c66 c65 L nudge 0 2
-triangle c56 c57 c67 L nudge 0 2
-triangle c56 c67 c66 L nudge 0 2
-triangle c57 c58 c67 L nudge 0 2
-triangle c58 c68 c67 L nudge 0 2
-triangle c58 c59 c68 L nudge 0 2
-triangle c59 c69 c68 L nudge 0 2
-triangle c59 c50 c61 L nudge 0 2
-triangle c59 c61 c69 L nudge 0 2
-triangle c61 c60 c70 L nudge 0 2
-triangle c61 c70 c71 L nudge 0 2
-triangle c60 c62 c72 L nudge 0 2
-triangle c60 c72 c70 L nudge 0 2
-triangle c62 c63 c72 L nudge 0 2
-triangle c63 c73 c72 L nudge 0 2
-triangle c63 c64 c73 L nudge 0 2
-triangle c64 c74 c73 L nudge 0 2
-triangle c64 c65 c75 L nudge 0 2
-triangle c64 c75 c74 L nudge 0 2
-triangle c65 c66 c76 L nudge 0 2
-triangle c65 c76 c75 L nudge 0 2
-triangle c66 c67 c77 L nudge 0 2
-triangle c66 c77 c76 L nudge 0 2
-triangle c67 c68 c77 L nudge 0 2
-triangle c68 c78 c77 L nudge 0 2
-triangle c68 c69 c78 L nudge 0 2
-triangle c69 c79 c78 L nudge 0 2
-triangle c69 c61 c71 L nudge 0 2
-triangle c69 c71 c79 L nudge 0 2
-triangle c0 c1 c4 L nudge 0 2
-triangle c0 c4 c6 L nudge 0 2
-triangle c0 c6 c8 L nudge 0 2
-triangle c0 c8 c10 L nudge 0 2
-triangle c0 c10 c12 L nudge 0 2
-triangle c0 c12 c14 L nudge 0 2
-triangle c0 c14 c16 L nudge 0 2
-triangle c0 c16 c18 L nudge 0 2
+triangle c0 c1 c2 L nudge 0 2 steel
+triangle c1 c3 c2 L nudge 0 2 steel
+triangle c1 c4 c3 L nudge 0 2 steel
+triangle c4 c5 c3 L nudge 0 2 steel
+triangle c4 c6 c7 L nudge 0 2 steel
+triangle c4 c7 c5 L nudge 0 2 steel
+triangle c6 c8 c9 L nudge 0 2 steel
+triangle c6 c9 c7 L nudge 0 2 steel
+triangle c8 c10 c11 L nudge 0 2 steel
+triangle c8 c11 c9 L nudge 0 2 steel
+triangle c10 c12 c11 L nudge 0 2 steel
+triangle c12 c13 c11 L nudge 0 2 steel
+triangle c12 c14 c13 L nudge 0 2 steel
+triangle c14 c15 c13 L nudge 0 2 steel
+triangle c14 c16 c17 L nudge 0 2 steel
+triangle c14 c17 c15 L nudge 0 2 steel
+triangle c16 c18 c19 L nudge 0 2 steel
+triangle c16 c19 c17 L nudge 0 2 steel
+triangle c18 c0 c2 L nudge 0 2 steel
+triangle c18 c2 c19 L nudge 0 2 steel
+triangle c2 c3 c20 L nudge 0 2 steel
+triangle c2 c20 c21 L nudge 0 2 steel
+triangle c3 c5 c22 L nudge 0 2 steel
+triangle c3 c22 c20 L nudge 0 2 steel
+triangle c5 c7 c22 L nudge 0 2 steel
+triangle c7 c23 c22 L nudge 0 2 steel
+triangle c7 c9 c23 L nudge 0 2 steel
+triangle c9 c24 c23 L nudge 0 2 steel
+triangle c9 c11 c25 L nudge 0 2 steel
+triangle c9 c25 c24 L nudge 0 2 steel
+triangle c11 c13 c26 L nudge 0 2 steel
+triangle c11 c26 c25 L nudge 0 2 steel
+triangle c13 c15 c27 L nudge 0 2 steel
+triangle c13 c27 c26 L nudge 0 2 steel
+triangle c15 c17 c27 L nudge 0 2 steel
+triangle c17 c28 c27 L nudge 0 2 steel
+triangle c17 c19 c28 L nudge 0 2 steel
+triangle c19 c29 c28 L nudge 0 2 steel
+triangle c19 c2 c21 L nudge 0 2 steel
+triangle c19 c21 c29 L nudge 0 2 steel
+triangle c21 c20 c30 L nudge 0 2 steel
+triangle c20 c31 c30 L nudge 0 2 steel
+triangle c20 c22 c31 L nudge 0 2 steel
+triangle c22 c32 c31 L nudge 0 2 steel
+triangle c22 c23 c33 L nudge 0 2 steel
+triangle c22 c33 c32 L nudge 0 2 steel
+triangle c23 c24 c34 L nudge 0 2 steel
+triangle c23 c34 c33 L nudge 0 2 steel
+triangle c24 c25 c35 L nudge 0 2 steel
+triangle c24 c35 c34 L nudge 0 2 steel
+triangle c25 c26 c35 L nudge 0 2 steel
+triangle c26 c36 c35 L nudge 0 2 steel
+triangle c26 c27 c36 L nudge 0 2 steel
+triangle c27 c37 c36 L nudge 0 2 steel
+triangle c27 c28 c38 L nudge 0 2 steel
+triangle c27 c38 c37 L nudge 0 2 steel
+triangle c28 c29 c39 L nudge 0 2 steel
+triangle c28 c39 c38 L nudge 0 2 steel
+triangle c29 c21 c30 L nudge 0 2 steel
+triangle c29 c30 c39 L nudge 0 2 steel
+triangle c30 c31 c40 L nudge 0 2 steel
+triangle c31 c41 c40 L nudge 0 2 steel
+triangle c31 c32 c41 L nudge 0 2 steel
+triangle c32 c42 c41 L nudge 0 2 steel
+triangle c32 c33 c43 L nudge 0 2 steel
+triangle c32 c43 c42 L nudge 0 2 steel
+triangle c33 c34 c44 L nudge 0 2 steel
+triangle c33 c44 c43 L nudge 0 2 steel
+triangle c34 c35 c45 L nudge 0 2 steel
+triangle c34 c45 c44 L nudge 0 2 steel
+triangle c35 c36 c45 L nudge 0 2 steel
+triangle c36 c46 c45 L nudge 0 2 steel
+triangle c36 c37 c46 L nudge 0 2 steel
+triangle c37 c47 c46 L nudge 0 2 steel
+triangle c37 c38 c48 L nudge 0 2 steel
+triangle c37 c48 c47 L nudge 0 2 steel
+triangle c38 c39 c49 L nudge 0 2 steel
+triangle c38 c49 c48 L nudge 0 2 steel
+triangle c39 c30 c40 L nudge 0 2 steel
+triangle c39 c40 c49 L nudge 0 2 steel
+triangle c40 c41 c50 L nudge 0 2 steel
+triangle c41 c51 c50 L nudge 0 2 steel
+triangle c41 c42 c51 L nudge 0 2 steel
+triangle c42 c52 c51 L nudge 0 2 steel
+triangle c42 c43 c53 L nudge 0 2 steel
+triangle c42 c53 c52 L nudge 0 2 steel
+triangle c43 c44 c54 L nudge 0 2 steel
+triangle c43 c54 c53 L nudge 0 2 steel
+triangle c44 c45 c55 L nudge 0 2 steel
+triangle c44 c55 c54 L nudge 0 2 steel
+triangle c45 c46 c55 L nudge 0 2 steel
+triangle c46 c56 c55 L nudge 0 2 steel
+triangle c46 c47 c56 L nudge 0 2 steel
+triangle c47 c57 c56 L nudge 0 2 steel
+triangle c47 c48 c58 L nudge 0 2 steel
+triangle c47 c58 c57 L nudge 0 2 steel
+triangle c48 c49 c59 L nudge 0 2 steel
+triangle c48 c59 c58 L nudge 0 2 steel
+triangle c49 c40 c50 L nudge 0 2 steel
+triangle c49 c50 c59 L nudge 0 2 steel
+triangle c50 c51 c60 L nudge 0 2 steel
+triangle c50 c60 c61 L nudge 0 2 steel
+triangle c51 c52 c62 L nudge 0 2 steel
+triangle c51 c62 c60 L nudge 0 2 steel
+triangle c52 c53 c62 L nudge 0 2 steel
+triangle c53 c63 c62 L nudge 0 2 steel
+triangle c53 c54 c63 L nudge 0 2 steel
+triangle c54 c64 c63 L nudge 0 2 steel
+triangle c54 c55 c65 L nudge 0 2 steel
+triangle c54 c65 c64 L nudge 0 2 steel
+triangle c55 c56 c66 L nudge 0 2 steel
+triangle c55 c66 c65 L nudge 0 2 steel
+triangle c56 c57 c67 L nudge 0 2 steel
+triangle c56 c67 c66 L nudge 0 2 steel
+triangle c57 c58 c67 L nudge 0 2 steel
+triangle c58 c68 c67 L nudge 0 2 steel
+triangle c58 c59 c68 L nudge 0 2 steel
+triangle c59 c69 c68 L nudge 0 2 steel
+triangle c59 c50 c61 L nudge 0 2 steel
+triangle c59 c61 c69 L nudge 0 2 steel
+triangle c61 c60 c70 L nudge 0 2 steel
+triangle c61 c70 c71 L nudge 0 2 steel
+triangle c60 c62 c72 L nudge 0 2 steel
+triangle c60 c72 c70 L nudge 0 2 steel
+triangle c62 c63 c72 L nudge 0 2 steel
+triangle c63 c73 c72 L nudge 0 2 steel
+triangle c63 c64 c73 L nudge 0 2 steel
+triangle c64 c74 c73 L nudge 0 2 steel
+triangle c64 c65 c75 L nudge 0 2 steel
+triangle c64 c75 c74 L nudge 0 2 steel
+triangle c65 c66 c76 L nudge 0 2 steel
+triangle c65 c76 c75 L nudge 0 2 steel
+triangle c66 c67 c77 L nudge 0 2 steel
+triangle c66 c77 c76 L nudge 0 2 steel
+triangle c67 c68 c77 L nudge 0 2 steel
+triangle c68 c78 c77 L nudge 0 2 steel
+triangle c68 c69 c78 L nudge 0 2 steel
+triangle c69 c79 c78 L nudge 0 2 steel
+triangle c69 c61 c71 L nudge 0 2 steel
+triangle c69 c71 c79 L nudge 0 2 steel
+triangle c0 c1 c4 L nudge 0 2 steel
+triangle c0 c4 c6 L nudge 0 2 steel
+triangle c0 c6 c8 L nudge 0 2 steel
+triangle c0 c8 c10 L nudge 0 2 steel
+triangle c0 c10 c12 L nudge 0 2 steel
+triangle c0 c12 c14 L nudge 0 2 steel
+triangle c0 c14 c16 L nudge 0 2 steel
+triangle c0 c16 c18 L nudge 0 2 steel
 triangle c80 c81 c82 K
 triangle c80 c82 c83 K
 triangle c81 c84 c85 K
@@ -2472,62 +2472,62 @@ triangle c147 c151 c152 O steel
 triangle c147 c152 c153 O steel
 triangle c147 c153 c154 O steel
 triangle c147 c154 c155 O steel
-triangle c156 c157 c158 N nudge 0 -1
-triangle c156 c158 c159 N nudge 0 -1
-triangle c157 c160 c161 N nudge 0 -1
-triangle c157 c161 c158 N nudge 0 -1
-triangle c160 c162 c161 N nudge 0 -1
-triangle c162 c163 c161 N nudge 0 -1
-triangle c162 c164 c165 N nudge 0 -1
-triangle c162 c165 c163 N nudge 0 -1
-triangle c164 c166 c167 N nudge 0 -1
-triangle c164 c167 c165 N nudge 0 -1
-triangle c166 c156 c167 N nudge 0 -1
-triangle c156 c159 c167 N nudge 0 -1
-triangle c159 c158 c168 N nudge 0 4
-triangle c159 c168 c169 N nudge 0 4
-triangle c158 c161 c170 N nudge 0 4
-triangle c158 c170 c168 N nudge 0 4
-triangle c161 c163 c170 N nudge 0 4
-triangle c163 c171 c170 N nudge 0 4
-triangle c163 c165 c172 N nudge 0 -1
-triangle c163 c172 c171 N nudge 0 -1
-triangle c165 c167 c173 N nudge 0 4
-triangle c165 c173 c172 N nudge 0 4
-triangle c167 c159 c173 N nudge 0 -1
-triangle c159 c169 c173 N nudge 0 -1
-triangle c169 c168 c174 N nudge 0 4
-triangle c168 c175 c174 N nudge 0 4
-triangle c168 c170 c176 N nudge 0 4
-triangle c168 c176 c175 N nudge 0 4
-triangle c170 c171 c177 N nudge 0 4
-triangle c170 c177 c176 N nudge 0 4
-triangle c171 c172 c177 N nudge 0 -1
-triangle c172 c178 c177 N nudge 0 -1
-triangle c172 c173 c179 N nudge 0 4
-triangle c172 c179 c178 N nudge 0 4
-triangle c173 c169 c174 N nudge 0 -1
-triangle c173 c174 c179 N nudge 0 -1
-triangle c174 c175 c180 N nudge 0 9
-triangle c175 c181 c180 N nudge 0 9
-triangle c175 c176 c182 N nudge 0 9
-triangle c175 c182 c181 N nudge 0 9
-triangle c176 c177 c183 N nudge 0 9
-triangle c176 c183 c182 N nudge 0 9
-triangle c177 c178 c183 N nudge 0 9
-triangle c178 c184 c183 N nudge 0 9
-triangle c178 c179 c185 N nudge 0 9
-triangle c178 c185 c184 N nudge 0 9
-triangle c179 c174 c180 N nudge 0 9
-triangle c179 c180 c185 N nudge 0 9
-triangle c156 c157 c160 N nudge 0 -1
-triangle c156 c160 c162 N nudge 0 -1
-triangle c156 c162 c164 N nudge 0 -1
-triangle c156 c164 c166 N nudge 0 -1
-triangle c180 c181 c182 N nudge 0 9
-triangle c180 c182 c183 N nudge 0 9
-triangle c180 c183 c184 N nudge 0 9
-triangle c180 c184 c185 N nudge 0 9
+triangle c156 c157 c158 N nudge 0 -1 steel
+triangle c156 c158 c159 N nudge 0 -1 steel
+triangle c157 c160 c161 N nudge 0 -1 steel
+triangle c157 c161 c158 N nudge 0 -1 steel
+triangle c160 c162 c161 N nudge 0 -1 steel
+triangle c162 c163 c161 N nudge 0 -1 steel
+triangle c162 c164 c165 N nudge 0 -1 steel
+triangle c162 c165 c163 N nudge 0 -1 steel
+triangle c164 c166 c167 N nudge 0 -1 steel
+triangle c164 c167 c165 N nudge 0 -1 steel
+triangle c166 c156 c167 N nudge 0 -1 steel
+triangle c156 c159 c167 N nudge 0 -1 steel
+triangle c159 c158 c168 N nudge 0 4 steel
+triangle c159 c168 c169 N nudge 0 4 steel
+triangle c158 c161 c170 N nudge 0 4 steel
+triangle c158 c170 c168 N nudge 0 4 steel
+triangle c161 c163 c170 N nudge 0 4 steel
+triangle c163 c171 c170 N nudge 0 4 steel
+triangle c163 c165 c172 N nudge 0 -1 steel
+triangle c163 c172 c171 N nudge 0 -1 steel
+triangle c165 c167 c173 N nudge 0 4 steel
+triangle c165 c173 c172 N nudge 0 4 steel
+triangle c167 c159 c173 N nudge 0 -1 steel
+triangle c159 c169 c173 N nudge 0 -1 steel
+triangle c169 c168 c174 N nudge 0 4 steel
+triangle c168 c175 c174 N nudge 0 4 steel
+triangle c168 c170 c176 N nudge 0 4 steel
+triangle c168 c176 c175 N nudge 0 4 steel
+triangle c170 c171 c177 N nudge 0 4 steel
+triangle c170 c177 c176 N nudge 0 4 steel
+triangle c171 c172 c177 N nudge 0 -1 steel
+triangle c172 c178 c177 N nudge 0 -1 steel
+triangle c172 c173 c179 N nudge 0 4 steel
+triangle c172 c179 c178 N nudge 0 4 steel
+triangle c173 c169 c174 N nudge 0 -1 steel
+triangle c173 c174 c179 N nudge 0 -1 steel
+triangle c174 c175 c180 N nudge 0 9 steel
+triangle c175 c181 c180 N nudge 0 9 steel
+triangle c175 c176 c182 N nudge 0 9 steel
+triangle c175 c182 c181 N nudge 0 9 steel
+triangle c176 c177 c183 N nudge 0 9 steel
+triangle c176 c183 c182 N nudge 0 9 steel
+triangle c177 c178 c183 N nudge 0 9 steel
+triangle c178 c184 c183 N nudge 0 9 steel
+triangle c178 c179 c185 N nudge 0 9 steel
+triangle c178 c185 c184 N nudge 0 9 steel
+triangle c179 c174 c180 N nudge 0 9 steel
+triangle c179 c180 c185 N nudge 0 9 steel
+triangle c156 c157 c160 N nudge 0 -1 steel
+triangle c156 c160 c162 N nudge 0 -1 steel
+triangle c156 c162 c164 N nudge 0 -1 steel
+triangle c156 c164 c166 N nudge 0 -1 steel
+triangle c180 c181 c182 N nudge 0 9 steel
+triangle c180 c182 c183 N nudge 0 9 steel
+triangle c180 c183 c184 N nudge 0 9 steel
+triangle c180 c184 c185 N nudge 0 9 steel
 triangle c186 c187 c188 N steel
 triangle c186 c188 c189 N steel
 triangle c187 c190 c191 N steel
@@ -4783,152 +4783,152 @@ triangle c12 c14 c13 K
 triangle c14 c15 c13 K
 triangle c14 c0 c3 K
 triangle c14 c3 c15 K
-triangle c3 c2 c16 N nudge 0 4
-triangle c3 c16 c17 N nudge 0 4
-triangle c2 c5 c18 N nudge 0 4
-triangle c2 c18 c16 N nudge 0 4
-triangle c5 c7 c18 N nudge 0 4
-triangle c7 c19 c18 N nudge 0 4
-triangle c7 c9 c20 N nudge 0 4
-triangle c7 c20 c19 N nudge 0 4
-triangle c9 c11 c21 N nudge 0 4
-triangle c9 c21 c20 N nudge 0 4
-triangle c11 c13 c22 N nudge 0 4
-triangle c11 c22 c21 N nudge 0 4
-triangle c13 c15 c22 N nudge 0 4
-triangle c15 c23 c22 N nudge 0 4
-triangle c15 c3 c17 N nudge 0 4
-triangle c15 c17 c23 N nudge 0 4
-triangle c17 c16 c24 N nudge 0 4
-triangle c17 c24 c25 N nudge 0 4
-triangle c16 c18 c26 N nudge 0 4
-triangle c16 c26 c24 N nudge 0 4
-triangle c18 c19 c26 N nudge 0 4
-triangle c19 c27 c26 N nudge 0 4
-triangle c19 c20 c28 N nudge 0 4
-triangle c19 c28 c27 N nudge 0 4
-triangle c20 c21 c29 N nudge 0 4
-triangle c20 c29 c28 N nudge 0 4
-triangle c21 c22 c30 N nudge 0 4
-triangle c21 c30 c29 N nudge 0 4
-triangle c22 c23 c30 N nudge 0 4
-triangle c23 c31 c30 N nudge 0 4
-triangle c23 c17 c25 N nudge 0 4
-triangle c23 c25 c31 N nudge 0 4
-triangle c25 c24 c32 N nudge 0 4
-triangle c24 c33 c32 N nudge 0 4
-triangle c24 c26 c34 N nudge 0 4
-triangle c24 c34 c33 N nudge 0 4
-triangle c26 c27 c35 N nudge 0 4
-triangle c26 c35 c34 N nudge 0 4
-triangle c27 c28 c36 N nudge 0 4
-triangle c27 c36 c35 N nudge 0 4
-triangle c28 c29 c36 N nudge 0 4
-triangle c29 c37 c36 N nudge 0 4
-triangle c29 c30 c38 N nudge 0 4
-triangle c29 c38 c37 N nudge 0 4
-triangle c30 c31 c39 N nudge 0 4
-triangle c30 c39 c38 N nudge 0 4
-triangle c31 c25 c32 N nudge 0 4
-triangle c31 c32 c39 N nudge 0 4
-triangle c32 c33 c40 L nudge 0 2
-triangle c32 c40 c41 L nudge 0 2
-triangle c33 c34 c42 L nudge 0 2
-triangle c33 c42 c40 L nudge 0 2
-triangle c34 c35 c42 L nudge 0 2
-triangle c35 c43 c42 L nudge 0 2
-triangle c35 c36 c44 L nudge 0 2
-triangle c35 c44 c43 L nudge 0 2
-triangle c36 c37 c45 L nudge 0 2
-triangle c36 c45 c44 L nudge 0 2
-triangle c37 c38 c46 L nudge 0 2
-triangle c37 c46 c45 L nudge 0 2
-triangle c38 c39 c46 L nudge 0 2
-triangle c39 c47 c46 L nudge 0 2
-triangle c39 c32 c41 L nudge 0 2
-triangle c39 c41 c47 L nudge 0 2
+triangle c3 c2 c16 N nudge 0 4 steel
+triangle c3 c16 c17 N nudge 0 4 steel
+triangle c2 c5 c18 N nudge 0 4 steel
+triangle c2 c18 c16 N nudge 0 4 steel
+triangle c5 c7 c18 N nudge 0 4 steel
+triangle c7 c19 c18 N nudge 0 4 steel
+triangle c7 c9 c20 N nudge 0 4 steel
+triangle c7 c20 c19 N nudge 0 4 steel
+triangle c9 c11 c21 N nudge 0 4 steel
+triangle c9 c21 c20 N nudge 0 4 steel
+triangle c11 c13 c22 N nudge 0 4 steel
+triangle c11 c22 c21 N nudge 0 4 steel
+triangle c13 c15 c22 N nudge 0 4 steel
+triangle c15 c23 c22 N nudge 0 4 steel
+triangle c15 c3 c17 N nudge 0 4 steel
+triangle c15 c17 c23 N nudge 0 4 steel
+triangle c17 c16 c24 N nudge 0 4 steel
+triangle c17 c24 c25 N nudge 0 4 steel
+triangle c16 c18 c26 N nudge 0 4 steel
+triangle c16 c26 c24 N nudge 0 4 steel
+triangle c18 c19 c26 N nudge 0 4 steel
+triangle c19 c27 c26 N nudge 0 4 steel
+triangle c19 c20 c28 N nudge 0 4 steel
+triangle c19 c28 c27 N nudge 0 4 steel
+triangle c20 c21 c29 N nudge 0 4 steel
+triangle c20 c29 c28 N nudge 0 4 steel
+triangle c21 c22 c30 N nudge 0 4 steel
+triangle c21 c30 c29 N nudge 0 4 steel
+triangle c22 c23 c30 N nudge 0 4 steel
+triangle c23 c31 c30 N nudge 0 4 steel
+triangle c23 c17 c25 N nudge 0 4 steel
+triangle c23 c25 c31 N nudge 0 4 steel
+triangle c25 c24 c32 N nudge 0 4 steel
+triangle c24 c33 c32 N nudge 0 4 steel
+triangle c24 c26 c34 N nudge 0 4 steel
+triangle c24 c34 c33 N nudge 0 4 steel
+triangle c26 c27 c35 N nudge 0 4 steel
+triangle c26 c35 c34 N nudge 0 4 steel
+triangle c27 c28 c36 N nudge 0 4 steel
+triangle c27 c36 c35 N nudge 0 4 steel
+triangle c28 c29 c36 N nudge 0 4 steel
+triangle c29 c37 c36 N nudge 0 4 steel
+triangle c29 c30 c38 N nudge 0 4 steel
+triangle c29 c38 c37 N nudge 0 4 steel
+triangle c30 c31 c39 N nudge 0 4 steel
+triangle c30 c39 c38 N nudge 0 4 steel
+triangle c31 c25 c32 N nudge 0 4 steel
+triangle c31 c32 c39 N nudge 0 4 steel
+triangle c32 c33 c40 L nudge 0 2 steel
+triangle c32 c40 c41 L nudge 0 2 steel
+triangle c33 c34 c42 L nudge 0 2 steel
+triangle c33 c42 c40 L nudge 0 2 steel
+triangle c34 c35 c42 L nudge 0 2 steel
+triangle c35 c43 c42 L nudge 0 2 steel
+triangle c35 c36 c44 L nudge 0 2 steel
+triangle c35 c44 c43 L nudge 0 2 steel
+triangle c36 c37 c45 L nudge 0 2 steel
+triangle c36 c45 c44 L nudge 0 2 steel
+triangle c37 c38 c46 L nudge 0 2 steel
+triangle c37 c46 c45 L nudge 0 2 steel
+triangle c38 c39 c46 L nudge 0 2 steel
+triangle c39 c47 c46 L nudge 0 2 steel
+triangle c39 c32 c41 L nudge 0 2 steel
+triangle c39 c41 c47 L nudge 0 2 steel
 triangle c0 c1 c4 K
 triangle c0 c4 c6 K
 triangle c0 c6 c8 K
 triangle c0 c8 c10 K
 triangle c0 c10 c12 K
 triangle c0 c12 c14 K
-triangle c48 c49 c50 N nudge 0 -2
-triangle c49 c51 c50 N nudge 0 -2
-triangle c49 c52 c53 N nudge 0 -2
-triangle c49 c53 c51 N nudge 0 -2
-triangle c52 c54 c55 N nudge 0 -2
-triangle c52 c55 c53 N nudge 0 -2
-triangle c54 c56 c57 N nudge 0 -2
-triangle c54 c57 c55 N nudge 0 -2
-triangle c56 c58 c57 N nudge 0 -2
-triangle c58 c59 c57 N nudge 0 -2
-triangle c58 c60 c61 N nudge 0 -2
-triangle c58 c61 c59 N nudge 0 -2
-triangle c60 c62 c63 N nudge 0 -2
-triangle c60 c63 c61 N nudge 0 -2
-triangle c62 c48 c50 N nudge 0 -2
-triangle c62 c50 c63 N nudge 0 -2
-triangle c50 c51 c64 N nudge 0 4
-triangle c50 c64 c65 N nudge 0 4
-triangle c51 c53 c66 N nudge 0 4
-triangle c51 c66 c64 N nudge 0 4
-triangle c53 c55 c66 N nudge 0 4
-triangle c55 c67 c66 N nudge 0 4
-triangle c55 c57 c68 N nudge 0 4
-triangle c55 c68 c67 N nudge 0 4
-triangle c57 c59 c69 N nudge 0 4
-triangle c57 c69 c68 N nudge 0 4
-triangle c59 c61 c70 N nudge 0 4
-triangle c59 c70 c69 N nudge 0 4
-triangle c61 c63 c70 N nudge 0 4
-triangle c63 c71 c70 N nudge 0 4
-triangle c63 c50 c65 N nudge 0 4
-triangle c63 c65 c71 N nudge 0 4
-triangle c65 c64 c72 N nudge 0 4
-triangle c65 c72 c73 N nudge 0 4
-triangle c64 c66 c74 N nudge 0 4
-triangle c64 c74 c72 N nudge 0 4
-triangle c66 c67 c74 N nudge 0 4
-triangle c67 c75 c74 N nudge 0 4
-triangle c67 c68 c76 N nudge 0 4
-triangle c67 c76 c75 N nudge 0 4
-triangle c68 c69 c77 N nudge 0 4
-triangle c68 c77 c76 N nudge 0 4
-triangle c69 c70 c78 N nudge 0 4
-triangle c69 c78 c77 N nudge 0 4
-triangle c70 c71 c78 N nudge 0 4
-triangle c71 c79 c78 N nudge 0 4
-triangle c71 c65 c73 N nudge 0 4
-triangle c71 c73 c79 N nudge 0 4
-triangle c73 c72 c80 N nudge 0 4
-triangle c73 c80 c81 N nudge 0 4
-triangle c72 c74 c82 N nudge 0 4
-triangle c72 c82 c80 N nudge 0 4
-triangle c74 c75 c82 N nudge 0 4
-triangle c75 c83 c82 N nudge 0 4
-triangle c75 c76 c84 N nudge 0 4
-triangle c75 c84 c83 N nudge 0 4
-triangle c76 c77 c85 N nudge 0 4
-triangle c76 c85 c84 N nudge 0 4
-triangle c77 c78 c86 N nudge 0 4
-triangle c77 c86 c85 N nudge 0 4
-triangle c78 c79 c86 N nudge 0 4
-triangle c79 c87 c86 N nudge 0 4
-triangle c79 c73 c81 N nudge 0 4
-triangle c79 c81 c87 N nudge 0 4
-triangle c48 c49 c52 N nudge 0 -2
-triangle c48 c52 c54 N nudge 0 -2
-triangle c48 c54 c56 N nudge 0 -2
-triangle c48 c56 c58 N nudge 0 -2
-triangle c48 c58 c60 N nudge 0 -2
-triangle c48 c60 c62 N nudge 0 -2
-triangle c81 c80 c82 N nudge 0 4
-triangle c81 c82 c83 N nudge 0 4
-triangle c81 c83 c84 N nudge 0 4
-triangle c81 c84 c85 N nudge 0 4
-triangle c81 c85 c86 N nudge 0 4
-triangle c81 c86 c87 N nudge 0 4
+triangle c48 c49 c50 N nudge 0 -2 steel
+triangle c49 c51 c50 N nudge 0 -2 steel
+triangle c49 c52 c53 N nudge 0 -2 steel
+triangle c49 c53 c51 N nudge 0 -2 steel
+triangle c52 c54 c55 N nudge 0 -2 steel
+triangle c52 c55 c53 N nudge 0 -2 steel
+triangle c54 c56 c57 N nudge 0 -2 steel
+triangle c54 c57 c55 N nudge 0 -2 steel
+triangle c56 c58 c57 N nudge 0 -2 steel
+triangle c58 c59 c57 N nudge 0 -2 steel
+triangle c58 c60 c61 N nudge 0 -2 steel
+triangle c58 c61 c59 N nudge 0 -2 steel
+triangle c60 c62 c63 N nudge 0 -2 steel
+triangle c60 c63 c61 N nudge 0 -2 steel
+triangle c62 c48 c50 N nudge 0 -2 steel
+triangle c62 c50 c63 N nudge 0 -2 steel
+triangle c50 c51 c64 N nudge 0 4 steel
+triangle c50 c64 c65 N nudge 0 4 steel
+triangle c51 c53 c66 N nudge 0 4 steel
+triangle c51 c66 c64 N nudge 0 4 steel
+triangle c53 c55 c66 N nudge 0 4 steel
+triangle c55 c67 c66 N nudge 0 4 steel
+triangle c55 c57 c68 N nudge 0 4 steel
+triangle c55 c68 c67 N nudge 0 4 steel
+triangle c57 c59 c69 N nudge 0 4 steel
+triangle c57 c69 c68 N nudge 0 4 steel
+triangle c59 c61 c70 N nudge 0 4 steel
+triangle c59 c70 c69 N nudge 0 4 steel
+triangle c61 c63 c70 N nudge 0 4 steel
+triangle c63 c71 c70 N nudge 0 4 steel
+triangle c63 c50 c65 N nudge 0 4 steel
+triangle c63 c65 c71 N nudge 0 4 steel
+triangle c65 c64 c72 N nudge 0 4 steel
+triangle c65 c72 c73 N nudge 0 4 steel
+triangle c64 c66 c74 N nudge 0 4 steel
+triangle c64 c74 c72 N nudge 0 4 steel
+triangle c66 c67 c74 N nudge 0 4 steel
+triangle c67 c75 c74 N nudge 0 4 steel
+triangle c67 c68 c76 N nudge 0 4 steel
+triangle c67 c76 c75 N nudge 0 4 steel
+triangle c68 c69 c77 N nudge 0 4 steel
+triangle c68 c77 c76 N nudge 0 4 steel
+triangle c69 c70 c78 N nudge 0 4 steel
+triangle c69 c78 c77 N nudge 0 4 steel
+triangle c70 c71 c78 N nudge 0 4 steel
+triangle c71 c79 c78 N nudge 0 4 steel
+triangle c71 c65 c73 N nudge 0 4 steel
+triangle c71 c73 c79 N nudge 0 4 steel
+triangle c73 c72 c80 N nudge 0 4 steel
+triangle c73 c80 c81 N nudge 0 4 steel
+triangle c72 c74 c82 N nudge 0 4 steel
+triangle c72 c82 c80 N nudge 0 4 steel
+triangle c74 c75 c82 N nudge 0 4 steel
+triangle c75 c83 c82 N nudge 0 4 steel
+triangle c75 c76 c84 N nudge 0 4 steel
+triangle c75 c84 c83 N nudge 0 4 steel
+triangle c76 c77 c85 N nudge 0 4 steel
+triangle c76 c85 c84 N nudge 0 4 steel
+triangle c77 c78 c86 N nudge 0 4 steel
+triangle c77 c86 c85 N nudge 0 4 steel
+triangle c78 c79 c86 N nudge 0 4 steel
+triangle c79 c87 c86 N nudge 0 4 steel
+triangle c79 c73 c81 N nudge 0 4 steel
+triangle c79 c81 c87 N nudge 0 4 steel
+triangle c48 c49 c52 N nudge 0 -2 steel
+triangle c48 c52 c54 N nudge 0 -2 steel
+triangle c48 c54 c56 N nudge 0 -2 steel
+triangle c48 c56 c58 N nudge 0 -2 steel
+triangle c48 c58 c60 N nudge 0 -2 steel
+triangle c48 c60 c62 N nudge 0 -2 steel
+triangle c81 c80 c82 N nudge 0 4 steel
+triangle c81 c82 c83 N nudge 0 4 steel
+triangle c81 c83 c84 N nudge 0 4 steel
+triangle c81 c84 c85 N nudge 0 4 steel
+triangle c81 c85 c86 N nudge 0 4 steel
+triangle c81 c86 c87 N nudge 0 4 steel
 
 # A forearm of the SHORTY suit with its hand, from the elbow; the grip is at (0, 0, -2.9).
 solid diver_fore_0_0
@@ -7771,38 +7771,38 @@ corner c124 0.28 0.2 -4.18
 corner c125 0.48 0.2 -4.18
 corner c126 0.42 0.38 -4.18
 corner c127 0.34 0.38 -4.18
-triangle c0 c1 c2 L nudge 0 2
-triangle c0 c2 c3 L nudge 0 2
-triangle c1 c4 c5 L nudge 0 2
-triangle c1 c5 c2 L nudge 0 2
-triangle c4 c6 c5 L nudge 0 2
-triangle c6 c7 c5 L nudge 0 2
-triangle c6 c8 c9 L nudge 0 2
-triangle c6 c9 c7 L nudge 0 2
-triangle c8 c10 c11 L nudge 0 2
-triangle c8 c11 c9 L nudge 0 2
-triangle c10 c12 c13 L nudge 0 2
-triangle c10 c13 c11 L nudge 0 2
-triangle c12 c14 c13 L nudge 0 2
-triangle c14 c15 c13 L nudge 0 2
-triangle c14 c0 c3 L nudge 0 2
-triangle c14 c3 c15 L nudge 0 2
-triangle c3 c2 c16 L nudge 0 2
-triangle c2 c17 c16 L nudge 0 2
-triangle c2 c5 c18 L nudge 0 2
-triangle c2 c18 c17 L nudge 0 2
-triangle c5 c7 c19 L nudge 0 2
-triangle c5 c19 c18 L nudge 0 2
-triangle c7 c9 c20 L nudge 0 2
-triangle c7 c20 c19 L nudge 0 2
-triangle c9 c11 c20 L nudge 0 2
-triangle c11 c21 c20 L nudge 0 2
-triangle c11 c13 c22 L nudge 0 2
-triangle c11 c22 c21 L nudge 0 2
-triangle c13 c15 c23 L nudge 0 2
-triangle c13 c23 c22 L nudge 0 2
-triangle c15 c3 c16 L nudge 0 2
-triangle c15 c16 c23 L nudge 0 2
+triangle c0 c1 c2 L nudge 0 2 steel
+triangle c0 c2 c3 L nudge 0 2 steel
+triangle c1 c4 c5 L nudge 0 2 steel
+triangle c1 c5 c2 L nudge 0 2 steel
+triangle c4 c6 c5 L nudge 0 2 steel
+triangle c6 c7 c5 L nudge 0 2 steel
+triangle c6 c8 c9 L nudge 0 2 steel
+triangle c6 c9 c7 L nudge 0 2 steel
+triangle c8 c10 c11 L nudge 0 2 steel
+triangle c8 c11 c9 L nudge 0 2 steel
+triangle c10 c12 c13 L nudge 0 2 steel
+triangle c10 c13 c11 L nudge 0 2 steel
+triangle c12 c14 c13 L nudge 0 2 steel
+triangle c14 c15 c13 L nudge 0 2 steel
+triangle c14 c0 c3 L nudge 0 2 steel
+triangle c14 c3 c15 L nudge 0 2 steel
+triangle c3 c2 c16 L nudge 0 2 steel
+triangle c2 c17 c16 L nudge 0 2 steel
+triangle c2 c5 c18 L nudge 0 2 steel
+triangle c2 c18 c17 L nudge 0 2 steel
+triangle c5 c7 c19 L nudge 0 2 steel
+triangle c5 c19 c18 L nudge 0 2 steel
+triangle c7 c9 c20 L nudge 0 2 steel
+triangle c7 c20 c19 L nudge 0 2 steel
+triangle c9 c11 c20 L nudge 0 2 steel
+triangle c11 c21 c20 L nudge 0 2 steel
+triangle c11 c13 c22 L nudge 0 2 steel
+triangle c11 c22 c21 L nudge 0 2 steel
+triangle c13 c15 c23 L nudge 0 2 steel
+triangle c13 c23 c22 L nudge 0 2 steel
+triangle c15 c3 c16 L nudge 0 2 steel
+triangle c15 c16 c23 L nudge 0 2 steel
 triangle c16 c17 c24 K
 triangle c16 c24 c25 K
 triangle c17 c18 c26 K
@@ -7841,66 +7841,66 @@ triangle c32 c35 c36 K
 triangle c32 c36 c37 K
 triangle c32 c37 c38 K
 triangle c32 c38 c39 K
-triangle c40 c41 c42 N nudge 0 4
-triangle c40 c42 c43 N nudge 0 4
-triangle c41 c44 c45 N nudge 0 4
-triangle c41 c45 c42 N nudge 0 4
-triangle c44 c46 c45 N nudge 0 4
-triangle c46 c47 c45 N nudge 0 4
-triangle c46 c48 c49 N nudge 0 4
-triangle c46 c49 c47 N nudge 0 4
-triangle c48 c50 c51 N nudge 0 4
-triangle c48 c51 c49 N nudge 0 4
-triangle c50 c52 c53 N nudge 0 4
-triangle c50 c53 c51 N nudge 0 4
-triangle c52 c54 c53 N nudge 0 4
-triangle c54 c55 c53 N nudge 0 4
-triangle c54 c40 c43 N nudge 0 4
-triangle c54 c43 c55 N nudge 0 4
-triangle c43 c42 c56 N nudge 0 4
-triangle c43 c56 c57 N nudge 0 4
-triangle c42 c45 c58 N nudge 0 4
-triangle c42 c58 c56 N nudge 0 4
-triangle c45 c47 c58 N nudge 0 4
-triangle c47 c59 c58 N nudge 0 4
-triangle c47 c49 c60 N nudge 0 4
-triangle c47 c60 c59 N nudge 0 4
-triangle c49 c51 c61 N nudge 0 4
-triangle c49 c61 c60 N nudge 0 4
-triangle c51 c53 c62 N nudge 0 4
-triangle c51 c62 c61 N nudge 0 4
-triangle c53 c55 c62 N nudge 0 4
-triangle c55 c63 c62 N nudge 0 4
-triangle c55 c43 c57 N nudge 0 4
-triangle c55 c57 c63 N nudge 0 4
-triangle c57 c56 c64 N nudge 0 4
-triangle c56 c65 c64 N nudge 0 4
-triangle c56 c58 c66 N nudge 0 4
-triangle c56 c66 c65 N nudge 0 4
-triangle c58 c59 c67 N nudge 0 4
-triangle c58 c67 c66 N nudge 0 4
-triangle c59 c60 c68 N nudge 0 4
-triangle c59 c68 c67 N nudge 0 4
-triangle c60 c61 c68 N nudge 0 4
-triangle c61 c69 c68 N nudge 0 4
-triangle c61 c62 c70 N nudge 0 4
-triangle c61 c70 c69 N nudge 0 4
-triangle c62 c63 c71 N nudge 0 4
-triangle c62 c71 c70 N nudge 0 4
-triangle c63 c57 c64 N nudge 0 4
-triangle c63 c64 c71 N nudge 0 4
-triangle c40 c41 c44 N nudge 0 4
-triangle c40 c44 c46 N nudge 0 4
-triangle c40 c46 c48 N nudge 0 4
-triangle c40 c48 c50 N nudge 0 4
-triangle c40 c50 c52 N nudge 0 4
-triangle c40 c52 c54 N nudge 0 4
-triangle c64 c65 c66 N nudge 0 4
-triangle c64 c66 c67 N nudge 0 4
-triangle c64 c67 c68 N nudge 0 4
-triangle c64 c68 c69 N nudge 0 4
-triangle c64 c69 c70 N nudge 0 4
-triangle c64 c70 c71 N nudge 0 4
+triangle c40 c41 c42 N nudge 0 4 steel
+triangle c40 c42 c43 N nudge 0 4 steel
+triangle c41 c44 c45 N nudge 0 4 steel
+triangle c41 c45 c42 N nudge 0 4 steel
+triangle c44 c46 c45 N nudge 0 4 steel
+triangle c46 c47 c45 N nudge 0 4 steel
+triangle c46 c48 c49 N nudge 0 4 steel
+triangle c46 c49 c47 N nudge 0 4 steel
+triangle c48 c50 c51 N nudge 0 4 steel
+triangle c48 c51 c49 N nudge 0 4 steel
+triangle c50 c52 c53 N nudge 0 4 steel
+triangle c50 c53 c51 N nudge 0 4 steel
+triangle c52 c54 c53 N nudge 0 4 steel
+triangle c54 c55 c53 N nudge 0 4 steel
+triangle c54 c40 c43 N nudge 0 4 steel
+triangle c54 c43 c55 N nudge 0 4 steel
+triangle c43 c42 c56 N nudge 0 4 steel
+triangle c43 c56 c57 N nudge 0 4 steel
+triangle c42 c45 c58 N nudge 0 4 steel
+triangle c42 c58 c56 N nudge 0 4 steel
+triangle c45 c47 c58 N nudge 0 4 steel
+triangle c47 c59 c58 N nudge 0 4 steel
+triangle c47 c49 c60 N nudge 0 4 steel
+triangle c47 c60 c59 N nudge 0 4 steel
+triangle c49 c51 c61 N nudge 0 4 steel
+triangle c49 c61 c60 N nudge 0 4 steel
+triangle c51 c53 c62 N nudge 0 4 steel
+triangle c51 c62 c61 N nudge 0 4 steel
+triangle c53 c55 c62 N nudge 0 4 steel
+triangle c55 c63 c62 N nudge 0 4 steel
+triangle c55 c43 c57 N nudge 0 4 steel
+triangle c55 c57 c63 N nudge 0 4 steel
+triangle c57 c56 c64 N nudge 0 4 steel
+triangle c56 c65 c64 N nudge 0 4 steel
+triangle c56 c58 c66 N nudge 0 4 steel
+triangle c56 c66 c65 N nudge 0 4 steel
+triangle c58 c59 c67 N nudge 0 4 steel
+triangle c58 c67 c66 N nudge 0 4 steel
+triangle c59 c60 c68 N nudge 0 4 steel
+triangle c59 c68 c67 N nudge 0 4 steel
+triangle c60 c61 c68 N nudge 0 4 steel
+triangle c61 c69 c68 N nudge 0 4 steel
+triangle c61 c62 c70 N nudge 0 4 steel
+triangle c61 c70 c69 N nudge 0 4 steel
+triangle c62 c63 c71 N nudge 0 4 steel
+triangle c62 c71 c70 N nudge 0 4 steel
+triangle c63 c57 c64 N nudge 0 4 steel
+triangle c63 c64 c71 N nudge 0 4 steel
+triangle c40 c41 c44 N nudge 0 4 steel
+triangle c40 c44 c46 N nudge 0 4 steel
+triangle c40 c46 c48 N nudge 0 4 steel
+triangle c40 c48 c50 N nudge 0 4 steel
+triangle c40 c50 c52 N nudge 0 4 steel
+triangle c40 c52 c54 N nudge 0 4 steel
+triangle c64 c65 c66 N nudge 0 4 steel
+triangle c64 c66 c67 N nudge 0 4 steel
+triangle c64 c67 c68 N nudge 0 4 steel
+triangle c64 c68 c69 N nudge 0 4 steel
+triangle c64 c69 c70 N nudge 0 4 steel
+triangle c64 c70 c71 N nudge 0 4 steel
 triangle c72 c73 c74 K
 triangle c72 c74 c75 K
 triangle c73 c76 c77 K
@@ -8436,18 +8436,18 @@ triangle c0 c6 c8 K nudge -6 2
 triangle c0 c8 c10 K nudge -6 2
 triangle c0 c10 c12 K nudge -6 2
 triangle c0 c12 c14 K nudge -6 2
-triangle c40 c41 c42 O nudge 0 -5
-triangle c40 c42 c43 O nudge 0 -5
-triangle c41 c44 c45 O nudge 0 -5
-triangle c41 c45 c42 O nudge 0 -5
-triangle c44 c46 c45 O nudge 0 -5
-triangle c46 c47 c45 O nudge 0 -5
-triangle c46 c48 c49 O nudge 0 -5
-triangle c46 c49 c47 O nudge 0 -5
-triangle c48 c50 c51 O nudge 0 -5
-triangle c48 c51 c49 O nudge 0 -5
-triangle c50 c40 c51 O nudge 0 -5
-triangle c40 c43 c51 O nudge 0 -5
+triangle c40 c41 c42 O nudge 0 -5 steel
+triangle c40 c42 c43 O nudge 0 -5 steel
+triangle c41 c44 c45 O nudge 0 -5 steel
+triangle c41 c45 c42 O nudge 0 -5 steel
+triangle c44 c46 c45 O nudge 0 -5 steel
+triangle c46 c47 c45 O nudge 0 -5 steel
+triangle c46 c48 c49 O nudge 0 -5 steel
+triangle c46 c49 c47 O nudge 0 -5 steel
+triangle c48 c50 c51 O nudge 0 -5 steel
+triangle c48 c51 c49 O nudge 0 -5 steel
+triangle c50 c40 c51 O nudge 0 -5 steel
+triangle c40 c43 c51 O nudge 0 -5 steel
 triangle c43 c42 c52 O steel
 triangle c43 c52 c53 O steel
 triangle c42 c45 c54 O steel
@@ -8472,10 +8472,10 @@ triangle c56 c57 c63 O steel
 triangle c56 c63 c62 O steel
 triangle c57 c53 c63 O steel
 triangle c53 c58 c63 O steel
-triangle c40 c41 c44 O nudge 0 -5
-triangle c40 c44 c46 O nudge 0 -5
-triangle c40 c46 c48 O nudge 0 -5
-triangle c40 c48 c50 O nudge 0 -5
+triangle c40 c41 c44 O nudge 0 -5 steel
+triangle c40 c44 c46 O nudge 0 -5 steel
+triangle c40 c46 c48 O nudge 0 -5 steel
+triangle c40 c48 c50 O nudge 0 -5 steel
 triangle c58 c59 c60 O steel
 triangle c58 c60 c61 O steel
 triangle c58 c61 c62 O steel
@@ -8748,104 +8748,104 @@ triangle c12 c14 c13 K
 triangle c14 c15 c13 K
 triangle c14 c0 c3 K
 triangle c14 c3 c15 K
-triangle c3 c2 c16 L nudge 0 2
-triangle c3 c16 c17 L nudge 0 2
-triangle c2 c5 c18 L nudge 0 2
-triangle c2 c18 c16 L nudge 0 2
-triangle c5 c7 c18 L nudge 0 2
-triangle c7 c19 c18 L nudge 0 2
-triangle c7 c9 c20 L nudge 0 2
-triangle c7 c20 c19 L nudge 0 2
-triangle c9 c11 c21 L nudge 0 2
-triangle c9 c21 c20 L nudge 0 2
-triangle c11 c13 c22 L nudge 0 2
-triangle c11 c22 c21 L nudge 0 2
-triangle c13 c15 c22 L nudge 0 2
-triangle c15 c23 c22 L nudge 0 2
-triangle c15 c3 c17 L nudge 0 2
-triangle c15 c17 c23 L nudge 0 2
-triangle c17 c16 c24 L nudge 0 2
-triangle c16 c25 c24 L nudge 0 2
-triangle c16 c18 c26 L nudge 0 2
-triangle c16 c26 c25 L nudge 0 2
-triangle c18 c19 c27 L nudge 0 2
-triangle c18 c27 c26 L nudge 0 2
-triangle c19 c20 c28 L nudge 0 2
-triangle c19 c28 c27 L nudge 0 2
-triangle c20 c21 c28 L nudge 0 2
-triangle c21 c29 c28 L nudge 0 2
-triangle c21 c22 c30 L nudge 0 2
-triangle c21 c30 c29 L nudge 0 2
-triangle c22 c23 c31 L nudge 0 2
-triangle c22 c31 c30 L nudge 0 2
-triangle c23 c17 c24 L nudge 0 2
-triangle c23 c24 c31 L nudge 0 2
-triangle c24 c25 c32 L nudge 0 2
-triangle c25 c33 c32 L nudge 0 2
-triangle c25 c26 c34 L nudge 0 2
-triangle c25 c34 c33 L nudge 0 2
-triangle c26 c27 c35 L nudge 0 2
-triangle c26 c35 c34 L nudge 0 2
-triangle c27 c28 c36 L nudge 0 2
-triangle c27 c36 c35 L nudge 0 2
-triangle c28 c29 c36 L nudge 0 2
-triangle c29 c37 c36 L nudge 0 2
-triangle c29 c30 c38 L nudge 0 2
-triangle c29 c38 c37 L nudge 0 2
-triangle c30 c31 c39 L nudge 0 2
-triangle c30 c39 c38 L nudge 0 2
-triangle c31 c24 c32 L nudge 0 2
-triangle c31 c32 c39 L nudge 0 2
+triangle c3 c2 c16 L nudge 0 2 steel
+triangle c3 c16 c17 L nudge 0 2 steel
+triangle c2 c5 c18 L nudge 0 2 steel
+triangle c2 c18 c16 L nudge 0 2 steel
+triangle c5 c7 c18 L nudge 0 2 steel
+triangle c7 c19 c18 L nudge 0 2 steel
+triangle c7 c9 c20 L nudge 0 2 steel
+triangle c7 c20 c19 L nudge 0 2 steel
+triangle c9 c11 c21 L nudge 0 2 steel
+triangle c9 c21 c20 L nudge 0 2 steel
+triangle c11 c13 c22 L nudge 0 2 steel
+triangle c11 c22 c21 L nudge 0 2 steel
+triangle c13 c15 c22 L nudge 0 2 steel
+triangle c15 c23 c22 L nudge 0 2 steel
+triangle c15 c3 c17 L nudge 0 2 steel
+triangle c15 c17 c23 L nudge 0 2 steel
+triangle c17 c16 c24 L nudge 0 2 steel
+triangle c16 c25 c24 L nudge 0 2 steel
+triangle c16 c18 c26 L nudge 0 2 steel
+triangle c16 c26 c25 L nudge 0 2 steel
+triangle c18 c19 c27 L nudge 0 2 steel
+triangle c18 c27 c26 L nudge 0 2 steel
+triangle c19 c20 c28 L nudge 0 2 steel
+triangle c19 c28 c27 L nudge 0 2 steel
+triangle c20 c21 c28 L nudge 0 2 steel
+triangle c21 c29 c28 L nudge 0 2 steel
+triangle c21 c22 c30 L nudge 0 2 steel
+triangle c21 c30 c29 L nudge 0 2 steel
+triangle c22 c23 c31 L nudge 0 2 steel
+triangle c22 c31 c30 L nudge 0 2 steel
+triangle c23 c17 c24 L nudge 0 2 steel
+triangle c23 c24 c31 L nudge 0 2 steel
+triangle c24 c25 c32 L nudge 0 2 steel
+triangle c25 c33 c32 L nudge 0 2 steel
+triangle c25 c26 c34 L nudge 0 2 steel
+triangle c25 c34 c33 L nudge 0 2 steel
+triangle c26 c27 c35 L nudge 0 2 steel
+triangle c26 c35 c34 L nudge 0 2 steel
+triangle c27 c28 c36 L nudge 0 2 steel
+triangle c27 c36 c35 L nudge 0 2 steel
+triangle c28 c29 c36 L nudge 0 2 steel
+triangle c29 c37 c36 L nudge 0 2 steel
+triangle c29 c30 c38 L nudge 0 2 steel
+triangle c29 c38 c37 L nudge 0 2 steel
+triangle c30 c31 c39 L nudge 0 2 steel
+triangle c30 c39 c38 L nudge 0 2 steel
+triangle c31 c24 c32 L nudge 0 2 steel
+triangle c31 c32 c39 L nudge 0 2 steel
 triangle c0 c1 c4 K
 triangle c0 c4 c6 K
 triangle c0 c6 c8 K
 triangle c0 c8 c10 K
 triangle c0 c10 c12 K
 triangle c0 c12 c14 K
-triangle c40 c41 c42 N nudge 0 -2
-triangle c40 c42 c43 N nudge 0 -2
-triangle c41 c44 c45 N nudge 0 -2
-triangle c41 c45 c42 N nudge 0 -2
-triangle c44 c46 c45 N nudge 0 -2
-triangle c46 c47 c45 N nudge 0 -2
-triangle c46 c48 c49 N nudge 0 -2
-triangle c46 c49 c47 N nudge 0 -2
-triangle c48 c50 c51 N nudge 0 -2
-triangle c48 c51 c49 N nudge 0 -2
-triangle c50 c40 c51 N nudge 0 -2
-triangle c40 c43 c51 N nudge 0 -2
-triangle c43 c42 c52 N nudge 0 4
-triangle c43 c52 c53 N nudge 0 4
-triangle c42 c45 c54 N nudge 0 4
-triangle c42 c54 c52 N nudge 0 4
-triangle c45 c47 c54 N nudge 0 4
-triangle c47 c55 c54 N nudge 0 4
-triangle c47 c49 c56 N nudge 0 4
-triangle c47 c56 c55 N nudge 0 4
-triangle c49 c51 c57 N nudge 0 4
-triangle c49 c57 c56 N nudge 0 4
-triangle c51 c43 c57 N nudge 0 4
-triangle c43 c53 c57 N nudge 0 4
-triangle c53 c52 c58 N nudge 0 4
-triangle c52 c59 c58 N nudge 0 4
-triangle c52 c54 c60 N nudge 0 4
-triangle c52 c60 c59 N nudge 0 4
-triangle c54 c55 c61 N nudge 0 4
-triangle c54 c61 c60 N nudge 0 4
-triangle c55 c56 c62 N nudge 0 4
-triangle c55 c62 c61 N nudge 0 4
-triangle c56 c57 c63 N nudge 0 4
-triangle c56 c63 c62 N nudge 0 4
-triangle c57 c53 c63 N nudge 0 4
-triangle c53 c58 c63 N nudge 0 4
-triangle c40 c41 c44 N nudge 0 -2
-triangle c40 c44 c46 N nudge 0 -2
-triangle c40 c46 c48 N nudge 0 -2
-triangle c40 c48 c50 N nudge 0 -2
-triangle c58 c59 c60 N nudge 0 4
-triangle c58 c60 c61 N nudge 0 4
-triangle c58 c61 c62 N nudge 0 4
-triangle c58 c62 c63 N nudge 0 4
+triangle c40 c41 c42 N nudge 0 -2 steel
+triangle c40 c42 c43 N nudge 0 -2 steel
+triangle c41 c44 c45 N nudge 0 -2 steel
+triangle c41 c45 c42 N nudge 0 -2 steel
+triangle c44 c46 c45 N nudge 0 -2 steel
+triangle c46 c47 c45 N nudge 0 -2 steel
+triangle c46 c48 c49 N nudge 0 -2 steel
+triangle c46 c49 c47 N nudge 0 -2 steel
+triangle c48 c50 c51 N nudge 0 -2 steel
+triangle c48 c51 c49 N nudge 0 -2 steel
+triangle c50 c40 c51 N nudge 0 -2 steel
+triangle c40 c43 c51 N nudge 0 -2 steel
+triangle c43 c42 c52 N nudge 0 4 steel
+triangle c43 c52 c53 N nudge 0 4 steel
+triangle c42 c45 c54 N nudge 0 4 steel
+triangle c42 c54 c52 N nudge 0 4 steel
+triangle c45 c47 c54 N nudge 0 4 steel
+triangle c47 c55 c54 N nudge 0 4 steel
+triangle c47 c49 c56 N nudge 0 4 steel
+triangle c47 c56 c55 N nudge 0 4 steel
+triangle c49 c51 c57 N nudge 0 4 steel
+triangle c49 c57 c56 N nudge 0 4 steel
+triangle c51 c43 c57 N nudge 0 4 steel
+triangle c43 c53 c57 N nudge 0 4 steel
+triangle c53 c52 c58 N nudge 0 4 steel
+triangle c52 c59 c58 N nudge 0 4 steel
+triangle c52 c54 c60 N nudge 0 4 steel
+triangle c52 c60 c59 N nudge 0 4 steel
+triangle c54 c55 c61 N nudge 0 4 steel
+triangle c54 c61 c60 N nudge 0 4 steel
+triangle c55 c56 c62 N nudge 0 4 steel
+triangle c55 c62 c61 N nudge 0 4 steel
+triangle c56 c57 c63 N nudge 0 4 steel
+triangle c56 c63 c62 N nudge 0 4 steel
+triangle c57 c53 c63 N nudge 0 4 steel
+triangle c53 c58 c63 N nudge 0 4 steel
+triangle c40 c41 c44 N nudge 0 -2 steel
+triangle c40 c44 c46 N nudge 0 -2 steel
+triangle c40 c46 c48 N nudge 0 -2 steel
+triangle c40 c48 c50 N nudge 0 -2 steel
+triangle c58 c59 c60 N nudge 0 4 steel
+triangle c58 c60 c61 N nudge 0 4 steel
+triangle c58 c61 c62 N nudge 0 4 steel
+triangle c58 c62 c63 N nudge 0 4 steel
 
 # A shin of the SHORTY suit with its foot, from the knee; the ankle is at (0, 0, -3).
 solid diver_shin_0_0
@@ -10138,38 +10138,38 @@ triangle c35 c34 c37 O steel
 triangle c35 c37 c39 O steel
 triangle c35 c39 c41 O steel
 triangle c35 c41 c43 O steel
-triangle c44 c45 c46 O nudge 0 4
-triangle c44 c46 c47 O nudge 0 4
-triangle c45 c48 c49 O nudge 0 4
-triangle c45 c49 c46 O nudge 0 4
-triangle c48 c50 c49 O nudge 0 4
-triangle c50 c51 c49 O nudge 0 4
-triangle c50 c52 c53 O nudge 0 4
-triangle c50 c53 c51 O nudge 0 4
-triangle c52 c54 c55 O nudge 0 4
-triangle c52 c55 c53 O nudge 0 4
-triangle c54 c44 c55 O nudge 0 4
-triangle c44 c47 c55 O nudge 0 4
-triangle c47 c46 c56 O nudge 0 4
-triangle c46 c57 c56 O nudge 0 4
-triangle c46 c49 c58 O nudge 0 4
-triangle c46 c58 c57 O nudge 0 4
-triangle c49 c51 c59 O nudge 0 4
-triangle c49 c59 c58 O nudge 0 4
-triangle c51 c53 c59 O nudge 0 4
-triangle c53 c60 c59 O nudge 0 4
-triangle c53 c55 c61 O nudge 0 4
-triangle c53 c61 c60 O nudge 0 4
-triangle c55 c47 c56 O nudge 0 4
-triangle c55 c56 c61 O nudge 0 4
-triangle c44 c45 c48 O nudge 0 4
-triangle c44 c48 c50 O nudge 0 4
-triangle c44 c50 c52 O nudge 0 4
-triangle c44 c52 c54 O nudge 0 4
-triangle c56 c57 c58 O nudge 0 4
-triangle c56 c58 c59 O nudge 0 4
-triangle c56 c59 c60 O nudge 0 4
-triangle c56 c60 c61 O nudge 0 4
+triangle c44 c45 c46 O nudge 0 4 steel
+triangle c44 c46 c47 O nudge 0 4 steel
+triangle c45 c48 c49 O nudge 0 4 steel
+triangle c45 c49 c46 O nudge 0 4 steel
+triangle c48 c50 c49 O nudge 0 4 steel
+triangle c50 c51 c49 O nudge 0 4 steel
+triangle c50 c52 c53 O nudge 0 4 steel
+triangle c50 c53 c51 O nudge 0 4 steel
+triangle c52 c54 c55 O nudge 0 4 steel
+triangle c52 c55 c53 O nudge 0 4 steel
+triangle c54 c44 c55 O nudge 0 4 steel
+triangle c44 c47 c55 O nudge 0 4 steel
+triangle c47 c46 c56 O nudge 0 4 steel
+triangle c46 c57 c56 O nudge 0 4 steel
+triangle c46 c49 c58 O nudge 0 4 steel
+triangle c46 c58 c57 O nudge 0 4 steel
+triangle c49 c51 c59 O nudge 0 4 steel
+triangle c49 c59 c58 O nudge 0 4 steel
+triangle c51 c53 c59 O nudge 0 4 steel
+triangle c53 c60 c59 O nudge 0 4 steel
+triangle c53 c55 c61 O nudge 0 4 steel
+triangle c53 c61 c60 O nudge 0 4 steel
+triangle c55 c47 c56 O nudge 0 4 steel
+triangle c55 c56 c61 O nudge 0 4 steel
+triangle c44 c45 c48 O nudge 0 4 steel
+triangle c44 c48 c50 O nudge 0 4 steel
+triangle c44 c50 c52 O nudge 0 4 steel
+triangle c44 c52 c54 O nudge 0 4 steel
+triangle c56 c57 c58 O nudge 0 4 steel
+triangle c56 c58 c59 O nudge 0 4 steel
+triangle c56 c59 c60 O nudge 0 4 steel
+triangle c56 c60 c61 O nudge 0 4 steel
 triangle c62 c63 c64 M steel
 triangle c63 c65 c64 M steel
 triangle c63 c66 c67 M steel
@@ -10698,38 +10698,38 @@ corner c112 -0.65 -0.77 -1.98
 corner c113 -0.04 -0.95 -1.98
 corner c114 0.57 -0.77 -1.98
 corner c115 0.95 -0.29 -1.98
-triangle c0 c1 c2 L nudge 0 2
-triangle c0 c2 c3 L nudge 0 2
-triangle c1 c4 c5 L nudge 0 2
-triangle c1 c5 c2 L nudge 0 2
-triangle c4 c6 c5 L nudge 0 2
-triangle c6 c7 c5 L nudge 0 2
-triangle c6 c8 c9 L nudge 0 2
-triangle c6 c9 c7 L nudge 0 2
-triangle c8 c10 c11 L nudge 0 2
-triangle c8 c11 c9 L nudge 0 2
-triangle c10 c12 c13 L nudge 0 2
-triangle c10 c13 c11 L nudge 0 2
-triangle c12 c14 c13 L nudge 0 2
-triangle c14 c15 c13 L nudge 0 2
-triangle c14 c0 c3 L nudge 0 2
-triangle c14 c3 c15 L nudge 0 2
-triangle c3 c2 c16 L nudge 0 2
-triangle c2 c17 c16 L nudge 0 2
-triangle c2 c5 c18 L nudge 0 2
-triangle c2 c18 c17 L nudge 0 2
-triangle c5 c7 c19 L nudge 0 2
-triangle c5 c19 c18 L nudge 0 2
-triangle c7 c9 c20 L nudge 0 2
-triangle c7 c20 c19 L nudge 0 2
-triangle c9 c11 c20 L nudge 0 2
-triangle c11 c21 c20 L nudge 0 2
-triangle c11 c13 c22 L nudge 0 2
-triangle c11 c22 c21 L nudge 0 2
-triangle c13 c15 c23 L nudge 0 2
-triangle c13 c23 c22 L nudge 0 2
-triangle c15 c3 c16 L nudge 0 2
-triangle c15 c16 c23 L nudge 0 2
+triangle c0 c1 c2 L nudge 0 2 steel
+triangle c0 c2 c3 L nudge 0 2 steel
+triangle c1 c4 c5 L nudge 0 2 steel
+triangle c1 c5 c2 L nudge 0 2 steel
+triangle c4 c6 c5 L nudge 0 2 steel
+triangle c6 c7 c5 L nudge 0 2 steel
+triangle c6 c8 c9 L nudge 0 2 steel
+triangle c6 c9 c7 L nudge 0 2 steel
+triangle c8 c10 c11 L nudge 0 2 steel
+triangle c8 c11 c9 L nudge 0 2 steel
+triangle c10 c12 c13 L nudge 0 2 steel
+triangle c10 c13 c11 L nudge 0 2 steel
+triangle c12 c14 c13 L nudge 0 2 steel
+triangle c14 c15 c13 L nudge 0 2 steel
+triangle c14 c0 c3 L nudge 0 2 steel
+triangle c14 c3 c15 L nudge 0 2 steel
+triangle c3 c2 c16 L nudge 0 2 steel
+triangle c2 c17 c16 L nudge 0 2 steel
+triangle c2 c5 c18 L nudge 0 2 steel
+triangle c2 c18 c17 L nudge 0 2 steel
+triangle c5 c7 c19 L nudge 0 2 steel
+triangle c5 c19 c18 L nudge 0 2 steel
+triangle c7 c9 c20 L nudge 0 2 steel
+triangle c7 c20 c19 L nudge 0 2 steel
+triangle c9 c11 c20 L nudge 0 2 steel
+triangle c11 c21 c20 L nudge 0 2 steel
+triangle c11 c13 c22 L nudge 0 2 steel
+triangle c11 c22 c21 L nudge 0 2 steel
+triangle c13 c15 c23 L nudge 0 2 steel
+triangle c13 c23 c22 L nudge 0 2 steel
+triangle c15 c3 c16 L nudge 0 2 steel
+triangle c15 c16 c23 L nudge 0 2 steel
 triangle c16 c17 c24 K
 triangle c17 c25 c24 K
 triangle c17 c18 c26 K
@@ -10752,50 +10752,50 @@ triangle c24 c27 c28 K
 triangle c24 c28 c29 K
 triangle c24 c29 c30 K
 triangle c24 c30 c31 K
-triangle c32 c33 c34 N nudge 0 4
-triangle c32 c34 c35 N nudge 0 4
-triangle c33 c36 c37 N nudge 0 4
-triangle c33 c37 c34 N nudge 0 4
-triangle c36 c38 c37 N nudge 0 4
-triangle c38 c39 c37 N nudge 0 4
-triangle c38 c40 c41 N nudge 0 4
-triangle c38 c41 c39 N nudge 0 4
-triangle c40 c42 c43 N nudge 0 4
-triangle c40 c43 c41 N nudge 0 4
-triangle c42 c32 c43 N nudge 0 4
-triangle c32 c35 c43 N nudge 0 4
-triangle c35 c34 c44 N nudge 0 4
-triangle c34 c45 c44 N nudge 0 4
-triangle c34 c37 c46 N nudge 0 4
-triangle c34 c46 c45 N nudge 0 4
-triangle c37 c39 c47 N nudge 0 4
-triangle c37 c47 c46 N nudge 0 4
-triangle c39 c41 c47 N nudge 0 4
-triangle c41 c48 c47 N nudge 0 4
-triangle c41 c43 c49 N nudge 0 4
-triangle c41 c49 c48 N nudge 0 4
-triangle c43 c35 c44 N nudge 0 4
-triangle c43 c44 c49 N nudge 0 4
-triangle c44 c45 c50 N nudge 0 4
-triangle c45 c51 c50 N nudge 0 4
-triangle c45 c46 c52 N nudge 0 4
-triangle c45 c52 c51 N nudge 0 4
-triangle c46 c47 c53 N nudge 0 4
-triangle c46 c53 c52 N nudge 0 4
-triangle c47 c48 c53 N nudge 0 4
-triangle c48 c54 c53 N nudge 0 4
-triangle c48 c49 c55 N nudge 0 4
-triangle c48 c55 c54 N nudge 0 4
-triangle c49 c44 c50 N nudge 0 4
-triangle c49 c50 c55 N nudge 0 4
-triangle c32 c33 c36 N nudge 0 4
-triangle c32 c36 c38 N nudge 0 4
-triangle c32 c38 c40 N nudge 0 4
-triangle c32 c40 c42 N nudge 0 4
-triangle c50 c51 c52 N nudge 0 4
-triangle c50 c52 c53 N nudge 0 4
-triangle c50 c53 c54 N nudge 0 4
-triangle c50 c54 c55 N nudge 0 4
+triangle c32 c33 c34 N nudge 0 4 steel
+triangle c32 c34 c35 N nudge 0 4 steel
+triangle c33 c36 c37 N nudge 0 4 steel
+triangle c33 c37 c34 N nudge 0 4 steel
+triangle c36 c38 c37 N nudge 0 4 steel
+triangle c38 c39 c37 N nudge 0 4 steel
+triangle c38 c40 c41 N nudge 0 4 steel
+triangle c38 c41 c39 N nudge 0 4 steel
+triangle c40 c42 c43 N nudge 0 4 steel
+triangle c40 c43 c41 N nudge 0 4 steel
+triangle c42 c32 c43 N nudge 0 4 steel
+triangle c32 c35 c43 N nudge 0 4 steel
+triangle c35 c34 c44 N nudge 0 4 steel
+triangle c34 c45 c44 N nudge 0 4 steel
+triangle c34 c37 c46 N nudge 0 4 steel
+triangle c34 c46 c45 N nudge 0 4 steel
+triangle c37 c39 c47 N nudge 0 4 steel
+triangle c37 c47 c46 N nudge 0 4 steel
+triangle c39 c41 c47 N nudge 0 4 steel
+triangle c41 c48 c47 N nudge 0 4 steel
+triangle c41 c43 c49 N nudge 0 4 steel
+triangle c41 c49 c48 N nudge 0 4 steel
+triangle c43 c35 c44 N nudge 0 4 steel
+triangle c43 c44 c49 N nudge 0 4 steel
+triangle c44 c45 c50 N nudge 0 4 steel
+triangle c45 c51 c50 N nudge 0 4 steel
+triangle c45 c46 c52 N nudge 0 4 steel
+triangle c45 c52 c51 N nudge 0 4 steel
+triangle c46 c47 c53 N nudge 0 4 steel
+triangle c46 c53 c52 N nudge 0 4 steel
+triangle c47 c48 c53 N nudge 0 4 steel
+triangle c48 c54 c53 N nudge 0 4 steel
+triangle c48 c49 c55 N nudge 0 4 steel
+triangle c48 c55 c54 N nudge 0 4 steel
+triangle c49 c44 c50 N nudge 0 4 steel
+triangle c49 c50 c55 N nudge 0 4 steel
+triangle c32 c33 c36 N nudge 0 4 steel
+triangle c32 c36 c38 N nudge 0 4 steel
+triangle c32 c38 c40 N nudge 0 4 steel
+triangle c32 c40 c42 N nudge 0 4 steel
+triangle c50 c51 c52 N nudge 0 4 steel
+triangle c50 c52 c53 N nudge 0 4 steel
+triangle c50 c53 c54 N nudge 0 4 steel
+triangle c50 c54 c55 N nudge 0 4 steel
 triangle c56 c57 c58 M steel
 triangle c57 c59 c58 M steel
 triangle c57 c60 c61 M steel
@@ -10856,46 +10856,46 @@ triangle c84 c85 c95 K
 triangle c84 c95 c94 K
 triangle c85 c76 c86 K
 triangle c85 c86 c95 K
-triangle c86 c87 c96 N nudge 0 4
-triangle c87 c97 c96 N nudge 0 4
-triangle c87 c88 c97 N nudge 0 4
-triangle c88 c98 c97 N nudge 0 4
-triangle c88 c89 c98 N nudge 0 4
-triangle c89 c99 c98 N nudge 0 4
-triangle c89 c90 c99 N nudge 0 4
-triangle c90 c100 c99 N nudge 0 4
-triangle c90 c91 c101 N nudge 0 4
-triangle c90 c101 c100 N nudge 0 4
-triangle c91 c92 c102 N nudge 0 4
-triangle c91 c102 c101 N nudge 0 4
-triangle c92 c93 c103 N nudge 0 4
-triangle c92 c103 c102 N nudge 0 4
-triangle c93 c94 c104 N nudge 0 4
-triangle c93 c104 c103 N nudge 0 4
-triangle c94 c95 c105 N nudge 0 4
-triangle c94 c105 c104 N nudge 0 4
-triangle c95 c86 c96 N nudge 0 4
-triangle c95 c96 c105 N nudge 0 4
-triangle c96 c97 c106 N nudge 0 4
-triangle c97 c107 c106 N nudge 0 4
-triangle c97 c98 c107 N nudge 0 4
-triangle c98 c108 c107 N nudge 0 4
-triangle c98 c99 c109 N nudge 0 4
-triangle c98 c109 c108 N nudge 0 4
-triangle c99 c100 c110 N nudge 0 4
-triangle c99 c110 c109 N nudge 0 4
-triangle c100 c101 c111 N nudge 0 4
-triangle c100 c111 c110 N nudge 0 4
-triangle c101 c102 c111 N nudge 0 4
-triangle c102 c112 c111 N nudge 0 4
-triangle c102 c103 c112 N nudge 0 4
-triangle c103 c113 c112 N nudge 0 4
-triangle c103 c104 c114 N nudge 0 4
-triangle c103 c114 c113 N nudge 0 4
-triangle c104 c105 c115 N nudge 0 4
-triangle c104 c115 c114 N nudge 0 4
-triangle c105 c96 c106 N nudge 0 4
-triangle c105 c106 c115 N nudge 0 4
+triangle c86 c87 c96 N nudge 0 4 steel
+triangle c87 c97 c96 N nudge 0 4 steel
+triangle c87 c88 c97 N nudge 0 4 steel
+triangle c88 c98 c97 N nudge 0 4 steel
+triangle c88 c89 c98 N nudge 0 4 steel
+triangle c89 c99 c98 N nudge 0 4 steel
+triangle c89 c90 c99 N nudge 0 4 steel
+triangle c90 c100 c99 N nudge 0 4 steel
+triangle c90 c91 c101 N nudge 0 4 steel
+triangle c90 c101 c100 N nudge 0 4 steel
+triangle c91 c92 c102 N nudge 0 4 steel
+triangle c91 c102 c101 N nudge 0 4 steel
+triangle c92 c93 c103 N nudge 0 4 steel
+triangle c92 c103 c102 N nudge 0 4 steel
+triangle c93 c94 c104 N nudge 0 4 steel
+triangle c93 c104 c103 N nudge 0 4 steel
+triangle c94 c95 c105 N nudge 0 4 steel
+triangle c94 c105 c104 N nudge 0 4 steel
+triangle c95 c86 c96 N nudge 0 4 steel
+triangle c95 c96 c105 N nudge 0 4 steel
+triangle c96 c97 c106 N nudge 0 4 steel
+triangle c97 c107 c106 N nudge 0 4 steel
+triangle c97 c98 c107 N nudge 0 4 steel
+triangle c98 c108 c107 N nudge 0 4 steel
+triangle c98 c99 c109 N nudge 0 4 steel
+triangle c98 c109 c108 N nudge 0 4 steel
+triangle c99 c100 c110 N nudge 0 4 steel
+triangle c99 c110 c109 N nudge 0 4 steel
+triangle c100 c101 c111 N nudge 0 4 steel
+triangle c100 c111 c110 N nudge 0 4 steel
+triangle c101 c102 c111 N nudge 0 4 steel
+triangle c102 c112 c111 N nudge 0 4 steel
+triangle c102 c103 c112 N nudge 0 4 steel
+triangle c103 c113 c112 N nudge 0 4 steel
+triangle c103 c104 c114 N nudge 0 4 steel
+triangle c103 c114 c113 N nudge 0 4 steel
+triangle c104 c105 c115 N nudge 0 4 steel
+triangle c104 c115 c114 N nudge 0 4 steel
+triangle c105 c96 c106 N nudge 0 4 steel
+triangle c105 c106 c115 N nudge 0 4 steel
 triangle c56 c57 c60 K
 triangle c56 c60 c62 K
 triangle c56 c62 c64 K
@@ -10904,14 +10904,14 @@ triangle c56 c66 c68 K
 triangle c56 c68 c70 K
 triangle c56 c70 c72 K
 triangle c56 c72 c74 K
-triangle c106 c107 c108 N nudge 0 4
-triangle c106 c108 c109 N nudge 0 4
-triangle c106 c109 c110 N nudge 0 4
-triangle c106 c110 c111 N nudge 0 4
-triangle c106 c111 c112 N nudge 0 4
-triangle c106 c112 c113 N nudge 0 4
-triangle c106 c113 c114 N nudge 0 4
-triangle c106 c114 c115 N nudge 0 4
+triangle c106 c107 c108 N nudge 0 4 steel
+triangle c106 c108 c109 N nudge 0 4 steel
+triangle c106 c109 c110 N nudge 0 4 steel
+triangle c106 c110 c111 N nudge 0 4 steel
+triangle c106 c111 c112 N nudge 0 4 steel
+triangle c106 c112 c113 N nudge 0 4 steel
+triangle c106 c113 c114 N nudge 0 4 steel
+triangle c106 c114 c115 N nudge 0 4 steel
 
 # A diver's head in the SHORTY suit's mask, from the neck.
 solid diver_head_0_0
@@ -17178,88 +17178,88 @@ corner c249 1.12 1.56 2.13
 corner c250 1.12 1.69 2
 corner c251 1.12 2.03 2
 corner c252 1.3 1.86 2.3
-triangle c0 c1 c2 N nudge 0 -2
-triangle c1 c3 c2 N nudge 0 -2
-triangle c1 c4 c3 N nudge 0 -2
-triangle c4 c5 c3 N nudge 0 -2
-triangle c4 c6 c7 N nudge 0 -2
-triangle c4 c7 c5 N nudge 0 -2
-triangle c6 c8 c9 N nudge 0 -2
-triangle c6 c9 c7 N nudge 0 -2
-triangle c8 c10 c11 N nudge 0 -2
-triangle c8 c11 c9 N nudge 0 -2
-triangle c10 c12 c11 N nudge 0 -2
-triangle c12 c13 c11 N nudge 0 -2
-triangle c12 c14 c13 N nudge 0 -2
-triangle c14 c15 c13 N nudge 0 -2
-triangle c14 c16 c17 N nudge 0 -2
-triangle c14 c17 c15 N nudge 0 -2
-triangle c16 c18 c19 N nudge 0 -2
-triangle c16 c19 c17 N nudge 0 -2
-triangle c18 c0 c2 N nudge 0 -2
-triangle c18 c2 c19 N nudge 0 -2
-triangle c2 c3 c20 N nudge 0 4
-triangle c2 c20 c21 N nudge 0 4
-triangle c3 c5 c22 N nudge 0 4
-triangle c3 c22 c20 N nudge 0 4
-triangle c5 c7 c22 N nudge 0 4
-triangle c7 c23 c22 N nudge 0 4
-triangle c7 c9 c23 N nudge 0 4
-triangle c9 c24 c23 N nudge 0 4
-triangle c9 c11 c25 N nudge 0 4
-triangle c9 c25 c24 N nudge 0 4
-triangle c11 c13 c26 N nudge 0 4
-triangle c11 c26 c25 N nudge 0 4
-triangle c13 c15 c27 N nudge 0 4
-triangle c13 c27 c26 N nudge 0 4
-triangle c15 c17 c27 N nudge 0 4
-triangle c17 c28 c27 N nudge 0 4
-triangle c17 c19 c28 N nudge 0 4
-triangle c19 c29 c28 N nudge 0 4
-triangle c19 c2 c21 N nudge 0 4
-triangle c19 c21 c29 N nudge 0 4
-triangle c21 c20 c30 N nudge 0 4
-triangle c21 c30 c31 N nudge 0 4
-triangle c20 c22 c32 N nudge 0 4
-triangle c20 c32 c30 N nudge 0 4
-triangle c22 c23 c32 N nudge 0 4
-triangle c23 c33 c32 N nudge 0 4
-triangle c23 c24 c33 N nudge 0 4
-triangle c24 c34 c33 N nudge 0 4
-triangle c24 c25 c35 N nudge 0 4
-triangle c24 c35 c34 N nudge 0 4
-triangle c25 c26 c36 N nudge 0 4
-triangle c25 c36 c35 N nudge 0 4
-triangle c26 c27 c37 N nudge 0 4
-triangle c26 c37 c36 N nudge 0 4
-triangle c27 c28 c37 N nudge 0 4
-triangle c28 c38 c37 N nudge 0 4
-triangle c28 c29 c38 N nudge 0 4
-triangle c29 c39 c38 N nudge 0 4
-triangle c29 c21 c31 N nudge 0 4
-triangle c29 c31 c39 N nudge 0 4
-triangle c0 c1 c4 N nudge 0 -2
-triangle c0 c4 c6 N nudge 0 -2
-triangle c0 c6 c8 N nudge 0 -2
-triangle c0 c8 c10 N nudge 0 -2
-triangle c0 c10 c12 N nudge 0 -2
-triangle c0 c12 c14 N nudge 0 -2
-triangle c0 c14 c16 N nudge 0 -2
-triangle c0 c16 c18 N nudge 0 -2
+triangle c0 c1 c2 N nudge 0 -2 steel
+triangle c1 c3 c2 N nudge 0 -2 steel
+triangle c1 c4 c3 N nudge 0 -2 steel
+triangle c4 c5 c3 N nudge 0 -2 steel
+triangle c4 c6 c7 N nudge 0 -2 steel
+triangle c4 c7 c5 N nudge 0 -2 steel
+triangle c6 c8 c9 N nudge 0 -2 steel
+triangle c6 c9 c7 N nudge 0 -2 steel
+triangle c8 c10 c11 N nudge 0 -2 steel
+triangle c8 c11 c9 N nudge 0 -2 steel
+triangle c10 c12 c11 N nudge 0 -2 steel
+triangle c12 c13 c11 N nudge 0 -2 steel
+triangle c12 c14 c13 N nudge 0 -2 steel
+triangle c14 c15 c13 N nudge 0 -2 steel
+triangle c14 c16 c17 N nudge 0 -2 steel
+triangle c14 c17 c15 N nudge 0 -2 steel
+triangle c16 c18 c19 N nudge 0 -2 steel
+triangle c16 c19 c17 N nudge 0 -2 steel
+triangle c18 c0 c2 N nudge 0 -2 steel
+triangle c18 c2 c19 N nudge 0 -2 steel
+triangle c2 c3 c20 N nudge 0 4 steel
+triangle c2 c20 c21 N nudge 0 4 steel
+triangle c3 c5 c22 N nudge 0 4 steel
+triangle c3 c22 c20 N nudge 0 4 steel
+triangle c5 c7 c22 N nudge 0 4 steel
+triangle c7 c23 c22 N nudge 0 4 steel
+triangle c7 c9 c23 N nudge 0 4 steel
+triangle c9 c24 c23 N nudge 0 4 steel
+triangle c9 c11 c25 N nudge 0 4 steel
+triangle c9 c25 c24 N nudge 0 4 steel
+triangle c11 c13 c26 N nudge 0 4 steel
+triangle c11 c26 c25 N nudge 0 4 steel
+triangle c13 c15 c27 N nudge 0 4 steel
+triangle c13 c27 c26 N nudge 0 4 steel
+triangle c15 c17 c27 N nudge 0 4 steel
+triangle c17 c28 c27 N nudge 0 4 steel
+triangle c17 c19 c28 N nudge 0 4 steel
+triangle c19 c29 c28 N nudge 0 4 steel
+triangle c19 c2 c21 N nudge 0 4 steel
+triangle c19 c21 c29 N nudge 0 4 steel
+triangle c21 c20 c30 N nudge 0 4 steel
+triangle c21 c30 c31 N nudge 0 4 steel
+triangle c20 c22 c32 N nudge 0 4 steel
+triangle c20 c32 c30 N nudge 0 4 steel
+triangle c22 c23 c32 N nudge 0 4 steel
+triangle c23 c33 c32 N nudge 0 4 steel
+triangle c23 c24 c33 N nudge 0 4 steel
+triangle c24 c34 c33 N nudge 0 4 steel
+triangle c24 c25 c35 N nudge 0 4 steel
+triangle c24 c35 c34 N nudge 0 4 steel
+triangle c25 c26 c36 N nudge 0 4 steel
+triangle c25 c36 c35 N nudge 0 4 steel
+triangle c26 c27 c37 N nudge 0 4 steel
+triangle c26 c37 c36 N nudge 0 4 steel
+triangle c27 c28 c37 N nudge 0 4 steel
+triangle c28 c38 c37 N nudge 0 4 steel
+triangle c28 c29 c38 N nudge 0 4 steel
+triangle c29 c39 c38 N nudge 0 4 steel
+triangle c29 c21 c31 N nudge 0 4 steel
+triangle c29 c31 c39 N nudge 0 4 steel
+triangle c0 c1 c4 N nudge 0 -2 steel
+triangle c0 c4 c6 N nudge 0 -2 steel
+triangle c0 c6 c8 N nudge 0 -2 steel
+triangle c0 c8 c10 N nudge 0 -2 steel
+triangle c0 c10 c12 N nudge 0 -2 steel
+triangle c0 c12 c14 N nudge 0 -2 steel
+triangle c0 c14 c16 N nudge 0 -2 steel
+triangle c0 c16 c18 N nudge 0 -2 steel
 triangle c40 c41 c42 6
 triangle c40 c42 c43 6
 triangle c41 c44 c45 6
 triangle c41 c45 c42 6
-triangle c44 c46 c45 L nudge 0 2
-triangle c46 c47 c45 L nudge 0 2
-triangle c46 c48 c47 L nudge 0 2
-triangle c48 c49 c47 L nudge 0 2
-triangle c48 c50 c51 L nudge 0 2
-triangle c48 c51 c49 L nudge 0 2
-triangle c50 c52 c53 L nudge 0 2
-triangle c50 c53 c51 L nudge 0 2
-triangle c52 c54 c55 L nudge 0 2
-triangle c52 c55 c53 L nudge 0 2
+triangle c44 c46 c45 L nudge 0 2 steel
+triangle c46 c47 c45 L nudge 0 2 steel
+triangle c46 c48 c47 L nudge 0 2 steel
+triangle c48 c49 c47 L nudge 0 2 steel
+triangle c48 c50 c51 L nudge 0 2 steel
+triangle c48 c51 c49 L nudge 0 2 steel
+triangle c50 c52 c53 L nudge 0 2 steel
+triangle c50 c53 c51 L nudge 0 2 steel
+triangle c52 c54 c55 L nudge 0 2 steel
+triangle c52 c55 c53 L nudge 0 2 steel
 triangle c54 c56 c55 6
 triangle c56 c57 c55 6
 triangle c56 c58 c57 6
@@ -17270,16 +17270,16 @@ triangle c43 c42 c60 6
 triangle c43 c60 c61 6
 triangle c42 c45 c62 6
 triangle c42 c62 c60 6
-triangle c45 c47 c62 L nudge 0 2
-triangle c47 c63 c62 L nudge 0 2
-triangle c47 c49 c63 L nudge 0 2
-triangle c49 c64 c63 L nudge 0 2
-triangle c49 c51 c65 L nudge 0 2
-triangle c49 c65 c64 L nudge 0 2
-triangle c51 c53 c66 L nudge 0 2
-triangle c51 c66 c65 L nudge 0 2
-triangle c53 c55 c67 L nudge 0 2
-triangle c53 c67 c66 L nudge 0 2
+triangle c45 c47 c62 L nudge 0 2 steel
+triangle c47 c63 c62 L nudge 0 2 steel
+triangle c47 c49 c63 L nudge 0 2 steel
+triangle c49 c64 c63 L nudge 0 2 steel
+triangle c49 c51 c65 L nudge 0 2 steel
+triangle c49 c65 c64 L nudge 0 2 steel
+triangle c51 c53 c66 L nudge 0 2 steel
+triangle c51 c66 c65 L nudge 0 2 steel
+triangle c53 c55 c67 L nudge 0 2 steel
+triangle c53 c67 c66 L nudge 0 2 steel
 triangle c55 c57 c67 6
 triangle c57 c68 c67 6
 triangle c57 c59 c68 6
@@ -17290,16 +17290,16 @@ triangle c61 c60 c70 6
 triangle c60 c71 c70 6
 triangle c60 c62 c71 6
 triangle c62 c72 c71 6
-triangle c62 c63 c73 L nudge 0 2
-triangle c62 c73 c72 L nudge 0 2
-triangle c63 c64 c74 L nudge 0 2
-triangle c63 c74 c73 L nudge 0 2
-triangle c64 c65 c75 L nudge 0 2
-triangle c64 c75 c74 L nudge 0 2
-triangle c65 c66 c75 L nudge 0 2
-triangle c66 c76 c75 L nudge 0 2
-triangle c66 c67 c76 L nudge 0 2
-triangle c67 c77 c76 L nudge 0 2
+triangle c62 c63 c73 L nudge 0 2 steel
+triangle c62 c73 c72 L nudge 0 2 steel
+triangle c63 c64 c74 L nudge 0 2 steel
+triangle c63 c74 c73 L nudge 0 2 steel
+triangle c64 c65 c75 L nudge 0 2 steel
+triangle c64 c75 c74 L nudge 0 2 steel
+triangle c65 c66 c75 L nudge 0 2 steel
+triangle c66 c76 c75 L nudge 0 2 steel
+triangle c66 c67 c76 L nudge 0 2 steel
+triangle c67 c77 c76 L nudge 0 2 steel
 triangle c67 c68 c78 6
 triangle c67 c78 c77 6
 triangle c68 c69 c79 6
@@ -17310,164 +17310,164 @@ triangle c70 c71 c80 6 nudge 0 -7 paint
 triangle c71 c81 c80 6 nudge 0 -7 paint
 triangle c71 c72 c81 6 nudge 0 -7 paint
 triangle c72 c82 c81 6 nudge 0 -7 paint
-triangle c72 c73 c83 L nudge 0 2
-triangle c72 c83 c82 L nudge 0 2
-triangle c73 c74 c84 L nudge 0 2
-triangle c73 c84 c83 L nudge 0 2
-triangle c74 c75 c85 L nudge 0 2
-triangle c74 c85 c84 L nudge 0 2
-triangle c75 c76 c85 L nudge 0 2
-triangle c76 c86 c85 L nudge 0 2
-triangle c76 c77 c86 L nudge 0 2
-triangle c77 c87 c86 L nudge 0 2
+triangle c72 c73 c83 L nudge 0 2 steel
+triangle c72 c83 c82 L nudge 0 2 steel
+triangle c73 c74 c84 L nudge 0 2 steel
+triangle c73 c84 c83 L nudge 0 2 steel
+triangle c74 c75 c85 L nudge 0 2 steel
+triangle c74 c85 c84 L nudge 0 2 steel
+triangle c75 c76 c85 L nudge 0 2 steel
+triangle c76 c86 c85 L nudge 0 2 steel
+triangle c76 c77 c86 L nudge 0 2 steel
+triangle c77 c87 c86 L nudge 0 2 steel
 triangle c77 c78 c88 6 nudge 0 -7 paint
 triangle c77 c88 c87 6 nudge 0 -7 paint
 triangle c78 c79 c89 6 nudge 0 -7 paint
 triangle c78 c89 c88 6 nudge 0 -7 paint
 triangle c79 c70 c80 6 nudge 0 -7 paint
 triangle c79 c80 c89 6 nudge 0 -7 paint
-triangle c80 c81 c90 L nudge 0 2
-triangle c81 c82 c90 L nudge 0 2
-triangle c82 c83 c90 L nudge 0 2
-triangle c83 c84 c90 L nudge 0 2
-triangle c84 c85 c90 L nudge 0 2
-triangle c85 c86 c90 L nudge 0 2
-triangle c86 c87 c90 L nudge 0 2
-triangle c87 c88 c90 L nudge 0 2
-triangle c88 c89 c90 L nudge 0 2
-triangle c89 c80 c90 L nudge 0 2
-triangle c91 c92 c93 N nudge 0 4
-triangle c92 c94 c93 N nudge 0 4
-triangle c92 c95 c96 N nudge 0 4
-triangle c92 c96 c94 N nudge 0 4
-triangle c95 c97 c98 N nudge 0 4
-triangle c95 c98 c96 N nudge 0 4
-triangle c93 c94 c99 N nudge 0 4
-triangle c94 c100 c99 N nudge 0 4
-triangle c94 c96 c101 N nudge 0 4
-triangle c94 c101 c100 N nudge 0 4
-triangle c96 c98 c102 N nudge 0 4
-triangle c96 c102 c101 N nudge 0 4
-triangle c99 c100 c103 N nudge 0 4
-triangle c100 c104 c103 N nudge 0 4
-triangle c100 c101 c105 N nudge 0 4
-triangle c100 c105 c104 N nudge 0 4
-triangle c101 c102 c106 N nudge 0 4
-triangle c101 c106 c105 N nudge 0 4
-triangle c103 c104 c107 N nudge 0 4
-triangle c104 c108 c107 N nudge 0 4
-triangle c104 c105 c109 N nudge 0 4
-triangle c104 c109 c108 N nudge 0 4
-triangle c105 c106 c110 N nudge 0 4
-triangle c105 c110 c109 N nudge 0 4
-triangle c107 c108 c111 N nudge 0 4
-triangle c107 c111 c112 N nudge 0 4
-triangle c108 c109 c113 N nudge 0 4
-triangle c108 c113 c111 N nudge 0 4
-triangle c109 c110 c113 N nudge 0 4
-triangle c110 c114 c113 N nudge 0 4
-triangle c112 c111 c115 N nudge 0 4
-triangle c112 c115 c116 N nudge 0 4
-triangle c111 c113 c117 N nudge 0 4
-triangle c111 c117 c115 N nudge 0 4
-triangle c113 c114 c118 N nudge 0 4
-triangle c113 c118 c117 N nudge 0 4
-triangle c116 c115 c119 N nudge 0 4
-triangle c115 c120 c119 N nudge 0 4
-triangle c115 c117 c121 N nudge 0 4
-triangle c115 c121 c120 N nudge 0 4
-triangle c117 c118 c122 N nudge 0 4
-triangle c117 c122 c121 N nudge 0 4
-triangle c119 c120 c123 N nudge 0 4
-triangle c119 c123 c124 N nudge 0 4
-triangle c120 c121 c125 N nudge 0 4
-triangle c120 c125 c123 N nudge 0 4
-triangle c121 c122 c125 N nudge 0 4
-triangle c122 c126 c125 N nudge 0 4
-triangle c124 c123 c127 N nudge 0 4
-triangle c124 c127 c128 N nudge 0 4
-triangle c123 c125 c129 N nudge 0 4
-triangle c123 c129 c127 N nudge 0 4
-triangle c125 c126 c129 N nudge 0 4
-triangle c126 c130 c129 N nudge 0 4
-triangle c128 c127 c131 N nudge 0 4
-triangle c128 c131 c132 N nudge 0 4
-triangle c127 c129 c133 N nudge 0 4
-triangle c127 c133 c131 N nudge 0 4
-triangle c129 c130 c133 N nudge 0 4
-triangle c130 c134 c133 N nudge 0 4
-triangle c132 c131 c135 N nudge 0 4
-triangle c132 c135 c136 N nudge 0 4
-triangle c131 c133 c137 N nudge 0 4
-triangle c131 c137 c135 N nudge 0 4
-triangle c133 c134 c137 N nudge 0 4
-triangle c134 c138 c137 N nudge 0 4
-triangle c139 c140 c141 N nudge 0 4
-triangle c140 c142 c141 N nudge 0 4
-triangle c140 c143 c144 N nudge 0 4
-triangle c140 c144 c142 N nudge 0 4
-triangle c143 c145 c146 N nudge 0 4
-triangle c143 c146 c144 N nudge 0 4
-triangle c141 c142 c147 N nudge 0 4
-triangle c142 c148 c147 N nudge 0 4
-triangle c142 c144 c149 N nudge 0 4
-triangle c142 c149 c148 N nudge 0 4
-triangle c144 c146 c150 N nudge 0 4
-triangle c144 c150 c149 N nudge 0 4
-triangle c147 c148 c151 N nudge 0 4
-triangle c148 c152 c151 N nudge 0 4
-triangle c148 c149 c153 N nudge 0 4
-triangle c148 c153 c152 N nudge 0 4
-triangle c149 c150 c154 N nudge 0 4
-triangle c149 c154 c153 N nudge 0 4
-triangle c151 c152 c155 N nudge 0 4
-triangle c152 c156 c155 N nudge 0 4
-triangle c152 c153 c157 N nudge 0 4
-triangle c152 c157 c156 N nudge 0 4
-triangle c153 c154 c158 N nudge 0 4
-triangle c153 c158 c157 N nudge 0 4
-triangle c155 c156 c159 N nudge 0 4
-triangle c155 c159 c160 N nudge 0 4
-triangle c156 c157 c161 N nudge 0 4
-triangle c156 c161 c159 N nudge 0 4
-triangle c157 c158 c161 N nudge 0 4
-triangle c158 c162 c161 N nudge 0 4
-triangle c160 c159 c163 N nudge 0 4
-triangle c160 c163 c164 N nudge 0 4
-triangle c159 c161 c165 N nudge 0 4
-triangle c159 c165 c163 N nudge 0 4
-triangle c161 c162 c166 N nudge 0 4
-triangle c161 c166 c165 N nudge 0 4
-triangle c164 c163 c167 N nudge 0 4
-triangle c163 c168 c167 N nudge 0 4
-triangle c163 c165 c169 N nudge 0 4
-triangle c163 c169 c168 N nudge 0 4
-triangle c165 c166 c170 N nudge 0 4
-triangle c165 c170 c169 N nudge 0 4
-triangle c167 c168 c171 N nudge 0 4
-triangle c167 c171 c172 N nudge 0 4
-triangle c168 c169 c173 N nudge 0 4
-triangle c168 c173 c171 N nudge 0 4
-triangle c169 c170 c173 N nudge 0 4
-triangle c170 c174 c173 N nudge 0 4
-triangle c172 c171 c175 N nudge 0 4
-triangle c172 c175 c176 N nudge 0 4
-triangle c171 c173 c177 N nudge 0 4
-triangle c171 c177 c175 N nudge 0 4
-triangle c173 c174 c177 N nudge 0 4
-triangle c174 c178 c177 N nudge 0 4
-triangle c176 c175 c179 N nudge 0 4
-triangle c176 c179 c180 N nudge 0 4
-triangle c175 c177 c181 N nudge 0 4
-triangle c175 c181 c179 N nudge 0 4
-triangle c177 c178 c181 N nudge 0 4
-triangle c178 c182 c181 N nudge 0 4
-triangle c180 c179 c183 N nudge 0 4
-triangle c180 c183 c184 N nudge 0 4
-triangle c179 c181 c185 N nudge 0 4
-triangle c179 c185 c183 N nudge 0 4
-triangle c181 c182 c185 N nudge 0 4
-triangle c182 c186 c185 N nudge 0 4
+triangle c80 c81 c90 L nudge 0 2 steel
+triangle c81 c82 c90 L nudge 0 2 steel
+triangle c82 c83 c90 L nudge 0 2 steel
+triangle c83 c84 c90 L nudge 0 2 steel
+triangle c84 c85 c90 L nudge 0 2 steel
+triangle c85 c86 c90 L nudge 0 2 steel
+triangle c86 c87 c90 L nudge 0 2 steel
+triangle c87 c88 c90 L nudge 0 2 steel
+triangle c88 c89 c90 L nudge 0 2 steel
+triangle c89 c80 c90 L nudge 0 2 steel
+triangle c91 c92 c93 N nudge 0 4 steel
+triangle c92 c94 c93 N nudge 0 4 steel
+triangle c92 c95 c96 N nudge 0 4 steel
+triangle c92 c96 c94 N nudge 0 4 steel
+triangle c95 c97 c98 N nudge 0 4 steel
+triangle c95 c98 c96 N nudge 0 4 steel
+triangle c93 c94 c99 N nudge 0 4 steel
+triangle c94 c100 c99 N nudge 0 4 steel
+triangle c94 c96 c101 N nudge 0 4 steel
+triangle c94 c101 c100 N nudge 0 4 steel
+triangle c96 c98 c102 N nudge 0 4 steel
+triangle c96 c102 c101 N nudge 0 4 steel
+triangle c99 c100 c103 N nudge 0 4 steel
+triangle c100 c104 c103 N nudge 0 4 steel
+triangle c100 c101 c105 N nudge 0 4 steel
+triangle c100 c105 c104 N nudge 0 4 steel
+triangle c101 c102 c106 N nudge 0 4 steel
+triangle c101 c106 c105 N nudge 0 4 steel
+triangle c103 c104 c107 N nudge 0 4 steel
+triangle c104 c108 c107 N nudge 0 4 steel
+triangle c104 c105 c109 N nudge 0 4 steel
+triangle c104 c109 c108 N nudge 0 4 steel
+triangle c105 c106 c110 N nudge 0 4 steel
+triangle c105 c110 c109 N nudge 0 4 steel
+triangle c107 c108 c111 N nudge 0 4 steel
+triangle c107 c111 c112 N nudge 0 4 steel
+triangle c108 c109 c113 N nudge 0 4 steel
+triangle c108 c113 c111 N nudge 0 4 steel
+triangle c109 c110 c113 N nudge 0 4 steel
+triangle c110 c114 c113 N nudge 0 4 steel
+triangle c112 c111 c115 N nudge 0 4 steel
+triangle c112 c115 c116 N nudge 0 4 steel
+triangle c111 c113 c117 N nudge 0 4 steel
+triangle c111 c117 c115 N nudge 0 4 steel
+triangle c113 c114 c118 N nudge 0 4 steel
+triangle c113 c118 c117 N nudge 0 4 steel
+triangle c116 c115 c119 N nudge 0 4 steel
+triangle c115 c120 c119 N nudge 0 4 steel
+triangle c115 c117 c121 N nudge 0 4 steel
+triangle c115 c121 c120 N nudge 0 4 steel
+triangle c117 c118 c122 N nudge 0 4 steel
+triangle c117 c122 c121 N nudge 0 4 steel
+triangle c119 c120 c123 N nudge 0 4 steel
+triangle c119 c123 c124 N nudge 0 4 steel
+triangle c120 c121 c125 N nudge 0 4 steel
+triangle c120 c125 c123 N nudge 0 4 steel
+triangle c121 c122 c125 N nudge 0 4 steel
+triangle c122 c126 c125 N nudge 0 4 steel
+triangle c124 c123 c127 N nudge 0 4 steel
+triangle c124 c127 c128 N nudge 0 4 steel
+triangle c123 c125 c129 N nudge 0 4 steel
+triangle c123 c129 c127 N nudge 0 4 steel
+triangle c125 c126 c129 N nudge 0 4 steel
+triangle c126 c130 c129 N nudge 0 4 steel
+triangle c128 c127 c131 N nudge 0 4 steel
+triangle c128 c131 c132 N nudge 0 4 steel
+triangle c127 c129 c133 N nudge 0 4 steel
+triangle c127 c133 c131 N nudge 0 4 steel
+triangle c129 c130 c133 N nudge 0 4 steel
+triangle c130 c134 c133 N nudge 0 4 steel
+triangle c132 c131 c135 N nudge 0 4 steel
+triangle c132 c135 c136 N nudge 0 4 steel
+triangle c131 c133 c137 N nudge 0 4 steel
+triangle c131 c137 c135 N nudge 0 4 steel
+triangle c133 c134 c137 N nudge 0 4 steel
+triangle c134 c138 c137 N nudge 0 4 steel
+triangle c139 c140 c141 N nudge 0 4 steel
+triangle c140 c142 c141 N nudge 0 4 steel
+triangle c140 c143 c144 N nudge 0 4 steel
+triangle c140 c144 c142 N nudge 0 4 steel
+triangle c143 c145 c146 N nudge 0 4 steel
+triangle c143 c146 c144 N nudge 0 4 steel
+triangle c141 c142 c147 N nudge 0 4 steel
+triangle c142 c148 c147 N nudge 0 4 steel
+triangle c142 c144 c149 N nudge 0 4 steel
+triangle c142 c149 c148 N nudge 0 4 steel
+triangle c144 c146 c150 N nudge 0 4 steel
+triangle c144 c150 c149 N nudge 0 4 steel
+triangle c147 c148 c151 N nudge 0 4 steel
+triangle c148 c152 c151 N nudge 0 4 steel
+triangle c148 c149 c153 N nudge 0 4 steel
+triangle c148 c153 c152 N nudge 0 4 steel
+triangle c149 c150 c154 N nudge 0 4 steel
+triangle c149 c154 c153 N nudge 0 4 steel
+triangle c151 c152 c155 N nudge 0 4 steel
+triangle c152 c156 c155 N nudge 0 4 steel
+triangle c152 c153 c157 N nudge 0 4 steel
+triangle c152 c157 c156 N nudge 0 4 steel
+triangle c153 c154 c158 N nudge 0 4 steel
+triangle c153 c158 c157 N nudge 0 4 steel
+triangle c155 c156 c159 N nudge 0 4 steel
+triangle c155 c159 c160 N nudge 0 4 steel
+triangle c156 c157 c161 N nudge 0 4 steel
+triangle c156 c161 c159 N nudge 0 4 steel
+triangle c157 c158 c161 N nudge 0 4 steel
+triangle c158 c162 c161 N nudge 0 4 steel
+triangle c160 c159 c163 N nudge 0 4 steel
+triangle c160 c163 c164 N nudge 0 4 steel
+triangle c159 c161 c165 N nudge 0 4 steel
+triangle c159 c165 c163 N nudge 0 4 steel
+triangle c161 c162 c166 N nudge 0 4 steel
+triangle c161 c166 c165 N nudge 0 4 steel
+triangle c164 c163 c167 N nudge 0 4 steel
+triangle c163 c168 c167 N nudge 0 4 steel
+triangle c163 c165 c169 N nudge 0 4 steel
+triangle c163 c169 c168 N nudge 0 4 steel
+triangle c165 c166 c170 N nudge 0 4 steel
+triangle c165 c170 c169 N nudge 0 4 steel
+triangle c167 c168 c171 N nudge 0 4 steel
+triangle c167 c171 c172 N nudge 0 4 steel
+triangle c168 c169 c173 N nudge 0 4 steel
+triangle c168 c173 c171 N nudge 0 4 steel
+triangle c169 c170 c173 N nudge 0 4 steel
+triangle c170 c174 c173 N nudge 0 4 steel
+triangle c172 c171 c175 N nudge 0 4 steel
+triangle c172 c175 c176 N nudge 0 4 steel
+triangle c171 c173 c177 N nudge 0 4 steel
+triangle c171 c177 c175 N nudge 0 4 steel
+triangle c173 c174 c177 N nudge 0 4 steel
+triangle c174 c178 c177 N nudge 0 4 steel
+triangle c176 c175 c179 N nudge 0 4 steel
+triangle c176 c179 c180 N nudge 0 4 steel
+triangle c175 c177 c181 N nudge 0 4 steel
+triangle c175 c181 c179 N nudge 0 4 steel
+triangle c177 c178 c181 N nudge 0 4 steel
+triangle c178 c182 c181 N nudge 0 4 steel
+triangle c180 c179 c183 N nudge 0 4 steel
+triangle c180 c183 c184 N nudge 0 4 steel
+triangle c179 c181 c185 N nudge 0 4 steel
+triangle c179 c185 c183 N nudge 0 4 steel
+triangle c181 c182 c185 N nudge 0 4 steel
+triangle c182 c186 c185 N nudge 0 4 steel
 triangle c187 c188 c189 L steel
 triangle c187 c189 c190 L steel
 triangle c188 c191 c192 L steel
@@ -19237,22 +19237,22 @@ triangle c12 c14 c15 N steel
 triangle c12 c15 c13 N steel
 triangle c14 c0 c3 N steel
 triangle c14 c3 c15 N steel
-triangle c3 c2 c16 N nudge 0 4
-triangle c3 c16 c17 N nudge 0 4
-triangle c2 c5 c18 N nudge 0 4
-triangle c2 c18 c16 N nudge 0 4
-triangle c5 c7 c19 N nudge 0 4
-triangle c5 c19 c18 N nudge 0 4
-triangle c7 c9 c19 N nudge 0 4
-triangle c9 c20 c19 N nudge 0 4
-triangle c9 c11 c21 N nudge 0 4
-triangle c9 c21 c20 N nudge 0 4
-triangle c11 c13 c22 N nudge 0 4
-triangle c11 c22 c21 N nudge 0 4
-triangle c13 c15 c23 N nudge 0 4
-triangle c13 c23 c22 N nudge 0 4
-triangle c15 c3 c23 N nudge 0 4
-triangle c3 c17 c23 N nudge 0 4
+triangle c3 c2 c16 N nudge 0 4 steel
+triangle c3 c16 c17 N nudge 0 4 steel
+triangle c2 c5 c18 N nudge 0 4 steel
+triangle c2 c18 c16 N nudge 0 4 steel
+triangle c5 c7 c19 N nudge 0 4 steel
+triangle c5 c19 c18 N nudge 0 4 steel
+triangle c7 c9 c19 N nudge 0 4 steel
+triangle c9 c20 c19 N nudge 0 4 steel
+triangle c9 c11 c21 N nudge 0 4 steel
+triangle c9 c21 c20 N nudge 0 4 steel
+triangle c11 c13 c22 N nudge 0 4 steel
+triangle c11 c22 c21 N nudge 0 4 steel
+triangle c13 c15 c23 N nudge 0 4 steel
+triangle c13 c23 c22 N nudge 0 4 steel
+triangle c15 c3 c23 N nudge 0 4 steel
+triangle c3 c17 c23 N nudge 0 4 steel
 triangle c17 c16 c24 O steel
 triangle c17 c24 c25 O steel
 triangle c16 c18 c26 O steel
@@ -19930,50 +19930,50 @@ corner c76 5.48 1.28 -0.29
 corner c77 5.48 1.08 -0.31
 corner c78 6.72 1.36 -0.29
 corner c79 6.72 1.16 -0.31
-triangle c0 c1 c2 L nudge 0 -4
-triangle c1 c3 c2 L nudge 0 -4
+triangle c0 c1 c2 L nudge 0 -4 steel
+triangle c1 c3 c2 L nudge 0 -4 steel
 triangle c1 c4 c5 L steel
 triangle c1 c5 c3 L steel
 triangle c4 c6 c7 L steel
 triangle c4 c7 c5 L steel
 triangle c6 c8 c9 L steel
 triangle c6 c9 c7 L steel
-triangle c8 c10 c11 L nudge 0 -4
-triangle c8 c11 c9 L nudge 0 -4
-triangle c10 c12 c13 L nudge 0 -4
-triangle c10 c13 c11 L nudge 0 -4
-triangle c12 c14 c15 L nudge 0 -4
-triangle c12 c15 c13 L nudge 0 -4
-triangle c14 c0 c15 L nudge 0 -4
-triangle c0 c2 c15 L nudge 0 -4
-triangle c2 c3 c16 L nudge 0 -4
-triangle c2 c16 c17 L nudge 0 -4
+triangle c8 c10 c11 L nudge 0 -4 steel
+triangle c8 c11 c9 L nudge 0 -4 steel
+triangle c10 c12 c13 L nudge 0 -4 steel
+triangle c10 c13 c11 L nudge 0 -4 steel
+triangle c12 c14 c15 L nudge 0 -4 steel
+triangle c12 c15 c13 L nudge 0 -4 steel
+triangle c14 c0 c15 L nudge 0 -4 steel
+triangle c0 c2 c15 L nudge 0 -4 steel
+triangle c2 c3 c16 L nudge 0 -4 steel
+triangle c2 c16 c17 L nudge 0 -4 steel
 triangle c3 c5 c18 L steel
 triangle c3 c18 c16 L steel
 triangle c5 c7 c19 L steel
 triangle c5 c19 c18 L steel
 triangle c7 c9 c19 L steel
 triangle c9 c20 c19 L steel
-triangle c9 c11 c20 L nudge 0 -4
-triangle c11 c21 c20 L nudge 0 -4
-triangle c11 c13 c21 L nudge 0 -4
-triangle c13 c22 c21 L nudge 0 -4
-triangle c13 c15 c23 L nudge 0 -4
-triangle c13 c23 c22 L nudge 0 -4
-triangle c15 c2 c17 L nudge 0 -4
-triangle c15 c17 c23 L nudge 0 -4
+triangle c9 c11 c20 L nudge 0 -4 steel
+triangle c11 c21 c20 L nudge 0 -4 steel
+triangle c11 c13 c21 L nudge 0 -4 steel
+triangle c13 c22 c21 L nudge 0 -4 steel
+triangle c13 c15 c23 L nudge 0 -4 steel
+triangle c13 c23 c22 L nudge 0 -4 steel
+triangle c15 c2 c17 L nudge 0 -4 steel
+triangle c15 c17 c23 L nudge 0 -4 steel
 triangle c0 c1 c4 L steel
 triangle c0 c4 c6 L steel
 triangle c0 c6 c8 L steel
-triangle c0 c8 c10 L nudge 0 -4
-triangle c0 c10 c12 L nudge 0 -4
-triangle c0 c12 c14 L nudge 0 -4
+triangle c0 c8 c10 L nudge 0 -4 steel
+triangle c0 c10 c12 L nudge 0 -4 steel
+triangle c0 c12 c14 L nudge 0 -4 steel
 triangle c17 c16 c18 L steel
 triangle c17 c18 c19 L steel
 triangle c17 c19 c20 L steel
-triangle c17 c20 c21 L nudge 0 -4
-triangle c17 c21 c22 L nudge 0 -4
-triangle c17 c22 c23 L nudge 0 -4
+triangle c17 c20 c21 L nudge 0 -4 steel
+triangle c17 c21 c22 L nudge 0 -4 steel
+triangle c17 c22 c23 L nudge 0 -4 steel
 triangle c24 c25 c26 K
 triangle c25 c27 c26 K
 triangle c25 c28 c29 L steel
@@ -21262,57 +21262,57 @@ triangle c49 c51 c52 N steel
 triangle c49 c52 c53 N steel
 triangle c54 c55 c56 O steel
 triangle c54 c56 c57 O steel
-triangle c55 c58 c59 O nudge 0 9
-triangle c55 c59 c56 O nudge 0 9
-triangle c58 c60 c61 O nudge 0 9
-triangle c58 c61 c59 O nudge 0 9
+triangle c55 c58 c59 O nudge 0 9 steel
+triangle c55 c59 c56 O nudge 0 9 steel
+triangle c58 c60 c61 O nudge 0 9 steel
+triangle c58 c61 c59 O nudge 0 9 steel
 triangle c60 c62 c63 O steel
 triangle c60 c63 c61 O steel
 triangle c62 c54 c57 O steel
 triangle c62 c57 c63 O steel
 triangle c57 c56 c64 O steel
 triangle c56 c65 c64 O steel
-triangle c56 c59 c66 O nudge 0 9
-triangle c56 c66 c65 O nudge 0 9
-triangle c59 c61 c66 O nudge 0 9
-triangle c61 c67 c66 O nudge 0 9
+triangle c56 c59 c66 O nudge 0 9 steel
+triangle c56 c66 c65 O nudge 0 9 steel
+triangle c59 c61 c66 O nudge 0 9 steel
+triangle c61 c67 c66 O nudge 0 9 steel
 triangle c61 c63 c68 O steel
 triangle c61 c68 c67 O steel
 triangle c63 c57 c64 O steel
 triangle c63 c64 c68 O steel
 triangle c64 c65 c69 O steel
 triangle c64 c69 c70 O steel
-triangle c65 c66 c71 O nudge 0 9
-triangle c65 c71 c69 O nudge 0 9
-triangle c66 c67 c72 O nudge 0 9
-triangle c66 c72 c71 O nudge 0 9
+triangle c65 c66 c71 O nudge 0 9 steel
+triangle c65 c71 c69 O nudge 0 9 steel
+triangle c66 c67 c72 O nudge 0 9 steel
+triangle c66 c72 c71 O nudge 0 9 steel
 triangle c67 c68 c72 O steel
 triangle c68 c73 c72 O steel
 triangle c68 c64 c70 O steel
 triangle c68 c70 c73 O steel
 triangle c70 c69 c74 O steel
 triangle c70 c74 c75 O steel
-triangle c69 c71 c76 O nudge 0 9
-triangle c69 c76 c74 O nudge 0 9
-triangle c71 c72 c76 O nudge 0 9
-triangle c72 c77 c76 O nudge 0 9
+triangle c69 c71 c76 O nudge 0 9 steel
+triangle c69 c76 c74 O nudge 0 9 steel
+triangle c71 c72 c76 O nudge 0 9 steel
+triangle c72 c77 c76 O nudge 0 9 steel
 triangle c72 c73 c78 O steel
 triangle c72 c78 c77 O steel
 triangle c73 c70 c75 O steel
 triangle c73 c75 c78 O steel
 triangle c75 c74 c79 O steel
 triangle c75 c79 c80 O steel
-triangle c74 c76 c81 O nudge 0 9
-triangle c74 c81 c79 O nudge 0 9
-triangle c76 c77 c81 O nudge 0 9
-triangle c77 c82 c81 O nudge 0 9
+triangle c74 c76 c81 O nudge 0 9 steel
+triangle c74 c81 c79 O nudge 0 9 steel
+triangle c76 c77 c81 O nudge 0 9 steel
+triangle c77 c82 c81 O nudge 0 9 steel
 triangle c77 c78 c82 O steel
 triangle c78 c83 c82 O steel
 triangle c78 c75 c80 O steel
 triangle c78 c80 c83 O steel
 triangle c80 c79 c84 O steel
-triangle c79 c81 c84 O nudge 0 9
-triangle c81 c82 c84 O nudge 0 9
+triangle c79 c81 c84 O nudge 0 9 steel
+triangle c81 c82 c84 O nudge 0 9 steel
 triangle c82 c83 c84 O steel
 triangle c83 c80 c84 O steel
 

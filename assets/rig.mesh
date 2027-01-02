@@ -22219,18 +22219,18 @@ triangle c76 c77 c80 O steel
 triangle c76 c80 c82 O steel
 triangle c79 c78 c81 O steel
 triangle c79 c81 c83 O steel
-triangle c84 c85 c86 8 paint
-triangle c84 c86 c87 8 paint
-triangle c85 c88 c89 8 paint
-triangle c85 c89 c86 8 paint
-triangle c88 c90 c91 8 paint
-triangle c88 c91 c89 8 paint
-triangle c90 c84 c87 8 paint
-triangle c90 c87 c91 8 paint
-triangle c84 c85 c88 8 paint
-triangle c84 c88 c90 8 paint
-triangle c87 c86 c89 8 paint
-triangle c87 c89 c91 8 paint
+triangle c84 c85 c86 8
+triangle c84 c86 c87 8
+triangle c85 c88 c89 8
+triangle c85 c89 c86 8
+triangle c88 c90 c91 8
+triangle c88 c91 c89 8
+triangle c90 c84 c87 8
+triangle c90 c87 c91 8
+triangle c84 c85 c88 8
+triangle c84 c88 c90 8
+triangle c87 c86 c89 8
+triangle c87 c89 c91 8
 triangle c92 c93 c94 6
 triangle c92 c94 c95 6
 triangle c93 c96 c97 6
@@ -22255,18 +22255,18 @@ triangle c100 c101 c104 5
 triangle c100 c104 c106 5
 triangle c103 c102 c105 5
 triangle c103 c105 c107 5
-triangle c108 c109 c110 5 nudge 18 -16 paint
-triangle c108 c110 c111 5 nudge 18 -16 paint
-triangle c109 c112 c113 5 nudge 18 -16 paint
-triangle c109 c113 c110 5 nudge 18 -16 paint
-triangle c112 c114 c115 5 nudge 18 -16 paint
-triangle c112 c115 c113 5 nudge 18 -16 paint
-triangle c114 c108 c111 5 nudge 18 -16 paint
-triangle c114 c111 c115 5 nudge 18 -16 paint
-triangle c108 c109 c112 5 nudge 18 -16 paint
-triangle c108 c112 c114 5 nudge 18 -16 paint
-triangle c111 c110 c113 5 nudge 18 -16 paint
-triangle c111 c113 c115 5 nudge 18 -16 paint
+triangle c108 c109 c110 5 nudge 18 -16
+triangle c108 c110 c111 5 nudge 18 -16
+triangle c109 c112 c113 5 nudge 18 -16
+triangle c109 c113 c110 5 nudge 18 -16
+triangle c112 c114 c115 5 nudge 18 -16
+triangle c112 c115 c113 5 nudge 18 -16
+triangle c114 c108 c111 5 nudge 18 -16
+triangle c114 c111 c115 5 nudge 18 -16
+triangle c108 c109 c112 5 nudge 18 -16
+triangle c108 c112 c114 5 nudge 18 -16
+triangle c111 c110 c113 5 nudge 18 -16
+triangle c111 c113 c115 5 nudge 18 -16
 triangle c116 c117 c118 L steel
 triangle c116 c118 c119 L steel
 triangle c117 c120 c121 L steel
@@ -22316,18 +22316,18 @@ triangle c143 c144 c148 L steel
 triangle c144 c149 c148 L steel
 triangle c144 c140 c146 L steel
 triangle c144 c146 c149 L steel
-triangle c150 c151 c152 s paint
-triangle c150 c152 c153 s paint
-triangle c151 c154 c155 s paint
-triangle c151 c155 c152 s paint
-triangle c154 c156 c157 s paint
-triangle c154 c157 c155 s paint
-triangle c156 c150 c153 s paint
-triangle c156 c153 c157 s paint
+triangle c150 c151 c152 s
+triangle c150 c152 c153 s
+triangle c151 c154 c155 s
+triangle c151 c155 c152 s
+triangle c154 c156 c157 s
+triangle c154 c157 c155 s
+triangle c156 c150 c153 s
+triangle c156 c153 c157 s
 triangle c150 c151 c154 7 shine
 triangle c150 c154 c156 7 shine
-triangle c153 c152 c155 s paint
-triangle c153 c155 c157 s paint
+triangle c153 c152 c155 s
+triangle c153 c155 c157 s
 triangle c158 c159 c160 K
 triangle c158 c160 c161 K
 triangle c159 c162 c163 K
@@ -22412,19 +22412,19 @@ triangle c210 c211 c214 M steel
 triangle c210 c214 c216 M steel
 triangle c213 c212 c215 M steel
 triangle c213 c215 c217 M steel
-triangle c218 c219 c220 v nudge 12 0 paint
-triangle c218 c220 c221 v nudge 12 0 paint
-triangle c219 c222 c223 v nudge 12 0 paint
-triangle c219 c223 c220 v nudge 12 0 paint
-triangle c222 c224 c225 v nudge 12 0 paint
-triangle c222 c225 c223 v nudge 12 0 paint
-triangle c224 c226 c227 v nudge 12 0 paint
-triangle c224 c227 c225 v nudge 12 0 paint
-triangle c226 c218 c221 v nudge 12 0 paint
-triangle c226 c221 c227 v nudge 12 0 paint
-triangle c221 c220 c223 v nudge 12 0 paint
-triangle c221 c223 c225 v nudge 12 0 paint
-triangle c221 c225 c227 v nudge 12 0 paint
+triangle c218 c219 c220 v nudge 12 0
+triangle c218 c220 c221 v nudge 12 0
+triangle c219 c222 c223 v nudge 12 0
+triangle c219 c223 c220 v nudge 12 0
+triangle c222 c224 c225 v nudge 12 0
+triangle c222 c225 c223 v nudge 12 0
+triangle c224 c226 c227 v nudge 12 0
+triangle c224 c227 c225 v nudge 12 0
+triangle c226 c218 c221 v nudge 12 0
+triangle c226 c221 c227 v nudge 12 0
+triangle c221 c220 c223 v nudge 12 0
+triangle c221 c223 c225 v nudge 12 0
+triangle c221 c225 c227 v nudge 12 0
 triangle c228 c229 c230 M steel
 triangle c228 c230 c231 M steel
 triangle c229 c232 c233 M steel
@@ -22437,19 +22437,19 @@ triangle c228 c229 c232 M steel
 triangle c228 c232 c234 M steel
 triangle c231 c230 c233 M steel
 triangle c231 c233 c235 M steel
-triangle c236 c237 c238 s paint
-triangle c236 c238 c239 s paint
-triangle c237 c240 c241 s paint
-triangle c237 c241 c238 s paint
-triangle c240 c242 c243 s paint
-triangle c240 c243 c241 s paint
-triangle c242 c244 c245 s paint
-triangle c242 c245 c243 s paint
-triangle c244 c236 c239 s paint
-triangle c244 c239 c245 s paint
-triangle c239 c238 c241 s paint
-triangle c239 c241 c243 s paint
-triangle c239 c243 c245 s paint
+triangle c236 c237 c238 s
+triangle c236 c238 c239 s
+triangle c237 c240 c241 s
+triangle c237 c241 c238 s
+triangle c240 c242 c243 s
+triangle c240 c243 c241 s
+triangle c242 c244 c245 s
+triangle c242 c245 c243 s
+triangle c244 c236 c239 s
+triangle c244 c239 c245 s
+triangle c239 c238 c241 s
+triangle c239 c241 c243 s
+triangle c239 c243 c245 s
 triangle c246 c247 c248 M steel
 triangle c246 c248 c249 M steel
 triangle c247 c250 c251 M steel
@@ -22517,19 +22517,19 @@ corner c48 3.85 -27.3 18.9
 corner c49 3.85 -27.3 25.1
 corner c50 3.55 -27.3 18.9
 corner c51 3.55 -27.3 25.1
-triangle c0 c1 c2 s paint
-triangle c0 c2 c3 s paint
-triangle c1 c4 c5 s paint
-triangle c1 c5 c2 s paint
-triangle c4 c6 c7 s paint
-triangle c4 c7 c5 s paint
-triangle c6 c8 c9 s paint
-triangle c6 c9 c7 s paint
-triangle c8 c0 c3 s paint
-triangle c8 c3 c9 s paint
-triangle c3 c2 c5 s paint
-triangle c3 c5 c7 s paint
-triangle c3 c7 c9 s paint
+triangle c0 c1 c2 s
+triangle c0 c2 c3 s
+triangle c1 c4 c5 s
+triangle c1 c5 c2 s
+triangle c4 c6 c7 s
+triangle c4 c7 c5 s
+triangle c6 c8 c9 s
+triangle c6 c9 c7 s
+triangle c8 c0 c3 s
+triangle c8 c3 c9 s
+triangle c3 c2 c5 s
+triangle c3 c5 c7 s
+triangle c3 c7 c9 s
 triangle c10 c11 c12 M steel
 triangle c10 c12 c13 M steel
 triangle c11 c14 c15 M steel
@@ -22542,19 +22542,19 @@ triangle c10 c11 c14 M steel
 triangle c10 c14 c16 M steel
 triangle c13 c12 c15 M steel
 triangle c13 c15 c17 M steel
-triangle c18 c19 c20 s paint
-triangle c18 c20 c21 s paint
-triangle c19 c22 c23 s paint
-triangle c19 c23 c20 s paint
-triangle c22 c24 c25 s paint
-triangle c22 c25 c23 s paint
-triangle c24 c26 c27 s paint
-triangle c24 c27 c25 s paint
-triangle c26 c18 c21 s paint
-triangle c26 c21 c27 s paint
-triangle c21 c20 c23 s paint
-triangle c21 c23 c25 s paint
-triangle c21 c25 c27 s paint
+triangle c18 c19 c20 s
+triangle c18 c20 c21 s
+triangle c19 c22 c23 s
+triangle c19 c23 c20 s
+triangle c22 c24 c25 s
+triangle c22 c25 c23 s
+triangle c24 c26 c27 s
+triangle c24 c27 c25 s
+triangle c26 c18 c21 s
+triangle c26 c21 c27 s
+triangle c21 c20 c23 s
+triangle c21 c23 c25 s
+triangle c21 c25 c27 s
 triangle c28 c29 c30 M steel
 triangle c28 c30 c31 M steel
 triangle c29 c32 c33 M steel
