@@ -44,6 +44,10 @@ pub const BASE_LEVEL: f32 = 170.0;
 /// The middle of the blue hole in the reef's west, and its floor's depth.
 pub const BLUE_HOLE: Vec2 = vec2(2640.0, 4470.0);
 pub const HOLE_DEPTH: f32 = 330.0;
+/// How much deeper the first reef lies than until v0.12: 4 m, so there is water to
+/// swim in over it. What stands on it was laid by the ground it had then, for a save
+/// names a spot by its place in the list, and went down with it.
+const LOWERED: f64 = 32.0;
 /// The sand cay that stands out of the water by the reef.
 pub const CAY: Vec2 = vec2(3460.0, 4040.0);
 /// Where the wrecked ship lies, on level ground.
@@ -180,11 +184,26 @@ fn cliff(depth: f64, from: f64, to: f64) -> f64 {
 /// How far a place is within the reef: 1 on its top, 0 off it, between on its
 /// edge, which runs out in spurs and back in bays.
 fn reef_share(x: f64, y: f64) -> f64 {
-    let (dx, dy) = ((x - 3060.0) / 830.0, (y - 4330.0) / 660.0);
-    let out = (dx * dx + dy * dy).sqrt()
+    let out = from_reef(x, y)
         + 0.20 * noise(x, y, 290.0, 41)
         + 0.09 * noise(x, y, 95.0, 42);
     eased((1.0 - out) / 0.12)
+}
+
+/// How far a place is from the middle of the reef, 1 at its edge but for the spurs
+/// and the bays of it.
+fn from_reef(x: f64, y: f64) -> f64 {
+    let (dx, dy) = ((x - 3060.0) / 830.0, (y - 4330.0) / 660.0);
+    (dx * dx + dy * dy).sqrt()
+}
+
+/// The cells round the first reef, west to east and north to south, outside which no
+/// ground was lowered with it.
+pub(crate) const REEF_CELLS: ((i32, i32), (i32, i32)) = ((122, 262), (210, 331));
+
+/// Whether a place may have other ground than until v0.12, when the reef lay higher.
+pub(crate) fn lowered(at: Vec2) -> bool {
+    from_reef(f64::from(at.x), f64::from(at.y)) < 1.33
 }
 
 /// How far a place is within a sand lane of the reef, 0 to 1: the lanes wind
@@ -403,7 +422,8 @@ pub fn ground(x: f64, y: f64) -> f64 {
     ground_when(x, y, false)
 }
 
-/// The same, or, of the first crater, as it was `before` the sea grew.
+/// The same, or, of the first crater, as it was `before` the sea grew and its reef
+/// was lowered.
 fn ground_when(x: f64, y: f64, before: bool) -> f64 {
     let bend = |salt: u32| 150.0 * noise(x, y, 560.0, salt) + 45.0 * noise(x, y, 170.0, salt + 1);
     let mut depth = table_depth(x + bend(51), y + bend(53));
@@ -414,15 +434,16 @@ fn ground_when(x: f64, y: f64, before: bool) -> f64 {
     depth += rough * (4.0 * noise(x, y, 96.0, 56) + 2.0 * noise(x, y, 40.0, 57));
 
     // The reef.
+    let lower = if before { 0.0 } else { LOWERED };
     let reef = reef_share(x, y);
     if reef > 0.0 {
-        let mut top = 38.0 + 7.0 * noise(x, y, 170.0, 45) + 3.0 * noise(x, y, 48.0, 46);
+        let mut top = 38.0 + lower + 7.0 * noise(x, y, 170.0, 45) + 3.0 * noise(x, y, 48.0, 46);
         let lane = lane_share(x, y);
         let by_boat = eased((150.0 - off(x, y, START_BOAT.ground())) / 60.0);
         let heads = heads(x, y, 118.0, 60, (22.0, 46.0)) * (1.0 - lane) * (1.0 - by_boat);
-        top = blend(top, 13.0, heads);
-        top = blend(top, 60.0 + 3.0 * noise(x, y, 60.0, 47), lane);
-        top = blend(top, 50.0 + 2.0 * noise(x, y, 60.0, 47), by_boat);
+        top = blend(top, 13.0 + lower, heads);
+        top = blend(top, 60.0 + lower + 3.0 * noise(x, y, 60.0, 47), lane);
+        top = blend(top, 50.0 + lower + 2.0 * noise(x, y, 60.0, 47), by_boat);
         depth = blend(depth, top.min(depth), reef);
     } else {
         // Patches of coral rock on the flats round it.
@@ -435,11 +456,11 @@ fn ground_when(x: f64, y: f64, before: bool) -> f64 {
         depth = blend(depth, top.min(depth), share);
     }
 
-    // The blue hole: a rim, a shaft, a ledge and the floor.
+    // The blue hole: a rim, a shaft, a ledge and the floor, which lie where they did.
     let far = off(x, y, BLUE_HOLE) + 14.0 * noise(x, y, 80.0, 48);
     if far < 170.0 {
-        depth = blend(depth, 30.0, eased((170.0 - far) / 40.0) * 0.8);
-        let shaft = eased((136.0 - far) / 26.0) * 122.0;
+        depth = blend(depth, 30.0 + lower, eased((170.0 - far) / 40.0) * 0.8);
+        let shaft = eased((136.0 - far) / 26.0) * (122.0 - lower);
         let well = eased((96.0 - far) / 24.0) * (f64::from(HOLE_DEPTH) - 152.0);
         depth += shaft + well;
     }
@@ -458,11 +479,18 @@ fn ground_when(x: f64, y: f64, before: bool) -> f64 {
         let top = top + 9.0 * noise(x, y, 40.0, 58);
         depth = depth.min(blend(depth, -top, share));
     }
-    // The cay: a gentle beach.
+    // The cay: a gentle beach, as long as makes it as wide over the water and no
+    // steeper than while the reef lay higher.
     let far = off(x, y, CAY) + 16.0 * noise(x, y, 90.0, 49);
-    if far < 190.0 {
-        let beach = eased((190.0 - far) / 190.0);
+    let wide = if before { 190.0 } else { 252.0 };
+    if far < wide {
+        let beach = eased((wide - far) / wide);
         depth = depth.min(blend(depth, -9.0, beach));
+        if !before {
+            // And nowhere shallower than it was, where its longer foot would reach out
+            // over the reef's edge.
+            depth = depth.max(-ground_when(x, y, true));
+        }
     }
     // The light's isle, and two bars of sand on the ring, awash at their tops.
     for (n, (cx, cy, reach, high)) in ISLETS.into_iter().enumerate() {
@@ -663,8 +691,12 @@ fn whole(z: f64) -> i32 {
 /// The floor's height at the corner (i, j) of its cells, from 0 to [`COLUMNS`] and
 /// to [`ROWS`], and what is over it.
 pub fn corner(i: i32, j: i32) -> (i32, Over) {
+    corner_when(i, j, false)
+}
+
+fn corner_when(i: i32, j: i32, before: bool) -> (i32, Over) {
     let (x, y) = place(i, j);
-    let ground = ground(x, y);
+    let ground = ground_when(x, y, before);
     let Some((floor, roof)) = hollow(x, y) else {
         return (whole(ground), Over::None);
     };
@@ -685,11 +717,10 @@ pub fn corner_height(i: i32, j: i32) -> i32 {
     corner(i, j).0
 }
 
-/// The floor's height at a corner of the first crater's cells before the sea grew,
-/// where no tunnel is.
-pub(crate) fn corner_before(i: i32, j: i32) -> i32 {
-    let (x, y) = place(i, j);
-    whole(ground_when(x, y, true))
+/// [`corner`] as it was in the first crater before the sea grew and the reef was
+/// lowered.
+pub(crate) fn corner_before(i: i32, j: i32) -> (i32, Over) {
+    corner_when(i, j, true)
 }
 
 /// [`corner`], but with no height, 0, where no tunnel is: what the game works

@@ -23,7 +23,7 @@ use crate::craft::{Block, Craft, CraftKind, Crafts, Does, Part, Sight, Station, 
 use crate::pieces;
 use crate::surface::swell;
 
-/// Its middle, on the surface: on the edge of the reef, 36 deep to the west of it and
+/// Its middle, on the surface: on the edge of the reef, 68 deep to the west of it and
 /// 125 to 140 to the east.
 pub const AT: Vec3 = vec3(3780.0, 4330.0, 0.0);
 

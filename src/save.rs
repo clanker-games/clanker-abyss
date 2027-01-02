@@ -217,7 +217,8 @@ impl World {
                 CraftKind::Pike if craft.vessel.docked.is_none() => {
                     let wide = world.tuning.sub.radius;
                     let stopped = |pos: Vec3| seabed::blocked(pos, wide);
-                    (giants::beside(craft.pos, &|pos| giants::in_giant(pos, wide), &stopped), craft.heading)
+                    // And the reef's arches went down with it after v0.12.
+                    (giants::beside(craft.pos, &|pos| seabed::solid(pos, wide), &stopped), craft.heading)
                 }
                 _ => (craft.pos, craft.heading),
             };

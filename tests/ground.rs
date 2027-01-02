@@ -150,7 +150,7 @@ fn the_flats_are_sand_with_weed_here_and_there() {
 #[test]
 fn the_waves_light_lies_on_one_kind_of_ground() {
     let mut count = 0;
-    for eye in [vec3(3130.0, 4290.0, -30.0), vec3(3072.0, 4352.0, -14.0), vec3(3000.0, 3600.0, -60.0)] {
+    for eye in [vec3(3130.0, 4290.0, -62.0), vec3(3072.0, 4352.0, -46.0), vec3(3000.0, 3600.0, -92.0)] {
         let mut d = DrawList::new();
         d.scene(Camera3::look(eye, eye + vec3(50.0, 0.0, -20.0)));
         abyss::seabed::draw(&mut d, eye, 300.0, 60, Hidden::NOTHING);

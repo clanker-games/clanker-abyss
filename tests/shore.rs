@@ -382,7 +382,12 @@ fn a_hull_at_the_beach_traps_nobody() {
                 put(&mut world, 1, place, angle + PI);
                 let craft = world.crafts.list.iter_mut().find(|craft| craft.kind.walked() != pike).expect("a hull");
                 let z = if pike { -16.0 } else { 0.0 };
-                let free = (60..300).map(|far| (place + out * far as f32).at_height(z)).find(|at| !solid(at.ground().at_height(-20.0), 19.0)).expect("room");
+                // The boat with water under all of her, to her bow.
+                let floats = |at: Vec3| pike || (0..10).all(|part| {
+                    let keel = at.ground() - out * (part as f32 * 10.0);
+                    floor_height(keel.x, keel.y) < -24.0
+                });
+                let free = (60..300).map(|far| (place + out * far as f32).at_height(z)).find(|at| !solid(at.ground().at_height(-20.0), 19.0) && floats(*at)).expect("room");
                 (craft.pos, craft.heading) = (free, angle + PI);
                 let id = craft.id;
                 let inputs = |one: Input| [one, Input { up: true, a: true, ..Input::NONE }];

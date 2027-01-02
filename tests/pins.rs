@@ -265,7 +265,7 @@ fn all_four_see_the_sign_of_a_pin_and_none_with_a_page_open() {
 #[test]
 fn the_sign_is_seen_from_any_distance_and_stands_clear_of_the_cross() {
     for far in [100.0, 600.0, 2200.0] {
-        let mut world = swimming(vec3(3072.0, 4500.0, -40.0));
+        let mut world = swimming(vec3(3072.0, 4500.0, -72.0));
         set(&mut world, 1, vec2(3072.0 + far, 4500.0), PinKind::Place);
         let shown = signs(&world, 0);
         let [(1, at)] = shown[..] else { panic!("{far}: {shown:?}") };

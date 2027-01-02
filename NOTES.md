@@ -11,9 +11,15 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The first reef lies 4 meters deeper, with open water to swim in over the corals. What you built there stands on longer legs.
+- The sea is about 30% quieter, on deck and under the water.
+
 ## Interface
 
 ## Fixes
+
+- A PIKE that comes to rest over you at a beach no longer holds you there.
+- Fish keep off the walls of the blue hole, where some leapt up the rock.
 
 # v0.12 · 2027-01-02
 

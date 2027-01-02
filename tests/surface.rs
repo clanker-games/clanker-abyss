@@ -230,7 +230,7 @@ fn the_light_of_the_waves_wanders_on_a_shallow_floor_by_day() {
         let lit = list.commands().iter().filter(|c| c.tag.as_ref().is_some_and(|tag| tag.kind == "light"));
         lit.map(|command| format!("{:?}", command.op)).collect::<Vec<_>>()
     };
-    let shallow = vec3(3100.0, 4290.0, -20.0);
+    let shallow = vec3(3100.0, 4290.0, -52.0);
     let (now, soon) = (strokes(shallow, 60), strokes(shallow, 180));
     assert!((60..400).contains(&now.len()), "{} strokes", now.len());
     assert_ne!(now, soon, "they wander");

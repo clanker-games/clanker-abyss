@@ -156437,14 +156437,13 @@ corner c22 2.59 48.77 0
 corner c23 -0.61 49.57 0
 corner c24 0.97 55.88 0
 corner c25 4.17 55.08 0
-corner c26 22.88 45.76 0
-corner c27 17.55 48.43 0
-corner c28 19.96 53.26 0
-corner c29 25.3 50.59 0
-corner c30 18.18 48.22 0
-corner c31 15.51 48.75 0
-corner c32 17.02 56.3 0
-corner c33 19.69 55.77 0
+corner c26 23.07 45.68 0
+corner c27 17.36 47.96 0
+corner c28 19.36 52.98 0
+corner c29 25.08 50.69 0
+corner c30 15.07 48.88 0
+corner c31 17.93 56.03 0
+corner c32 20.22 55.11 0
 triangle c0 c1 c2 8
 triangle c0 c2 c3 8
 triangle c4 c5 c6 8
@@ -156461,8 +156460,8 @@ triangle c22 c23 c24 8
 triangle c22 c24 c25 8
 triangle c26 c27 c28 8
 triangle c26 c28 c29 8
-triangle c30 c31 c32 8
-triangle c30 c32 c33 8
+triangle c27 c30 c31 8
+triangle c27 c31 c32 8
 
 solid isle_36_42
 corner c0 0 0 8
@@ -156501,7 +156500,7 @@ corner c32 37.33 37.33 0
 corner c33 16 51.2 0
 corner c34 3.2 51.2 0
 corner c35 0 52 0
-corner c36 18.66 50.66 0
+corner c36 18.28 50.28 0
 triangle c0 c1 c2 e nudge 0 1
 triangle c0 c2 c3 e nudge 0 -1
 triangle c1 c4 c5 e nudge 0 1

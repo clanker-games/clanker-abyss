@@ -99,7 +99,7 @@ pub(crate) fn ground(pass: Pass, at: Vec2, cave: bool, room: f32, steep: f32) ->
         return None;
     }
     let floor = pass.floor(at.x, at.y);
-    let z = match (roof(at.x, at.y), cave) {
+    let z = match (pass.roof(at.x, at.y), cave) {
         (Some((under, _)), true) if under - floor >= room => floor,
         (Some((_, top)), false) => top,
         (None, false) => floor,
@@ -131,7 +131,7 @@ fn rises(pass: Pass, at: Vec2, z: f32, off: f32) -> f32 {
 /// the top of the rock over a tunnel.
 fn ground_by(pass: Pass, at: Vec2, z: f32) -> f32 {
     let floor = pass.floor(at.x, at.y);
-    match roof(at.x, at.y) {
+    match pass.roof(at.x, at.y) {
         Some((_, top)) if (top - z).abs() < (floor - z).abs() => top,
         _ => floor,
     }
@@ -195,7 +195,7 @@ fn seams(laid: &mut Laid) {
             continue;
         }
         // In a tunnel all of a seam is in it, where there is one.
-        let cave = roof(middle.x, middle.y).is_some();
+        let cave = pass.roof(middle.x, middle.y).is_some();
         for n in 0..3 + draws.draw(4, 3) as u32 {
             let own = 10 + n * 5;
             let at = middle + Vec2::from_angle(draws.share(own) * TAU) * (10.0 + 48.0 * draws.share(own + 1));
@@ -356,7 +356,7 @@ fn gardens(laid: &mut Laid) {
     let pass = laid.pass;
     for (draws, cave) in squares(pass, BED, 1600).map(|draws| (draws, false)).chain(squares(pass, BED, 1700).map(|draws| (draws, true))) {
         let at = draws.place(BED);
-        if cave && roof(at.x, at.y).is_none() || !is_slope(pass.zone(at)) {
+        if cave && pass.roof(at.x, at.y).is_none() || !is_slope(pass.zone(at)) {
             continue;
         }
         let own = (at.x as i32 / GARDEN, at.y as i32 / GARDEN);

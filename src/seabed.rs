@@ -167,18 +167,24 @@ pub fn roof(x: f32, y: f32) -> Option<(f32, f32)> {
     let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
     let caves = caves();
     let sheet = caves.cells[(j * COLUMNS + i) as usize].checked_sub(1)?;
-    let sheet = &caves.sheets[sheet as usize];
-    let (fx, fy) = (x / CELL as f32 - i as f32, y / CELL as f32 - j as f32);
-    // The land's own cut: from the near corner to the far one.
-    let height = |of: &dyn Fn(Sheet) -> i32| {
-        let [near, across, down, far] = sheet.map(|s| of(s) as f32);
-        if fx >= fy {
-            near + (across - near) * fx + (far - across) * fy
-        } else {
-            near + (far - down) * fx + (down - near) * fy
-        }
-    };
-    Some((height(&|s| s.0), height(&|s| s.1)))
+    Some(sheet_at(&caves.sheets[sheet as usize], x, y))
+}
+
+/// The heights of the two sides of a cell's rock at a place in it.
+fn sheet_at(sheet: &[Sheet; 4], x: f32, y: f32) -> (f32, f32) {
+    (in_cell(sheet.map(|s| s.0), x, y), in_cell(sheet.map(|s| s.1), x, y))
+}
+
+/// The height at a place of a cell with these at its corners, near, across, down and
+/// far, by the land's own cut: from the near corner to the far one.
+fn in_cell(corners: [i32; 4], x: f32, y: f32) -> f32 {
+    let (fx, fy) = ((x / CELL as f32).fract(), (y / CELL as f32).fract());
+    let [near, across, down, far] = corners.map(|height| height as f32);
+    if fx >= fy {
+        near + (across - near) * fx + (far - across) * fy
+    } else {
+        near + (far - down) * fx + (down - near) * fy
+    }
 }
 
 /// Whether a place is in a tunnel, under its roof.
@@ -2079,7 +2085,12 @@ impl Pass {
 
     /// The floor's height at a place as this pass knows it, and its zone.
     pub(crate) fn floor(self, x: f32, y: f32) -> f32 {
-        if self == Pass::First && heights::opened(vec2(x, y)) { floor_before(x, y) } else { floor_height(x, y) }
+        if self == Pass::First && is_new(vec2(x, y)) { floor_before(x, y) } else { floor_height(x, y) }
+    }
+
+    /// The same of the rock over a tunnel.
+    pub(crate) fn roof(self, x: f32, y: f32) -> Option<(f32, f32)> {
+        if self == Pass::First && heights::lowered(vec2(x, y)) { roof_before(x, y) } else { roof(x, y) }
     }
 
     pub(crate) fn zone(self, at: Vec2) -> Zone {
@@ -2096,19 +2107,51 @@ impl Pass {
 /// How far in from its edge any of the first crater's ground is new, at the most.
 const RIDGE: i32 = 1600;
 
-/// The floor's height at a place of the first crater before the sea grew, between
-/// the corners of its cell as the land has it.
+/// Whether a place of the first crater may have other ground than it was laid by:
+/// where its rim was opened, and the reef, which was lowered.
+fn is_new(at: Vec2) -> bool {
+    heights::lowered(at) || heights::opened(at)
+}
+
+/// A corner of the first crater's cells as it was laid. Those of the reef are asked
+/// for over and over, so they are worked once.
+fn corner_before(i: i32, j: i32) -> (i32, Over) {
+    static REEF: OnceLock<Vec<(i32, Over)>> = OnceLock::new();
+    let ((left, right), (top, bottom)) = heights::REEF_CELLS;
+    if !(left..right).contains(&i) || !(top..bottom).contains(&j) {
+        return heights::corner_before(i, j);
+    }
+    let across = right - left;
+    let reef = REEF.get_or_init(|| (0..across * (bottom - top)).map(|n| heights::corner_before(left + n % across, top + n / across)).collect());
+    reef[((j - top) * across + i - left) as usize]
+}
+
+/// The floor's height at a place of the first crater as it was laid, between the
+/// corners of its cell as the land has it.
 fn floor_before(x: f32, y: f32) -> f32 {
     let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
-    let (fx, fy) = (x / CELL as f32 - i as f32, y / CELL as f32 - j as f32);
-    let at = |di: i32, dj: i32| heights::corner_before(i + di, j + dj) as f32;
-    let (near, far) = (at(0, 0), at(1, 1));
-    if fx >= fy {
-        let across = at(1, 0);
-        near + (across - near) * fx + (far - across) * fy
-    } else {
-        let down = at(0, 1);
-        near + (far - down) * fx + (down - near) * fy
+    in_cell([(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].map(|(i, j)| corner_before(i, j).0), x, y)
+}
+
+/// And the rock over a tunnel there.
+fn roof_before(x: f32, y: f32) -> Option<(f32, f32)> {
+    let (i, j) = ((x / CELL as f32) as i32, (y / CELL as f32) as i32);
+    cell_sheet(&corner_before, i, j).map(|sheet| sheet_at(&sheet, x, y))
+}
+
+/// How high a thing of the first crater is now that its ground is new: on what it stood
+/// on or hung from. What sits on another thing, as a star does, stays as high as it was.
+pub(crate) fn settled(at: Vec3) -> f32 {
+    let (x, y) = (at.x, at.y);
+    if !is_new(at.ground()) {
+        return at.z;
+    }
+    let near = |height: f32| (height - at.z).abs() < 0.01;
+    match (roof_before(x, y), roof(x, y)) {
+        _ if near(floor_before(x, y)) => floor_height(x, y),
+        (Some((under, _)), Some((now, _))) if near(under) => now,
+        (Some((_, top)), Some((_, now))) if near(top) => now,
+        _ => at.z,
     }
 }
 
@@ -2140,7 +2183,7 @@ fn spot_of((gx, gy): (i32, i32), side: i32, salt: u32, grid: Grid, pass: Pass) -
         return None;
     }
     let floor = pass.floor(at.x, at.y);
-    let roof = roof(at.x, at.y);
+    let roof = pass.roof(at.x, at.y);
     // In a cave there is a diver's room under the roof.
     if grid == Grid::Caves && roof.is_none_or(|(under, _)| under - floor < 30.0) {
         return None;
@@ -2155,7 +2198,7 @@ fn spot_of((gx, gy): (i32, i32), side: i32, salt: u32, grid: Grid, pass: Pass) -
     if draw(4, 100) as u32 >= growth.kept || z > -11.0 {
         return None;
     }
-    let height = |dx: f32, dy: f32| match self::roof(at.x + dx, at.y + dy) {
+    let height = |dx: f32, dy: f32| match pass.roof(at.x + dx, at.y + dy) {
         Some((_, top)) if !tunnel => top,
         _ => pass.floor(at.x + dx, at.y + dy),
     };
@@ -2233,10 +2276,8 @@ fn laid() -> &'static [Spot] {
         gardens::lay(&mut all, Pass::First, 0);
         // Here ends the sea of v0.8. What stands where the ground is new since goes
         // down with it, and all else is new.
-        for spot in all.iter_mut().filter(|spot| spot.x >= FIRST - RIDGE && heights::opened(vec2(spot.x as f32, spot.y as f32))) {
-            if roof(spot.x as f32, spot.y as f32).is_none() && spot.stands != Stands::FeatherStar {
-                spot.z = floor_height(spot.x as f32, spot.y as f32);
-            }
+        for spot in &mut all {
+            spot.z = settled(spot.pos());
         }
         let before = all.len();
         spots_of(SQUARE, 100, Grid::Sea, Pass::Since, &mut all);
@@ -2613,7 +2654,7 @@ pub fn draw(d: &mut DrawList, eye: Vec3, reach: f32, tick: u32, hidden: Hidden) 
 /// are, how far from the eye they are drawn, and how deep it reaches.
 const DAPPLE: f32 = 11.0;
 const DAPPLE_REACH: f32 = 110.0;
-const DAPPLE_DEEP: f32 = 105.0;
+const DAPPLE_DEEP: f32 = 137.0;
 
 /// The light through the waves on the floor round an eye under the water: knots
 /// of thin lines, a little lighter than the ground they are on, that swell
