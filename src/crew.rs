@@ -993,6 +993,14 @@ impl World {
                         let side = vec3(0.0, if out.y < 0.0 { -1.0 } else { 1.0 }, 0.0);
                         let turned = [out, (out + side) * 0.7, side, vec3(0.0, 0.0, 1.0)];
                         ways = turned.map(|way| frame.way_out(way) * 2.5).to_vec();
+                    } else {
+                        // Or along it, where the beach is too shallow to swim on up.
+                        ways.extend([0.6, -0.6, 1.2, -1.2, 1.6, -1.6].map(|angle: f32| {
+                            let (sin, cos) = trig::sin_cos(angle);
+                            let way = vec2(away.x * cos - away.y * sin, away.x * sin + away.y * cos) * 2.0;
+                            let at = pos.ground() + way;
+                            way.at_height((floor_height(at.x, at.y) + FIGURE.radius + 0.01 - pos.z).clamp(0.0, 2.5))
+                        }));
                     }
                     for push in ways {
                         let next = pos + push;

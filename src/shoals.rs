@@ -86,6 +86,8 @@ const PIECES: usize = STOPS * 4;
 const CLEAR: f32 = 9.0;
 const OVER: f32 = 14.0;
 const HIGHEST: f32 = -13.0;
+/// How far over a lane the floor beside it may stand, as far off as a shoal is wide.
+const CLIFF: f32 = 8.0;
 
 /// A closed line through open water.
 #[derive(Clone, Debug)]
@@ -127,7 +129,9 @@ impl Lane {
                 let (at, next) = (lane.by_stop(n as f32 / 9.0), lane.by_stop((n + 1) as f32 / 9.0));
                 let way = unit((next - at).ground().at_height(0.0));
                 let aside = vec3(-way.y, way.x, 0.0) * 6.0;
-                if [at, at + aside, at - aside].iter().any(|at| shut(rocks, *at, CLEAR * 0.7)) {
+                // Nor a cliff beside it: the fish at the shoal's side would be thrown up it.
+                let cliff = |side: Vec3| floor_height(at.x + side.x, at.y + side.y) > at.z + CLIFF;
+                if [at, at + aside, at - aside].iter().any(|at| shut(rocks, *at, CLEAR * 0.7)) || cliff(aside * 2.5) || cliff(aside * -2.5) {
                     struck[n / 9] = true;
                     struck[(n / 9 + 1) % STOPS] = true;
                 }

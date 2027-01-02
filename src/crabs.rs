@@ -23,7 +23,7 @@ use crate::ways::smooth;
 /// The squares of the sea that hold a crab or none, and how deep they live.
 const SQUARE: i32 = 60;
 const SQUARES: (i32, i32) = (EAST as i32 / SQUARE, SOUTH as i32 / SQUARE);
-const DEEPEST: f32 = -72.0;
+const DEEPEST: f32 = -104.0;
 /// How many places of the cay are tried, and how far from its middle.
 const ON_CAY: u32 = 90;
 const CAY_WIDE: f32 = 74.0;

@@ -172,7 +172,7 @@ fn by_a_leg(at: Vec3) -> bool {
 }
 
 /// How many spots and dens there are, and a hash of where.
-const SEA: (usize, usize, u64) = (20_209, 614, 0xdc78_93e1_b9da_17cf);
+const SEA: (usize, usize, u64) = (20_209, 614, 0x7f55_730e_cd7b_02e9);
 
 #[test]
 fn every_leg_stands_on_the_floor_and_one_side_is_shallow() {
@@ -181,7 +181,34 @@ fn every_leg_stands_on_the_floor_and_one_side_is_shallow() {
         assert!((-200.0..-25.0).contains(&floor), "the leg at ({x}, {y}) stands {floor} deep");
     }
     let deep = |x: f32| -floor_height(rig::AT.x + x, rig::AT.y);
-    assert!(deep(-150.0) < 60.0 && deep(63.0) > 110.0, "{} to {}", deep(-150.0), deep(63.0));
+    assert!(deep(-150.0) < 80.0 && deep(63.0) > 110.0, "{} to {}", deep(-150.0), deep(63.0));
+}
+
+/// The feet as they are drawn: in the sand all round, and not a tower over it. The
+/// numbers are in `scripts/art_rig.py`, which knows nothing of the sea.
+#[test]
+fn every_foot_is_drawn_in_the_ground() {
+    let assets = engine::assets::Assets::of::<World>().expect("the assets load");
+    let names = ["rig_legs_wet", "rig_legs_wet_2", "rig_legs_wet_3", "rig_legs_wet_4"];
+    let corners: Vec<Vec3> = names
+        .iter()
+        .filter_map(|name| assets.mesh(name))
+        .flat_map(|solid| solid.corners().iter().map(|corner| rig::AT + vec3(corner.x, corner.y, corner.height)))
+        .collect();
+    for &(x, y) in rig::HIGH_LEGS.iter().chain(&rig::LOW_LEGS) {
+        let leg = rig::AT.ground() + vec2(x, y);
+        let foot: Vec<Vec3> = corners.iter().copied().filter(|at| (at.ground() - leg).length() < 13.0).collect();
+        let low = foot.iter().map(|at| at.z).fold(f32::MAX, f32::min);
+        let round: Vec<&Vec3> = foot.iter().filter(|at| at.z < low + 0.5).collect();
+        assert!(round.len() >= 8, "{} corners under the leg at ({x}, {y})", round.len());
+        for at in round {
+            assert!(at.z < floor_height(at.x, at.y) - 1.0, "the foot at ({x}, {y}) hangs over the sand at {at:?}");
+        }
+        // Its concrete is wider than what stops a diver, so little of it shows.
+        let wide = foot.iter().filter(|at| (at.ground() - leg).length() > 10.0).map(|at| at.z).fold(f32::MIN, f32::max);
+        let shows = wide - floor_height(leg.x, leg.y);
+        assert!((0.0..10.0).contains(&shows), "{shows} of the foot at ({x}, {y}) shows");
+    }
 }
 
 #[test]
@@ -250,7 +277,7 @@ fn one_dives_to_the_reef_and_wakes_on_the_rig() {
     }
     assert_eq!(world.crew.get(1).at, At::Water);
     let body = world.body(1);
-    assert!(-floor_height(body.x, body.y) < 60.0, "the water is {} deep", -floor_height(body.x, body.y));
+    assert!(-floor_height(body.x, body.y) < 80.0, "the water is {} deep", -floor_height(body.x, body.y));
     let out = world.tuning.diver.out;
     world.crew.get_mut(1).health = 0;
     rest(&mut world, out + 10);

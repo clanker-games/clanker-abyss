@@ -8,7 +8,7 @@ use abyss::shoals::{self, Scare, parted};
 use abyss::{Tuning, World};
 use engine::prelude::*;
 
-const REEF: Vec3 = vec3(3130.0, 4290.0, -30.0);
+const REEF: Vec3 = vec3(3130.0, 4290.0, -62.0);
 
 /// Every fish of the shoals near a place, in the same order each time, with the way each
 /// faces and its shoal.

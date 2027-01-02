@@ -892,10 +892,19 @@ impl Hand<'_> {
         Ok(true)
     }
 
+    /// Whether a craft is the rig and the boat lies away from it: who came round on its
+    /// deck swims to her, and not up its ladder again.
+    fn leaves_the_rig(&self, craft: u32) -> bool {
+        let now = self.now();
+        let crafts = &now.world.crafts;
+        craft == crafts.rig().id && crafts.tender().is_some_and(|boat| !rig::in_dock(boat.pos))
+    }
+
     /// One step of the way home and up the nearest ladder.
     fn homeward(&mut self) -> Go {
         if let Some(Prompt::Climb { craft }) = self.prompt()
             && self.now().world.crafts.is_home(craft)
+            && !self.leaves_the_rig(craft)
         {
             return self.tap(USE);
         }

@@ -8,11 +8,11 @@ Depths are of the floor, but for the shallowest and the deepest twentieth.
 
 | Zone | Depth in units | What it looks like | What it gives | What lives there | The tier it feeds |
 | --- | --- | --- | --- | --- | --- |
-| Sunlit reef | 20 to 110 | Corals of every color, sand lanes 60 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies, turtles, crabs on the sand; a few snappers at its edge | The first contracts, by hand from the rig |
+| Sunlit reef | 45 to 115 | Corals of every color, sand lanes 92 deep, arches, a cay | Scrap, silica, copper, most of it loose; a little garnet | Drifters, skates, jellies, turtles, crabs on the sand; a few snappers at its edge | The first contracts, by hand from the rig |
 | Flats | 75 to 180 | Grass, sponges, rocks; the level ground for a first base | Copper, silica, garnet | Snapper packs, skates, a clamper, a few turtles | The first base and suit |
 | Kelp forest | 105 to 180 | Groves of giant kelp nearly to the surface, green water | Kelp, copper, garnet | Snappers in packs, a coiler, sharks | Weave |
 | Ship graveyard | 170 to 265 | A freighter in three, swum through hold by hold; plates and pipes; torn nets, beds of sea pens | Scrap in heaps, cobalt, jade | Clampers, lancers, sharks, a great one | Hulls and the first sub |
-| Blue hole | 35 to 330 | A round shaft in the reef, fans up its walls and a bed of sponges on its floor; its throat leads to the wall | Silica, cobalt, a little jade | Lights, a coiler | A short way down for a good suit |
+| Blue hole | 65 to 330 | A round shaft in the reef, fans up its walls and a bed of sponges on its floor; its throat leads to the wall | Silica, cobalt, a little jade | Lights, a coiler | A short way down for a good suit |
 | The wall | 200 to 675 | Terraces, spires, whips; fans and shelves of coral up to 100 wide; small gardens on some ledges | Cobalt, jade, torn hulls low down | Lancers that charge; sharks, two great ones; the whale shark, passing; the giant squid, over the ground between it and the trench | Alloy |
 | The hollows | 210 to 550 | Caves and a great hall of columns; a door the large sub fits | Cobalt and silica, as thick in the caves as on the rock over them; jade | Coilers, clampers, lights | Alloy, with nowhere to flee |
 | The vents | 480 to 670 | Smoke, tube worms, hot rock; the kiln under them | Sulfur, a little lumen | Cinders, emberwings | The thermal suit's tier |
@@ -39,11 +39,13 @@ What a crew needs first and in the middle of the game lies here a second time, s
 
 A save names a spot and a den by its place in its list. So the lists are laid in two passes, `seabed::Pass`: first the first crater's square as it was in v0.8, by the ground it had then, and after all of it what the sea has gained since. A test in `tests/seabed.rs` holds the first 11,664 spots and 396 dens to what v0.8 had. What stood where the old rim is open now went down with the ground.
 
+On 2027-01-01 the owner found the first reef too near the surface to enjoy a swim over it, so all of it lies 4 m deeper, `LOWERED` in `src/heights.rs`; the blue hole's floor and the cay are where they were. The first pass still lays it by the ground it had, `seabed::floor_before`, so every spot and den kept its number and its place, and `seabed::settled` puts each on the ground there is. An extractor or a turret of an older save goes down with it, and a base stands on longer legs.
+
 ## Rules of the west
 
 - The large sub's lane, `heights::LANE`, runs from the base's ground to the trench, 300 wide and free of anything that stands.
 - The cay is the one place above the water to walk on, `src/shore.rs`: tanks fill there, one on the sand mends, by the camp as fast as aboard, and nothing hunts who has stood up in the shallows. The land round the crater is a wall.
-- The rig, `rig::AT`, (3780, 4330), stands where the first reef ends: 36 deep off its west side and 125 to 140 under its drydock. What the seed grew where its legs stand is cleared and keeps its number, `rig::takes`, and a den of hunters within 480 of it holds jellies.
+- The rig, `rig::AT`, (3780, 4330), stands where the first reef ends: 68 deep off its west side and 125 to 140 under its drydock. What the seed grew where its legs stand is cleared and keeps its number, `rig::takes`, and a den of hunters within 480 of it holds jellies.
 - Nothing that hunts lives within 480 units of where the boat starts, or 340 of the base's ground.
 
 ## The edge

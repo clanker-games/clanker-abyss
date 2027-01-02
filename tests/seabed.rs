@@ -36,7 +36,7 @@ fn every_zone_has_a_fair_part_of_the_sea() {
 #[test]
 fn the_named_places_are_where_and_how_deep_they_say() {
     for (name, at, zone, from, to) in [
-        ("the boat", START_BOAT.ground(), Zone::Reef, 40.0, 60.0),
+        ("the boat", START_BOAT.ground(), Zone::Reef, 72.0, 92.0),
         ("the base site", BASE_SITE.ground(), Zone::Flats, 111.0, 113.0),
         ("the blue hole", BLUE_HOLE, Zone::BlueHole, 290.0, 350.0),
         ("the wreck", WRECK, Zone::Graveyard, 240.0, 248.0),
@@ -66,7 +66,7 @@ fn the_reef_round_the_boat_is_shallow_enough_to_free_dive_and_falls_off_in_sight
         for x in -12..=12 {
             let at = START_BOAT.ground() + vec2(x as f32 * 25.0, y as f32 * 25.0);
             all += 1;
-            shallow += i32::from(depth(at) < 64.0);
+            shallow += i32::from(depth(at) < 96.0);
         }
     }
     for way in 0..16 {
@@ -79,7 +79,7 @@ fn the_reef_round_the_boat_is_shallow_enough_to_free_dive_and_falls_off_in_sight
     for y in -8..=8 {
         for x in -8..=8 {
             let at = START_BOAT.ground() + vec2(x as f32 * 10.0, y as f32 * 10.0);
-            assert!(depth(at) > 34.0, "{} deep at ({x}, {y})", depth(at));
+            assert!(depth(at) > 66.0, "{} deep at ({x}, {y})", depth(at));
         }
     }
 }

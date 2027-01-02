@@ -1090,6 +1090,8 @@ impl KeptWorks {
 
     pub fn works(self, bases: &[Base], ids: &mut Ids, tuning: &WorksTuning) -> Works {
         let mut works = Works::default();
+        // What stood on the reef went down with it.
+        let settled = |at: Vec3| at.ground().at_height(seabed::settled(at));
         for kept in self.drills {
             // The sea may have changed since: a node that is none now is left out.
             let spots: Vec<u32> = kept.spots.into_iter().filter(|spot| ore_of(*spot).is_some()).collect();
@@ -1103,8 +1105,8 @@ impl KeptWorks {
             let on = kept.on && !spots.is_empty() && kept.hp > 0;
             let mut made = Drill {
                 id: ids.next_id(),
+                at: if rig.is_some() { kept.at } else { settled(kept.at) },
                 rig,
-                at: kept.at,
                 heading: kept.heading,
                 spots,
                 on,
@@ -1119,7 +1121,7 @@ impl KeptWorks {
             works.drills.push(made);
         }
         for (at, heading, shots, hp) in self.turrets {
-            works.turrets.push(Turret { id: ids.next_id(), at, heading, shots: shots.min(tuning.shots), hp: hp.min(tuning.turret_hp) });
+            works.turrets.push(Turret { id: ids.next_id(), at: settled(at), heading, shots: shots.min(tuning.shots), hp: hp.min(tuning.turret_hp) });
         }
         works
     }

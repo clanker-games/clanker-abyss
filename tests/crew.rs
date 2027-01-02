@@ -532,7 +532,7 @@ fn what_a_hand_takes_is_gone_from_the_picture() {
 /// Swims through the reef, and what `look` makes of every step under water:
 /// the world, and where its eye is.
 fn through_the_reef(mut look: impl FnMut(&World, Vec3)) {
-    let script = "wait:20 ~105,0:10 up:134 up~0,5:30 up:160 ~40,0:20 up:80 a:150 up~-6,-2:60 up:120";
+    let script = "wait:20 ~125,0:10 up:134 up~0,5:30 up:220 up~0,-4:30 up:60 ~40,0:20 up:80 a:150 up~-6,-2:60 up:120";
     let script = Script::parse_for::<World>(script).expect("a valid script");
     let run = Run::from_state(started("boat"), 0, script);
     let mut runner = run.runner();
@@ -669,8 +669,12 @@ fn the_reef_neither_fills_a_swimmers_picture_nor_loses_them() {
             let share = row.seen as f32 / (World::CANVAS_SIZE.0 * World::CANVAS_SIZE.1) as f32;
             assert!(share < 0.4, "{}:{} fills {share} of the picture", tag.kind, tag.id);
         }
-        let diver = seen.tag("diver", 1).expect("the diver");
         pictures += 1;
+        // Left out of their own picture where a rock forces the eye up to their head.
+        let Some(diver) = seen.tag("diver", 1) else {
+            lost += 1;
+            return;
+        };
         lost += i32::from(diver.seen == 0 || diver.seen * 5 < diver.seen + diver.hidden);
     });
     assert!(pictures > 90 && lost * 20 <= pictures, "lost in {lost} of {pictures} pictures");
@@ -900,4 +904,36 @@ fn a_swimmer_with_their_back_to_a_stone_sees_past_themself() {
     }
     println!("{hidden} steps hidden, {shown} shown");
     assert!(hidden > 20 && shown > 200, "{hidden} steps hidden and {shown} shown");
+}
+
+/// The arches of the first reef went down with it after v0.12: a PIKE that an older save
+/// has under one is in its rock now, and is put beside it. One that floats stays.
+#[test]
+fn a_pike_saved_under_an_arch_of_the_higher_reef_is_free() {
+    let wide = Tuning::default().sub.radius;
+    for (at, moves) in [
+        (vec3(3080.0, 4584.0, -49.0), true),
+        (vec3(2776.0, 4344.0, -50.0), true),
+        (vec3(3428.0, 4240.0, -48.0), true),
+        (vec3(3130.0, 4290.0, 0.0), false),
+    ] {
+        assert_eq!(seabed::solid(at, wide), moves, "{at:?}");
+        let mut world = World::new(1, Tuning { start: "sub".into(), ..Tuning::default() });
+        let pike = world.crafts.list.iter_mut().find(|craft| craft.kind == CraftKind::Pike).expect("a PIKE");
+        pike.pos = at;
+        let mut back = World::from_kept(1, Tuning::default(), world.kept()).expect("it opens");
+        let pike = back.crafts.list.iter().find(|craft| craft.kind == CraftKind::Pike).expect("a PIKE");
+        let (id, lies) = (pike.id, pike.pos);
+        assert!(!seabed::solid(lies, wide), "saved at {at:?} it lies in rock at {lies:?}");
+        assert_eq!(lies != at, moves, "from {at:?} to {lies:?}");
+        assert!((lies - at).length() < 120.0, "from {at:?} to {lies:?}");
+        // And it drives off.
+        back.crew.get_mut(1).at = At::Helm { craft: id };
+        let went = (0..120).map(|tick| {
+            back.step_players(&[Input { up: tick < 60, down: tick >= 60, ..Input::NONE }], &mut Vec::new());
+            (back.crafts.get(id).expect("the PIKE").pos - lies).length()
+        });
+        let most = went.fold(0.0, f32::max);
+        assert!(most > 5.0, "it is held at {lies:?}");
+    }
 }

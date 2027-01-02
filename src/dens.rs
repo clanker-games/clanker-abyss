@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 
 use engine::prelude::*;
 
-use crate::heights::{east_tunnel_places, first_tunnel_places};
+use crate::heights::{east_tunnel_places, first_tunnel_places, lowered};
 use crate::calm::round_at;
 use crate::life::{Kind, nearest};
 use crate::rig;
@@ -120,13 +120,16 @@ fn add(dens: &mut Vec<Den>, pass: Pass, kind: Kind, at: Vec2, count: u32, draw: 
     }
     let up = low + (high - low) * (draw % 101) as f32 / 100.0;
     let mut home = at.at_height((floor + up).min(-22.0));
-    // Out of what stands there: over it, or nowhere.
+    // Out of what stands there, which on the first reef went down with the ground: over
+    // it, or nowhere.
+    let down = if lowered(at) { floor_height(at.x, at.y) - floor } else { 0.0 };
+    let sunk = vec3(0.0, 0.0, down);
     for _ in 0..4 {
-        if solid_but_giants(home, 5.0) {
+        if solid_but_giants(home + sunk, 5.0) {
             home.z += 16.0;
         }
     }
-    if home.z > -20.0 || solid_but_giants(home, 5.0) {
+    if home.z > -20.0 || solid_but_giants(home + sunk, 5.0) {
         return;
     }
     if kind.hunts() {
@@ -135,7 +138,7 @@ fn add(dens: &mut Vec<Den>, pass: Pass, kind: Kind, at: Vec2, count: u32, draw: 
             return;
         }
     }
-    dens.push(Den { kind, home, count });
+    dens.push(Den { kind, home: home + sunk, count });
 }
 
 /// The dens of a pass over the sea, one or none to a square.

@@ -161,3 +161,9 @@ heard as cut, nor at these levels:
 | `trench` | D1, dives with all but the low taken out | 60 to 104 s | 4 s | -50 |
 
 The bubbles that were "terrible" were grains of noise; a diver's own were good.
+
+On 2027-01-01, of v0.12: the ocean in the water and out of it should be "about 30%
+more quiet, too loud atm". An ear calls 10 dB half as loud, so 30% is 5: `waves`,
+`laps`, `shallows`, `deep` and `trench` went 5 dB down together, the two recordings in
+their files, so `deep` is `loud` -53 and `trench` -55. Breath, vents and engines are as
+they were. Not yet heard.

@@ -618,12 +618,11 @@ fn the_ball_is_let_down_and_looks_all_round() {
 #[test]
 fn a_shoal_draws_the_ball_up() {
     let mut world = in_the_ball("fishing");
-    let home = world.crafts.home().pos;
     let (mut up, mut down) = (0, 0);
     for turn in 0..60 * 150 {
-        // Round and round in to the reef, where it is shallow.
+        // Round and round in to the shallow water west of the cay, and off its beach.
         let boat = marlin(&world);
-        let to = home + vec3(-260.0, 160.0, 0.0) - boat.pos;
+        let to = (abyss::heights::CAY + vec2(-215.0, -90.0)).at_height(0.0) - boat.pos;
         let turned = abyss::ways::wrapped(trig::atan2(to.y, to.x) - boat.heading) + trig::sin(turn as f32 * 0.003) * 1.3;
         let input = Input { up: turn % 900 < 820, down: turn % 900 >= 820, left: turned < -0.05, right: turned > 0.05, ..Input::NONE };
         step(&mut world, &input);
