@@ -10,12 +10,15 @@ it, and `both` makes a thing and its mirror across the middle.
 A color is a palette key, `"r"`, or a key and a nudge, `("r", (hue, light))`,
 or, where a shape has many faces, a function of (span, side) that gives one.
 A key that ends in `*`, `"7*"`, gives light: its triangles are marked `shine`.
+The others are marked by what they are made of: `gloss.py`.
 """
 
 import math
 import os
 import random
 from contextlib import contextmanager
+
+from gloss import gloss_of
 
 MAX_CORNERS = 256
 MAX_TRIANGLES = 512
@@ -333,7 +336,7 @@ class Solid:
         points = [v for face in self.faces for v in face[:3]]
         return [min(p[n] for p in points) for n in range(3)], [max(p[n] for p in points) for n in range(3)]
 
-    def text(self):
+    def text(self, file):
         corners, triangles = self.built()
         lines = [f"# {self.note}", f"solid {self.name}"]
         lines += [f"corner c{i} {x} {y} {z}" for i, (x, y, z) in enumerate(corners)]
@@ -343,6 +346,8 @@ class Solid:
                 line += f" nudge {nudge[0]} {nudge[1]}"
             if key.endswith("*"):
                 line += " shine"
+            elif gloss := gloss_of(file, self.name, key, nudge):
+                line += f" {gloss}"
             lines.append(line)
         return "\n".join(lines) + "\n"
 
@@ -379,6 +384,6 @@ def write(file, title, script, solids):
     head = f"# {title}, written by `python scripts/{script}`.\n# Change that script, not this file.\n\n"
     path = os.path.join(ASSETS, file)
     with open(path, "w", newline="\n") as out:
-        out.write(head + "\n".join(solid.text() for solid in solids))
+        out.write(head + "\n".join(solid.text(file) for solid in solids))
     faces = sum(len(solid.built()[1]) for solid in solids)
     print(f"assets/{file}: {len(solids)} solids, {faces} triangles")

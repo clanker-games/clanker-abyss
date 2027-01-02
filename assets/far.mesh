@@ -7576,8 +7576,8 @@ triangle c6 c7 c5 u nudge 12 0
 triangle c2 c3 c8 N nudge -170 16
 triangle c2 c8 c9 N nudge -170 16
 triangle c2 c10 c8 a nudge -20 0
-triangle c3 c5 c8 N
-triangle c5 c11 c8 N
+triangle c3 c5 c8 N steel
+triangle c5 c11 c8 N steel
 triangle c10 c12 c8 p nudge -14 -6
 triangle c12 c11 c8 p nudge -14 -6
 triangle c5 c7 c13 N nudge -170 10
@@ -7588,7 +7588,7 @@ triangle c2 c3 c10 q nudge -18 2
 triangle c3 c5 c12 q nudge -18 2
 triangle c3 c12 c10 q nudge -18 2
 triangle c5 c7 c12 q nudge -18 2
-triangle c8 c11 c14 N
+triangle c8 c11 c14 N steel
 triangle c0 c1 c10 a nudge -20 0
 triangle c0 c10 c2 a nudge -20 0
 triangle c1 c2 c10 a nudge -20 0
