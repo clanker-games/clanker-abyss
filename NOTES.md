@@ -11,10 +11,23 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Hits show. What you hit flinches in a flash and bleeds, and what you kill rolls belly up, sinks and lies on the floor for a while.
+- Fish swim in schools. They stream along, part round you and scatter from a hunter.
+
 ## Interface
+
+- New under Settings: Graphics, which is Auto, High, Medium or Low. Auto draws less when your computer falls behind and starts there the next time. Low is for slow computers, and the writing stays sharp.
+- New under Settings: Show FPS, a small number in the corner, or every detail.
+- Divers, suits, creatures, corals, weeds, rocks, craft, the rig and bases are rounder and have more to them, with about twice the detail.
 - The light is softer and deeper: shadows blur the farther they fall, it is dark under ledges, at the foot of coral and in the corners of rooms, and bright things throw a little of their color on what is by them.
+- Bars, words, signs and the chart are sharp at any size of the window.
+- A key beside what it works is as wide as its name, such as Space or Shift, if you have changed your controls.
+- Silt, smoke and ink are soft clouds.
 
 ## Fixes
+
+- The shafts of sun no longer leave dark stains in shallow water.
+- On a computer with no graphics card the game runs much faster in a large window.
 
 # v0.11 · 2026-12-31
 

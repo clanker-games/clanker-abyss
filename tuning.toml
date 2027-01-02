@@ -1,5 +1,5 @@
 start = "platform"        # where the game starts: platform, a new crew on the rig, boat, one on a TENDER, or a scenario: deck, dive, sub, davit, lantern, ore, slope, trench, hunt, afloat, shore, suits, fitted, fight, ring, fishing, ball, walker, launcher; "dive night" is that one at night
-edition = 8               # count it up in a release that changes numbers: worlds of an older one are opened with these
+edition = 9               # count it up in a release that changes numbers: worlds of an older one are opened with these
 
 [diver]                   # a diver with no gear
 swim = 46.0               # units per second swimming ahead; 8 units are a metre
