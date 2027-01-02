@@ -80,6 +80,9 @@ class Solid:
         self.name = name
         self.note = note
         self.faces = []
+        # For each face, the name, the key and the nudge to take its gloss from, where
+        # they are not its own.
+        self.was = None
         self.placing = IDENTITY
         self.dice = random.Random(name)
 
@@ -309,7 +312,8 @@ class Solid:
     def built(self):
         """The corners, each once, and the triangles that have an area."""
         corners, index, triangles = [], {}, []
-        for p, q, r, k, n in self.faces:
+        self.kept = []
+        for at, (p, q, r, k, n) in enumerate(self.faces):
             ids = []
             for v in (p, q, r):
                 spot = tuple(num(c) for c in v)
@@ -324,6 +328,7 @@ class Solid:
             if sum(t * t for t in area) < 1e-6:
                 continue
             triangles.append((*ids, k, n))
+            self.kept.append(at)
         used = sorted({i for t in triangles for i in t[:3]})
         again = {old: new for new, old in enumerate(used)}
         corners = [corners[i] for i in used]
@@ -340,13 +345,13 @@ class Solid:
         corners, triangles = self.built()
         lines = [f"# {self.note}", f"solid {self.name}"]
         lines += [f"corner c{i} {x} {y} {z}" for i, (x, y, z) in enumerate(corners)]
-        for a, b, c, key, nudge in triangles:
+        for at, (a, b, c, key, nudge) in zip(self.kept, triangles):
             line = f"triangle c{a} c{b} c{c} {key.rstrip('*')}"
             if nudge and nudge != (0, 0):
                 line += f" nudge {nudge[0]} {nudge[1]}"
             if key.endswith("*"):
                 line += " shine"
-            elif gloss := gloss_of(file, self.name, key, nudge):
+            elif gloss := gloss_of(file, *(self.was[at] if self.was else (self.name, key, nudge))):
                 line += f" {gloss}"
             lines.append(line)
         return "\n".join(lines) + "\n"

@@ -2,39 +2,69 @@
 it as the last word of a triangle's line): `steel`, `paint`, `crystal` or nothing.
 
 It goes by the file, the solid's name and the color, so a new model made of the
-colors of `colors.py` is right with nothing to say. Glass, skin, wood, rubber,
-rope, rock and what grows mirror nothing.
+colors of `colors.py` is right with nothing to say; a thing of cloth, paper, flesh
+or leaves goes in `SOFT` below. Glass, skin, wood, rubber, rope, rust, concrete,
+rock and what grows mirror nothing.
 """
+
+import re
 
 # What people made.
 MADE = {
     "models.mesh", "boat.mesh", "rig.mesh", "jetski.mesh", "marlin.mesh", "walker.mesh",
     "diver.mesh", "vessels.mesh", "base.mesh", "rooms.mesh", "dress.mesh",
 }
-# Of those, what is cloth, rope or paper, or no thing at all.
-DULL = ("rope", "life_ring", "in_bunk", "bubble", "blast", "speck", "chute")
+# Of those, what mirrors nothing at all.
+DULL = ("rope", "life_ring", "bubble", "blast", "speck", "chute")
+# And what is soft, or alive: its steel alone is glossy, a hook or a rim.
+SOFT = (
+    "in_bunk", "in_medbay_2", "nook_seat", "nook_plant", "nook_palm", "nook_tank", "hang_fern",
+    "hang_books", "hang_map", "hang_print", "hang_reef_print", "hang_jars", "marlin_bait", "marlin_drum",
+)
 
 # Ore, but for the stone it stands in and the plates of the hulk.
 ORE = ("shard_", "ore_", "crystal_")
-NOT_ORE = ("ore_base", "shard_hull", "shard_iron", "ore_iron")
+METAL_ORE = ("shard_hull", "shard_iron", "ore_iron")
+
+# A solid in one of the player's paints: `colors.py`'s TEAL is a glass's color.
+COAT = re.compile(r"_(paint|trim|band)_\d")
+
+# Colors of things that are not paint, as keys and nudges, and the shades near them:
+# wood, rust, the quilted suit, the wheelhouse's seat, a diver's hair, and the
+# weed on the rig.
+NOT_PAINT = [
+    ("q", -22, -12), ("r", -14, -8), ("p", -14, 2), ("q", -18, 2),
+    ("v", 28, -4), ("v", 28, -9), ("w", 24, 0), ("h", 40, -8), ("q", -8, -9), ("g", 20, -4), ("f", 20, -4),
+]
 
 
 def gloss_of(file, name, key, nudge):
     """The word for a face of color `key`, moved by `nudge`, or None."""
-    nudged = bool(nudge) and tuple(nudge) != (0, 0)
-    if name.startswith(ORE) and not name.startswith(NOT_ORE):
-        # The stone at its foot is of the rock's own colors, as they are.
-        return None if key in "KLMN" and not nudged else "crystal"
-    if name.startswith(("shard_hull", "shard_iron", "ore_iron")):
+    hue, light = nudge or (0, 0)
+    nudged = (hue, light) != (0, 0)
+    if key.endswith("*"):
+        return None
+    if name.startswith(METAL_ORE):
         return "steel" if key in "MNO" and not nudged else None
+    if name.startswith(ORE):
+        # K to N are the stone at its foot.
+        return None if name.startswith("ore_base") or key in "KLMN" else "crystal"
     if file not in MADE or any(word in name for word in DULL):
         return None
+    if COAT.search(name):
+        return "paint"
+    if key in "LMNO" and not nudged:
+        # The ribbed suit's joints and gloves are rubber.
+        return None if re.fullmatch(r"diver_(body|arm|fore|thigh|shin)_1", name) and key == "L" else "steel"
+    if name.startswith(SOFT):
+        return None
     if key in "LMNO":
-        if not nudged:
-            return "steel"
-        # Cream and white paint are a light stone's gray turned far round.
-        return "paint" if abs(nudge[0]) >= 160 else None
+        # Cream and white paint are a light stone's gray turned far round and made
+        # paler; the rig's concrete and its shells are as gray as they were.
+        return "paint" if abs(hue) >= 160 and light >= 8 else None
     if key in "56":
         # Plain, it is glass and screens: nudged, it is blue and teal paint.
         return "paint" if nudged else None
+    if any(key == k and hue == h and abs(light - l) <= 4 for k, h, l in NOT_PAINT):
+        return None
     return "paint" if key in "pqrstuvwx1234fghi8" else None

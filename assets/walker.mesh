@@ -5267,10 +5267,10 @@ corner c183 5.4 3.2 0.9
 corner c184 3.6 3.4 0.6
 corner c185 5.4 3.2 1.8
 corner c186 3.6 3.4 1.9
-triangle c0 c1 c2 5
-triangle c1 c3 c2 5
-triangle c1 c4 c3 5
-triangle c4 c5 c3 5
+triangle c0 c1 c2 5 paint
+triangle c1 c3 c2 5 paint
+triangle c1 c4 c3 5 paint
+triangle c4 c5 c3 5 paint
 triangle c4 c6 c5 5 nudge 0 -7 paint
 triangle c6 c7 c5 5 nudge 0 -7 paint
 triangle c6 c8 c7 5 nudge 0 -7 paint
@@ -5291,14 +5291,14 @@ triangle c20 c22 c23 5 nudge 0 -7 paint
 triangle c20 c23 c21 5 nudge 0 -7 paint
 triangle c22 c24 c25 5 nudge 0 -7 paint
 triangle c22 c25 c23 5 nudge 0 -7 paint
-triangle c24 c26 c27 5
-triangle c24 c27 c25 5
-triangle c26 c28 c29 5
-triangle c26 c29 c27 5
-triangle c2 c3 c30 5
-triangle c3 c31 c30 5
-triangle c3 c5 c31 5
-triangle c5 c32 c31 5
+triangle c24 c26 c27 5 paint
+triangle c24 c27 c25 5 paint
+triangle c26 c28 c29 5 paint
+triangle c26 c29 c27 5 paint
+triangle c2 c3 c30 5 paint
+triangle c3 c31 c30 5 paint
+triangle c3 c5 c31 5 paint
+triangle c5 c32 c31 5 paint
 triangle c5 c7 c32 5 nudge 0 -7 paint
 triangle c7 c33 c32 5 nudge 0 -7 paint
 triangle c7 c9 c33 5 nudge 0 -7 paint
@@ -5319,38 +5319,38 @@ triangle c21 c23 c41 5 nudge 0 -7 paint
 triangle c21 c41 c40 5 nudge 0 -7 paint
 triangle c23 c25 c42 5 nudge 0 -7 paint
 triangle c23 c42 c41 5 nudge 0 -7 paint
-triangle c25 c27 c43 5
-triangle c25 c43 c42 5
-triangle c27 c29 c44 5
-triangle c27 c44 c43 5
-triangle c30 c31 c45 5
-triangle c31 c46 c45 5
-triangle c31 c32 c46 5
-triangle c32 c47 c46 5
-triangle c32 c33 c47 5
-triangle c33 c48 c47 5
-triangle c33 c34 c48 5
-triangle c34 c49 c48 5
-triangle c34 c35 c49 5
-triangle c35 c50 c49 5
-triangle c35 c36 c50 5
-triangle c36 c51 c50 5
-triangle c36 c37 c51 5
-triangle c37 c52 c51 5
-triangle c37 c38 c53 5
-triangle c37 c53 c52 5
-triangle c38 c39 c54 5
-triangle c38 c54 c53 5
-triangle c39 c40 c55 5
-triangle c39 c55 c54 5
-triangle c40 c41 c56 5
-triangle c40 c56 c55 5
-triangle c41 c42 c57 5
-triangle c41 c57 c56 5
-triangle c42 c43 c58 5
-triangle c42 c58 c57 5
-triangle c43 c44 c59 5
-triangle c43 c59 c58 5
+triangle c25 c27 c43 5 paint
+triangle c25 c43 c42 5 paint
+triangle c27 c29 c44 5 paint
+triangle c27 c44 c43 5 paint
+triangle c30 c31 c45 5 paint
+triangle c31 c46 c45 5 paint
+triangle c31 c32 c46 5 paint
+triangle c32 c47 c46 5 paint
+triangle c32 c33 c47 5 paint
+triangle c33 c48 c47 5 paint
+triangle c33 c34 c48 5 paint
+triangle c34 c49 c48 5 paint
+triangle c34 c35 c49 5 paint
+triangle c35 c50 c49 5 paint
+triangle c35 c36 c50 5 paint
+triangle c36 c51 c50 5 paint
+triangle c36 c37 c51 5 paint
+triangle c37 c52 c51 5 paint
+triangle c37 c38 c53 5 paint
+triangle c37 c53 c52 5 paint
+triangle c38 c39 c54 5 paint
+triangle c38 c54 c53 5 paint
+triangle c39 c40 c55 5 paint
+triangle c39 c55 c54 5 paint
+triangle c40 c41 c56 5 paint
+triangle c40 c56 c55 5 paint
+triangle c41 c42 c57 5 paint
+triangle c41 c57 c56 5 paint
+triangle c42 c43 c58 5 paint
+triangle c42 c58 c57 5 paint
+triangle c43 c44 c59 5 paint
+triangle c43 c59 c58 5 paint
 triangle c60 c61 c62 5 nudge 0 9 paint
 triangle c61 c63 c62 5 nudge 0 9 paint
 triangle c61 c64 c63 5 nudge 0 9 paint
@@ -5515,34 +5515,34 @@ triangle c147 c148 c149 5 nudge 0 -7 paint
 triangle c148 c150 c149 5 nudge 0 -7 paint
 triangle c148 c151 c152 5 nudge 0 9 paint
 triangle c148 c152 c150 5 nudge 0 9 paint
-triangle c151 c153 c154 5
-triangle c151 c154 c152 5
-triangle c153 c147 c149 5
-triangle c153 c149 c154 5
+triangle c151 c153 c154 5 paint
+triangle c151 c154 c152 5 paint
+triangle c153 c147 c149 5 paint
+triangle c153 c149 c154 5 paint
 triangle c149 c150 c155 5 nudge 0 -7 paint
 triangle c150 c156 c155 5 nudge 0 -7 paint
 triangle c150 c152 c157 5 nudge 0 9 paint
 triangle c150 c157 c156 5 nudge 0 9 paint
-triangle c152 c154 c158 5
-triangle c152 c158 c157 5
-triangle c154 c149 c155 5
-triangle c154 c155 c158 5
+triangle c152 c154 c158 5 paint
+triangle c152 c158 c157 5 paint
+triangle c154 c149 c155 5 paint
+triangle c154 c155 c158 5 paint
 triangle c155 c156 c159 5 nudge 0 -7 paint
 triangle c155 c159 c160 5 nudge 0 -7 paint
 triangle c156 c157 c159 5 nudge 0 9 paint
 triangle c157 c161 c159 5 nudge 0 9 paint
-triangle c157 c158 c161 5
-triangle c158 c162 c161 5
-triangle c158 c155 c162 5
-triangle c155 c160 c162 5
+triangle c157 c158 c161 5 paint
+triangle c158 c162 c161 5 paint
+triangle c158 c155 c162 5 paint
+triangle c155 c160 c162 5 paint
 triangle c160 c159 c163 5 nudge 0 -7 paint
 triangle c160 c163 c164 5 nudge 0 -7 paint
 triangle c159 c161 c163 5 nudge 0 9 paint
 triangle c161 c165 c163 5 nudge 0 9 paint
-triangle c161 c162 c165 5
-triangle c162 c166 c165 5
-triangle c162 c160 c166 5
-triangle c160 c164 c166 5
+triangle c161 c162 c165 5 paint
+triangle c162 c166 c165 5 paint
+triangle c162 c160 c166 5 paint
+triangle c160 c164 c166 5 paint
 triangle c147 c148 c151 5 nudge 0 -7 paint
 triangle c147 c151 c153 5 nudge 0 -7 paint
 triangle c164 c163 c165 5 nudge 0 -7 paint
@@ -5551,34 +5551,34 @@ triangle c167 c168 c169 5 nudge 0 -16 paint
 triangle c168 c170 c169 5 nudge 0 -16 paint
 triangle c168 c171 c170 5 nudge 0 9 paint
 triangle c171 c172 c170 5 nudge 0 9 paint
-triangle c171 c173 c174 5
-triangle c171 c174 c172 5
-triangle c173 c167 c169 5
-triangle c173 c169 c174 5
+triangle c171 c173 c174 5 paint
+triangle c171 c174 c172 5 paint
+triangle c173 c167 c169 5 paint
+triangle c173 c169 c174 5 paint
 triangle c169 c170 c175 5 nudge 0 -16 paint
 triangle c170 c176 c175 5 nudge 0 -16 paint
 triangle c170 c172 c177 5 nudge 0 9 paint
 triangle c170 c177 c176 5 nudge 0 9 paint
-triangle c172 c174 c178 5
-triangle c172 c178 c177 5
-triangle c174 c169 c175 5
-triangle c174 c175 c178 5
+triangle c172 c174 c178 5 paint
+triangle c172 c178 c177 5 paint
+triangle c174 c169 c175 5 paint
+triangle c174 c175 c178 5 paint
 triangle c175 c176 c179 5 nudge 0 -16 paint
 triangle c175 c179 c180 5 nudge 0 -16 paint
 triangle c176 c177 c179 5 nudge 0 9 paint
 triangle c177 c181 c179 5 nudge 0 9 paint
-triangle c177 c178 c181 5
-triangle c178 c182 c181 5
-triangle c178 c175 c180 5
-triangle c178 c180 c182 5
+triangle c177 c178 c181 5 paint
+triangle c178 c182 c181 5 paint
+triangle c178 c175 c180 5 paint
+triangle c178 c180 c182 5 paint
 triangle c180 c179 c183 5 nudge 0 -16 paint
 triangle c180 c183 c184 5 nudge 0 -16 paint
 triangle c179 c181 c185 5 nudge 0 9 paint
 triangle c179 c185 c183 5 nudge 0 9 paint
-triangle c181 c182 c185 5
-triangle c182 c186 c185 5
-triangle c182 c180 c186 5
-triangle c180 c184 c186 5
+triangle c181 c182 c185 5 paint
+triangle c182 c186 c185 5 paint
+triangle c182 c180 c186 5 paint
+triangle c180 c184 c186 5 paint
 triangle c167 c168 c171 5 nudge 0 -7 paint
 triangle c167 c171 c173 5 nudge 0 -7 paint
 triangle c184 c183 c185 5 nudge 0 -7 paint

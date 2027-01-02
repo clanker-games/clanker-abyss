@@ -20,6 +20,7 @@ def darkened(solid):
     """The same with no power: every color down its ramp, what was lit out."""
     out = Solid(f"{solid.name}_dark", f"`{solid.name}` with no power.")
     for p, q, r, key, nudge in solid.faces:
+        out.was = (out.was or []) + [(solid.name, key, nudge)]
         key = key.rstrip("*")
         hue, light = nudge or (0, 0)
         hue = 0 if abs(hue) == 170 else hue

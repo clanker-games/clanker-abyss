@@ -30320,59 +30320,59 @@ corner c208 1.94 -4.16 2.83
 corner c209 1.34 -2.71 0.95
 corner c210 1.59 -3.3 3.16
 corner c211 1.44 -4.34 4.39
-triangle c0 c1 c2 L nudge 0 -3 crystal
-triangle c0 c2 c3 L nudge 0 -3 crystal
-triangle c3 c2 c4 L nudge 0 -2 crystal
-triangle c3 c4 c5 L nudge 0 -2 crystal
-triangle c3 c5 c6 L nudge 0 -2 crystal
-triangle c3 c6 c7 L nudge 0 -2 crystal
+triangle c0 c1 c2 L nudge 0 -3
+triangle c0 c2 c3 L nudge 0 -3
+triangle c3 c2 c4 L nudge 0 -2
+triangle c3 c4 c5 L nudge 0 -2
+triangle c3 c5 c6 L nudge 0 -2
+triangle c3 c6 c7 L nudge 0 -2
 triangle c8 c9 c5 L
 triangle c8 c5 c4 L
 triangle c10 c11 c12 L
 triangle c10 c12 c13 L
 triangle c10 c13 c9 L
 triangle c10 c9 c8 L
-triangle c11 c10 c14 L nudge 0 -2 crystal
-triangle c11 c14 c15 L nudge 0 -2 crystal
-triangle c11 c15 c16 L nudge 0 -2 crystal
-triangle c17 c18 c15 L nudge 0 1 crystal
-triangle c17 c15 c14 L nudge 0 1 crystal
+triangle c11 c10 c14 L nudge 0 -2
+triangle c11 c14 c15 L nudge 0 -2
+triangle c11 c15 c16 L nudge 0 -2
+triangle c17 c18 c15 L nudge 0 1
+triangle c17 c15 c14 L nudge 0 1
 triangle c19 c20 c21 L
 triangle c19 c21 c18 L
 triangle c19 c18 c17 L
-triangle c22 c1 c0 L nudge 0 -2 crystal
-triangle c22 c0 c23 L nudge 0 -2 crystal
-triangle c24 c25 c26 L nudge 0 3 crystal
-triangle c24 c26 c27 L nudge 0 3 crystal
-triangle c27 c26 c28 L nudge 0 -1 crystal
-triangle c27 c28 c23 L nudge 0 -1 crystal
-triangle c27 c23 c0 L nudge 0 -1 crystal
-triangle c27 c0 c3 L nudge 0 -1 crystal
-triangle c27 c3 c7 L nudge 0 -1 crystal
-triangle c27 c7 c6 L nudge 0 -1 crystal
-triangle c27 c6 c29 L nudge 0 -1 crystal
-triangle c27 c29 c30 L nudge 0 -1 crystal
-triangle c27 c30 c24 L nudge 0 -1 crystal
-triangle c16 c31 c25 L nudge 0 1 crystal
-triangle c16 c25 c24 L nudge 0 1 crystal
-triangle c16 c24 c30 L nudge 0 1 crystal
-triangle c16 c30 c12 L nudge 0 1 crystal
-triangle c16 c12 c11 L nudge 0 1 crystal
-triangle c20 c28 c26 L nudge 0 2 crystal
-triangle c20 c26 c25 L nudge 0 2 crystal
-triangle c20 c25 c31 L nudge 0 2 crystal
-triangle c20 c31 c21 L nudge 0 2 crystal
-triangle c6 c5 c9 L nudge 0 3 crystal
-triangle c6 c9 c13 L nudge 0 3 crystal
-triangle c6 c13 c29 L nudge 0 3 crystal
-triangle c12 c30 c29 L nudge 0 7 crystal
-triangle c12 c29 c13 L nudge 0 7 crystal
-triangle c20 c19 c22 L nudge 0 5 crystal
-triangle c20 c22 c23 L nudge 0 5 crystal
-triangle c20 c23 c28 L nudge 0 5 crystal
-triangle c31 c16 c15 L nudge 0 1 crystal
-triangle c31 c15 c18 L nudge 0 1 crystal
-triangle c31 c18 c21 L nudge 0 1 crystal
+triangle c22 c1 c0 L nudge 0 -2
+triangle c22 c0 c23 L nudge 0 -2
+triangle c24 c25 c26 L nudge 0 3
+triangle c24 c26 c27 L nudge 0 3
+triangle c27 c26 c28 L nudge 0 -1
+triangle c27 c28 c23 L nudge 0 -1
+triangle c27 c23 c0 L nudge 0 -1
+triangle c27 c0 c3 L nudge 0 -1
+triangle c27 c3 c7 L nudge 0 -1
+triangle c27 c7 c6 L nudge 0 -1
+triangle c27 c6 c29 L nudge 0 -1
+triangle c27 c29 c30 L nudge 0 -1
+triangle c27 c30 c24 L nudge 0 -1
+triangle c16 c31 c25 L nudge 0 1
+triangle c16 c25 c24 L nudge 0 1
+triangle c16 c24 c30 L nudge 0 1
+triangle c16 c30 c12 L nudge 0 1
+triangle c16 c12 c11 L nudge 0 1
+triangle c20 c28 c26 L nudge 0 2
+triangle c20 c26 c25 L nudge 0 2
+triangle c20 c25 c31 L nudge 0 2
+triangle c20 c31 c21 L nudge 0 2
+triangle c6 c5 c9 L nudge 0 3
+triangle c6 c9 c13 L nudge 0 3
+triangle c6 c13 c29 L nudge 0 3
+triangle c12 c30 c29 L nudge 0 7
+triangle c12 c29 c13 L nudge 0 7
+triangle c20 c19 c22 L nudge 0 5
+triangle c20 c22 c23 L nudge 0 5
+triangle c20 c23 c28 L nudge 0 5
+triangle c31 c16 c15 L nudge 0 1
+triangle c31 c15 c18 L nudge 0 1
+triangle c31 c18 c21 L nudge 0 1
 triangle c32 c33 c34 5 nudge 46 -10 crystal
 triangle c32 c34 c35 5 nudge 46 -10 crystal
 triangle c33 c32 c36 5 nudge 46 0 crystal
@@ -30840,59 +30840,59 @@ corner c192 2.02 -4.65 3.62
 corner c193 1.42 -3.19 0.91
 corner c194 1.66 -3.74 3.85
 corner c195 1.44 -4.59 4.68
-triangle c0 c1 c2 L nudge 0 -1 crystal
-triangle c0 c2 c3 L nudge 0 -1 crystal
-triangle c0 c3 c4 L nudge 0 -1 crystal
-triangle c0 c4 c5 L nudge 0 -1 crystal
+triangle c0 c1 c2 L nudge 0 -1
+triangle c0 c2 c3 L nudge 0 -1
+triangle c0 c3 c4 L nudge 0 -1
+triangle c0 c4 c5 L nudge 0 -1
 triangle c6 c7 c1 L
 triangle c6 c1 c0 L
 triangle c6 c0 c8 L
 triangle c6 c8 c9 L
-triangle c9 c8 c10 L nudge 0 2 crystal
-triangle c9 c10 c11 L nudge 0 2 crystal
-triangle c12 c13 c14 L nudge 0 3 crystal
-triangle c12 c14 c11 L nudge 0 3 crystal
-triangle c12 c11 c10 L nudge 0 3 crystal
-triangle c13 c12 c15 L nudge 0 -3 crystal
-triangle c13 c15 c16 L nudge 0 -3 crystal
-triangle c17 c16 c15 L nudge 0 3 crystal
-triangle c17 c15 c18 L nudge 0 3 crystal
-triangle c17 c18 c19 L nudge 0 3 crystal
-triangle c20 c21 c22 L nudge 0 1 crystal
-triangle c20 c22 c23 L nudge 0 1 crystal
-triangle c21 c5 c4 L nudge 0 2 crystal
-triangle c21 c4 c24 L nudge 0 2 crystal
-triangle c21 c24 c22 L nudge 0 2 crystal
-triangle c25 c26 c27 L nudge 0 -2 crystal
-triangle c25 c27 c28 L nudge 0 -2 crystal
-triangle c25 c29 c3 L nudge 0 1 crystal
-triangle c25 c3 c2 L nudge 0 1 crystal
-triangle c25 c2 c30 L nudge 0 1 crystal
-triangle c25 c30 c26 L nudge 0 1 crystal
-triangle c11 c14 c31 L nudge 0 1 crystal
-triangle c11 c31 c6 L nudge 0 1 crystal
-triangle c11 c6 c9 L nudge 0 1 crystal
+triangle c9 c8 c10 L nudge 0 2
+triangle c9 c10 c11 L nudge 0 2
+triangle c12 c13 c14 L nudge 0 3
+triangle c12 c14 c11 L nudge 0 3
+triangle c12 c11 c10 L nudge 0 3
+triangle c13 c12 c15 L nudge 0 -3
+triangle c13 c15 c16 L nudge 0 -3
+triangle c17 c16 c15 L nudge 0 3
+triangle c17 c15 c18 L nudge 0 3
+triangle c17 c18 c19 L nudge 0 3
+triangle c20 c21 c22 L nudge 0 1
+triangle c20 c22 c23 L nudge 0 1
+triangle c21 c5 c4 L nudge 0 2
+triangle c21 c4 c24 L nudge 0 2
+triangle c21 c24 c22 L nudge 0 2
+triangle c25 c26 c27 L nudge 0 -2
+triangle c25 c27 c28 L nudge 0 -2
+triangle c25 c29 c3 L nudge 0 1
+triangle c25 c3 c2 L nudge 0 1
+triangle c25 c2 c30 L nudge 0 1
+triangle c25 c30 c26 L nudge 0 1
+triangle c11 c14 c31 L nudge 0 1
+triangle c11 c31 c6 L nudge 0 1
+triangle c11 c6 c9 L nudge 0 1
 triangle c16 c17 c28 L
 triangle c16 c28 c27 L
 triangle c16 c27 c31 L
 triangle c16 c31 c14 L
 triangle c16 c14 c13 L
-triangle c28 c17 c19 L nudge 0 2 crystal
-triangle c28 c19 c23 L nudge 0 2 crystal
-triangle c28 c23 c22 L nudge 0 2 crystal
-triangle c28 c22 c24 L nudge 0 2 crystal
-triangle c28 c24 c29 L nudge 0 2 crystal
-triangle c28 c29 c25 L nudge 0 2 crystal
-triangle c31 c27 c26 L nudge 0 8 crystal
-triangle c31 c26 c30 L nudge 0 8 crystal
-triangle c31 c30 c7 L nudge 0 8 crystal
-triangle c31 c7 c6 L nudge 0 8 crystal
-triangle c2 c1 c7 L nudge 0 5 crystal
-triangle c2 c7 c30 L nudge 0 5 crystal
-triangle c4 c3 c29 L nudge 0 5 crystal
-triangle c4 c29 c24 L nudge 0 5 crystal
-triangle c20 c23 c19 L nudge 0 1 crystal
-triangle c20 c19 c18 L nudge 0 1 crystal
+triangle c28 c17 c19 L nudge 0 2
+triangle c28 c19 c23 L nudge 0 2
+triangle c28 c23 c22 L nudge 0 2
+triangle c28 c22 c24 L nudge 0 2
+triangle c28 c24 c29 L nudge 0 2
+triangle c28 c29 c25 L nudge 0 2
+triangle c31 c27 c26 L nudge 0 8
+triangle c31 c26 c30 L nudge 0 8
+triangle c31 c30 c7 L nudge 0 8
+triangle c31 c7 c6 L nudge 0 8
+triangle c2 c1 c7 L nudge 0 5
+triangle c2 c7 c30 L nudge 0 5
+triangle c4 c3 c29 L nudge 0 5
+triangle c4 c29 c24 L nudge 0 5
+triangle c20 c23 c19 L nudge 0 1
+triangle c20 c19 c18 L nudge 0 1
 triangle c32 c33 c34 2 nudge 30 0 crystal
 triangle c32 c34 c35 2 nudge 30 0 crystal
 triangle c33 c32 c36 3 nudge 30 0 crystal
@@ -31352,20 +31352,20 @@ corner c208 2.02 -4.43 2.72
 corner c209 1.39 -2.93 0.97
 corner c210 1.67 -3.58 3.09
 corner c211 1.55 -4.72 4.39
-triangle c0 c1 c2 L nudge 0 -2 crystal
-triangle c0 c2 c3 L nudge 0 -2 crystal
-triangle c0 c3 c4 L nudge 0 -2 crystal
-triangle c0 c5 c6 L nudge 0 -3 crystal
-triangle c0 c6 c7 L nudge 0 -3 crystal
-triangle c0 c7 c8 L nudge 0 -3 crystal
-triangle c0 c8 c1 L nudge 0 -3 crystal
-triangle c9 c6 c5 L nudge 0 -3 crystal
-triangle c10 c11 c12 L nudge 0 -3 crystal
-triangle c10 c12 c13 L nudge 0 -3 crystal
-triangle c10 c13 c14 L nudge 0 -3 crystal
-triangle c15 c12 c11 L nudge 0 2 crystal
-triangle c15 c11 c16 L nudge 0 2 crystal
-triangle c15 c16 c17 L nudge 0 2 crystal
+triangle c0 c1 c2 L nudge 0 -2
+triangle c0 c2 c3 L nudge 0 -2
+triangle c0 c3 c4 L nudge 0 -2
+triangle c0 c5 c6 L nudge 0 -3
+triangle c0 c6 c7 L nudge 0 -3
+triangle c0 c7 c8 L nudge 0 -3
+triangle c0 c8 c1 L nudge 0 -3
+triangle c9 c6 c5 L nudge 0 -3
+triangle c10 c11 c12 L nudge 0 -3
+triangle c10 c12 c13 L nudge 0 -3
+triangle c10 c13 c14 L nudge 0 -3
+triangle c15 c12 c11 L nudge 0 2
+triangle c15 c11 c16 L nudge 0 2
+triangle c15 c16 c17 L nudge 0 2
 triangle c18 c19 c20 L
 triangle c18 c20 c21 L
 triangle c18 c21 c17 L
@@ -31375,36 +31375,36 @@ triangle c19 c22 c23 L
 triangle c24 c23 c22 L
 triangle c24 c22 c4 L
 triangle c24 c4 c3 L
-triangle c25 c26 c27 L nudge 0 1 crystal
-triangle c25 c27 c28 L nudge 0 1 crystal
-triangle c25 c28 c29 L nudge 0 1 crystal
-triangle c29 c28 c30 L nudge 0 2 crystal
-triangle c29 c30 c2 L nudge 0 2 crystal
-triangle c29 c2 c1 L nudge 0 2 crystal
-triangle c29 c1 c8 L nudge 0 2 crystal
-triangle c29 c8 c7 L nudge 0 -2 crystal
-triangle c29 c7 c14 L nudge 0 -2 crystal
-triangle c29 c14 c13 L nudge 0 -2 crystal
-triangle c29 c13 c25 L nudge 0 -2 crystal
-triangle c26 c25 c13 L nudge 0 -2 crystal
-triangle c26 c13 c12 L nudge 0 -2 crystal
-triangle c26 c12 c15 L nudge 0 -2 crystal
-triangle c28 c27 c21 L nudge 0 -3 crystal
-triangle c28 c21 c20 L nudge 0 -3 crystal
-triangle c28 c20 c31 L nudge 0 -3 crystal
-triangle c28 c31 c30 L nudge 0 -3 crystal
-triangle c15 c17 c21 L nudge 0 7 crystal
-triangle c15 c21 c27 L nudge 0 7 crystal
-triangle c15 c27 c26 L nudge 0 7 crystal
-triangle c23 c24 c31 L nudge 0 3 crystal
-triangle c23 c31 c20 L nudge 0 3 crystal
-triangle c23 c20 c19 L nudge 0 3 crystal
-triangle c14 c7 c6 L nudge 0 4 crystal
-triangle c14 c6 c9 L nudge 0 4 crystal
-triangle c14 c9 c10 L nudge 0 4 crystal
-triangle c2 c30 c31 L nudge 0 6 crystal
-triangle c2 c31 c24 L nudge 0 6 crystal
-triangle c2 c24 c3 L nudge 0 6 crystal
+triangle c25 c26 c27 L nudge 0 1
+triangle c25 c27 c28 L nudge 0 1
+triangle c25 c28 c29 L nudge 0 1
+triangle c29 c28 c30 L nudge 0 2
+triangle c29 c30 c2 L nudge 0 2
+triangle c29 c2 c1 L nudge 0 2
+triangle c29 c1 c8 L nudge 0 2
+triangle c29 c8 c7 L nudge 0 -2
+triangle c29 c7 c14 L nudge 0 -2
+triangle c29 c14 c13 L nudge 0 -2
+triangle c29 c13 c25 L nudge 0 -2
+triangle c26 c25 c13 L nudge 0 -2
+triangle c26 c13 c12 L nudge 0 -2
+triangle c26 c12 c15 L nudge 0 -2
+triangle c28 c27 c21 L nudge 0 -3
+triangle c28 c21 c20 L nudge 0 -3
+triangle c28 c20 c31 L nudge 0 -3
+triangle c28 c31 c30 L nudge 0 -3
+triangle c15 c17 c21 L nudge 0 7
+triangle c15 c21 c27 L nudge 0 7
+triangle c15 c27 c26 L nudge 0 7
+triangle c23 c24 c31 L nudge 0 3
+triangle c23 c31 c20 L nudge 0 3
+triangle c23 c20 c19 L nudge 0 3
+triangle c14 c7 c6 L nudge 0 4
+triangle c14 c6 c9 L nudge 0 4
+triangle c14 c9 c10 L nudge 0 4
+triangle c2 c30 c31 L nudge 0 6
+triangle c2 c31 c24 L nudge 0 6
+triangle c2 c24 c3 L nudge 0 6
 triangle c32 c33 c34 5 crystal
 triangle c32 c34 c35 5 crystal
 triangle c33 c32 c36 6 shine

@@ -113,8 +113,18 @@ def between(places, faces, low, high):
     return {name: [f"{v:g}" for v in at] for at, name in spots.items()}, left
 
 
-def write(out, name, places, faces):
-    """Adds a solid of these faces to the lines of a mesh file."""
+def spots_of(places, face):
+    """Where a face's corners are, each as the file has it."""
+    return tuple(tuple(places[corner]) for corner in face[:3])
+
+
+def write(out, name, places, faces, whole=()):
+    """Adds a solid of these faces to the lines of a mesh file. `whole` is where the
+    faces are of all it was cut from: those that touch a steel or a painted face of
+    the piece are named as beside it, so that the light runs on over the cut."""
+    glossy = {at for face in faces if face[-1] in ("steel", "paint") for at in spots_of(places, face)}
+    own = {frozenset(spots_of(places, face)) for face in faces}
+    near = [spots for spots in whole if frozenset(spots) not in own and not glossy.isdisjoint(spots)]
     used = {}
     for face in faces:
         for corner in face[:3]:
@@ -122,6 +132,13 @@ def write(out, name, places, faces):
     out.append(f"solid {name}")
     out += [f"corner {new} {' '.join(places[old])}" for old, new in used.items()]
     out += [" ".join(["triangle", *(used[c] for c in face[:3]), *face[3:]]) for face in faces]
+    names = {tuple(places[old]): new for old, new in used.items()}
+    for spots in near:
+        for at in spots:
+            if at not in names:
+                names[at] = f"b{len(names)}"
+                out.append(f"corner {names[at]} {' '.join(at)}")
+    out += [f"beside {' '.join(names[at] for at in spots)}" for spots in near]
     out.append("")
 
 
@@ -133,12 +150,13 @@ def dry(out):
         if not name.startswith(FLOATS) or name in SPINS:
             continue
         slabs = []
-        for low, high in zip(SLABS, SLABS[1:] + [None]):
-            spots, left = between(places, faces, low, high)
+        parts = [between(places, faces, low, high) for low, high in zip([-1e6, *SLABS], [*SLABS, None])]
+        whole = [spots_of(spots, face) for spots, left in parts for face in left]
+        for low, (spots, left) in zip(SLABS, parts[1:]):
             names = []
             for number, piece in enumerate(cut(spots, left), 1) if left else []:
                 names.append(f"{name}__over{len(slabs) + 1}_{number}")
-                write(out, names[-1], spots, piece)
+                write(out, names[-1], spots, piece, whole)
             slabs.append((low, names))
         slabs = ", ".join(f"({low}, &[{', '.join(chr(34) + n + chr(34) for n in names)}])" for low, names in slabs if names)
         rows.append(f'    ("{name}", &[{slabs}]),\n')
@@ -228,7 +246,7 @@ def main():
             names = []
             for number, piece in enumerate(cut(places, faces), 1):
                 names.append(f"{name}__{number}")
-                write(out, names[-1], places, piece)
+                write(out, names[-1], places, piece, [spots_of(places, face) for face in faces])
             table.append((name, names))
     slabs = dry(out)
     with open(os.path.join(ASSETS, "pieces.mesh"), "w", newline="\n", encoding="utf-8") as mesh:
