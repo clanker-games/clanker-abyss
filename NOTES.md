@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.12 · 2027-01-02
+
+## Gameplay
+
 - Hits show. What you hit flinches in a flash and bleeds, and what you kill rolls belly up, sinks and lies on the floor for a while.
 - Fish swim in schools. They stream along, part round you and scatter from a hunter.
 
