@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.13 · 2027-01-02
+
+## Gameplay
+
 - The first reef lies 4 meters deeper, with open water to swim in over the corals. What you built there stands on longer legs.
 - The sea is about 30% quieter, on deck and under the water.
 
